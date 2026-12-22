@@ -44,7 +44,7 @@ static bool bag_shown;
 static bool atlas_open;
 static int active_tab=-1, tracked, detail=-1;
 static bool changed;
-static const char *notice;
+static const char *notice, *signal_text;
 static int notice_left;
 static int clock_frames;
 
@@ -93,6 +93,11 @@ void panel_changed(void)
 {
     changed = true;
     bag_changed();
+}
+
+void panel_signal(const char *text)
+{
+    signal_text = text;
 }
 
 void panel_notice(const char *text)
@@ -484,10 +489,11 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     const Quest *goal=journal_current(journal,tracked);
     if(!notice_left && goal && journal->count[tracked]>=goal->count) text="Napló: jutalom vár";
     const Passage *gate=near_gate(hero->x>>12,hero->z>>12);
-    if(gate) text=gate->label;
-    else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
+    if(signal_text) text=signal_text;
+    else if(gate) text=gate->label;
+    if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (all || text != drawn_text)
-        draw_ribbon(text, notice_left);
+        draw_ribbon(text, notice_left || text == signal_text);
     drawn_text = text;
 
     if (all || clock_frames % MAP_FRAMES == 0)

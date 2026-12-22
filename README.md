@@ -68,7 +68,7 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
-## Közös 3D próba, 5-ös protokoll
+## Közös 3D próba, 6-os protokoll
 
 A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
 választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
@@ -87,8 +87,8 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül A, gazda X, keresés Y
   A menet a 10. szintről indul. A próba nem ment, a gazda kiesésekor új helyi menet indul.
 
 A tömörített nyitány és a három szál a világterv próbaváltozata. A teljes történet
-a vilag/DEMO.md-ben található. A táska 20 férőhelyes. A próba két Bányarémenként
-automatikusan fejleszti a fegyvert. A gazda környezetében legfeljebb három ellenfél aktív.
+a vilag/DEMO.md-ben található. A táska 20 férőhelyes. Minden legyőzött Bányarém
+egy fokozattal fejleszti a fegyvert. A gazda környezetében legfeljebb három ellenfél aktív.
 A csoport együtt utazzon. A távoli csapattagoknak nincs külön ellenségszimulációjuk.
 
 ## Útikalauz
@@ -103,3 +103,11 @@ Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
 Az atlaszon arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
 A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
 vedd át a kész feladat jutalmát. A próbaállapot a program bezárásával elvész.
+
+## Bányarém
+
+A bánya az első keleti kereszteződéstől északra van. A Bányarém a bejárat előtt
+alszik, közelről felébred. Sárga körből gurulj ki (Y), piros körnél süss el rá
+egy képességet, lilánál álljatok össze. Ha a kék csíkja elfogy, kiütve fekszik:
+ilyenkor üssétek. A sínről menj le, ha felizzik, vagy csald rá őt.
+A nehézség mérése: `./build/boss_test 0` … `8` (a csapatok a teszt végén).

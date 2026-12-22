@@ -26,10 +26,12 @@ const Passage *near_gate(int x,int z)
 }
 int room_center(int x) { return x/64*64+28; }
 
-enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA };
+enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR };
 int habitat(int x,int z)
 {
     if(z>=OUTDOOR_DEPTH) return x>=192?CAVERN:TOWN;
+    // A Bányarém harctere a bánya előtt: ide más ellenfél nem jön.
+    if(x>=52 && x<84 && z<27) return LAIR;
     if((x>=96 && x<128) || (x>=200 && x<224))
         return world_ground(x,z)==GROUND_WATER?SEA:COAST;
     if(world_ground(x,z)==GROUND_WATER) return SEA;
@@ -41,17 +43,18 @@ int habitat(int x,int z)
     if(world_ground(x,z)==GROUND_MOSS) return GROVE;
     return GREEN;
 }
-bool sanctuary(int area) { return area==TOWN || area==SEA; }
+bool sanctuary(int area) { return area==TOWN || area==SEA || area==LAIR; }
 int resident(int area,int slot)
 {
     static const int groups[][3]={
-        {MOB_SLIME,MOB_WOLF,MOB_MINE_BRUTE},
+        {MOB_SLIME,MOB_WOLF,MOB_SLIME},
         {MOB_REEF_CRAB,MOB_SPORE,MOB_REEF_CRAB},
         {MOB_EMBER,MOB_EMBER,MOB_LAVA_GIANT},
         {MOB_LYNX,MOB_LYNX,MOB_WARDEN_ICE},
         {MOB_SLIME,MOB_SPORE,MOB_SPORE},
         {0,0,0},
-        {MOB_SPORE,MOB_EMBER,MOB_MINE_BRUTE},
+        {MOB_SPORE,MOB_EMBER,MOB_EMBER},
+        {0,0,0},
         {0,0,0}
     };
     return groups[area][slot];
