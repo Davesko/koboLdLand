@@ -4,6 +4,9 @@ Nintendo DS homebrew játék C-ben, BlocksDS-szel (libnds). Többen fejlesztik
 egyszerre, mindenki a saját Claude-jával. A `main` ág a közös, mindig
 lefordítható állapot. A felhasználóval az ő nyelvén beszélj.
 
+**Mit építünk:** a `JATEKTERV.md`-ben van. Új funkció előtt olvasd el, és ha a
+csapat eltér tőle, a tervet is frissítsd ugyanabban a pull requestben.
+
 ## Munkamenet
 
 1. **Kezdés:** `git status`, majd `git fetch --prune`. Ha van nem commitolt
@@ -48,7 +51,8 @@ törlése kérés nélkül.
 ## Hardverkorlátok
 
 - Két 256×192-es képernyő, 60 képkocka/mp. Csak az alsó érintős.
-- 4 MB fő memória, 656 KB VRAM.
+- Célgép: DSi mód, 16 MB fő memória (DS módban csak 4 MB), 656 KB VRAM.
+- Kb. 2048 háromszög képkockánként, 3D teljes sebességgel csak az egyik képernyőn.
 - Nincs lebegőpontos egység: játéklogikában egész vagy fixpontos számolás.
 
 ## Jogtisztaság

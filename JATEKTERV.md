@@ -1,0 +1,183 @@
+# koboLdLand – játékterv
+
+Ez a közös terv. Minden Claude ebből dolgozik. Ha valami itt nem szerepel vagy
+ellentmond egy kérésnek, előbb kérdezz, és a döntést írd be ide.
+
+Jelölés: **[ELDÖNTVE]** a csapat kérte, **[JAVASLAT]** még átírható.
+
+## A játék egy mondatban
+
+Fantasy akció-RPG Nintendo DSi-re, MMORPG-hangulattal: egyedül offline vagy
+egymás mellett ülve, helyi kapcsolattal farmolsz, küldetéseket és dungeonöket
+csinálsz, és egyre jobb felszerelést gyűjtesz.
+
+## Alapelvek
+
+- **[ELDÖNTVE]** A fő hajtóerő a farmolás és a loot.
+- **[ELDÖNTVE]** Minden végigjátszható egyedül, offline is.
+- **[ELDÖNTVE]** Hárman valós időben látják egymást, együtt küldeteznek és farmolnak.
+- **[ELDÖNTVE]** Könnyen érthető, de mély: kevés gomb, sok kombináció.
+- **[ELDÖNTVE]** Vannak petek, több város, több kontinens, sok mob és dungeon, XP és szintek.
+- **[JAVASLAT]** Saját világ, nevek és grafika. A WoW csak hangulati minta,
+  semmit nem veszünk át belőle.
+
+## Játékmenet
+
+A kör: **küldetés vagy farmolás → XP és loot → erősebb karakter → nehezebb
+terület vagy dungeon → jobb loot.**
+
+### Irányítás [JAVASLAT]
+
+| Bemenet | Funkció |
+| --- | --- |
+| Iránygombok | Mozgás |
+| A | Alaptámadás, beszéd, felvétel |
+| B | Kitérés |
+| X, Y, L, R | Négy felszerelt képesség |
+| Érintés | Táska, térkép, karakter, pet, küldetések |
+| START | Menü |
+
+Felül a játékvilág látszik, alul az érintős kezelőfelület.
+
+### Harc [JAVASLAT]
+
+Valós idejű, mert a közös játék is az. A képességeknek töltési ideje és
+manaköltsége van. A karakter sok képességet tanul, de egyszerre négyet visz
+magával: ettől egyszerű kezelni, és ettől lesz mély.
+
+### Kasztok [JAVASLAT]
+
+| Kaszt | Szerep | Fegyver | Páncél |
+| --- | --- | --- | --- |
+| Harcos | Bírja az ütést, közelharc | Kard, balta, pajzs | Lemez |
+| Vadász | Távolsági, erősebb pet | Íj, tőr | Bőr |
+| Mágus | Területi sebzés | Bot, pálca | Szövet |
+| Sámán | Gyógyít és erősít | Buzogány, bot | Lánc |
+
+Kasztonként végül 12 képesség és két fejlődési ág.
+
+### Fejlődés [JAVASLAT]
+
+- Maximum szint 50, szintenként jellemzők, minden második szinten képességpont.
+- Később mesterségek: bányászat, gyógynövény, kovácsolás.
+
+### Felszerelés és loot [JAVASLAT]
+
+- 8 hely: fegyver, pajzs/másodkéz, fej, test, kéz, láb, gyűrű, amulett.
+- 5 ritkaság: közönséges, jó, ritka, hősi, legendás.
+- Egy tárgy = **alaptípus + ritkaság + véletlen tulajdonságok**. Így 60
+  alaptípusból és 40 tulajdonságból nagyon sokféle tárgy lesz, kevés rajzzal.
+- Együtt játszva mindenkinek **saját lootja** esik, nincs veszekedés rajta.
+
+### Petek [JAVASLAT]
+
+A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
+aktív képességük van. Egyszerre egy lehet kint. Később hátasok is.
+
+### Küldetések [JAVASLAT]
+
+Típusok: ölj meg, gyűjts, kísérj, beszélj, főellenség. A történet fő
+küldetésláncon halad, a mellékküldetések adják a farmolás célját. A csoport
+közös ölései mindenkinél számítanak.
+
+## Világ [JAVASLAT]
+
+Végső cél 3 kontinens. Egyik a másik után készül el, nem párhuzamosan.
+
+| Kontinens | Hangulat | Szint | Városok |
+| --- | --- | --- | --- |
+| Zöldhon | Erdő, falvak, bányák | 1–20 | 2 |
+| Hamuföld | Sivatag, vulkán, romok | 18–35 | 2 |
+| Fagyperem | Hó, jég, ősi erődök | 33–50 | 2 |
+
+Felépítés: a kontinens összekapcsolt **zónákból** áll, zónánként egy
+betöltéssel. Nem egyetlen folytonos világ, mert az nem fér a memóriába.
+
+**Történetvázlat:** a koboldok a föld alatt őrizték a Lángmagot, ami életben
+tartja a világot. Valaki darabokra törte, a darabok mindhárom kontinensen
+szétszóródtak, és ahol földet értek, ott elszabadultak a szörnyek. A játékosok
+koboldok, akik összegyűjtik a darabokat, és közben rájönnek, hogy a Lángmagot
+belülről, a saját népük egyik vezetője törte szét.
+
+## Közös játék
+
+- **[ELDÖNTVE]** Helyi vezeték nélküli kapcsolat, 3 játékos, internet nélkül.
+- **[JAVASLAT]** Az egyik konzol a **gazda**. Ő számolja a mobokat, a sebzést
+  és a dropot, a többiek a saját mozgásukat és képességeiket küldik neki.
+- **[JAVASLAT]** A csoport mindig egy zónában van. Ha a gazda zónát vált,
+  mindenki megy vele. Aki mást csinálna, kilép és egyedül folytatja.
+- **[JAVASLAT]** A karakter mindig a saját konzol SD-kártyáján van, így
+  ugyanaz a karakter játszik egyedül és közösen. Ha a kapcsolat megszakad,
+  senki nem veszít haladást.
+- Mivel mindenki a saját mentését tárolja, csalni lehet. Barátok között ez rendben van.
+- Mindenkinél azonos verziójú ROM kell, a kapcsolódás ezt ellenőrzi.
+
+Ami ebből minden kódra érvényes: a játékállapot (mob, játékos, loot) legyen
+külön a kirajzolástól, és ne legyen „a játékos” globális változó, hanem
+játékosok tömbje.
+
+## Technika
+
+- **Célgép:** DSi / DSi XL, DSi módban (16 MB memória, gyorsabb processzor).
+  Ehhez olyan konzol kell, amely DSi módban indít homebrew-t.
+- **Kép [JAVASLAT]:** ferde felülnézet, alacsony poligonszámú 3D terep, benne
+  pixeles karakterek síklapokon. 3D csak a felső képernyőn van.
+- **Keret képkockánként** (a hardver határa kb. 2048 háromszög, 6144 csúcspont):
+
+| Mi | Háromszög |
+| --- | --- |
+| Terep és épületek | 1200 |
+| 3 játékos, 3 pet, 12 mob | 100 |
+| Effektek | 400 |
+| Tartalék | 348 |
+
+- **Kapcsolat:** DSWifi helyi többjátékos mód. A könyvtár a DSi új
+  wifi-chipjével ezt nem tudja, de a forrása szerint DSi módban futó
+  programból is átkapcsol a DS-kompatibilis rádióra (`WIFI_LOCAL_ONLY`).
+  **Igazi gépeken még nincs kipróbálva, ez a legnagyobb kockázat.**
+  Az ARM7 magot is cserélni kell hozzá (`arm7_dswifi_maxmod.elf`).
+- **Tartalom külön a kódtól:** mobok, tárgyak, képességek, küldetések és
+  párbeszédek a `content/` mappában, adatfájlokban. Minden elemnek állandó
+  azonosítója van, amit soha nem számozunk át, mert a mentés és a hálózat
+  is ezt használja.
+
+## Mérföldkövek
+
+A sorrend fontos: a teljes világ csak kész alapokra épülhet.
+
+### 1. Próba: látjuk egymást
+Három konzolon három mozgó figura, valós időben. **Akkor kész, ha igazi
+DSi-ken, DSi módban, 10 percig szakadás nélkül megy.** Ha nem megy, a
+többi terv előtt ezt kell megoldani.
+
+### 2. Alapjáték
+Egy zóna 3D tereppel, egy kaszt (Harcos), egy mobfajta, harc, XP, loot, táska, mentés.
+
+### 3. Első teljes szelet
+Egy város, két vadászterület, egy dungeon főellenséggel, 2 kaszt, 6 mob,
+20 alaptárgy, 3 pet, 10 küldetés. **Végig egyedül és hárman is játszható.**
+
+### 4. Zöldhon
+Az első teljes kontinens, 4 kaszt, 1–20. szint, 3 dungeon.
+
+### 5. Hamuföld és Fagyperem
+Főleg új tartalom, kevés új kód.
+
+## Első feladatok, három emberre osztva
+
+Külön modulokban vannak, így nem ütköznek.
+
+| Terület | Első feladat | Fájlok |
+| --- | --- | --- |
+| **A – Hálózat** | 1. mérföldkő: gazda, csatlakozás, pozíciók | `source/net.*` |
+| **B – Világ és látvány** | Ferde kamera, 3D tesztterep, egy pixeles karakter | `source/world.*`, `source/camera.*`, `graphics/` |
+| **C – Szabályok és tartalom** | Jellemzők, XP, sebzés, loot-generálás és a `content/` formátuma | `source/stats.*`, `source/loot.*`, `content/` |
+
+`main.c`-t és a közös adatszerkezeteket csak előre szólva módosítsátok.
+
+## Nyitott kérdések
+
+- Ki viszi az A, B és C területet?
+- Mindhárman tudtok DSi módban homebrew-t indítani?
+- Ki rajzol, és ki csinál zenét?
+- Jó-e a történetvázlat és a négy kaszt?

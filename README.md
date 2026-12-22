@@ -6,6 +6,8 @@ Claude-jával dolgozik, a közös munka itt, a GitHubon találkozik.
 Most egy induló váz van benne: az alsó képernyőn egy négyzet mozog az
 iránygombokkal vagy érintéssel, a felsőn a pozíciója látszik.
 
+Hogy mit építünk, és milyen sorrendben: [JATEKTERV.md](JATEKTERV.md).
+
 ## Csatlakozás
 
 1. Fogadd el a GitHub-meghívót.
