@@ -4,6 +4,7 @@
 #include <gl2d.h>
 
 #include "hud.h"
+#include "kobold.h"
 #include "input.h"
 #include "lobby.h"
 #include "net_party.h"
@@ -21,13 +22,20 @@ static void game_start(void)
 
 static void game_update(const Input *input)
 {
-    player_update(&players[net_local_slot()], input);
+    int local = net_local_slot();
+    if (!net_party()->players[local].id || net_party()->rewards[local].hp)
+        player_update(&players[local], input);
 
     NetPosition positions[NET_MAX_PLAYERS];
     for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
         positions[slot] = players[slot].position;
 
-    net_controls(input->pressed & KEY_A, input->pressed & KEY_Y, input->pressed & KEY_X);
+    unsigned k = input->pressed;
+    bool modifier = input->held & KEY_SELECT;
+    int action = modifier ? -1 : (k & KEY_B) ? EVADE : (k & KEY_X) ? X_SKILL :
+        (k & KEY_Y) ? Y_SKILL : (k & KEY_L) ? L_SKILL : (k & KEY_R) ? R_SKILL :
+        (input->held & KEY_A) ? BASIC : -1;
+    net_controls(action, modifier && (k & KEY_Y), modifier && (k & KEY_X));
     player_mask = net_exchange(positions);
 
     for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
@@ -36,13 +44,13 @@ static void game_update(const Input *input)
 
 static void game_draw(void)
 {
+    arena_draw();
     for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
     {
         if (player_mask & BIT(slot))
         {
             player_draw(&players[slot], slot);
-            if ((net_state() == NET_HOSTING || net_state() == NET_CONNECTED)
-                && net_party()->players[slot].pet)
+            if (net_party()->players[slot].pet)
             {
                 int x = players[slot].position.x + 7;
                 int y = players[slot].position.y + 4;
@@ -61,7 +69,7 @@ int main(int argc, char **argv)
     glScreen2D();
 
     Input input = { 0 };
-    bool in_game = false;
+    bool in_game = false, creator = true;
 
     while (1)
     {
@@ -71,7 +79,13 @@ int main(int argc, char **argv)
         input_update(&input);
         net_update();
 
-        if (!in_game && lobby_update(&input))
+        if (creator)
+        {
+            if (kobold_update(&input)) creator = false;
+        }
+        else if (!in_game && net_state() == NET_OFF && (input.pressed & KEY_B))
+            creator = true;
+        else if (!in_game && lobby_update(&input))
         {
             game_start();
             in_game = true;
@@ -87,11 +101,14 @@ int main(int argc, char **argv)
             game_update(&input);
             hud_draw(player_mask);
         }
-        else
+        else if (!creator)
             lobby_draw();
 
         glBegin2D();
-        if (in_game)
+        glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(0));
+        if (creator)
+            kobold_preview();
+        else if (in_game)
             game_draw();
         glEnd2D();
         glFlush(0);

@@ -15,6 +15,9 @@ int main(void)
     {
         in[i].id = i + 1;
         in[i].class_id = CLASS_WARRIOR;
+        in[i].weapon = ITEM_SWORD;
+        in[i].x = 40;
+        in[i].y = 30;
         in[i].zone = 1;
     }
     HostPacket *v = &party.view;
@@ -32,11 +35,14 @@ int main(void)
     ++in[1].attack;
     party_tick(&party, in);
     assert(v->zone == 2 && v->hp == hp);
-    in[1].zone = 2;
+    in[0].zone = 1;
+    in[2].zone = 2;
+    party_tick(&party, in);
     for (int kill = 1; kill <= 30; ++kill)
     {
         for (int i = 0; i < 1000 && v->hp; ++i)
         {
+            party.heroes[0].hp = party.heroes[0].stats.value[STAT_HP];
             if (i % 20 == 0)
                 ++in[0].attack;
             party_tick(&party, in);
@@ -59,5 +65,33 @@ int main(void)
     in[1].class_id = 255;
     party_tick(&party, in);
     assert(!v->players[1].id);
+    for (int c=0;c<content_class_count;c++)
+    {
+        int id = content_classes[c].id;
+        assert(arena_weapon(id,0) && arena_weapon(id,1));
+        for (int j=0;j<4;j++)
+        {
+            party_init(&party,42);
+            PlayerPacket solo[3] = {{.id=1,.class_id=id,.zone=2,.weapon=arena_weapon(id,j%2),.x=40,.y=30}};
+            party_tick(&party,solo);
+            assert(v->mobs[2].hp && v->rewards[0].progress.level==10);
+            int mana = v->rewards[0].mana;
+            solo[0].action = X_SKILL+j;
+            ++solo[0].attack;
+            party_tick(&party,solo);
+            assert(v->rewards[0].mana < mana && v->rewards[0].cooldown[j]);
+        }
+    }
+    party_init(&party,42);
+    PlayerPacket solo[3] = {{.id=1,.class_id=CLASS_MAGE,.zone=2,.weapon=ITEM_AXE,.x=8,.y=180}};
+    party_tick(&party,solo);
+    assert(!v->players[0].id);
+    solo[0].weapon = ITEM_STAFF;
+    party_tick(&party,solo);
+    solo[0].action = X_SKILL;
+    solo[0].attack++;
+    int mana = v->rewards[0].mana;
+    party_tick(&party,solo);
+    assert(v->rewards[0].mana==mana && !v->rewards[0].cooldown[0]);
     puts("A három játékos hálózati szabálypróbája sikerült.");
 }

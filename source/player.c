@@ -1,4 +1,5 @@
 #include "player.h"
+#include "kobold.h"
 
 #include <nds.h>
 #include <gl2d.h>
@@ -43,8 +44,8 @@ void player_update(Player *player, const Input *input)
 
     if (input->touching)
     {
-        x = input->touch_x;
-        y = input->touch_y;
+        x += clamp_to(input->touch_x - x, -PLAYER_SPEED, PLAYER_SPEED);
+        y += clamp_to(input->touch_y - y, -PLAYER_SPEED, PLAYER_SPEED);
     }
 
     player->position.x = clamp_to(x, PLAYER_RADIUS, SCREEN_WIDTH - 1 - PLAYER_RADIUS);
@@ -56,7 +57,12 @@ void player_draw(const Player *player, int slot)
     int x = player->position.x;
     int y = player->position.y;
 
-    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(0));
-    glBoxFilled(x - PLAYER_RADIUS, y - PLAYER_RADIUS,
-                x + PLAYER_RADIUS, y + PLAYER_RADIUS, slot_colors[slot]);
+    const PlayerPacket *a = &net_party()->players[slot];
+    const NetReward *r = &net_party()->rewards[slot];
+    int color = r->evade ? RGB15(31,31,31) : slot_colors[slot];
+    if (r->hp)
+        kobold_draw(x,y,1,a->look,a->weapon,r->flash);
+    else
+        glBoxFilled(x-2,y-5,x+2,y+3,color);
+    glBoxFilled(x-6,y+7,x+6,y+8,color);
 }

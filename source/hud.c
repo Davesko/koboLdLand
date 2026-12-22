@@ -61,17 +61,22 @@ void hud_draw(uint32_t player_mask)
             draw_player(slot, player_mask);
     }
 
-    if (net_state() == NET_HOSTING || net_state() == NET_CONNECTED)
+    const HostPacket *v = net_party();
+    int slot = net_local_slot();
+    const NetReward *r = &v->rewards[slot];
+    const ClassDef *c = content_class(r->progress.class_id);
+    const ItemDef *w = content_item(v->players[slot].weapon);
+    const RarityDef *rar = content_rarity(r->rarity);
+    if (!c || !w || !rar) return;
+    printf("%s Lv%d XP %lu\n", c->name,r->progress.level,(unsigned long)r->progress.xp);
+    printf("%s %s  %d/3\n",rar->name,w->name,r->charge);
+    printf("HP %d  MP %d  Zona %d\n",r->hp,r->mana,v->zone);
+    printf("Kuldetes %d/3 Loot %d #%d\n",r->kills,r->drops,r->last_drop.base_id);
+    for (int i=0;i<4;i++)
     {
-        const HostPacket *view = net_party();
-        int slot = net_local_slot();
-        const NetReward *r = &view->rewards[slot];
-        printf("%.7s K%d Lv%d XP %lu\n", view->players[slot].name,
-               r->progress.class_id, r->progress.level, (unsigned long)r->progress.xp);
-        printf("Zona %u  Nyalka HP %u\n", view->zone, view->hp);
-        printf("Kuldetes %u/3  Loot %u #%u\n", r->kills, r->drops, r->last_drop.base_id);
-        printf("A: utes Y: pet X: gazda zona\n");
+        const SkillDef *s = arena_skill(c->id,i);
+        if (s) printf("%c %-16s %2ds\n","XYLR"[i],s->name,r->cooldown[i]);
     }
-    printf("\nIranygombok, erintes: mozgas\n");
-    printf("START: vissza a menube\n");
+    printf("A utes B kiteres START menu\n");
+    printf("SELECT + X zona / Y pet\n");
 }

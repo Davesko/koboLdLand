@@ -55,13 +55,30 @@ const HostPacket *net_party(void)
     return &party.view;
 }
 
-void net_controls(bool attack, bool toggle_pet, bool change_zone)
+void net_character(int class_id, int weapon, int look)
 {
-    if (attack)
+    me.class_id = class_id;
+    me.weapon = weapon;
+    me.look = look;
+    me.zone = 2;
+    if (state == NET_OFF)
+    {
+        me.id = 1;
+        strcpy(me.name, "Kobold");
+        party_init(&party, 1);
+    }
+}
+
+void net_controls(int action, bool toggle_pet, bool change_zone)
+{
+    if (action >= 0)
+    {
+        me.action = action;
         ++me.attack;
+    }
     if (toggle_pet)
         me.pet ^= 1;
-    if (change_zone && state == NET_HOSTING)
+    if (change_zone && (state == NET_HOSTING || state == NET_OFF))
         me.zone = me.zone == 1 ? 2 : 1;
 }
 static int rx_count[NET_MAX_PLAYERS];
@@ -102,7 +119,7 @@ static void reset_session(void)
     leaveCriticalSection(old_ime);
 
     me.attack = me.pet = me.sequence = 0;
-    me.zone = 1;
+    me.zone = 2;
     party_init(&party, me.id);
     memset(displayed, 0, sizeof(displayed));
     memset(known, 0, sizeof(known));
@@ -201,7 +218,7 @@ static void read_local_id(void)
     me.id = ((uint32_t)mac[2] << 24) | (mac[3] << 16) | (mac[4] << 8) | mac[5];
     if (me.id == 0)
         me.id = 1;
-    me.class_id = CLASS_WARRIOR;
+
     snprintf(me.name, sizeof(me.name), "K%06X", (unsigned)(me.id & 0xffffff));
     party_init(&party, me.id);
 }
@@ -398,6 +415,7 @@ static void update_client(void)
     if (peers[0].silence > PEER_TIMEOUT)
     {
         radio_off();
+        party_init(&party, me.id);
         set_state(NET_LOST);
     }
 }
@@ -453,6 +471,15 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
 {
     uint32_t mask = BIT(local_slot);
 
+    if (state == NET_OFF || state == NET_LOST)
+    {
+        me.x = positions[local_slot].x;
+        me.y = positions[local_slot].y;
+        memset(known, 0, sizeof(known));
+        known[local_slot] = me;
+        party_tick(&party, known);
+        return mask;
+    }
     if (state != NET_HOSTING && state != NET_CONNECTED)
         return mask;
 

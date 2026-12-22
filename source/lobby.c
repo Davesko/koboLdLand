@@ -84,6 +84,7 @@ void lobby_draw(void)
     switch (net_state())
     {
         case NET_OFF:
+            printf("B: karakterkeszito\n");
             printf("A: jatek egyedul\n");
             printf("X: kozos jatek inditasa\n");
             printf("Y: csatlakozas\n");

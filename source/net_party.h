@@ -3,7 +3,10 @@
 
 #include "net.h"
 #include "loot.h"
-#include "combat.h"
+#include "skills.h"
+
+#define MOB_COUNT 3
+enum { BASIC, X_SKILL, Y_SKILL, L_SKILL, R_SKILL, EVADE };
 
 typedef struct {
     uint32_t id;
@@ -12,26 +15,41 @@ typedef struct {
     uint16_t attack, zone;
     uint8_t class_id, pet;
     uint16_t sequence;
+    uint8_t weapon, look, action, reserved;
 } PlayerPacket;
 
 typedef struct {
     Progress progress;
     Item last_drop;
     uint16_t drops, kills;
+    uint16_t hp, mana;
+    uint8_t cooldown[4], evade, flash;
+    uint8_t rarity, charge, echo, waves;
+    uint8_t mark_x, mark_y, pulse, spare;
 } NetReward;
+
+typedef struct {
+    uint16_t hp, max_hp;
+    uint8_t x, y, kind, warning;
+} ArenaMob;
 
 typedef struct {
     PlayerPacket players[NET_MAX_PLAYERS];
     NetReward rewards[NET_MAX_PLAYERS];
     uint16_t zone, hp, respawn, sequence;
+    ArenaMob mobs[MOB_COUNT];
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 24, "PlayerPacket");
-_Static_assert(sizeof(HostPacket) == 176, "HostPacket");
+_Static_assert(sizeof(PlayerPacket) == 28, "PlayerPacket");
+_Static_assert(sizeof(HostPacket) == 272, "HostPacket");
 
 typedef struct {
     HostPacket view;
-    Fighter enemy;
+    Fighter enemy[MOB_COUNT], heroes[NET_MAX_PLAYERS];
+    SkillBar bars[NET_MAX_PLAYERS];
+    uint16_t swing[MOB_COUNT], dodge[NET_MAX_PLAYERS], down[NET_MAX_PLAYERS];
+    uint8_t target[MOB_COUNT], combo[MOB_COUNT];
+    Item weapons[NET_MAX_PLAYERS];
     Rng rng;
     uint16_t cooldown[NET_MAX_PLAYERS];
 } NetParty;
@@ -40,7 +58,10 @@ bool party_newer(uint16_t next, uint16_t old);
 void party_init(NetParty *party, uint32_t seed);
 void party_tick(NetParty *party, const PlayerPacket inputs[NET_MAX_PLAYERS]);
 int party_smooth(int current, int target);
-void net_controls(bool attack, bool toggle_pet, bool change_zone);
+int arena_weapon(int class_id, int index);
+const SkillDef *arena_skill(int class_id, int slot);
+void net_character(int class_id, int weapon, int look);
+void net_controls(int action, bool toggle_pet, bool change_zone);
 const HostPacket *net_party(void);
 
 #endif
