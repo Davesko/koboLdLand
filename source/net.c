@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "net_split.h"
 #include <stdio.h>
 
 #include <string.h>
@@ -46,6 +47,11 @@ static int host_count;
 // program csak kritikus szakaszban nyúlhat hozzájuk.
 static volatile bool rx_enabled;
 static HostPacket rx_packet;
+static NetPart rx_part;
+static NetJoin rx_join;
+static HostPacket tx_state; // Amíg minden darabja elmegy, nem változhat
+static int tx_part;
+_Static_assert(sizeof(HostPacket) <= NET_STATE_MAX, "Túl nagy játékállás");
 static NetParty party;
 static uint32_t displayed[NET_MAX_PLAYERS];
 static uint16_t displayed_zone;
@@ -124,10 +130,13 @@ static void on_client_packet(Wifi_MPPacketType type, int aid, int base, int len)
 
 static void on_host_packet(Wifi_MPPacketType type, int base, int len)
 {
-    if (!rx_enabled || type != WIFI_MPTYPE_CMD || len < (int)sizeof(HostPacket))
+    if (!rx_enabled || type != WIFI_MPTYPE_CMD || len < (int)sizeof(NetPart))
         return;
 
-    Wifi_RxRawReadPacket(base, sizeof(HostPacket), &rx_packet);
+    Wifi_RxRawReadPacket(base, sizeof(NetPart), &rx_part);
+    if (!net_join_part(&rx_join, &rx_part, sizeof(HostPacket)))
+        return;
+    memcpy(&rx_packet, rx_join.data, sizeof(rx_packet));
     rx_count[0]++;
 }
 
@@ -142,7 +151,9 @@ static void reset_session(void)
     int old_ime = enterCriticalSection();
     memset(&rx_packet, 0, sizeof(rx_packet));
     memset(rx_count, 0, sizeof(rx_count));
+    memset(&rx_join, 0, sizeof(rx_join));
     leaveCriticalSection(old_ime);
+    tx_part = 0;
 
     me.attack = me.pet = me.sequence = 0;
     me.zone = 2;
@@ -196,7 +207,7 @@ static void start(bool as_host)
     want_host = as_host;
 
     int result = as_host
-        ? Wifi_MultiplayerHostMode(NET_MAX_PLAYERS - 1, sizeof(HostPacket),
+        ? Wifi_MultiplayerHostMode(NET_MAX_PLAYERS - 1, sizeof(NetPart),
                                    sizeof(PlayerPacket))
         : Wifi_MultiplayerClientMode(sizeof(PlayerPacket));
 
@@ -535,7 +546,13 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
 
     if (state == NET_HOSTING)
     {
-        Wifi_MultiplayerHostCmdTxFrame(&party.view, sizeof(party.view));
+        // Képkockánként egy darab: két darabnál másodpercenként 30 teljes állás.
+        NetPart part;
+        if (tx_part == 0)
+            tx_state = party.view;
+        net_split(&tx_state, sizeof(tx_state), tx_state.sequence, tx_part, &part);
+        Wifi_MultiplayerHostCmdTxFrame(&part, sizeof(part));
+        tx_part = (tx_part + 1) % net_split_count(sizeof(tx_state));
     }
     else
     {

@@ -1,11 +1,39 @@
 #include "net_party.h"
+#include "net_split.h"
+#include <string.h>
 #include "world.h"
 #include "regions.h"
 #include <assert.h>
 #include <stdio.h>
 
+static void split_test(void)
+{
+    HostPacket state, back;
+    for(unsigned i=0;i<sizeof(state);i++) ((uint8_t *)&state)[i]=i*7+i/256;
+    int size=sizeof(state),count=net_split_count(size);
+    assert(count>1 && count<=3 && net_split_count(NET_PART_BYTES)==1);
+    NetJoin join={0};
+    NetPart part;
+    // Az első állás egyik darabja elvész: abból nem lehet kész állás.
+    net_split(&state,size,65535,0,&part);
+    assert(!net_join_part(&join,&part,size));
+    for(int i=0;i<count;i++)
+    {
+        net_split(&state,size,0,i,&part);
+        assert(net_join_part(&join,&part,size)==(i==count-1));
+        assert(!net_join_part(&join,&part,size)); // Ismétlés
+    }
+    memcpy(&back,join.data,size);
+    assert(!memcmp(&back,&state,size));
+    part.part=7;
+    assert(!net_join_part(&join,&part,size));
+    part.part=0; part.count=9;
+    assert(!net_join_part(&join,&part,size));
+}
+
 int main(void)
 {
+    split_test();
     world_init();
     assert(world_width()==REGION_WIDTH);
     for(int i=0;i<gate_count;i++)
