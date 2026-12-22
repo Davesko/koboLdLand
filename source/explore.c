@@ -230,7 +230,8 @@ static void dungeon_boss(const ArenaMob *m,bool target)
     int y=world_height(x,z);
     int size=16, top=38;
     rgb color=m->kind==MOB_MOTHER?RGB15(24,9,29):
-              m->kind==MOB_CANTOR?RGB15(10,25,31):RGB15(31,12,3);
+              m->kind==MOB_CANTOR?RGB15(10,25,31):m->kind==MOB_TIDE?RGB15(6,22,24):
+              m->kind==MOB_MOON?RGB15(20,16,31):RGB15(31,12,3);
     if(m->warning) color=RGB15(31,8,2);
     glPushMatrix();
     gfx_translate(x,y,z);
@@ -238,7 +239,9 @@ static void dungeon_boss(const ArenaMob *m,bool target)
     gfx_box(&(Box){0,0,0,size,top,size,24,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
     if(m->kind==MOB_MOTHER)
         gfx_box(&(Box){0,top,0,24,14,24,12,TILE_CAP,TILE_CAP,TILE_CAP},color);
-    if(m->kind==MOB_ANVIL || m->kind==MOB_CANTOR)
+    if(m->kind==MOB_MOON || m->kind==MOB_TIDE)
+        gfx_box(&(Box){0,top,0,m->kind==MOB_MOON?9:21,18,9,m->kind==MOB_MOON?4:20,TILE_GEM,TILE_GEM,TILE_GEM},color);
+    if(m->kind==MOB_ANVIL || m->kind==MOB_CANTOR || m->kind==MOB_CINDER)
         for(int s=-1;s<=1;s+=2)
             gfx_box(&(Box){s*20,13,0,7,m->kind==MOB_ANVIL?18:32,8,7,TILE_GEM,TILE_GEM,TILE_GEM},color);
     gfx_box(&(Box){0,6,size,7,12,2,16,TILE_GEM,TILE_GEM,TILE_GEM},WHITE);

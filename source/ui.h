@@ -22,6 +22,8 @@ enum
     SHEET_DOLL = 576,    // 24x32 rétegek, soronként 10
     SHEET_FONT = 672,    // 8x11, soronként 32
     SHEET_TABS = 720,    // 22x22, 24 képpontonként
+    SHEET_WOOD = 744,    // 256x48-as, függőlegesen ismételhető deszkák
+    WOOD_H = 48,
 };
 
 // Színsorok: a lap festhető (1-4.) színei helyére kerülnek.
@@ -65,6 +67,7 @@ uint8_t *ui_row(int y); // Közvetlen rajzoláshoz: a sort változottnak jelöli
 uint8_t ui_sheet(int x, int y); // A lap egy képpontja
 
 void ui_background(int sheet_y, int x, int y, int w, int h);
+void ui_tile(int sheet_y, int tile_h, int y, int h); // Teljes szélességű, ismétlődő minta
 void ui_sprite(int sheet_x, int sheet_y, int w, int h, int x, int y, int ramp);
 void ui_sprite_double(int sheet_x, int sheet_y, int w, int h, int x, int y, int ramp);
 void ui_fill(int x, int y, int w, int h, int color);

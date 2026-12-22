@@ -73,7 +73,7 @@ void arena_preview(void)
         {
             int x=7+(i%2)*123,y=28+(i/2)*30;
             bool on=i==cls;
-            card(x,y,119,27,on?MINT:INK);
+            card(x,y,119,27,on?DEEP:INK);
             // Kicsinyített ikon az eredeti képességlapról.
             int tile=i*4;
             for(int v=0;v<22;v++)
@@ -82,8 +82,8 @@ void arena_preview(void)
                     int c=ui_sheet(tile%8*32+u*32/22,SHEET_SKILLS+tile/8*32+v*32/22);
                     if(c) ui_row(y+2+v)[x+3+u]=c<=4?UI_RAMP(RAMP_GOLD,c-1):c;
                 }
-            label(x+29,y+5,on?NIGHT:PAPER,class_name(content_classes[i].id));
-            label(x+29,y+16,on?DEEP:MUTE,roles[i]);
+            label(x+29,y+4,on?MINT:PAPER,class_name(content_classes[i].id));
+            label(x+29,y+14,on?PAPER:MUTE,roles[i]);
         }
         label(10,122,MUTE,"Fegyver");
         label(213,122,MUTE,"L / R");

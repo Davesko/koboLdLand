@@ -341,7 +341,7 @@ void world_draw_water(const Camera *camera, int frame)
 {
     if(gfx_origin[2]>FX(128)) return;
     glPolyFmt(SOLID);
-    for(int i=8;i<gate_count;i++)
+    for(int i=8;i<12;i++)
     {
         int32_t x=gates[i].x*FX_ONE+FX(0.5),z=FX(42.35);
         if(fx_length(x-gfx_origin[0],z-gfx_origin[2])>FX(10)) continue;

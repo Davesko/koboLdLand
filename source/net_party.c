@@ -1,6 +1,7 @@
 #include "net_party.h"
 #include "regions.h"
 #include "world.h"
+#include <stdlib.h>
 #include <string.h>
 
 bool party_newer(uint16_t next, uint16_t old)
@@ -94,7 +95,10 @@ static void spawn(NetParty *p)
             static const int guards[][3]={
                 {MOB_SPORE,MOB_REEF_CRAB,MOB_SPORE},
                 {MOB_REEF_CRAB,MOB_LAVA_GIANT,MOB_EMBER},
-                {MOB_LYNX,MOB_WARDEN_ICE,MOB_EMBER}
+                {MOB_LYNX,MOB_WARDEN_ICE,MOB_EMBER},
+                {MOB_REEF_CRAB,MOB_REEF_CRAB,MOB_SPORE},
+                {MOB_EMBER,MOB_LAVA_GIANT,MOB_EMBER},
+                {MOB_LYNX,MOB_WARDEN_ICE,MOB_LYNX}
             };
             kind=guards[depth-1][m];
         }
@@ -163,7 +167,10 @@ static void reward_party(NetParty *p, int kind, int level)
         NetReward *r = &p->view.rewards[i];
         Item item;
         bool relic=kind>=MOB_MOTHER;
-        if(relic) item_make(&p->rng,ITEM_ROOT+kind-MOB_MOTHER,RARITY_HEROIC,level,&item);
+        // Az első három ékszert ad, a romvárak urai a kaszt saját fegyverét.
+        if(relic) item_make(&p->rng,kind<=MOB_CANTOR?ITEM_ROOT+kind-MOB_MOTHER:
+                            ITEM_SPEAR+r->progress.class_id-CLASS_WARRIOR,
+                            kind<=MOB_CANTOR?RARITY_HEROIC:mob->min_rarity,level,&item);
         if (relic || loot_roll(&p->rng, mob, level, r->progress.class_id, &item))
         {
             r->last_drop = item;
@@ -197,6 +204,8 @@ static int dist(int x, int y, int a, int b)
 
 static int reach(int weapon)
 {
+    if (weapon == ITEM_SPEAR) return 44;
+    if (weapon == ITEM_CHAKRAM) return 72;
     switch (weapon_family(weapon))
     {
         case ITEM_BOW: return 128;
@@ -261,6 +270,18 @@ static void restore_mana(Fighter *hero,int amount)
 {
     hero->mana+=amount;
     if(hero->mana>hero->stats.value[STAT_MANA]) hero->mana=hero->stats.value[STAT_MANA];
+}
+
+// A közeli társak életének pct százalékát adja vissza.
+static void heal_party(NetParty *p,int i,int pct)
+{
+    const PlayerPacket *a=&p->view.players[i];
+    for(int k=0;k<NET_MAX_PLAYERS;k++)
+    {
+        const PlayerPacket *b=&p->view.players[k];
+        if(active(&p->view,k) && fighter_alive(&p->heroes[k]) && dist(a->x,a->y,b->x,b->y)<=96*96)
+            fighter_heal(&p->heroes[k],p->heroes[k].stats.value[STAT_HP]*pct/100);
+    }
 }
 
 static void act(NetParty *p, int i)
@@ -344,7 +365,8 @@ static void act(NetParty *p, int i)
         if (target < 0 || (s && skill_start(&p->bars[i], slot, hero) != SKILL_OK))
             return;
         int x = v->mobs[target].x, y = v->mobs[target].y;
-        if (++r->charge >= (a->weapon==ITEM_RUNE_WAND?2:3))
+        bool third = ++r->charge >= (a->weapon==ITEM_RUNE_WAND?2:3);
+        if (third)
         {
             r->charge = 0;
             r->mark_x = x;
@@ -366,6 +388,8 @@ static void act(NetParty *p, int i)
             if (!s)
             {
                 int power=a->weapon==ITEM_RUNE_AXE && enemy->hp<m->max_hp/2?145:100;
+                if(a->weapon==ITEM_SPEAR && dist(a->x,a->y,m->x,m->y)>26*26) power=155;
+                if(a->weapon==ITEM_CROSSBOW && third) power=200;
                 fighter_hit(&p->rng, hero, enemy, power);
                 switch(a->weapon) {
                     case ITEM_RUNE_SWORD: fighter_add_status(enemy,STATUS_SLOW,40,75); break;
@@ -373,6 +397,10 @@ static void act(NetParty *p, int i)
                     case ITEM_RUNE_DAGGER: fighter_heal(hero,3); break;
                     case ITEM_RUNE_STAFF: restore_mana(hero,4); break;
                     case ITEM_RUNE_MACE: if(!r->charge) fighter_add_status(enemy,STATUS_STUN,0,12); break;
+                    case ITEM_ORB: if(third) restore_mana(hero,14); break;
+                    case ITEM_TOTEM: if(third) heal_party(p,i,5); break;
+                    case ITEM_CHAKRAM: fighter_add_status(enemy,STATUS_POISON,8,180); break;
+                    case ITEM_HAMMER: fighter_add_status(hero,STATUS_GUARD,20,75); break;
                 }
             }
             else
@@ -408,6 +436,28 @@ static void act(NetParty *p, int i)
         p->cooldown[i] = slot < 0 ? 20 : 10;
 }
 
+// A romvárak urai az egész termet ütik, csak a biztos helyen nem fáj.
+static void ruin_strike(NetParty *p, int j)
+{
+    HostPacket *v = &p->view;
+    ArenaMob *m = &v->mobs[j];
+    int cx = room_center(m->x/16)*16, cz = ROOM_Z*16;
+    for (int k = 0; k < NET_MAX_PLAYERS; k++)
+    {
+        const PlayerPacket *a = &v->players[k];
+        if (!active(v,k) || v->rewards[k].evade || !fighter_alive(&p->heroes[k]) ||
+            dist(a->x,a->y,m->x,m->y) > 160*160)
+            continue;
+        bool hit = m->kind == MOB_TIDE ? dist(a->x,a->y,m->x,m->y) > 36*36 :
+                   m->kind == MOB_CINDER ? abs(a->x-cx) < 16 || abs(a->y-cz) < 16 :
+                   dist(a->x,a->y,m->x,m->y) <= 56*56;
+        if (!hit) continue;
+        fighter_hit(&p->rng,&p->enemy[j],&p->heroes[k],125);
+        if (m->kind == MOB_MOON)
+            fighter_heal(&p->enemy[j],m->max_hp/16);
+    }
+}
+
 static void hunt(NetParty *p, int j)
 {
     HostPacket *v = &p->view;
@@ -424,7 +474,8 @@ static void hunt(NetParty *p, int j)
         PlayerPacket *a = &v->players[i];
         if (--m->warning == 0)
         {
-            if(m->kind==MOB_ANVIL) {
+            if(m->kind>=MOB_TIDE) ruin_strike(p,j);
+            else if(m->kind==MOB_ANVIL) {
                 for(int k=0;k<NET_MAX_PLAYERS;k++)
                     if(active(v,k) && !v->rewards[k].evade &&
                        dist(v->players[k].x,v->players[k].y,m->x,m->y)<=48*48)
