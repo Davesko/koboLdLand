@@ -2,7 +2,6 @@
 
 #include <nds.h>
 #include <gl2d.h>
-#include <stdio.h>
 
 #include "effects.h"
 #include "gfx.h"
@@ -39,10 +38,11 @@ static void start(void)
     hero_init(&heroes[2], x + FX(1.7), z - FX(3.3), -6000, CLASS_SHAMAN,
               (KoboldLook){ BREED_SHAGGY, HAIR_DREADS, 2 });
     for (int i = 0; i < HEROES; i++)
-        hero_equip_class(&heroes[i], heroes[i].class_id, &rng);
-    // A mieink kezdetben sisak nélkül látszik.
-    heroes[local].equipment[SLOT_HEAD] = (Item){ 0 };
-    heroes[2].equipment[SLOT_HEAD] = (Item){ 0 };
+        hero_equip_class(&heroes[i], heroes[i].progress.class_id, &rng);
+    hero_fill_bag(&heroes[local], &rng);
+    // Két kobold kezdetben sisak nélkül látszik.
+    hero_take_off(&heroes[local], SLOT_HEAD);
+    hero_take_off(&heroes[2], SLOT_HEAD);
 
     camera_init(&camera, heroes[local].x, heroes[local].y, heroes[local].z, 16384);
 }
@@ -55,38 +55,60 @@ static void next_look(KoboldLook *look)
         look->hair = (look->hair + 1) % HAIR_COUNT;
 }
 
-// Egyelőre csak látvány: a sebzést majd a skills modul és a gazda számolja.
-static void cast(Hero *hero, int index)
+// A magunkra és a csapatra ható képesség már működik. A sebzés az
+// ellenfelekkel együtt jön, azt majd a gazda számolja.
+static void cast(int index)
 {
     static const rgb colors[4] = { RGB15(31, 20, 6), RGB15(10, 24, 31), RGB15(28, 12, 31),
                                    RGB15(12, 31, 12) };
-    if (!panel_skill(hero->class_id, index) || hero->pose.attack)
+    Hero *hero = &heroes[local];
+    if (hero->pose.attack || hero->pose.roll || hero->pose.swimming)
         return;
+    SkillResult result = skill_start(&hero->skills, index, &hero->fighter);
+    if (result == SKILL_NO_MANA)
+        panel_notice("Nincs elég füstöd");
+    if (result != SKILL_OK)
+        return;
+
+    const SkillDef *skill = content_skill(hero->skills.id[index]);
+    for (int i = 0; i < HEROES; i++)
+        if (skill->target == TARGET_PARTY
+            || (i == local && (skill->target == TARGET_SELF || skill->target == TARGET_ALLY)))
+            skill_apply(&rng, skill, 1, &hero->fighter, &heroes[i].fighter);
+
     hero->pose.attack = ATTACK_FRAMES;
     effects_puff(hero->x, hero->y + FX(0.9), hero->z);
     effects_burst(hero->x + sinLerp(hero->yaw), hero->y + FX(0.6),
                   hero->z + cosLerp(hero->yaw), colors[index]);
 }
 
+static void drink(Hero *hero)
+{
+    if (!hero->potions)
+        panel_notice("Elfogyott az ital");
+    else if (hero_drink(hero))
+        effects_burst(hero->x, hero->y + FX(0.8), hero->z, RGB15(31, 8, 8));
+}
+
 static void touch(int x, int y)
 {
     Hero *hero = &heroes[local];
     int index = 0;
-    switch (panel_touch(x, y, &index))
+    switch (panel_touch(hero, x, y, &index))
     {
         case PANEL_CLASS:
-            hero_equip_class(hero, hero->class_id % content_class_count + 1, &rng);
+            hero_equip_class(hero, hero->progress.class_id % content_class_count + 1, &rng);
             panel_changed();
             break;
         case PANEL_LOOK:
             next_look(&hero->look);
-            break;
-        case PANEL_SLOT:
-            hero_next_item(hero, index, &rng);
             panel_changed();
             break;
         case PANEL_SKILL:
-            cast(hero, index);
+            cast(index);
+            break;
+        case PANEL_POTION:
+            drink(hero);
             break;
         default:
             break;
@@ -115,6 +137,8 @@ static void update(const Input *input)
 
     update_lock(hero, input->pressed & KEY_X);
     hero_update(hero, input, &camera);
+    for (int i = 0; i < HEROES; i++)
+        hero_update_body(&heroes[i], frame);
     world_stream(hero->x, hero->z, 1);
     camera_update(&camera, hero->x, hero->y, hero->z,
                   !!(input->held & KEY_L) - !!(input->held & KEY_R));
@@ -153,12 +177,10 @@ void explore_run(void)
 {
     lcdMainOnTop();
     panel_init();
-    if (!gfx_init())
-    {
-        consoleClear();
-        printf("Nem fert be a texturalap.\nSTART: vissza");
-    }
+    bool loaded = gfx_init();
     start();
+    if (!loaded)
+        panel_notice("Nem fért be a textúralap");
 
     Input input = { 0 };
     do
@@ -170,7 +192,8 @@ void explore_run(void)
         panel_draw(heroes, HEROES, local);
         draw();
         frame++;
-    } while (!(input.pressed & KEY_START));
+        // A START előbb a táskát zárja be, csak utána lép ki.
+    } while (!(input.pressed & KEY_START) || panel_close());
 
     // Vissza a hívó képernyőihez.
     gfx_exit();

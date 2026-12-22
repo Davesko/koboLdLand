@@ -1,4 +1,4 @@
-// Az alsó, érintős képernyő: térkép, felszerelés és a négy képesség.
+// Az alsó, érintős képernyő: harci nézet térképpel és képességekkel, alul fülek.
 
 #ifndef PANEL_H
 #define PANEL_H
@@ -8,17 +8,17 @@
 typedef enum
 {
     PANEL_NONE,
-    PANEL_CLASS,        // A kaszt nevére bökött
-    PANEL_LOOK,         // A térképre bökött
-    PANEL_SLOT,         // index: SLOT_
-    PANEL_SKILL,        // index: 0-3
+    PANEL_CLASS,  // Másik kasztot kér
+    PANEL_LOOK,   // Másik kinézetet kér
+    PANEL_SKILL,  // index: 0-3
+    PANEL_POTION,
 } PanelAction;
 
 void panel_init(void);
-PanelAction panel_touch(int x, int y, int *index);
+PanelAction panel_touch(Hero *hero, int x, int y, int *index);
+bool panel_close(void); // Vissza a harci nézetre. Hamis, ha már ott volt.
 void panel_changed(void); // Más a felszerelés vagy a kaszt
+void panel_notice(const char *text); // Rövid üzenet a szalagon
 void panel_draw(const Hero heroes[], int count, int local);
-// A kaszt n. képessége, vagy NULL.
-const SkillDef *panel_skill(int class_id, int index);
 
 #endif

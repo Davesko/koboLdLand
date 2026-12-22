@@ -1,0 +1,335 @@
+#include "bag.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "ui.h"
+
+#define VIEW_H    156 // Alatta a fülek vannak
+#define SLOT_STEP 27
+#define SLOT_W    27
+#define SLOT_H    26
+#define CELL      25
+#define CELL_X    127
+#define CELL_Y    7
+#define COLUMNS   5
+#define DOLL_X    37
+#define DOLL_Y    27
+#define BUTTON_X  161
+#define WEAR_Y    112
+#define DROP_Y    134
+#define BUTTON_W  93
+#define BUTTON_H  21
+#define NOTHING   (-1)
+
+// A kobold rétegei a lapon.
+enum
+{
+    DOLL_BODY,
+    DOLL_BREED,                  // + BREED_
+    DOLL_HAIR = DOLL_BREED + 3,  // + HAIR_
+    DOLL_SOFT = DOLL_HAIR + 3,
+    DOLL_PLATE,
+    DOLL_ROBE,
+    DOLL_HANDS,
+    DOLL_LEGS,
+    DOLL_HELMET,
+    DOLL_HOOD,
+    DOLL_HAT,
+    DOLL_WEAPON,                 // + ITEM_, a kardtól
+    DOLL_SHIELD = DOLL_WEAPON + 7,
+    DOLL_TALISMAN,
+};
+
+static const uint8_t slot_order[SLOT_COUNT] = {
+    SLOT_WEAPON, SLOT_OFFHAND, SLOT_RING, SLOT_AMULET, // Bal oszlop
+    SLOT_HEAD, SLOT_BODY, SLOT_HANDS, SLOT_LEGS,       // Jobb oszlop
+};
+
+static int selected;    // Táskahely, vagy BAG_SIZE + SLOT_, vagy NOTHING
+static bool confirm;    // Az eldobást még egyszer meg kell nyomni
+static const char *notice;
+static bool changed;
+
+void bag_changed(void)
+{
+    changed = true;
+}
+
+void bag_open(void)
+{
+    selected = NOTHING;
+    confirm = false;
+    notice = NULL;
+    changed = true;
+}
+
+static const Item *selected_item(const Hero *hero)
+{
+    if (selected == NOTHING)
+        return NULL;
+    const Item *item = selected < BAG_SIZE ? &hero->bag[selected]
+                                           : &hero->equipment[selected - BAG_SIZE];
+    return item->base_id ? item : NULL;
+}
+
+static bool inside(int px, int py, int x, int y, int w, int h)
+{
+    return px >= x && py >= y && px < x + w && py < y + h;
+}
+
+static void use_selected(Hero *hero)
+{
+    if (selected < BAG_SIZE)
+    {
+        int slot = content_item(hero->bag[selected].base_id)->slot;
+        if (hero_wear(hero, selected))
+            selected = BAG_SIZE + slot; // Kövesse a tárgyat
+        else
+            notice = "Ezt a kasztod nem viselheti.";
+    }
+    else if (!hero_take_off(hero, selected - BAG_SIZE))
+        notice = "Tele a táska.";
+    else
+        selected = NOTHING;
+}
+
+BagAction bag_touch(Hero *hero, int x, int y)
+{
+    bool confirmed = confirm;
+    changed = true;
+    confirm = false;
+    notice = NULL;
+
+    if (inside(x, y, BUTTON_X, WEAR_Y, BUTTON_W, BUTTON_H) && selected_item(hero))
+        use_selected(hero);
+    else if (inside(x, y, BUTTON_X, DROP_Y, BUTTON_W, BUTTON_H) && selected_item(hero))
+    {
+        if (selected >= BAG_SIZE)
+            notice = "Előbb vedd le.";
+        else if (confirmed)
+        {
+            hero_drop(hero, selected);
+            selected = NOTHING;
+        }
+        else
+            confirm = true;
+    }
+    else if (inside(x, y, CELL_X, CELL_Y, COLUMNS * CELL, BAG_SIZE / COLUMNS * CELL))
+        selected = (y - CELL_Y) / CELL * COLUMNS + (x - CELL_X) / CELL;
+    else if (inside(x, y, 31, 3, 60, 18))
+        return BAG_CLASS;
+    else if (inside(x, y, 31, 21, 60, 88))
+        return BAG_LOOK;
+    else if (y >= 3 && y < 3 + 4 * SLOT_STEP && (x < 30 || (x >= 93 && x < 121)))
+        selected = BAG_SIZE + slot_order[(x < 30 ? 0 : 4) + (y - 3) / SLOT_STEP];
+
+    if (!selected_item(hero))
+        selected = NOTHING;
+    return BAG_NONE;
+}
+
+// A gyakoribb tárgy az anyaga színét kapja, a ritka a ritkaságáét.
+static int item_ramp(const Item *item)
+{
+    const ItemDef *def = content_item(item->base_id);
+    if (item->rarity >= RARITY_RARE || def->slot == SLOT_RING || def->slot == SLOT_AMULET)
+        return RAMP_RARITY + item->rarity;
+    switch (def->kind)
+    {
+        case KIND_MAIL:    return RAMP_MAIL;
+        case KIND_LEATHER: return RAMP_LEATHER;
+        case KIND_CLOTH:   return RAMP_CLOTH;
+        case KIND_BOW:     return RAMP_WOOD;
+        case KIND_STAFF:
+        case KIND_WAND:
+        case KIND_ANY:     return RAMP_RARITY + item->rarity;
+        default:           return RAMP_IRON;
+    }
+}
+
+// Az azonosítóból a lap ikonja: 9-ig egy az egyben, utána fajta és hely szerint.
+static int item_icon(const ItemDef *def)
+{
+    if (def->id <= ITEM_TALISMAN)
+        return def->id - 1;
+    switch (def->slot)
+    {
+        case SLOT_HEAD:  return def->kind == KIND_PLATE ? 9 : def->kind == KIND_CLOTH ? 11 : 10;
+        case SLOT_BODY:  return 12;
+        case SLOT_HANDS: return 13;
+        case SLOT_LEGS:  return 14;
+        case SLOT_RING:  return 15;
+        default:         return 16;
+    }
+}
+
+static void draw_icon(int icon, int x, int y, int ramp)
+{
+    ui_sprite(icon % 10 * 24, SHEET_ITEMS + icon / 10 * 24, 24, 24, x, y, ramp);
+}
+
+static void draw_cell(const Item *item, int x, int y, bool is_selected)
+{
+    if (item->base_id)
+    {
+        ui_outline(x, y, 24, 24, UI_RAMP(RAMP_RARITY + item->rarity, item->rarity ? 2 : 0));
+        draw_icon(item_icon(content_item(item->base_id)), x, y, item_ramp(item));
+    }
+    if (is_selected)
+    {
+        ui_outline(x - 1, y - 1, 26, 26, UI_WHITE);
+        ui_outline(x, y, 24, 24, UI_GOLD);
+    }
+}
+
+static void doll_layer(int layer, int ramp)
+{
+    ui_sprite_double(layer % 10 * 24, SHEET_DOLL + layer / 10 * 32, 24, 32, DOLL_X, DOLL_Y, ramp);
+}
+
+static void doll_item(const Item *item, int layer)
+{
+    if (item->base_id)
+        doll_layer(layer, item_ramp(item));
+}
+
+static void draw_doll(const Hero *hero)
+{
+    const Item *worn = hero->equipment;
+    const ItemDef *head = content_item(worn[SLOT_HEAD].base_id);
+    const ItemDef *body = content_item(worn[SLOT_BODY].base_id);
+    int skin = RAMP_SKIN + hero->look.skin;
+
+    doll_layer(DOLL_BODY, skin);
+    doll_item(&worn[SLOT_LEGS], DOLL_LEGS);
+    if (body)
+        doll_item(&worn[SLOT_BODY], body->kind == KIND_PLATE ? DOLL_PLATE
+                                    : body->kind == KIND_CLOTH ? DOLL_ROBE : DOLL_SOFT);
+    if (head)
+        doll_item(&worn[SLOT_HEAD], head->kind == KIND_PLATE ? DOLL_HELMET
+                                    : head->kind == KIND_CLOTH ? DOLL_HAT : DOLL_HOOD);
+    else
+        doll_layer(DOLL_HAIR + hero->look.hair, skin);
+    doll_layer(DOLL_BREED + hero->look.breed, skin);
+    doll_item(&worn[SLOT_WEAPON], DOLL_WEAPON + worn[SLOT_WEAPON].base_id - ITEM_SWORD);
+    doll_item(&worn[SLOT_OFFHAND],
+              worn[SLOT_OFFHAND].base_id == ITEM_SHIELD ? DOLL_SHIELD : DOLL_TALISMAN);
+    doll_item(&worn[SLOT_HANDS], DOLL_HANDS);
+
+    char level[16];
+    snprintf(level, sizeof(level), "%d. szint", hero->progress.level);
+    ui_text_center(61, 8, ui_name(content_class(hero->progress.class_id)->name), UI_GOLD, true);
+    ui_text_center(61, 93, level, UI_CREAM, true);
+}
+
+static const struct
+{
+    StatId stat;
+    const char *name;
+} shown_stats[] = {
+    { STAT_ATTACK, "támadás" }, { STAT_ARMOR, "páncél" }, { STAT_HP, "élet" },
+    { STAT_MANA, "füst" },      { STAT_CRIT, "krit" },
+};
+
+// A kritikus esély ezrelékben van: 25 -> 2,5%
+static void format_stat(char *out, int size, int stat, int value, const char *sign)
+{
+    if (stat == STAT_CRIT)
+        snprintf(out, size, "%s%d,%d%% ", sign, value / 10, value % 10);
+    else
+        snprintf(out, size, "%s%d ", sign, value);
+}
+
+static void draw_stats(const Hero *hero, const Item *item)
+{
+    Stats now, then;
+    static const Item nothing;
+    bool in_bag = selected < BAG_SIZE;
+    char text[24];
+    int shown = 0;
+
+    hero_stats(hero, NULL, &now);
+    then = now;
+    if (item && in_bag)
+        hero_stats(hero, item, &then);
+    else if (item)
+    {
+        // A viselt tárgynál azt mutatja, mennyit ad.
+        Hero bare = *hero;
+        bare.equipment[selected - BAG_SIZE] = nothing;
+        hero_stats(&bare, NULL, &now);
+    }
+
+    for (unsigned i = 0; i < sizeof(shown_stats) / sizeof(shown_stats[0]); i++)
+    {
+        int stat = shown_stats[i].stat;
+        int value = item ? then.value[stat] - now.value[stat] : now.value[stat];
+        if (item && value == 0)
+            continue;
+        int x = 9 + shown % 2 * 76, y = 124 + shown / 2 * 9;
+        int color = !item ? UI_INK : value > 0 ? UI_SMOKE_DARK : UI_LIFE_DARK;
+        format_stat(text, sizeof(text), stat, value < 0 ? -value : value,
+                    !item ? "" : value > 0 ? "+" : "-");
+        x += ui_text(x, y, text, color, false);
+        ui_text(x, y, shown_stats[i].name, UI_INK, false);
+        shown++;
+    }
+    if (!shown)
+        ui_text(9, 124, "Ugyanolyan jó, mint a mostani.", UI_INK, false);
+}
+
+static void draw_info(const Hero *hero)
+{
+    const Item *item = selected_item(hero);
+    if (item)
+    {
+        const char *rarity = ui_name(content_rarity(item->rarity)->name);
+        ui_text(9, 113, ui_name(content_item(item->base_id)->name), UI_INK, false);
+        ui_text(152 - ui_text_width(rarity), 113, rarity, UI_RAMP(RAMP_RARITY + item->rarity, 0), false);
+    }
+    else
+        ui_text(9, 113, "Bökj egy tárgyra!", UI_INK, false);
+
+    if (notice)
+        ui_text(9, 124, notice, UI_LIFE_DARK, false);
+    else if (item && !hero_can_wear(hero, item))
+        ui_text(9, 124, "Ezt a kasztod nem viselheti.", UI_LIFE_DARK, false);
+    else
+        draw_stats(hero, item);
+}
+
+static void draw_button(int y, const char *text, bool enabled)
+{
+    ui_text_center(BUTTON_X + BUTTON_W / 2, y + 5, text, enabled ? UI_CREAM : UI_TAN, true);
+    if (!enabled)
+        ui_darken(BUTTON_X + 4, y + 4, BUTTON_W - 8, BUTTON_H - 8);
+}
+
+void bag_draw(const Hero *hero)
+{
+    if (!changed)
+        return;
+    changed = false;
+
+    ui_background(SHEET_BAG, 0, 0, UI_WIDTH, VIEW_H);
+    for (int i = 0; i < SLOT_COUNT; i++)
+    {
+        static const uint8_t empty_icon[SLOT_COUNT] = { 0, 7, 9, 12, 13, 14, 15, 16 };
+        int slot = slot_order[i];
+        int x = (i < 4 ? 2 : 93) + 1, y = 3 + i % 4 * SLOT_STEP + 1;
+        if (!hero->equipment[slot].base_id)
+            draw_icon(empty_icon[slot], x, y, RAMP_GHOST);
+        draw_cell(&hero->equipment[slot], x, y, selected == BAG_SIZE + slot);
+    }
+    for (int i = 0; i < BAG_SIZE; i++)
+        draw_cell(&hero->bag[i], CELL_X + i % COLUMNS * CELL, CELL_Y + i / COLUMNS * CELL,
+                  selected == i);
+    draw_doll(hero);
+    draw_info(hero);
+
+    const Item *item = selected_item(hero);
+    draw_button(WEAR_Y, item && selected >= BAG_SIZE ? "Levesz" : "Felvesz",
+                item && (selected >= BAG_SIZE || hero_can_wear(hero, item)));
+    draw_button(DROP_Y, confirm ? "Biztosan eldobod?" : "Eldob", item && selected < BAG_SIZE);
+}
