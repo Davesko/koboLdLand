@@ -3,7 +3,7 @@
 #include <nds.h>
 #include <stdio.h>
 
-#include "net.h"
+#include "net_party.h"
 
 static const char *slot_names[NET_MAX_PLAYERS] = { "narancs", "kek", "zold" };
 
@@ -61,6 +61,17 @@ void hud_draw(uint32_t player_mask)
             draw_player(slot, player_mask);
     }
 
+    if (net_state() == NET_HOSTING || net_state() == NET_CONNECTED)
+    {
+        const HostPacket *view = net_party();
+        int slot = net_local_slot();
+        const NetReward *r = &view->rewards[slot];
+        printf("%.7s K%d Lv%d XP %lu\n", view->players[slot].name,
+               r->progress.class_id, r->progress.level, (unsigned long)r->progress.xp);
+        printf("Zona %u  Nyalka HP %u\n", view->zone, view->hp);
+        printf("Kuldetes %u/3  Loot %u #%u\n", r->kills, r->drops, r->last_drop.base_id);
+        printf("A: utes Y: pet X: gazda zona\n");
+    }
     printf("\nIranygombok, erintes: mozgas\n");
     printf("START: vissza a menube\n");
 }

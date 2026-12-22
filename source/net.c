@@ -1,4 +1,5 @@
-#include "net.h"
+#include "net_party.h"
+#include <stdio.h>
 
 #include <string.h>
 
@@ -16,22 +17,6 @@
 #define START_TIMEOUT (5 * 60)
 #define JOIN_TIMEOUT  (10 * 60)
 #define PEER_TIMEOUT  (3 * 60)  // Ennyi csend után a másik fél kiesett
-
-// Csomagok. Csak állandó méretű típusok, mert két gép értelmezi őket.
-typedef struct
-{
-    uint32_t id; // A konzol egyedi azonosítója, 0 = üres hely
-    int16_t x;
-    int16_t y;
-} PlayerPacket;
-
-typedef struct
-{
-    PlayerPacket players[NET_MAX_PLAYERS];
-} HostPacket;
-
-_Static_assert(sizeof(PlayerPacket) == 8, "A PlayerPacket merete valtozott");
-_Static_assert(sizeof(HostPacket) == 24, "A HostPacket merete valtozott");
 
 typedef struct
 {
@@ -60,7 +45,25 @@ static int host_count;
 // Ezeket a csomagkezelők írják, amelyek megszakításból is futhatnak. A fő
 // program csak kritikus szakaszban nyúlhat hozzájuk.
 static volatile bool rx_enabled;
-static PlayerPacket rx_players[NET_MAX_PLAYERS];
+static HostPacket rx_packet;
+static NetParty party;
+static uint32_t displayed[NET_MAX_PLAYERS];
+static uint16_t displayed_zone;
+
+const HostPacket *net_party(void)
+{
+    return &party.view;
+}
+
+void net_controls(bool attack, bool toggle_pet, bool change_zone)
+{
+    if (attack)
+        ++me.attack;
+    if (toggle_pet)
+        me.pet ^= 1;
+    if (change_zone && state == NET_HOSTING)
+        me.zone = me.zone == 1 ? 2 : 1;
+}
 static int rx_count[NET_MAX_PLAYERS];
 
 // Csomagkezelők: itt tilos a printf, a malloc és minden lassú művelet.
@@ -72,7 +75,7 @@ static void on_client_packet(Wifi_MPPacketType type, int aid, int base, int len)
     if (aid < 1 || aid >= NET_MAX_PLAYERS || len < (int)sizeof(PlayerPacket))
         return;
 
-    Wifi_RxRawReadPacket(base, sizeof(PlayerPacket), &rx_players[aid]);
+    Wifi_RxRawReadPacket(base, sizeof(PlayerPacket), &rx_packet.players[aid]);
     rx_count[aid]++;
 }
 
@@ -81,7 +84,7 @@ static void on_host_packet(Wifi_MPPacketType type, int base, int len)
     if (!rx_enabled || type != WIFI_MPTYPE_CMD || len < (int)sizeof(HostPacket))
         return;
 
-    Wifi_RxRawReadPacket(base, sizeof(HostPacket), rx_players);
+    Wifi_RxRawReadPacket(base, sizeof(HostPacket), &rx_packet);
     rx_count[0]++;
 }
 
@@ -94,10 +97,14 @@ static void set_state(NetState new_state)
 static void reset_session(void)
 {
     int old_ime = enterCriticalSection();
-    memset(rx_players, 0, sizeof(rx_players));
+    memset(&rx_packet, 0, sizeof(rx_packet));
     memset(rx_count, 0, sizeof(rx_count));
     leaveCriticalSection(old_ime);
 
+    me.attack = me.pet = me.sequence = 0;
+    me.zone = 1;
+    party_init(&party, me.id);
+    memset(displayed, 0, sizeof(displayed));
     memset(known, 0, sizeof(known));
     memset(peers, 0, sizeof(peers));
     memset(&stats, 0, sizeof(stats));
@@ -194,6 +201,9 @@ static void read_local_id(void)
     me.id = ((uint32_t)mac[2] << 24) | (mac[3] << 16) | (mac[4] << 8) | mac[5];
     if (me.id == 0)
         me.id = 1;
+    me.class_id = CLASS_WARRIOR;
+    snprintf(me.name, sizeof(me.name), "K%06X", (unsigned)(me.id & 0xffffff));
+    party_init(&party, me.id);
 }
 
 static void update_starting(void)
@@ -267,11 +277,11 @@ static void update_scanning(void)
 }
 
 // Átveszi a csomagkezelőktől az új adatokat.
-static void take_received(PlayerPacket packets[NET_MAX_PLAYERS],
+static void take_received(HostPacket *snapshot,
                           int counts[NET_MAX_PLAYERS])
 {
     int old_ime = enterCriticalSection();
-    memcpy(packets, rx_players, sizeof(rx_players));
+    *snapshot = rx_packet;
     memcpy(counts, rx_count, sizeof(rx_count));
     memset(rx_count, 0, sizeof(rx_count));
     leaveCriticalSection(old_ime);
@@ -292,9 +302,10 @@ static void count_packets(int slot, int received)
 
 static void update_hosting(void)
 {
-    PlayerPacket packets[NET_MAX_PLAYERS];
+    HostPacket snapshot;
+    PlayerPacket *packets = snapshot.players;
     int counts[NET_MAX_PLAYERS];
-    take_received(packets, counts);
+    take_received(&snapshot, counts);
 
     uint32_t mask = Wifi_MultiplayerGetClientMask();
 
@@ -322,7 +333,8 @@ static void update_hosting(void)
         }
 
         count_packets(slot, counts[slot]);
-        if (counts[slot] > 0)
+        if (counts[slot] > 0 && (known[slot].id != packets[slot].id
+            || party_newer(packets[slot].sequence, known[slot].sequence)))
             known[slot] = packets[slot];
 
         // A könyvtár nem veszi észre, ha egy konzolt kikapcsolnak. Felszabadítjuk
@@ -338,9 +350,10 @@ static void update_hosting(void)
 
 static void update_client(void)
 {
-    PlayerPacket packets[NET_MAX_PLAYERS];
+    HostPacket snapshot;
+    PlayerPacket *packets = snapshot.players;
     int counts[NET_MAX_PLAYERS];
-    take_received(packets, counts);
+    take_received(&snapshot, counts);
 
     if (state == NET_JOINING)
     {
@@ -359,7 +372,7 @@ static void update_client(void)
     // Csak az a csomag számít, amelyben a gazda minket is felsorol. Ebből tudjuk
     // meg a helyünket, és azt is, ha a gazda már kiesettnek tekint.
     int my_slot = -1;
-    if (counts[0] > 0)
+    if (counts[0] > 0 && (state == NET_JOINING || party_newer(snapshot.sequence, party.view.sequence)))
     {
         for (int slot = 1; slot < NET_MAX_PLAYERS; slot++)
         {
@@ -370,6 +383,8 @@ static void update_client(void)
 
     if (my_slot > 0)
     {
+        party.view = snapshot;
+        me.zone = snapshot.zone;
         memcpy(known, packets, sizeof(known));
         local_slot = my_slot;
         if (state == NET_JOINING)
@@ -441,24 +456,33 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
     if (state != NET_HOSTING && state != NET_CONNECTED)
         return mask;
 
+    ++me.sequence;
     me.x = positions[local_slot].x;
     me.y = positions[local_slot].y;
     known[local_slot] = me;
 
+    if (state == NET_HOSTING)
+        party_tick(&party, known);
+
     for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
     {
-        if (slot == local_slot || known[slot].id == 0)
+        const PlayerPacket *remote = &party.view.players[slot];
+        if (slot == local_slot || !remote->id || remote->zone != party.view.zone)
+        {
+            displayed[slot] = 0;
             continue;
-        positions[slot].x = known[slot].x;
-        positions[slot].y = known[slot].y;
+        }
+        bool snap = displayed[slot] != remote->id || displayed_zone != party.view.zone;
+        positions[slot].x = snap ? remote->x : party_smooth(positions[slot].x, remote->x);
+        positions[slot].y = snap ? remote->y : party_smooth(positions[slot].y, remote->y);
+        displayed[slot] = remote->id;
         mask |= BIT(slot);
     }
+    displayed_zone = party.view.zone;
 
     if (state == NET_HOSTING)
     {
-        HostPacket packet;
-        memcpy(packet.players, known, sizeof(packet.players));
-        Wifi_MultiplayerHostCmdTxFrame(&packet, sizeof(packet));
+        Wifi_MultiplayerHostCmdTxFrame(&party.view, sizeof(party.view));
     }
     else
     {

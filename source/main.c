@@ -6,7 +6,7 @@
 #include "hud.h"
 #include "input.h"
 #include "lobby.h"
-#include "net.h"
+#include "net_party.h"
 #include "player.h"
 
 static Player players[NET_MAX_PLAYERS];
@@ -27,6 +27,7 @@ static void game_update(const Input *input)
     for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
         positions[slot] = players[slot].position;
 
+    net_controls(input->pressed & KEY_A, input->pressed & KEY_Y, input->pressed & KEY_X);
     player_mask = net_exchange(positions);
 
     for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
@@ -38,7 +39,16 @@ static void game_draw(void)
     for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
     {
         if (player_mask & BIT(slot))
+        {
             player_draw(&players[slot], slot);
+            if ((net_state() == NET_HOSTING || net_state() == NET_CONNECTED)
+                && net_party()->players[slot].pet)
+            {
+                int x = players[slot].position.x + 7;
+                int y = players[slot].position.y + 4;
+                glBoxFilled(x, y, x + 3, y + 3, RGB15(31, 31, 0));
+            }
+        }
     }
 }
 

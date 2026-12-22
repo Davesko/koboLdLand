@@ -234,6 +234,10 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/rules_test tests/rules_test.c $(RULES_C)
 	$(V)./build/rules_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/net_party_test tests/net_party_test.c source/net_party.c $(RULES_C)
+	$(V)./build/net_party_test
 
 clean:
 	@echo "  CLEAN"

@@ -67,3 +67,17 @@ rádióval vagy a kóddal van-e a baj.
 | `data/` | Egyéb bináris adatok (`.bin`) |
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
+
+### Közös szabálypróba (2-es protokoll)
+
+A hálózati próba mindhárom gépén azonos új ROM kell. A menü kezelése változatlan.
+A játékban A üti a közös Nyálkát távolságtól függetlenül, Y kapcsolja a sárga
+petjelzőt. A gazda X gombja két tesztzóna között vált és új ellenfelet indít.
+A számok a felső képernyőn látszanak. Ellenőrizzétek, hogy mindhárom gépen
+azonos a HP, három ölésnél megáll a küldetésszámláló, a loot különbözhet.
+A loot utolsó tárgyának alapazonosítója a # után jelenik meg.
+
+A név a konzolból képzett tesztnév, a kaszt Harcos. A zónák ugyanazt a
+képernyőteret használják. A jutalom csak a kapcsolat idejére szól, kiesés
+után a menüből lehet visszalépni, a számlálók újraindulnak. Nincs SD-mentés.
+A make test a gazda szabályait vizsgálja, a rádiót külön kell mérni.
