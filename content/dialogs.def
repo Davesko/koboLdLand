@@ -1,0 +1,231 @@
+// Lakók és párbeszédeik. A történet és a hangnem: vilag/VILAG.md, vilag/DEMO.md.
+//
+// RESIDENT(azonosító, kulcs, név, mező x, mező z, alak, fajta, haj, bőr, köpeny, ruha)
+//   Alak: KOBOLD; GOAT; VOICE láthatatlan (egy tárgy vagy szörny beszél); EXTRA csak
+//   áll, nem szólítható meg. A ruha egy tárgy kulcsa az items.def-ből.
+//
+// SCENE(azonosító, lakó, első, utolsó szakasz)
+//   Szakasz: a fő küldetésszálból ennyi van leadva (0-7). A lakó sorban mondja a
+//   szakaszhoz illő jeleneteit, aztán elölről kezdi.
+// SAY(ki, mit)   Legfeljebb 90 karakter. A játékos neve "Te".
+// STAGE(szöveg)  Leírás, nem mondja senki.
+//
+// Csak magyar betű és ASCII jel lehet benne: nincs magyar idézőjel és gondolatjel.
+
+RESIDENT(1,  CAMPFIRE,  "Tábortűz",        52, 44,  VOICE,  0, 0, 0, 0, CLOTH_BODY)
+RESIDENT(2,  MAMA,      "Bögre Mama",      27, 145, KOBOLD, 1, 1, 4, 0, CLOTH_BODY)
+RESIDENT(3,  PUSZEDLI,  "Madame Puszedli", 30, 148, KOBOLD, 2, 1, 1, 3, CLOTH_BODY)
+RESIDENT(4,  CSIKK,     "Öreg Csikk",      30, 146, KOBOLD, 0, 1, 2, 2, CLOTH_BODY)
+RESIDENT(5,  GOAT,      "Kecske",          28, 147, GOAT,   0, 0, 0, 0, CLOTH_BODY)
+RESIDENT(6,  BODOG,     "Pernye Bódog",    25, 147, KOBOLD, 1, 0, 5, 2, LEATHER_BODY)
+RESIDENT(7,  VAZUL,     "Tiszta Vazul",    75, 46,  KOBOLD, 2, 2, 3, 1, CLOTH_BODY)
+RESIDENT(8,  BEGGAR,    "Koldus",          72, 44,  KOBOLD, 1, 0, 2, 2, LEATHER_BODY)
+RESIDENT(9,  BOUNCER,   "Kidobó",          73, 43,  KOBOLD, 0, 2, 0, 0, PLATE_BODY)
+RESIDENT(10, PASSERBY,  "Járókelők",       79, 43,  KOBOLD, 2, 0, 0, 3, CLOTH_BODY)
+RESIDENT(11, PASSERBY2, "",                79, 44,  EXTRA,  0, 1, 5, 1, LEATHER_BODY)
+RESIDENT(12, BRUTE,     "Kiabálás",        68, 20,  VOICE,  0, 0, 0, 0, CLOTH_BODY)
+
+// --- Koboldtábor ---
+SCENE(1, CAMPFIRE, 0, 7)
+SAY("Te", "Miért nem gyújtod meg a cigimet?!")
+SAY("Tábortűz", "Kérdezd meg a Lángmagot! Ja nem, bocs, AZT ELTÖRTÉTEK!")
+SAY("Te", "Mondtam már, hogy bocsánat!")
+SAY("Tábortűz", "Nekem nem mondtad!")
+SAY("Te", "...Bocsánat.")
+SAY("Tábortűz", "Most már késő, a picsába!")
+
+// --- A Részeg Vakond ---
+SCENE(2, MAMA, 0, 7)
+SAY("Bögre Mama", "Háromezer-négyszáztizenkét garas.")
+SAY("Te", "Mennyi?! Mi a fasz kerül ennyibe?")
+SAY("Bögre Mama", "Két zongora.")
+SAY("Te", "Minek nekem két zongora?!")
+SAY("Bögre Mama", "Az elsőt kidobtad az ablakon.")
+SAY("Te", "És a másodikat?")
+SAY("Bögre Mama", "Utánadobtad, hogy ne legyen egyedül!")
+SAY("Te", "...Hát ez viszont kedves volt tőlem.")
+SAY("Bögre Mama", "Sírtunk is. Az ablakot ezért nem számoltam fel.")
+
+SCENE(3, MAMA, 0, 7)
+SAY("Bögre Mama", "Kiöntöttük a buli hányását a rétre, és most nem enged át senkit!")
+SAY("Te", "Hogyhogy nem enged át? Az egy hányás!")
+SAY("Bögre Mama", "Vámot szed!")
+SAY("Te", "És ti kifizetitek?!")
+SAY("Bögre Mama", "Egyenruhája van!")
+
+SCENE(4, MAMA, 0, 7)
+SAY("Bögre Mama", "Ki hányt bele a harmonikába?!")
+SAY("Harmonikás", "Én! De csak azután, hogy más már belehányt!")
+SAY("Bögre Mama", "És ez miért mentség?")
+SAY("Harmonikás", "Mert ha én kezdem, az bunkóság!")
+
+SCENE(5, MAMA, 0, 7)
+SAY("Bögre Mama", "Eladtam a tartozásod felét a libáknak.")
+SAY("Te", "Miért pont a libáknak?!")
+SAY("Bögre Mama", "Mert ők voltak a legkedvesebbek!")
+STAGE("Az ablak előtt elrepül egy szekrény.")
+SAY("Te", "Milyenek voltak a többiek?")
+SAY("Bögre Mama", "Hattyúk.")
+
+SCENE(6, PUSZEDLI, 0, 7)
+SAY("Madame Puszedli", "Egy vendégünk gatya nélkül távozott. Az ablakon át.")
+SAY("Te", "Miért nem az ajtón?")
+SAY("Madame Puszedli", "Az ajtóban a felesége állt.")
+SAY("Te", "Utána jött?")
+SAY("Madame Puszedli", "Nem, ő a csütörtöki vendégünk.")
+
+SCENE(7, PUSZEDLI, 0, 2)
+SAY("Madame Puszedli", "Bódog, a bányamester kilenc napja nem jött sakkozni.")
+SAY("Te", "Lehet, hogy beteg.")
+SAY("Madame Puszedli", "A bulin lenyelt valamit. Olvasni lehetett a hasánál.")
+
+SCENE(8, PUSZEDLI, 3, 7)
+SAY("Madame Puszedli", "Bódog visszajött sakkozni! Hét kilóval könnyebb.")
+SAY("Te", "Ne is mondja. Ott voltam.")
+SAY("Madame Puszedli", "Tudom, drágám. Azt mondja, gyönyörűen énekel.")
+
+SCENE(9, CSIKK, 0, 7)
+SAY("Te", "Csikk atya?! Maga mit keres itt?")
+SAY("Öreg Csikk", "Csak a vécére ugrottam be.")
+SAY("Te", "Ja, én is.")
+SAY("Madame Puszedli", "Csikk, drágám! Kész a csónak!")
+SAY("Te", "Milyen csónak?")
+SAY("Öreg Csikk", "Semmilyen.")
+SAY("Te", "Evezni szokott?")
+SAY("Öreg Csikk", "Engem eveznek, fiam. És most fordulj el, a picsába!")
+
+SCENE(10, CSIKK, 0, 7)
+SAY("Öreg Csikk", "Ez az utolsó gyufa a Lángról! Ha elalszik, vége a hitünknek! Ne fújj!")
+SAY("Te", "Nem fújok!")
+SAY("Öreg Csikk", "Most is fújtál!")
+SAY("Te", "Az a szél volt!")
+SAY("Öreg Csikk", "Kinek a szele?")
+SAY("Te", "...Az enyém.")
+SAY("Öreg Csikk", "A HITÜNK ELŐTT, BAZMEG?!")
+
+SCENE(11, GOAT, 0, 7)
+STAGE("A kecske rád néz.")
+SAY("Te", "Mi van?")
+STAGE("A kecske tovább néz.")
+SAY("Te", "Nem csináltam semmit!")
+STAGE("A kecske tudja.")
+
+SCENE(12, BODOG, 3, 7)
+SAY("Pernye Bódog", "Ugye nem néztél oda?")
+SAY("Te", "Nem.")
+SAY("Pernye Bódog", "És hallottál valamit?")
+SAY("Te", "Énekeltem.")
+SAY("Pernye Bódog", "Szép hangod van. A refrénnél megkönnyebbültem.")
+SAY("Te", "Bódog, az a szilánk még mindig izzik.")
+SAY("Pernye Bódog", "Vidd csak el, én már végeztem vele.")
+
+SCENE(13, BODOG, 3, 7)
+SAY("Pernye Bódog", "Senki nem szólt, hogy vége a műszaknak. Azt hittem, számítanak rám.")
+SAY("Te", "Számítanak. Csak nem a bányában.")
+SAY("Pernye Bódog", "...Ez most nagyon jólesett.")
+SAY("Te", "Sírsz?")
+SAY("Pernye Bódog", "Kilenc nap után minden kijön, bazmeg!")
+
+// --- Alsókorty. Vazul soha nem káromkodik: ez a nyom. ---
+SCENE(14, VAZUL, 0, 7)
+SAY("Tiszta Vazul", "Jó napot! Megkérném, hogy a cipőjét hagyja kint.")
+SAY("Te", "Nincs rajtam cipő. És az utcán vagyunk.")
+SAY("Tiszta Vazul", "Értem. Akkor a lábát.")
+SAY("Te", "...Azt hogy?")
+SAY("Tiszta Vazul", "Semmi baj. Majd felmosok. Mindig felmosok.")
+
+SCENE(15, VAZUL, 0, 7)
+SAY("Tiszta Vazul", "Szörnyű éjszaka volt. Tizenegy óra negyvenkettőkor tört el.")
+SAY("Te", "Honnan tudja ilyen pontosan?")
+SAY("Tiszta Vazul", "Kér teát?")
+SAY("Te", "Azt kérdeztem, honnan tudja.")
+SAY("Tiszta Vazul", "Kamillást vagy citromfüvet?")
+SAY("Te", "...Citromfüvet.")
+SAY("Tiszta Vazul", "Remek választás. A szilánkokat pedig hozza ide, nekem.")
+
+SCENE(16, BEGGAR, 0, 7)
+SAY("Koldus", "Szervusz, mágusom! Varázsolj már egy ezrest a kezembe, mennék busszal a kőbányára!")
+
+SCENE(17, BOUNCER, 0, 7)
+SAY("Kidobó", "Te pisáltál bele a tubába.")
+SAY("Te", "Összekeversz valakivel.")
+SAY("Kidobó", "Én vagyok a tubás. Belefújtam.")
+SAY("Te", "Baszki. Ne haragudj.")
+SAY("Kidobó", "Végig kellett játszanom a számot. Esküvő volt.")
+SAY("Te", "Kinek az esküvője?")
+SAY("Kidobó", "Az enyém.")
+
+// --- Elkapott beszélgetések ---
+SCENE(18, PASSERBY, 0, 7)
+SAY("Halál", "Eljöttem érted. Én vagyok a Halál.")
+SAY("Kobold", "Ne már, pont most?! Holnap van a születésnapom!")
+SAY("Halál", "Tudom. Nem vettem semmit, és így a legegyszerűbb.")
+
+SCENE(19, PASSERBY, 0, 7)
+SAY("Lovag", "Megöltem a sárkányt, hercegnő! Szabad vagy!")
+SAY("Hercegnő", "Megölted ZSOLTOT?!")
+SAY("Lovag", "...Fogva tartott!")
+SAY("Hercegnő", "Tizenegy éve együtt élünk, bazmeg! Most vettünk konyhát!")
+
+SCENE(20, PASSERBY, 0, 7)
+SAY("Vámpír", "Nem léphetek be, amíg be nem hívsz.")
+SAY("Kobold", "Gyere be!")
+SAY("Vámpír", "Nem úgy hangzott, mintha tényleg szeretnéd.")
+SAY("Kobold", "GYERE MÁR BE, BAZMEG!")
+SAY("Vámpír", "Na, most meg kiabálsz.")
+
+SCENE(21, PASSERBY, 0, 7)
+SAY("Jósnő", "Látom a jövődet! Kedden nagyon gazdag leszel!")
+SAY("Kobold", "Úristen! És mikor halok meg?")
+SAY("Jósnő", "Hát, a kedd elég sűrű lesz.")
+
+SCENE(22, PASSERBY, 0, 7)
+SAY("Kobold", "Azt kívánom, hogy az exem bánja meg, hogy elhagyott!")
+SAY("Dzsinn", "Megbánta.")
+SAY("Kobold", "Tényleg?! Honnan tudod?")
+SAY("Dzsinn", "Együtt vagyunk. Folyton rólad beszél, kurvára elegem van belőle.")
+
+SCENE(23, PASSERBY, 0, 7)
+SAY("Sámán", "Sikerült! Három nap után visszahoztalak a halálból!")
+SAY("Halott", "Három nap után?! Végre elaludtam, te geci!")
+
+SCENE(24, PASSERBY, 0, 7)
+SAY("Kobold", "Te teremtetted a világot?")
+SAY("Isten", "Én. Hat nap alatt.")
+SAY("Kobold", "Látszik.")
+SAY("Isten", "Csoportmunka volt, és csak én dolgoztam, jó?!")
+
+SCENE(25, PASSERBY, 0, 7)
+SAY("Kobold", "Kihúztam a kardot a kőből! Én vagyok a kiválasztott!")
+SAY("Őr", "DUGD VISSZA, AZ TARTJA A VÁROST!")
+
+SCENE(26, PASSERBY, 0, 7)
+SAY("Időutazó", "A jövőből jöttem! Csak te mentheted meg a világot!")
+SAY("Kobold", "Én?! Miért, mit fogok csinálni?")
+SAY("Időutazó", "SEMMIT, BAZMEG! Ezért jöttem vissza tizedszer!")
+
+SCENE(27, PASSERBY, 0, 7)
+SAY("Démon", "KI MERTE MEGIDÉZNI A POKOL URÁT?!")
+SAY("Kobold", "Bocsi, elírtam. A Pékek Urát akartam.")
+SAY("Démon", "...")
+SAY("Kobold", "Kenyeret nem tudsz véletlenül?")
+SAY("Démon", "De. Kovászosat.")
+
+// --- A bánya felé vezető út, ahonnan a Bányarém még nem ébred fel ---
+SCENE(28, BRUTE, 0, 2)
+SAY("Bányarém", "KILENC NAPJA NEM VOLTAM VÉCÉN!")
+SAY("Te", "Hát menj ki, baszd meg, senki nincs itt!")
+SAY("Bányarém", "TE ITT VAGY! HALLANÁD!")
+SAY("Te", "Befogom a fülem.")
+SAY("Bányarém", "AZ KEVÉS! ÉNEKELJ IS!")
+SAY("Te", "Most komolyan énekeljek, amíg te szarsz?")
+SAY("Bányarém", "DE NE SZOMORÚT!")
+STAGE("Énekelni kezdesz. Bódog elindul, aztán megáll.")
+SAY("Bányarém", "NEM MEHETEK! AMÍG ÁLLOK, DOLGOZNOM KELL!")
+SAY("Te", "Akkor üsselek le?")
+SAY("Bányarém", "MEGTENNÉD?")
+
+SCENE(29, BRUTE, 3, 7)
+SAY("Bányarém", "BÓDOG BETEGSZABIN VAN! ÉN HELYETTESÍTEM!")
+SAY("Te", "És te mióta nem voltál vécén?!")
+SAY("Bányarém", "A BETANÍTÁSON AZT MONDTÁK, EZ A MUNKAKÖR RÉSZE!")

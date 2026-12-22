@@ -147,6 +147,14 @@ számok: `content/skills.def`):
 A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
 aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
 
+### Lakók és párbeszédek
+
+Van, akit meg lehet szólítani: a kocsmában, a tábornál, Alsókortyban és a bánya
+felé. A beszélgetés az alsó képernyőn nyílik, a játék közben sem áll meg, sebzésre
+bezárul. Minden játékos külön beszélget, a hálózat nem tud róla. Egy lakó sorban
+mondja a jeleneteit, és a főszál állásától függ, melyek jönnek szóba. Küldetést
+egyelőre nem adnak: azokat a napló vezeti.
+
 ### Küldetések [JAVASLAT]
 
 Típusok: ölj meg, gyűjts, kísérj, beszélj, főellenség. A történet fő

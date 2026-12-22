@@ -5,6 +5,8 @@ az 1. szinttől kb. a 10.-ig. Egyedül és hárman is játszható. **[JAVASLAT]*
 
 A világ, a szereplők és a hangnem: [VILAG.md](VILAG.md). **Durva, 18+.**
 
+Ami ezekből már a játékban is elhangzik: [dialogs.def](../content/dialogs.def).
+
 ## Röviden
 
 A játékosok a taverna asztala alatt ébrednek. Kiderül, hogy ők őrizték a

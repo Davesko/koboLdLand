@@ -8,6 +8,7 @@
 
 #include "bag.h"
 #include "sky.h"
+#include "talk.h"
 #include "ui.h"
 #include "world.h"
 
@@ -171,6 +172,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     if (!left && x < 199)
     {
         if(y>=132 && near_gate(hero->x>>12,hero->z>>12)) return PANEL_PASSAGE;
+        if(y>=132 && talk_near(hero)) return PANEL_TALK;
         if(y>=132) touch_tab(TAB_QUESTS);
         else { atlas_open=true; changed=true; }
         return PANEL_NONE;
@@ -518,8 +520,20 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         }
         else if(inside && party->wave==3) text="Megtisztítva";
     }
+    static char greeting[48];
+    static const Resident *greeted;
+    const Resident *who=talk_near(hero);
+    static bool calm;
+    bool quiet=who && talk_calm(hero);
+    if(who && (who!=greeted || quiet!=calm)) {
+        snprintf(greeting,sizeof(greeting),"%s%s",quiet?"A   ":"",who->name);
+        drawn_text=NULL; // Ugyanaz a tároló, más szöveg
+    }
+    greeted=who;
+    calm=quiet;
     if(signal_text) text=signal_text;
     else if(gate) text=gate->label;
+    else if(who) text=greeting;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (all || text != drawn_text || (text==enemy && clock_frames%10==0))
         draw_ribbon(text, notice_left || text==signal_text);

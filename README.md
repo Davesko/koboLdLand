@@ -78,6 +78,10 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
   SELECT napszak. A kamera követheti az ellenfelet, a támadás a legközelebbit éri.
 - A négy képesség a térkép mellett érinthető. A szám a költség, töltéskor a
   hátralévő idő is látszik. Balra lent ital, jobbra a társ jelzője.
+- A lakók fölött szikra lebeg. Mellettük A vagy a szalag érintése nyitja a
+  beszélgetést, A lép tovább, B abbahagyja. Ha ellenség van a közelben, az A üt,
+  ilyenkor csak a szalag nyitja. Beszélgetni csak magadnak nyílik meg, a társak
+  közben szabadon mozognak.
 - A térkép az atlaszt nyitja. A Napló fülön három küldetésszál van. Nyiss meg egyet,
   jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
   a piros az ellenfél. A harc a napló és a táska böngészése alatt is folytatódik.

@@ -2,6 +2,8 @@
 #include <nds.h>
 #include "arena_creator.h"
 #include "lobby.h"
+#include "npc.h"
+#include "talk.h"
 #include "menu_style.h"
 #include <string.h>
 #include "creature.h"
@@ -50,6 +52,7 @@ static void start(void)
     local=scene==PLAY?net_local_slot():0;
     mask=1u<<local;
     locked=-1;
+    talk_close();
     panel_close();
     panel_changed();
     world_stream(home_x,home_z,25);
@@ -103,6 +106,28 @@ static void lock_target(Hero *h,bool toggle)
     if(!camera.locked) locked=-1;
 }
 
+// Beszélgetés közben a kobold áll, és nem üt. Ha megsebzik, vége a csevejnek.
+static void chat(const Hero *h,Input *input)
+{
+    static int hp;
+    static bool quiet; // Az ablakot záró A még ne legyen ütés
+    if(talk_active())
+    {
+        if(h->fighter.hp<hp) talk_close();
+        else talk_update(input);
+        *input=(Input){.held=input->held&KEY_A};
+        quiet=true;
+    }
+    else if((input->pressed&KEY_A) && !camera.locked && talk_near(h) && talk_calm(h))
+    {
+        talk_open(talk_near(h));
+        quiet=true;
+    }
+    if(!(input->held&KEY_A)) quiet=false;
+    if(quiet) input->held&=~KEY_A;
+    hp=h->fighter.hp;
+}
+
 static void update(Input input)
 {
     Hero *h=&heroes[local];
@@ -112,6 +137,7 @@ static void update(Input input)
         input=(Input){0};
         panel_notice("Újjáéledés...");
     }
+    chat(h,&input);
     int action=(input.held&KEY_A)?BASIC:-1;
     bool pet=false;
     if(input.pressed&KEY_TOUCH)
@@ -140,6 +166,7 @@ static void update(Input input)
                 action=-1;
                 break;
             }
+            case PANEL_TALK: talk_open(talk_near(h)); break;
             case PANEL_CLAIM: action=CLAIM+index; break;
             case PANEL_SKILL: action=X_SKILL+index; break;
             case PANEL_PET: pet=true; panel_changed(); break;
@@ -275,6 +302,7 @@ static void draw(void)
         if(scene==PLAY && net_party()->players[i].pet)
             gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM);
     }
+    if(scene==PLAY) npc_draw(h,talk_stage(),frame);
     if(scene==PLAY)
         for(int i=12;i<gate_count;i+=2) {
             int x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
@@ -358,7 +386,7 @@ void explore_run(void)
                 }
             }
         }
-        else if((input.pressed&KEY_START) && !panel_close())
+        else if((input.pressed&KEY_START) && !talk_close() && !panel_close())
         {
             net_leave();
             scene=TITLE;
@@ -367,7 +395,8 @@ void explore_run(void)
         if(scene==PLAY)
         {
             update(input);
-            panel_draw(heroes,NET_MAX_PLAYERS,local);
+            if(talk_active()) talk_draw();
+            else panel_draw(heroes,NET_MAX_PLAYERS,local);
             sky_update();
         }
         else

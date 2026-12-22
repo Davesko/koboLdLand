@@ -13,6 +13,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `skills.def` | Képességek |
 | `pieces.def` | A világ 8x8 mezős darabjai, betűkkel kirajzolva |
 | `world.def` | A világ térképe a darabokból |
+| `dialogs.def` | Lakók, helyük és a párbeszédeik |
 
 ## Szabályok
 
@@ -25,3 +26,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 - Az értékek az 1. szintre szólnak. Magasabb szinten a kód szorozza fel őket
   (`scale_by_level`): az 50. szinten kb. 10,8-szoros.
 - Módosítás után futtasd: `make test`. Ez az egyensúlyt is ellenőrzi.
+- A `dialogs.def` nevei és szövegei lehetnek ékezetesek, mert az alsó képernyő
+  betűi ismerik a magyar betűket. A `make test` szól, ha egy szöveg 90
+  karakternél hosszabb, ismeretlen jel van benne, egy lakó tárgyban vagy átjáró
+  mellett áll, egy azonosító kétszer szerepel, vagy Tiszta Vazul káromkodik.
