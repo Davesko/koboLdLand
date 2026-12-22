@@ -136,6 +136,7 @@ static void reward_party(NetParty *p, int kind)
         }
         if (progress_add_xp(&r->progress, xp_for_kill(mob, 10, r->progress.level)))
             equip(p, i, false);
+        journal_update(&r->journal,0,0,kind);
         if (r->kills < 3)
             ++r->kills;
     }
@@ -212,6 +213,12 @@ static void act(NetParty *p, int i)
     PlayerPacket *a = &v->players[i];
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
+    if(a->action>=CLAIM)
+    {
+        int xp=journal_claim(&r->journal,a->action-CLAIM);
+        if(xp && progress_add_xp(&r->progress,xp)) equip(p,i,false);
+        return;
+    }
     if(a->action==DRINK && fighter_alive(hero) && r->potions && !r->potion_wait)
     {
         if(fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
@@ -436,6 +443,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             *old = a;
             if(refresh) equip(p,i,false);
         }
+        if(active(v,i)) journal_update(&r->journal,a.x,a.y,0);
         if (change || !active(v,i) || !fighter_alive(&p->heroes[i]))
             r->echo = r->pulse = r->charge = 0;
         else

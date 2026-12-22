@@ -12,7 +12,7 @@
 #include "world_draw.h"
 #include "hero.h"
 
-enum Screen { CREATE, LOBBY, PLAY };
+enum Screen { CREATE, INTRO, LOBBY, PLAY };
 static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
 static Camera camera;
@@ -62,6 +62,7 @@ static void start(void)
     if(scene==PLAY)
     {
         hero_fill_bag(h,&rng);
+        for(int i=5;i<BAG_SIZE;i++) h->bag[i]=(Item){0};
         net_gear(h->equipment,false);
     }
     camera_init(&camera,h->x,h->y,h->z,16384);
@@ -113,6 +114,7 @@ static void update(Input input)
         int index=0;
         switch(panel_touch(h,x,y,&index))
         {
+            case PANEL_CLAIM: action=CLAIM+index; break;
             case PANEL_SKILL: action=X_SKILL+index; break;
             case PANEL_PET: pet=true; panel_changed(); break;
             case PANEL_POTION: action=DRINK; break;
@@ -126,7 +128,7 @@ static void update(Input input)
     lock_target(h,input.pressed&KEY_X);
     hero_update(h,&input,&camera);
     if(h->pose.roll==ROLL_FRAMES-1) action=EVADE;
-    else if(h->pose.roll || h->pose.swimming) action=-1;
+    else if(action<CLAIM && (h->pose.roll || h->pose.swimming)) action=-1;
     world_stream(h->x,h->z,1);
     camera_update(&camera,h->x,h->y,h->z,!!(input.held&KEY_L)-!!(input.held&KEY_R));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
@@ -263,7 +265,12 @@ void explore_run(void)
         bool back=(input.pressed&KEY_B) || ((input.pressed&KEY_TOUCH) && input.touch_y>=160);
         if(scene==CREATE)
         {
-            if(arena_creator_update(&input)) scene=LOBBY;
+            if(arena_creator_update(&input)) scene=INTRO;
+        }
+        else if(scene==INTRO)
+        {
+            if(input.pressed&KEY_B) scene=CREATE;
+            else if(input.pressed&(KEY_A|KEY_TOUCH)) scene=LOBBY;
         }
         else if(scene==LOBBY)
         {
@@ -302,7 +309,21 @@ void explore_run(void)
             h->yaw+=110*(!!(input.held&KEY_R)-!!(input.held&KEY_L));
             camera.z=h->z+FX(2.15);
             camera.y=h->y+FX(1.05);
-            if(scene==CREATE) arena_preview(); else lobby_draw();
+            if(scene==CREATE) arena_preview();
+            else if(scene==INTRO)
+            {
+                panel_begin("A Részeg Vakond","01 / 01");
+                card(7,31,242,121,INK);
+                label(16,42,GOLD,"Bögre Mama");
+                label(16,62,PAPER,"Kilenc napja alszol az asztalom alatt.");
+                label(16,77,PAPER,"A Lángmag darabokban. Az ablak is.");
+                label(16,92,PAPER,"A két zongorával 3412 garas lesz.");
+                label(16,115,MINT,"Első nyom");
+                label(16,131,PAPER,"Menj a tűzhöz. A napló a középső fül.");
+                card(8,161,240,26,GOLD);
+                ui_text_center(128,168,"A   Indulás a táborba",NIGHT,false);
+            }
+            else lobby_draw();
             ui_flush();
         }
         effects_update(heroes[local].x,heroes[local].z,frame);

@@ -11,7 +11,7 @@ typedef enum
     PANEL_CLASS,  // Másik kasztot kér
     PANEL_LOOK,   // Másik kinézetet kér
     PANEL_SKILL,  // index: 0-3
-    PANEL_POTION, PANEL_PET,
+    PANEL_POTION, PANEL_PET, PANEL_CLAIM,
 } PanelAction;
 
 void panel_init(void);

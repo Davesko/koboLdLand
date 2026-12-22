@@ -1,4 +1,5 @@
 #include "panel.h"
+#include "menu_style.h"
 
 #include <nds.h>
 #include <stdio.h>
@@ -39,6 +40,7 @@ static struct
 static int ring_count;
 
 static bool bag_shown;
+static int active_tab=-1, tracked, detail=-1;
 static bool changed;
 static const char *notice;
 static int notice_left;
@@ -99,8 +101,8 @@ void panel_notice(const char *text)
 
 bool panel_close(void)
 {
-    if (!bag_shown)
-        return false;
+    if (active_tab<0) return false;
+    active_tab=detail=-1;
     bag_shown = false;
     changed = true;
     return true;
@@ -108,20 +110,14 @@ bool panel_close(void)
 
 static PanelAction touch_tab(int tab)
 {
-    static const char *const soon[TAB_COUNT] = {
-        NULL, "Képességek: hamarosan", "Küldetések: hamarosan", "Csapat: hamarosan",
-        "Menü: hamarosan",
-    };
-    if (tab == TAB_BAG && !panel_close())
+    if(tab==active_tab) panel_close();
+    else
     {
-        bag_shown = true;
-        changed = true;
-        bag_open();
-    }
-    else if (tab != TAB_BAG)
-    {
-        panel_close(); // Az üzenet a harci nézet szalagján látszik
-        panel_notice(soon[tab]);
+        active_tab=tab;
+        detail=-1;
+        bag_shown=tab==TAB_BAG;
+        if(bag_shown) bag_open();
+        changed=true;
     }
     return PANEL_NONE;
 }
@@ -137,18 +133,41 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         return action == BAG_LOOK ? PANEL_LOOK : action == BAG_CLASS ? PANEL_CLASS : PANEL_NONE;
     }
 
+    if(active_tab>=0)
+    {
+        if(active_tab==TAB_QUESTS)
+        {
+            if(detail<0 && y>=28 && y<151)
+                detail=(y-28)/41;
+            else if(detail>=0 && y>=115)
+            {
+                if(x<85) detail=-1;
+                else
+                {
+                    const Journal *j=&net_party()->rewards[net_local_slot()].journal;
+                    const Quest *q=journal_current(j,detail);
+                    tracked=detail;
+                    *index=detail;
+                    panel_close();
+                    if(q && j->count[tracked]>=q->count) return PANEL_CLAIM;
+                }
+            }
+        }
+        else panel_close();
+        changed=true;
+        return PANEL_NONE;
+    }
     bool left = x < 3 + BUTTON_W;
     if (!left && x < 199)
     {
-        panel_notice("A nagy térkép még készül");
+        touch_tab(TAB_QUESTS);
         return PANEL_NONE;
     }
     if (y >= QUICK_Y)
     {
         if (left)
             return PANEL_POTION;
-        panel_notice("Még nincs társállatod");
-        return PANEL_NONE;
+        return PANEL_PET;
     }
     *index = (y >= 56 ? 2 : 0) + !left;
     return PANEL_SKILL;
@@ -156,16 +175,14 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
 
 static void draw_tabs(void)
 {
-    ui_background(SHEET_PLAY, 0, TAB_Y - 1, UI_WIDTH, UI_HEIGHT - TAB_Y + 1);
-    for (int i = 0; i < TAB_COUNT; i++)
+    static const char *names[]={"Táska","Tudás","Napló","Csapat","Menü"};
+    ui_fill(0,156,256,36,NIGHT);
+    for(int i=0;i<TAB_COUNT;i++)
     {
-        int x = 4 + i * 50;
-        ui_sprite(i * 24, SHEET_TABS, 22, 22, x + 13, 164, RAMP_GOLD);
-        if (i == TAB_BAG && bag_shown)
-        {
-            ui_outline(x, 160, 48, 30, UI_GOLD);
-            ui_outline(x + 1, 161, 46, 28, UI_WHITE);
-        }
+        int x=4+i*50;
+        card(x,157,48,35,i==active_tab?DEEP:INK);
+        ui_sprite(i*24,SHEET_TABS,22,22,x+13,158,RAMP_GOLD);
+        ui_text_center(x+24,180,names[i],i==active_tab?MINT:PAPER,false);
     }
 }
 
@@ -173,7 +190,7 @@ static void draw_skill(const Hero *hero, int slot)
 {
     const SkillDef *skill = content_skill(hero->skills.id[slot]);
     int x = skill_pos[slot][0], y = skill_pos[slot][1];
-    ui_background(SHEET_PLAY, x, y, BUTTON_W, SKILL_H);
+    card(x,y,BUTTON_W,SKILL_H,INK);
     if (!skill)
         return;
 
@@ -217,7 +234,7 @@ static int skill_state(const Hero *hero, int slot)
 static void draw_quick(const Hero *hero)
 {
     char text[8];
-    ui_background(SHEET_PLAY, 3, QUICK_Y, BUTTON_W, QUICK_H);
+    card(3,QUICK_Y,BUTTON_W,QUICK_H,INK);
     ui_sprite(0, SHEET_QUICK, 32, 32, 3 + 6, QUICK_Y + 3, RAMP_GOLD);
     if (!hero->potions || hero->potion_wait)
         ui_darken(3 + 4, QUICK_Y + 4, BUTTON_W - 8, QUICK_H - 8);
@@ -230,8 +247,9 @@ static void draw_quick(const Hero *hero)
 
 static void draw_pet(void)
 {
+    card(199,QUICK_Y,BUTTON_W,QUICK_H,INK);
     ui_sprite(32, SHEET_QUICK, 32, 32, 199 + 11, QUICK_Y + 3, RAMP_GOLD);
-    ui_darken(199 + 4, QUICK_Y + 4, BUTTON_W - 8, QUICK_H - 8);
+    if (!net_party()->players[net_local_slot()].pet) ui_darken(199 + 4, QUICK_Y + 4, BUTTON_W - 8, QUICK_H - 8);
 }
 
 static void draw_ring(int life, int smoke)
@@ -252,8 +270,8 @@ static void draw_ring(int life, int smoke)
 
 static void draw_ribbon(const char *text, bool is_notice)
 {
-    ui_background(SHEET_PLAY, 57, 134, 142, 22);
-    ui_text_center(MAP_X, 139, text, is_notice ? UI_LIFE_DARK : UI_INK, false);
+    card(59,135,138,20,DEEP);
+    ui_text_center(MAP_X, 139, text, is_notice ? GOLD : MINT, false);
 }
 
 static int map_mark(PropId prop, GroundId ground)
@@ -365,7 +383,7 @@ static void draw_map(const Hero heroes[], int count, int local)
     draw_marks(px, pz);
     for (int i = 0; i < count; i++)
     {
-        if (i == local)
+        if (i == local || !net_party()->players[i].id)
             continue;
         int32_t dx = (heroes[i].x >> 10) - px, dy = (heroes[i].z >> 10) - pz;
         int32_t distance = fx_length(dx, dy);
@@ -376,6 +394,20 @@ static void draw_map(const Hero heroes[], int count, int local)
             dy = dy * (MAP_RADIUS - 4) / distance;
         }
         draw_dot(dx, dy, UI_RAMP(RAMP_SKIN + heroes[i].look.skin, 3));
+    }
+    const HostPacket *v=net_party();
+    for(int i=0;i<MOB_COUNT;i++)
+    {
+        int x=v->mobs[i].x/4-px,z=v->mobs[i].y/4-pz;
+        if(v->mobs[i].hp && x*x+z*z<47*47) draw_dot(x,z,ROSE);
+    }
+    const Quest *q=journal_current(&v->rewards[local].journal,tracked);
+    if(q && !q->mob)
+    {
+        int x=q->x*4-px,z=q->z*4-pz;
+        int d=fx_length(x,z);
+        if(d>47) { x=x*47/d; z=z*47/d; }
+        draw_dot(x,z,GOLD);
     }
     draw_arrow(heroes[local].yaw);
 }
@@ -392,7 +424,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
 
     if (all)
     {
-        ui_background(SHEET_PLAY, 0, 0, UI_WIDTH, TAB_Y);
+        ui_fill(0,0,UI_WIDTH,156,NIGHT);
         draw_pet();
     }
     for (int i = 0; i < SKILL_SLOTS; i++)
@@ -418,18 +450,103 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     int sky = sky_phase();
     if (all || sky != drawn_sky)
     {
-        ui_background(SHEET_PLAY, 121, 2, 15, 15);
+        ui_fill(121,2,15,15,NIGHT);
         ui_sprite((8 + sky) * 8, SHEET_MARKS, 8, 8, 124, 5, RAMP_GOLD);
     }
     drawn_sky = sky;
 
     const char *text = notice_left ? notice : world_place_name(hero->x >> 12, hero->z >> 12);
+    const Journal *journal=&net_party()->rewards[local].journal;
+    const Quest *goal=journal_current(journal,tracked);
+    if(!notice_left && goal && journal->count[tracked]>=goal->count) text="Napló: jutalom vár";
     if (all || text != drawn_text)
         draw_ribbon(text, notice_left);
     drawn_text = text;
 
     if (all || clock_frames % MAP_FRAMES == 0)
         draw_map(heroes, count, local);
+}
+
+static void book(int local)
+{
+    const HostPacket *v=net_party();
+    const NetReward *r=&v->rewards[local];
+    const Journal *j=&r->journal;
+    static const char *lines[]={"Főszál","Felfedezés","Vadászat"};
+    static const char *heads[]={"Táska","Képességek","Küldetésnapló","Csapat","Irányítás"};
+    char buf[64];
+    ui_fill(0,0,256,156,NIGHT);
+    label(10,10,GOLD,heads[active_tab]);
+    label(175,10,MUTE,"START  vissza");
+    if(active_tab==TAB_QUESTS)
+    {
+        if(detail<0)
+        {
+            for(int i=0;i<LINES;i++)
+            {
+                const Quest *q=journal_current(j,i);
+                int y=28+41*i;
+                card(7,y,242,37,tracked==i?DEEP:INK);
+                label(16,y+7,tracked==i?MINT:MUTE,lines[i]);
+                label(16,y+22,PAPER,q?q->title:"Teljesítve");
+                if(q)
+                {
+                    snprintf(buf,sizeof(buf),"%d / %d",j->count[i],q->count);
+                    label(202,y+15,j->count[i]==q->count?GOLD:MINT,buf);
+                }
+            }
+        }
+        else
+        {
+            const Quest *q=journal_current(j,detail);
+            if(q)
+            {
+                label(10,34,PAPER,q->title);
+                label(10,53,MUTE,q->story);
+                label(10,75,MINT,q->goal);
+                snprintf(buf,sizeof(buf),"%d / %d      +%d XP",j->count[detail],q->count,q->xp);
+                label(10,96,GOLD,buf);
+            }
+            else label(10,43,MINT,"A szál lezárult.");
+            card(7,119,72,31,SLATE);
+            label(21,131,PAPER,"Vissza");
+            card(85,119,164,31,GOLD);
+            ui_text_center(167,129,!q?"Bezárás":j->count[detail]>=q->count?"Jutalom átvétele":"Követés",NIGHT,false);
+        }
+    }
+    if(active_tab==TAB_SKILLS)
+        for(int i=0;i<4;i++)
+        {
+            const SkillDef *s=arena_skill(r->progress.class_id,i);
+            if(!s) continue;
+            int y=27+i*32,k=s->id-1;
+            card(6,y,244,30,INK);
+            ui_sprite(k%8*32,SHEET_SKILLS+k/8*32,32,32,9,y-1,RAMP_GOLD);
+            label(45,y+6,PAPER,s->name);
+            snprintf(buf,sizeof(buf),"%d MP    %d mp    %d hatótáv",s->mana_pct*r->max_mana/100,s->cooldown/10,s->range?s->range:s->radius);
+            label(45,y+19,MINT,buf);
+        }
+    if(active_tab==TAB_PARTY)
+        for(int i=0;i<NET_MAX_PLAYERS;i++)
+        {
+            int y=29+i*41;
+            const NetReward *other=&v->rewards[i];
+            card(7,y,242,36,i==local?DEEP:INK);
+            if(!v->players[i].id) { label(15,y+14,MUTE,"Szabad hely"); continue; }
+            snprintf(buf,sizeof(buf),"%s   %d. szint   %s",class_name(other->progress.class_id),other->progress.level,i==local?"Te":"Társ");
+            label(15,y+6,PAPER,buf);
+            snprintf(buf,sizeof(buf),"HP %d/%d    MP %d/%d",other->hp,other->max_hp,other->mana,other->max_mana);
+            label(15,y+22,MINT,buf);
+        }
+    if(active_tab==TAB_MENU)
+    {
+        label(12,35,PAPER,"A   Támadás           B   Ugrás");
+        label(12,55,PAPER,"X   Célrögzítés       Y   Gurulás");
+        label(12,75,PAPER,"L / R   Kamera       SELECT   Napszak");
+        label(12,95,MINT,"Képességek a térkép két oldalán");
+        label(12,118,GOLD,"START a harctéren kilép.");
+        label(12,135,MUTE,"A próba nem ment az SD-kártyára.");
+    }
 }
 
 void panel_draw(const Hero heroes[], int count, int local)
@@ -444,7 +561,10 @@ void panel_draw(const Hero heroes[], int count, int local)
         draw_tabs();
     if (bag_shown)
         bag_draw(&heroes[local]);
-    else
-        draw_play(heroes, count, local, all);
+    else if(active_tab>=0)
+    {
+        if(all || clock_frames%10==0) book(local);
+    }
+    else draw_play(heroes, count, local, all);
     ui_flush();
 }

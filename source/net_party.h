@@ -2,11 +2,12 @@
 #define NET_PARTY_H
 
 #include "net.h"
+#include "journal.h"
 #include "loot.h"
 #include "skills.h"
 
 #define MOB_COUNT 3
-enum { BASIC, X_SKILL, Y_SKILL, L_SKILL, R_SKILL, EVADE, DRINK };
+enum { BASIC, X_SKILL, Y_SKILL, L_SKILL, R_SKILL, EVADE, DRINK, CLAIM };
 
 typedef struct {
     uint32_t id;
@@ -31,6 +32,7 @@ typedef struct {
     uint16_t mark_x, mark_y;
     uint8_t pulse, potions;
     uint16_t potion_wait;
+    Journal journal;
 } NetReward;
 
 typedef struct {
@@ -47,7 +49,7 @@ typedef struct {
 } HostPacket;
 
 _Static_assert(sizeof(PlayerPacket) == 52, "PlayerPacket");
-_Static_assert(sizeof(HostPacket) == 376, "HostPacket");
+_Static_assert(sizeof(HostPacket) == 388, "HostPacket");
 
 typedef struct {
     HostPacket view;
