@@ -46,10 +46,10 @@ const MobDef content_mobs[] = {
 const int content_mob_count = COUNT(content_mobs);
 
 const SkillDef content_skills[] = {
-#define SKILL(id, key, name, cls, level, target, range, radius, cooldown, mana, \
-              damage, heal, status, value, time) \
-    { id, name, cls, level, TARGET_##target, range, radius, cooldown, mana, \
-      damage, heal, STATUS_##status, value, time },
+#define SKILL(id, key, name, cls, level, branch, tier, target, range, radius, cooldown, mana, \
+              damage, heal, status, value, time, combo, bonus) \
+    { id, name, cls, level, branch, tier, TARGET_##target, range, radius, cooldown, mana, \
+      damage, heal, STATUS_##status, value, time, STATUS_##combo, bonus },
 #include "skills.def"
 #undef SKILL
 };

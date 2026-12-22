@@ -58,11 +58,11 @@ terület vagy dungeon → jobb loot.**
 | --- | --- |
 | Iránygombok | Futás a kamerához képest, vízben úszás |
 | L, R | Kamera forgatása |
-| A | Alaptámadás, beszéd, felvétel |
+| A | Alaptámadás: röviden gyenge, tartva és a felvillanáskor elengedve hatalmas. Beszéd, felvétel |
 | B | Ugrás |
 | Y | Gurulás (kitérés) |
-| X | Célpont rögzítése |
-| Érintés | Négy képesség, ital, társállat, térkép és a fülek |
+| X | Röviden: célpont rögzítése, majd váltás a következőre. Hosszan: elengedés |
+| Érintés | Négy képesség (a nagy varázslatnál utána a térképen a hely), ital, társállat, térkép és a fülek |
 | START | Nyitott fülből vissza a harchoz, különben menü |
 
 **[ELDÖNTVE]** Felül szinte csak a játékvilág látszik, minden kijelzés az alsó
@@ -80,6 +80,25 @@ Valós idejű, mert a közös játék is az. A képességeknek töltési ideje �
 manaköltsége van. A karakter sok képességet tanul, de egyszerre négyet visz
 magával: ettől egyszerű kezelni, és ettől lesz mély.
 
+**Ütem és összjáték [KIPRÓBÁLÁS ALATT]** Nem a gyors nyomkodás nyer:
+
+- Az alaptámadás töltődik (`HOLD_FRAMES`). A felvillanáskor elengedett ütés a
+  legerősebb, füstöt ad vissza, és félbeszakítja az ellenfél támadását.
+- A képességek egymásra épülnek: az egyik kábít, lassít, mérgez vagy megjelöl, a
+  másik ezt elhasználva sokkal nagyobbat üt. Ilyenkor a gomb arany keretet kap.
+- **Csapatkombó:** ha más hatására építesz, még nagyobbat szól, és mindketten
+  füstöt kaptok.
+- Az ellenfelek körrel jelzik az ütésüket. Az utolsó pillanatban kigurulva
+  füstöt kapsz, az ellenfél pedig megtántorodik.
+- A befogott célpont befogva marad, amíg a játékos nem vált. Ha meghal vagy
+  messze kerül, a befogás megszűnik, magától sosem ugrik másikra.
+
+**Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
+helyeken élnek és ott járőröznek, a biomhatár nem számít. Egy csapat együtt
+támad. Ha elfutsz, hazamennek és meggyógyulnak. A legyőzött csapat 2,5 perc
+múlva tér vissza, de csak ha senki sem látja. Egyszerre négy csapat ébred fel a
+játékosok közelében. Egy csapat egyedül legyőzhető, kettő már veszélyes.
+
 **Főellenségek [KIPRÓBÁLÁS ALATT]** Az első a Bányarém a bánya előtt
 (`source/boss.c`). Minden nagy ütését szín jelzi előre a talajon:
 
@@ -96,8 +115,7 @@ ott áll, azt elüti, a Bányarémet is, és ez nagyot visz a tartásából. 25%
 alatt gyorsabb, és hármat csap egymás után. Aki legyőzi, annak a fegyvere egy
 fokozatot fejlődik.
 
-Még nincs kész: egymásra épülő képességek, fegyvertípusok előnyei, társak
-felélesztése, a denevérek és az éneklés a harmadik szakaszban.
+Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harmadik szakaszban.
 
 ### Kasztok [JAVASLAT]
 
@@ -107,20 +125,29 @@ felélesztése, a denevérek és az éneklés a harmadik szakaszban.
 | Vadász | Távolsági, erősebb pet | Íj, tőr | Bőr |
 | Mágus | Területi sebzés | Bot, pálca | Szövet |
 | Sámán | Gyógyít és erősít | Buzogány, bot | Lánc |
+| Árnyékpenge | Méreg, kivégzés, eltűnés | Tőr, kard | Bőr |
+| Rúnavár | Véd, összehúz, lefog | Buzogány, balta, pajzs | Lemez |
 
-Kasztonként végül 12 képesség és két fejlődési ág. Az első négy (a pontos
-számok: `content/skills.def`):
+**Képességfa [KIPRÓBÁLÁS ALATT]** Kasztonként három ág, ágonként három fok, az
+ág végén egy nagy képesség. Az ágak keverhetők. A pontos számok:
+`content/skills.def`.
 
-| Kaszt | 1. szint | 3. szint | 6. szint | 10. szint |
-| --- | --- | --- | --- | --- |
-| Harcos | Erős csapás | Pajzslökés (kábít) | Pörgés (körben sebez) | Csatakiáltás (csapat támadása nő) |
-| Vadász | Célzott lövés | Mérgezett nyíl | Csapda (lassít) | Nyílzápor (területi) |
-| Mágus | Tűzgolyó (kis terület) | Fagygyűrű (lassít) | Varázspajzs (kevesebb sebzés) | Meteor (területi) |
-| Sámán | Villámcsapás | Gyógyítás | Kőbőr (csapat védelme nő) | Gyógyító eső (csapat gyógyul) |
+| Kaszt | Ágak | A nagy képességek |
+| --- | --- | --- |
+| Harcos | Pusztítás, Pajzs, Hadikürt | Világhasító, Vasfal, Hadizászló |
+| Vadász | Íjászat, Csapdák, Vadászat | Nyílzápor, Puskaporos hordó, Falkaösztön |
+| Mágus | Tűz, Jég, Arkán | Meteor, Hóvihar, Örvény |
+| Sámán | Vihar, Víz, Ősök | Égiháború, Gyógyító eső, Ősök haragja |
+| Árnyékpenge | Méreg, Árnyék, Pengék | Kivégzés, Éjfél, Vérszomj |
+| Rúnavár | Rúna, Bástya, Föld | Rúnarobbanás, Őreskü, Hegyomlás |
 
-- A képesség a szintje elérésekor magától megnyílik. A képességpontok a rangját
-  növelik 5-ig: rangonként +10% sebzés vagy gyógyítás, a többi hatásnál +10% idő.
-- A manaköltség a teljes mana százaléka. Másodpercenként 3% töltődik vissza.
+- Egy fokhoz pont, elég szint (1, 4, 8) és az ág előző foka kell. További pontok
+  a rangját növelik 5-ig: rangonként +10% sebzés vagy gyógyítás, a többi
+  hatásnál +10% idő.
+- Négy képesség van a gombokon. Cserélni és a pontokat ingyen újraosztani
+  bármikor lehet, csak harc közben nem.
+- A manaköltség a teljes mana százaléka. Másodpercenként 2% töltődik vissza, a
+  többit a jól időzített ütés, kitérés és a kombó adja.
 - Azonos hatásból egy lehet valakin: két mérgezés nem adódik össze.
 - Töltődő képesség nem cserélhető le a gombról.
 
@@ -146,6 +173,39 @@ számok: `content/skills.def`):
 
 A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
 aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
+
+### Alsókorty és a küldetésadók [KIPRÓBÁLÁS ALATT]
+
+A főváros a kezdőhely (`content/places.def`). A lakók és a boltok:
+`source/town.c`, a küldetések: `source/journal.c`. Az új feladatot a
+küldetésadónál kell elvállalni, a jutalmat a naplóból is át lehet venni.
+
+| Ki | Hol | Mit ad |
+| --- | --- | --- |
+| Bögre Mama | Részeg Vakond | Főszál, a végén A Záróra |
+| Öreg Csikk | Trafik | Felfedezés, ital garasért |
+| Tiszta Vazul | Elöljáróság | Vadászat |
+| Magányos Dezső | Céhház | Csak társsal teljesíthető feladatok |
+| Madame Puszedli | Bársony Vakondtúrás | Mellékszál |
+| Kampó | Főtér | Gá |
+| Kormos Ilka | Kovács | Fegyver nemesítése garasért |
+
+A városban és környékén nyolc titok van, a Csapat fül számolja őket.
+
+### Csarnokok [KIPRÓBÁLÁS ALATT]
+
+Kilenc dungeon, egyenként három szakasszal (`source/hall.c`). Az őrség
+legyőzése nem elég, a terem feladatát is meg kell oldani: rúnák sorrendben,
+kör megtartása, gyűjtés, két kő egyszerre. Az urak csapása a talajon látszik.
+Az utolsó három óriás, nem kábítható, és kétszer segítséget hív: addig
+sebezhetetlen. **A Záróra csak legalább két koboldnak indul el.**
+
+### Csapat [KIPRÓBÁLÁS ALATT]
+
+- Közeli társsal több az XP, és a közös győzelmek a kötelék öt szintjét
+  építik: szintenként +5% XP és +2% sebzés egymás mellett.
+- Az elterült társ mellé állva két másodperc alatt felsegíthető.
+- A Csapat fülön egy társhoz vagy haza lehet ugrani.
 
 ### Küldetések [JAVASLAT]
 

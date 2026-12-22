@@ -6,7 +6,9 @@
 #include "net_party.h"
 
 void hall_draw(const HostPacket *view, int frame);
-void hall_boss_draw(const ArenaMob *boss, bool shield, bool target, int32_t face_x, int32_t face_z,
-                    int16_t camera_yaw, int frame);
+// A csarnok urának teste a már beállított helyen, irányban.
+void hall_boss_shape(const ArenaMob *boss, int frame);
+int hall_boss_height(int kind); // 1/32 mezőben
+void hall_shield_draw(const ArenaMob *boss, int32_t x, int32_t y, int32_t z);
 
 #endif

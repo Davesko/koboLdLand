@@ -3,7 +3,7 @@
 #include "arena_creator.h"
 #include "lobby.h"
 #include "menu_style.h"
-#include "npc.h"
+#include "town.h"
 #include <string.h>
 #include "creature.h"
 #include "effects.h"
@@ -14,6 +14,8 @@
 #include "world.h"
 #include "world_draw.h"
 #include "hero.h"
+#include "sfx.h"
+#include "spells.h"
 #include "regions.h"
 
 #include "title.h"
@@ -22,7 +24,7 @@ static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
 static Camera camera;
 static Rng rng;
-static int frame,local,locked=-1;
+static int frame,local,locked=-1,hold_x;
 static uint32_t mask;
 static NetPosition positions[NET_MAX_PLAYERS];
 static int32_t home_x,home_z;
@@ -56,6 +58,7 @@ static void start(void)
     panel_changed();
     world_stream(home_x,home_z,25);
     effects_init();
+    spells_init();
     for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         int32_t x=home_x+(scene==PLAY?i*FX(0.65):0);
@@ -73,6 +76,42 @@ static void start(void)
     camera_init(&camera,h->x,h->y,h->z,16384);
 }
 
+// A párbeszéd elveszi a gombokat. Kétes esetben (csata) bezárul.
+static int talk(Hero *h,Input *input)
+{
+    const HostPacket *v=net_party();
+    const Npc *npc=town_near(h->x>>12,h->z>>12);
+    int action=-1;
+    if(town_talking())
+    {
+        if(!npc || (input->pressed&KEY_B)) panel_close();
+        else if(input->pressed&KEY_A) { action=town_confirm(); panel_changed(); }
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+    }
+    else if(npc && (input->pressed&KEY_A))
+    {
+        for(int i=0;i<MOB_COUNT;i++)
+            if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
+        panel_close();
+        town_open(npc);
+        panel_changed();
+        input->held&=~KEY_A;
+        input->pressed&=~KEY_A;
+    }
+    return action;
+}
+
+#define LOCK_FAR   FX(10)
+#define LOCK_LOST  FX(13)
+#define LOCK_HOLD  24 // Ennyi képkocka után számít hosszúnak a nyomás
+
+static void unlock(void)
+{
+    camera.locked=false;
+    locked=-1;
+}
+
 // Átlépés máshova: kapu, rév, társhoz vagy haza. Mezőben.
 static void jump(Hero *h,int x,int z)
 {
@@ -85,67 +124,89 @@ static void jump(Hero *h,int x,int z)
     h->pose=(KoboldPose){0};
     h->yaw=16384;
     camera_init(&camera,h->x,h->y,h->z,h->yaw);
-    locked=-1;
+    unlock();
     effects_init();
+    spells_init();
     panel_changed();
 }
 
-// A párbeszéd elveszi a gombokat. Kétes esetben (csata) bezárul.
-static int talk(Hero *h,Input *input)
+// Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
+// elenged. Magától sosem ugrik másikra: ha a célpont meghal vagy messze kerül,
+// a befogás megszűnik.
+static void lock_target(const Hero *h,const Input *input)
 {
     const HostPacket *v=net_party();
-    const Npc *npc=npc_near(h->x>>12,h->z>>12);
-    int action=-1;
-    if(npc_talking())
+    bool next=false;
+    if(input->held&KEY_X)
     {
-        if(!npc || (input->pressed&KEY_B)) panel_close();
-        else if(input->pressed&KEY_A) { action=npc_confirm(); panel_changed(); }
-        input->held&=KEY_TOUCH;
-        input->pressed&=KEY_TOUCH;
+        if(hold_x<LOCK_HOLD && ++hold_x==LOCK_HOLD) unlock();
     }
-    else if(npc && (input->pressed&KEY_A))
+    else
     {
-        for(int i=0;i<MOB_COUNT;i++)
-            if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
-        panel_close();
-        npc_open(npc);
-        panel_changed();
-        input->held&=~KEY_A;
-        input->pressed&=~KEY_A;
+        next=hold_x && hold_x<LOCK_HOLD;
+        hold_x=0;
     }
-    return action;
-}
-
-static void lock_target(Hero *h,bool toggle)
-{
-    const HostPacket *v=net_party();
-    if(toggle && camera.locked)
+    if(next)
     {
-        camera.locked=false;
-        locked=-1;
-        return;
-    }
-    if(toggle)
-    {
-        int best=FX(9);
-        for(int j=0;j<MOB_COUNT;j++)
+        int found=-1,best=LOCK_FAR;
+        for(int k=1;k<=MOB_COUNT;k++)
         {
+            int j=locked<0?k-1:(locked+k)%MOB_COUNT;
             const ArenaMob *m=&v->mobs[j];
             int d=fx_length(m->x*256-h->x,m->y*256-h->z);
-            if(m->hp && d<best) { best=d; locked=j; }
+            if(!m->hp || d>=best) continue;
+            found=j;
+            if(locked>=0) break;
+            best=d;
         }
-        camera.locked=locked>=0 || world_find_target(h->x,h->z,FX(9),&camera.target_x,&camera.target_z);
+        if(found>=0) { locked=found; camera.locked=true; }
+        else if(camera.locked) unlock();
+        else camera.locked=world_find_target(h->x,h->z,FX(9),&camera.target_x,&camera.target_z);
     }
     if(locked>=0)
     {
-        const ArenaMob *m=&v->mobs[locked];
-        camera.target_x=m->x*256;
-        camera.target_z=m->y*256;
-        if(!m->hp) camera.locked=false;
+        if(!v->mobs[locked].hp) unlock();
+        else creature_place(locked,&camera.target_x,&camera.target_z);
     }
-    if(camera.locked && fx_length(camera.target_x-h->x,camera.target_z-h->z)>FX(11))
-        camera.locked=false;
-    if(!camera.locked) locked=-1;
+    if(!camera.locked || fx_length(camera.target_x-h->x,camera.target_z-h->z)>LOCK_LOST) unlock();
+    net_lock(locked);
+}
+
+// A saját támadásom: odafordulok, és ha a képesség mozgat, elindulok.
+static void own_cast(Hero *h,const NetReward *r)
+{
+    int32_t x=r->cast_x*256,z=r->cast_y*256;
+    int32_t dx=x-h->x,dz=z-h->z,d=fx_length(dx,dz);
+    if(d<FX(0.1)) return;
+    if(!camera.locked) h->yaw=fx_heading(dx,dz);
+    switch(r->cast)
+    {
+        case SKILL_CHARGE:
+            if(d>FX(1.2)) hero_dash(h,x-dx*5/4/(d/FX_ONE+1),z-dz*5/4/(d/FX_ONE+1),r->fly,false);
+            break;
+        case SKILL_SHADOWSTEP: // A háta mögé
+            hero_dash(h,x+fx_mul(sinLerp(fx_heading(dx,dz)),FX(1.1)),
+                      z+fx_mul(cosLerp(fx_heading(dx,dz)),FX(1.1)),r->fly+2,false);
+            break;
+        case SKILL_BACKSTEP:
+            hero_dash(h,h->x-fx_mul(sinLerp(fx_heading(dx,dz)),FX(3)),
+                      h->z-fx_mul(cosLerp(fx_heading(dx,dz)),FX(3)),16,true);
+            break;
+        case SKILL_SKYBREAKER:
+            hero_dash(h,x,z,r->fly,true);
+            break;
+    }
+}
+
+static void tell_event(const NetReward *r)
+{
+    switch(r->event)
+    {
+        case EVENT_COMBO: panel_notice("Kombó!"); break;
+        case EVENT_TEAM:  panel_notice("Csapatkombó!"); break;
+        case EVENT_BREAK: panel_notice("Félbeszakítva!"); break;
+        case EVENT_DODGE: panel_notice("Szép kitérés, +füst"); break;
+    }
 }
 
 static void update(Input input)
@@ -158,7 +219,6 @@ static void update(Input input)
         panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
     int action=talk(h,&input);
-    if(action<0 && (input.held&KEY_A)) action=BASIC;
     bool pet=false;
     if(input.pressed&KEY_TOUCH)
     {
@@ -175,10 +235,13 @@ static void update(Input input)
                 action=-1;
                 break;
             }
-            case PANEL_ACTION: action=index; break;
+            case PANEL_ACTION: case PANEL_STUDY: action=index; break;
             case PANEL_JOIN: jump(h,positions[index].x>>4,positions[index].y>>4); break;
             case PANEL_HOME: jump(h,home_x>>12,home_z>>12); break;
-            case PANEL_SKILL: action=X_SKILL+index; break;
+            case PANEL_SKILL:
+                action=X_SKILL+index;
+                h->pose.charge=0;
+                break;
             case PANEL_PET: pet=true; panel_changed(); break;
             case PANEL_POTION: action=DRINK; break;
             case PANEL_LOOK: case PANEL_CLASS:
@@ -188,10 +251,16 @@ static void update(Input input)
         net_gear(h->equipment,memcmp(&before,&h->equipment[0],sizeof(Item))!=0);
     }
     if(input.pressed&KEY_SELECT) sky_skip();
-    lock_target(h,input.pressed&KEY_X);
-    hero_update(h,&input,&camera);
-    if(h->pose.roll==ROLL_FRAMES-1) action=EVADE;
-    else if(action<BUY_DRINK && (h->pose.roll || h->pose.swimming)) action=-1;
+    creature_update(v);
+    lock_target(h,&input);
+    int strike=hero_update(h,&input,&camera);
+    if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
+    if(action<0) action=strike;
+    if(h->pose.roll==ROLL_FRAMES-1) { action=EVADE; sfx_play(SFX_DODGE,0); }
+    else if(action<DRINK && (h->pose.roll || h->pose.swimming)) action=-1;
+    int aim_x=h->x>>8,aim_y=h->z>>8;
+    spells_aim(panel_aim(h,&aim_x,&aim_y));
+    net_aim(aim_x,aim_y);
     world_stream(h->x,h->z,1);
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
@@ -210,6 +279,13 @@ static void update(Input input)
         if(i==local && a->id)
         {
             static uint16_t last;
+            static uint8_t casts,events;
+            static bool known;
+            if(r->casts!=casts && known) own_cast(h,r);
+            if(r->events!=events && known) tell_event(r);
+            casts=r->casts;
+            events=r->events;
+            known=true;
             if(r->drops!=last && r->drops)
             {
                 int k=0;
@@ -232,7 +308,11 @@ static void update(Input input)
             h->fighter.stats.value[STAT_MANA]=r->max_mana;
             h->potions=r->potions;
             h->potion_wait=r->potion_wait;
-            for(int j=0;j<4;j++) h->skills.cooldown[j]=r->cooldown[j]*60;
+            for(int j=0;j<SKILL_SLOTS;j++)
+            {
+                h->skills.id[j]=r->bar[j];
+                h->skills.cooldown[j]=r->cooldown[j]*60;
+            }
         }
         if(i!=local)
         {
@@ -242,20 +322,11 @@ static void update(Input input)
             other->yaw=a->yaw;
             other->pose.moving=a->pose;
             other->pose.stride+=a->pose*40;
-            other->pose.attack=r->flash;
+            if(other->pose.attack) other->pose.attack--;
         }
-        if(r->flash==8)
-        {
-            other->pose.attack=ATTACK_FRAMES;
-            effects_burst(other->x+sinLerp(other->yaw),other->y+FX(0.7),
-                          other->z+cosLerp(other->yaw),rarity_color(r->rarity));
-        }
-        if(r->pulse==10)
-        {
-            int x=r->mark_x*256,z=r->mark_y*256;
-            effects_burst(x,world_height(x,z)+FX(0.6),z,RGB15(31,20,7));
-        }
+        if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
+    spells_update(v,heroes,local);
 }
 
 static void draw(void)
@@ -263,7 +334,12 @@ static void draw(void)
     Hero *h=&heroes[local];
     gfx_begin_frame();
     gfx_set_origin(h->x,h->y,h->z);
-    camera_apply(&camera,h->x,h->y,h->z);
+    Camera shaken=camera;
+    int32_t shake=spells_shake();
+    shaken.y+=shake;
+    shaken.x+=fx_mul(cosLerp(camera.yaw),shake);
+    shaken.z-=fx_mul(sinLerp(camera.yaw),shake);
+    camera_apply(&shaken,h->x,h->y,h->z);
     sky_draw(&camera);
     world_draw(&camera);
     for(int i=0;i<NET_MAX_PLAYERS;i++)
@@ -284,22 +360,15 @@ static void draw(void)
     {
         const HostPacket *v=net_party();
         for(int j=0;j<MOB_COUNT;j++)
-        {
-            // A főellenség a célpontjára néz, a többi a helyi játékosra.
-            const Hero *face=j==BOSS && v->boss.target<NET_MAX_PLAYERS?&heroes[v->boss.target]:h;
             if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(11)))
-            {
-                if(boss_kind(v->mobs[j].kind))
-                    hall_boss_draw(&v->mobs[j],v->hall.shield,locked==j,h->x,h->z,camera.yaw,frame);
-                else creature_draw(v,j,face->x,face->z,&camera,locked==j,frame);
-            }
-        }
-        npc_draw(h->x,h->z,frame);
+                creature_draw(v,j,&camera,locked==j,frame);
+        town_draw(h->x,h->z,frame);
         creature_ground(&v->boss,frame);
         hall_draw(v,frame);
     }
     world_draw_water(&camera,frame);
     effects_draw();
+    if(scene==PLAY) spells_draw(h,frame);
     glFlush(0);
 }
 
@@ -311,6 +380,7 @@ void explore_run(void)
     sky_init();
     start();
     title_init();
+    sfx_init();
     bool multiplayer=false;
     Input input={0};
     for(;;)

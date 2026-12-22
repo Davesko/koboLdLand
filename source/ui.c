@@ -147,6 +147,29 @@ void ui_sprite_double(int sheet_x, int sheet_y, int w, int h, int x, int y, int 
         }
 }
 
+static int skill_row(int icon)
+{
+    return icon < 24 ? SHEET_SKILLS + icon / 8 * 32 : SHEET_SKILLS_MORE + (icon - 24) / 8 * 32;
+}
+
+void ui_skill(int skill_id, int x, int y)
+{
+    int icon = skill_id - 1;
+    ui_sprite(icon % 8 * 32, skill_row(icon), 32, 32, x, y, RAMP_GOLD);
+}
+
+void ui_skill_small(int skill_id, int x, int y)
+{
+    int icon = skill_id - 1;
+    for (int v = 0; v < 22; v++)
+        for (int u = 0; u < 22; u++)
+        {
+            int c = ui_sheet(icon % 8 * 32 + u * 32 / 22, skill_row(icon) + v * 32 / 22);
+            if (c)
+                ui_row(y + v)[x + u] = c <= RAMP_COLORS ? UI_RAMP(RAMP_GOLD, c - 1) : c;
+        }
+}
+
 void ui_fill(int x, int y, int w, int h, int color)
 {
     touch_rows(y, h);

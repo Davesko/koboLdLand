@@ -12,6 +12,7 @@ typedef enum
     PANEL_LOOK,   // Másik kinézetet kér
     PANEL_SKILL,  // index: 0-3
     PANEL_POTION, PANEL_PET, PANEL_PASSAGE,
+    PANEL_STUDY,  // index: a képességfa művelete (LEARN, EQUIP, RESPEC)
     PANEL_ACTION, // index: a gazdának szóló művelet (CLAIM + szál, UPGRADE...)
     PANEL_JOIN,   // index: ehhez a társhoz ugrik
     PANEL_HOME,
@@ -20,6 +21,9 @@ typedef enum
 void panel_init(void);
 PanelAction panel_touch(Hero *hero, int x, int y, int *index);
 bool panel_close(void); // Vissza a harci nézetre. Hamis, ha már ott volt.
+// Térképes célzás: a választott nagy varázslat hatótávja, vagy 0. A legutóbb
+// a térképen megérintett helyet x, y-ba írja, ha ebben a képkockában sült el.
+int panel_aim(const Hero *hero, int *x, int *y);
 void panel_changed(void); // Más a felszerelés vagy a kaszt
 void panel_signal(const char *text); // Harci jelzés, minden mást megelőz. NULL: nincs
 void panel_notice(const char *text); // Rövid üzenet a szalagon

@@ -1,4 +1,4 @@
-#include "npc.h"
+#include "town.h"
 
 #include <nds.h>
 #include <stdio.h>
@@ -93,7 +93,7 @@ const Npc npcs[] = {
         { "A levelén pecsét: BEÉRKEZETT.", "" },
         { "Mintha intett volna.", "Hivatalosan nem tehet ilyet." } } },
 };
-const int npc_count = sizeof(npcs) / sizeof(npcs[0]);
+const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 
 enum { SECRETS = 8 };
 
@@ -101,11 +101,11 @@ static const Npc *open;
 static uint8_t secrets;
 static uint8_t visits[sizeof(npcs) / sizeof(npcs[0])];
 
-const Npc *npc_near(int x, int z)
+const Npc *town_near(int x, int z)
 {
     const Npc *best = NULL;
     int distance = 5; // Két mezőnél közelebb
-    for (int i = 0; i < npc_count; i++)
+    for (int i = 0; i < town_count; i++)
     {
         int dx = npcs[i].x - x, dz = npcs[i].z - z;
         if (dx * dx + dz * dz < distance)
@@ -117,38 +117,38 @@ const Npc *npc_near(int x, int z)
     return best;
 }
 
-const Npc *npc_giver(int line)
+const Npc *town_giver(int line)
 {
-    for (int i = 0; i < npc_count; i++)
+    for (int i = 0; i < town_count; i++)
         if (npcs[i].line == line)
             return &npcs[i];
     return &npcs[0];
 }
 
-bool npc_goal(const Journal *journal, int line, int *x, int *z)
+bool town_goal(const Journal *journal, int line, int *x, int *z)
 {
     const Quest *quest = journal_current(journal, line);
     if (!quest || journal_ready(journal, line))
         return false;
     bool taken = journal_taken(journal, line);
-    *x = taken ? quest->x : npc_giver(line)->x;
-    *z = taken ? quest->z : npc_giver(line)->z;
+    *x = taken ? quest->x : town_giver(line)->x;
+    *z = taken ? quest->z : town_giver(line)->z;
     return true;
 }
 
-int npc_secrets(void)
+int town_secrets(void)
 {
     return __builtin_popcount(secrets);
 }
 
-int npc_secret_count(void)
+int town_secret_count(void)
 {
     return SECRETS;
 }
 
 // --- Párbeszéd -------------------------------------------------------------
 
-void npc_open(const Npc *npc)
+void town_open(const Npc *npc)
 {
     open = npc;
     visits[npc - npcs]++;
@@ -156,12 +156,12 @@ void npc_open(const Npc *npc)
         secrets |= 1 << npc->secret;
 }
 
-bool npc_talking(void)
+bool town_talking(void)
 {
     return open;
 }
 
-bool npc_close(void)
+bool town_close(void)
 {
     bool was = open;
     open = NULL;
@@ -173,7 +173,7 @@ static const NetReward *reward(int local)
     return &net_party()->rewards[local];
 }
 
-int npc_confirm(void)
+int town_confirm(void)
 {
     if (!open)
         return -1;
@@ -192,19 +192,19 @@ int npc_confirm(void)
     return -1;
 }
 
-int npc_touch(int x, int y)
+int town_touch(int x, int y)
 {
     if (y < 119)
         return -1;
     if (x >= 85)
-        return npc_confirm();
+        return town_confirm();
     if (open->trade == TRADE_DRINK)
         return BUY_DRINK;
     open = NULL;
     return -1;
 }
 
-void npc_panel(int local)
+void town_panel(int local)
 {
     if (!open)
         return;
@@ -253,8 +253,8 @@ void npc_panel(int local)
     else if (open->secret >= 0)
     {
         label(12, 70, PLUM, "Titok");
-        snprintf(text, sizeof(text), "%d / %d megvan", npc_secrets(), SECRETS);
-        label(12, 86, MINT, npc_secrets() == SECRETS ? "Mind megvan. A kecske bólintott." : text);
+        snprintf(text, sizeof(text), "%d / %d megvan", town_secrets(), SECRETS);
+        label(12, 86, MINT, town_secrets() == SECRETS ? "Mind megvan. A kecske bólintott." : text);
     }
     else
         label(12, 82, MUTE, open->line >= 0 ? "Nincs több feladat." : "Ennyit tudott mondani.");
@@ -336,7 +336,7 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
     glPopMatrix(1);
 }
 
-void npc_draw(int32_t x, int32_t z, int frame)
+void town_draw(int32_t x, int32_t z, int frame)
 {
     // Egyszerre legfeljebb négy: a kobold sok lapból áll.
     const Journal *journal = &reward(net_local_slot())->journal;
@@ -345,7 +345,7 @@ void npc_draw(int32_t x, int32_t z, int frame)
     {
         const Npc *next = NULL;
         int32_t best = FX(9);
-        for (int i = 0; i < npc_count; i++)
+        for (int i = 0; i < town_count; i++)
         {
             int32_t d = fx_length(npcs[i].x * FX_ONE + FX_ONE / 2 - x, npcs[i].z * FX_ONE + FX_ONE / 2 - z) + i;
             if (npcs[i].shape != LOOK_NONE && d > limit && d < best)

@@ -18,7 +18,7 @@ P = [(1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)]
 INK = (24, 12, 8)
 GOLD = [(96, 56, 16), (160, 104, 32), (216, 160, 64), (255, 224, 136)]
 WOODS = [(40, 22, 12), (62, 36, 20), (80, 48, 26), (104, 64, 34)]
-HEIGHT = 792
+HEIGHT = 920
 
 # Négy árnyalatú színsorok, a sorrend a RAMP_ lista a ui.h-ban.
 RAMPS = [
@@ -711,6 +711,139 @@ nearest = {c: min(back_colors, key=lambda b: sum((p - q) ** 2 for p, q in zip(b,
            for c in set(planks.getdata())}
 planks.putdata([nearest[c] for c in planks.getdata()])
 sheet.paste(planks, (0, 744))
+
+
+# --- A képességfa további ikonjai, a 25. azonosítótól -----------------------------
+
+VIOLET, BONE, BROWN = (88, 48, 160), (240, 232, 208), (136, 80, 40)
+
+
+def crack(d, color):
+    d.polygon([(2, 21), (10, 18), (22, 18), (30, 21), (26, 29), (6, 29)], fill=STONE[1])
+    d.line((16, 17, 12, 22, 19, 25, 15, 30), fill=color, width=2)
+
+
+def rays(d, x, y, r0, r1, n, color, width=2):
+    for i in range(n):
+        a = i * 2 * math.pi / n
+        d.line((x + r0 * math.sin(a), y - r0 * math.cos(a), x + r1 * math.sin(a), y - r1 * math.cos(a)), fill=color, width=width)
+
+
+def eye(d, x, y, r, color):
+    d.polygon([(x - r, y), (x, y - r * 2 // 3), (x + r, y), (x, y + r * 2 // 3)], fill=WHITE)
+    d.ellipse((x - r // 3, y - r // 3, x + r // 3, y + r // 3), fill=color)
+
+
+def puffs(d, dots, color, light):
+    for x, y, r in dots:
+        d.ellipse((x - r, y - r, x + r, y + r), fill=color)
+    for x, y, r in dots:
+        d.ellipse((x - r + 1, y - r + 1, x, y), fill=light)
+
+
+def banner(d, cloth, sign):
+    d.rectangle((6, 2, 8, 30), fill=BROWN)
+    d.polygon([(9, 4), (28, 4), (24, 12), (28, 20), (9, 20)], fill=cloth)
+    star(d, 17, 12, 6, sign, 5, 0.45)
+
+
+def totem(d):
+    d.rectangle((11, 12, 20, 30), fill=BROWN)
+    d.rectangle((9, 19, 22, 21), fill=GOLD[2])
+    for x in (12, 17):
+        d.rectangle((x, 14, x + 2, 16), fill=YELLOW)
+    d.rectangle((13, 24, 18, 27), fill=INK)
+    flame(d, 16, 8, 5)
+
+
+def swirl2(d, dark, light):
+    for r, c in ((13, dark), (9, light), (5, dark)):
+        d.arc((16 - r, 16 - r, 16 + r, 16 + r), r * 25, r * 25 + 290, fill=c, width=3)
+    d.ellipse((13, 13, 19, 19), fill=WHITE)
+
+
+def wave_icon(d, dark, light, foam):
+    d.polygon([(2, 28), (4, 14), (12, 6), (22, 6), (28, 13), (22, 12), (18, 16), (22, 23), (30, 28)], fill=dark)
+    d.polygon([(6, 26), (8, 15), (14, 9), (20, 9), (15, 14), (17, 26)], fill=light)
+    for x, y in ((12, 5), (18, 4), (24, 7), (28, 12)):
+        d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=foam)
+
+
+def keg(d):
+    d.ellipse((7, 8, 25, 14), fill=BROWN)
+    d.rectangle((7, 11, 25, 26), fill=BROWN)
+    d.ellipse((7, 23, 25, 29), fill=BROWN)
+    d.rectangle((7, 14, 25, 15), fill=STEEL[1])
+    d.rectangle((7, 23, 25, 24), fill=STEEL[1])
+    skullish = (13, 17, 19, 21)
+    d.rectangle(skullish, fill=BONE)
+    d.line((16, 9, 19, 4), fill=BONE, width=2)
+    star(d, 21, 4, 5, YELLOW)
+
+
+def moon(d):
+    d.ellipse((4, 3, 28, 27), fill=VIOLET)
+    d.ellipse((8, 5, 26, 23), fill=YELLOW)
+    d.ellipse((13, 3, 29, 19), fill=VIOLET)
+    dagger(d, 9, 26, False, STEEL)
+
+
+def anchor(d):
+    d.line((16, 6, 16, 27), fill=STEEL[2], width=3)
+    d.line((9, 11, 23, 11), fill=STEEL[2], width=3)
+    d.arc((5, 10, 27, 29), 20, 160, fill=STEEL[2], width=3)
+    d.ellipse((12, 1, 20, 9), fill=GOLD[2])
+    d.ellipse((15, 4, 17, 6), fill=INK)
+
+
+def boot(d):
+    d.polygon([(12, 6), (21, 6), (20, 18), (28, 23), (28, 27), (11, 27)], fill=BROWN)
+    d.rectangle((11, 25, 28, 28), fill=INK)
+    d.rectangle((12, 6, 21, 9), fill=BONE)
+    for y in (11, 17, 23):
+        d.line((2, y, 8, y), fill=CYAN, width=2)
+
+
+def paw(d, color):
+    d.ellipse((9, 14, 23, 27), fill=color)
+    for x, y in ((7, 11), (13, 6), (20, 6), (26, 11)):
+        d.ellipse((x - 3, y - 4, x + 3, y + 4), fill=color)
+
+
+MORE_SKILLS = [
+    lambda d: (crack(d, YELLOW), sword(d, 16, 21, 28, 9), rays(d, 14, 14, 6, 12, 7, YELLOW)),
+    lambda d: (shield(d, 21, 16, 8, RED, ORANGE), [d.line((1, y, 11, y), fill=WHITE, width=2) for y in (9, 16, 23)]),
+    lambda d: ([d.rectangle((x, y, x + 8, y + 6), fill=STONE[1 + (x + y) % 2]) for y in (5, 13, 21) for x in (2, 12, 22)], shield(d, 16, 17, 7, BLUE, CYAN)),
+    lambda d: (shield(d, 15, 16, 11, STEEL[1], STEEL[2]), d.line((14, 5, 18, 13, 12, 18, 17, 28), fill=INK, width=2), star(d, 24, 8, 6, RED)),
+    lambda d: banner(d, RED, YELLOW),
+    lambda d: (arrow(d, 3, 27, 25, 7, YELLOW), d.ellipse((9, 9, 23, 23), outline=ORANGE, width=2)),
+    keg,
+    lambda d: (d.ellipse((4, 6, 28, 28), outline=RED, width=3), eye(d, 16, 17, 10, RED), rays(d, 16, 17, 12, 15, 4, RED, 3)),
+    boot,
+    lambda d: paw(d, ORANGE),
+    lambda d: (d.arc((3, 6, 29, 32), 180, 360, fill=RED, width=6), [flame(d, x, y, 4) for x, y in ((6, 20), (16, 13), (26, 20))]),
+    lambda d: (d.polygon([(29, 2), (22, 16), (6, 29), (3, 28), (15, 9)], fill=CYAN), d.line((27, 4, 6, 27), fill=WHITE, width=2), star(d, 9, 9, 5, WHITE)),
+    lambda d: (puffs(d, ((9, 9, 6), (17, 7, 7), (24, 10, 6)), CYAN, WHITE), [star(d, x, y, 5, WHITE) for x, y in ((7, 23), (16, 27), (25, 22))]),
+    lambda d: (star(d, 16, 16, 14, PURPLE, 4, 0.4), star(d, 16, 16, 9, CYAN, 4, 0.4), d.ellipse((5, 5, 27, 27), outline=PURPLE, width=2)),
+    lambda d: swirl2(d, VIOLET, PURPLE),
+    lambda d: (bolt(d, 9, 12, 1, YELLOW), bolt(d, 18, 17, 1, CYAN), bolt(d, 26, 22, 1, YELLOW), d.line((5, 5, 13, 16, 21, 14, 28, 27), fill=WHITE)),
+    lambda d: (puffs(d, ((8, 9, 6), (17, 7, 7), (25, 9, 5)), VIOLET, PURPLE), bolt(d, 10, 22, 1, YELLOW), bolt(d, 21, 22, 1, YELLOW)),
+    lambda d: wave_icon(d, BLUE, CYAN, WHITE),
+    totem,
+    lambda d: (skull(d), rays(d, 16, 13, 13, 16, 9, YELLOW)),
+    lambda d: (puffs(d, ((9, 20, 7), (17, 13, 8), (24, 21, 6), (16, 24, 6)), GREEN, LIME), d.ellipse((13, 13, 15, 16), fill=INK), d.ellipse((19, 13, 21, 16), fill=INK)),
+    lambda d: (d.polygon([(4, 29), (6, 10), (12, 3), (18, 10), (20, 29)], fill=VIOLET), d.rectangle((9, 11, 10, 13), fill=RED), d.rectangle((14, 11, 15, 13), fill=RED), dagger(d, 19, 22, False, STEEL)),
+    lambda d: (puffs(d, ((8, 21, 6), (24, 21, 6), (16, 24, 7)), STONE[1], STONE[2]), d.ellipse((8, 7, 24, 23), fill=INK), d.ellipse((11, 9, 16, 14), fill=STONE[1]), star(d, 24, 6, 5, YELLOW)),
+    moon,
+    lambda d: (d.polygon([(16, 2), (25, 16), (24, 24), (16, 30), (8, 24), (7, 16)], fill=RED), d.ellipse((10, 16, 15, 24), fill=ORANGE), star(d, 22, 9, 6, WHITE)),
+    lambda d: (d.ellipse((4, 4, 28, 28), outline=CYAN, width=3), d.line((16, 7, 16, 25), fill=CYAN, width=2), d.line((16, 8, 22, 13, 16, 17, 10, 12), fill=WHITE, width=2)),
+    lambda d: (rays(d, 16, 16, 9, 15, 10, ORANGE, 3), rune(d, YELLOW, STONE[1])),
+    anchor,
+    lambda d: (rock(d, 19, 12, 9), [d.line((2 + i, 20 + i * 3, 10 + i, 16 + i * 3), fill=WHITE, width=2) for i in (0, 1, 2)]),
+    lambda d: (d.polygon([(1, 29), (12, 6), (18, 14), (22, 9), (31, 29)], fill=STONE[1]), d.polygon([(12, 6), (15, 11), (8, 14)], fill=WHITE), rock(d, 9, 24, 4), rock(d, 22, 23, 5), d.line((16, 14, 13, 20, 18, 25), fill=ORANGE, width=2)),
+]
+for i, paint in enumerate(MORE_SKILLS):
+    sprite(i % 8 * 32, 792 + i // 8 * 32, (32, 32), paint)
 
 
 # --- Paletta: 0 átlátszó, 1-4 festhető, 5 betű, 8-tól színsorok, 96-tól nevesített --

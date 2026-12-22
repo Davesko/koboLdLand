@@ -284,8 +284,14 @@ void hall_strike(NetParty *p)
                 fighter_hit(&p->rng, &p->enemy[0], hero, 90 / hit);
             continue;
         }
-        if (!in_blow[i] || v->rewards[i].evade)
+        if (!in_blow[i])
             continue;
+        if (v->rewards[i].evade)
+        {
+            party_mana(p, i, 12);
+            party_event(p, i, EVENT_DODGE);
+            continue;
+        }
         fighter_hit(&p->rng, &p->enemy[0], hero, 125);
         if (m->kind == MOB_MOTHER)
             fighter_add_status(hero, STATUS_POISON, 4, 180);

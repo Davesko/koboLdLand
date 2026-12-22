@@ -67,7 +67,7 @@ int habitat(int x,int z)
         return world_ground(x,z)==GROUND_WATER?SEA:COAST;
     if(world_ground(x,z)==GROUND_WATER) return SEA;
     int a=x/8,b=z/8;
-    if((b==5 && (a==11 || a==16 || a==18 || a==24 || a==28 || a==30))
+    if((b==5 && (a==6 || a==11 || a==16 || a==18 || a==24 || a==28 || a==30))
         || (b==8 && (a==2 || a==9)) || (b==16 && a==8) || (b==19 && (a==2 || a==6))
         || (b==15 && a==31)) return TOWN;
     if(x>=224) return ICE;

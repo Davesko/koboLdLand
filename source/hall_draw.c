@@ -181,8 +181,7 @@ static void eyes(int side, int y, int z, int size, rgb color)
     gfx_glow(false);
 }
 
-// A magasságát adja vissza.
-static int shape(int kind, rgb c, bool warning, int frame)
+static void shape(int kind, rgb c, bool warning, int frame)
 {
     rgb dark = gfx_mix(c, 0, 12);
     int sway = sinLerp(frame * 260 & 32767) * 3 / FX_ONE;
@@ -195,7 +194,7 @@ static int shape(int kind, rgb c, bool warning, int frame)
             for (int i = -1; i <= 1; i += 2)
                 part(i * 20, 0, 8, 6, 14, 6, 26, TILE_STEM, c);
             eyes(5, 16, 13, 2, eye);
-            return 56;
+            break;
         case MOB_ANVIL: // Üllő koronával, két kalapácskar
             part(0, 0, 0, 15, 14, 12, 22, TILE_PLATE, dark);
             part(0, 14, 0, 24, 20, 15, 30, TILE_PLATE, c);
@@ -203,7 +202,7 @@ static int shape(int kind, rgb c, bool warning, int frame)
             for (int i = -1; i <= 1; i += 2)
                 part(i * 30, warning ? 34 : 6, 6, 8, 14, 12, 32, TILE_ORE, WHITE);
             eyes(8, 24, 15, 3, eye);
-            return 50;
+            break;
         case MOB_CANTOR: // Magas, nyúlánk énekes, tátott szájjal
             part(0, 0, 0, 16, 40, 13, 14, TILE_CLOTH, c);
             part(0, 38, 0, 9, 16, 9, 24, TILE_SNOW, c);
@@ -212,14 +211,14 @@ static int shape(int kind, rgb c, bool warning, int frame)
                 part(i * 18, 24 + i * sway, 4, 4, 20, 4, 10, TILE_CLOTH, dark);
             part(0, 54, 0, 12, 14, 3, 2, TILE_GEM, WHITE);
             eyes(4, 48, 9, 1, eye);
-            return 70;
+            break;
         case MOB_TIDE: // Harang vízből
             part(0, 0, 0, 27, 16, 27, 25, TILE_WATER, c);
             part(0, 16, 0, 21, 26, 21, 16, TILE_WATER, c);
             part(sway, -2, 0, 5, 12, 5, 24, TILE_BLADE, RGB15(31, 25, 9));
             part(0, 42, 0, 5, 8, 5, 28, TILE_PLATE, WHITE);
             eyes(8, 22, 18, 3, eye);
-            return 52;
+            break;
         case MOB_CINDER: // Páncélos őr, a rései izzanak
             part(0, 0, 0, 12, 16, 10, 28, TILE_ASH, dark);
             gfx_glow(true);
@@ -230,7 +229,7 @@ static int shape(int kind, rgb c, bool warning, int frame)
             for (int i = -1; i <= 1; i += 2)
                 part(i * 26, 18, 0, 6, 26, 8, 38, TILE_LAVA, WHITE);
             eyes(4, 47, 9, 2, eye);
-            return 58;
+            break;
         case MOB_MOON: // Lebegő hold, a szája a fél feje
             glTranslatef32(0, (12 + sway) * UNIT, 0);
             part(0, 0, 0, 14, 10, 14, 46, TILE_GEM, dark);
@@ -238,7 +237,7 @@ static int shape(int kind, rgb c, bool warning, int frame)
             part(0, 30, 0, 21, 11, 21, 18, TILE_GEM, c);
             part(0, 8, 20, 14, warning ? 12 : 5, 2, 32, TILE_DARK, WHITE);
             eyes(9, 26, 21, 3, eye);
-            return 58;
+            break;
         case MOB_TOLLMAN: // Tócsa ÚR, tányérsapkában
             part(0, 0, 0, 30 + sway, 12, 28, 29, TILE_PLAIN, c);
             part(0, 12, 0, 25, 18, 23, 21, TILE_PLAIN, gfx_mix(c, WHITE, 5));
@@ -247,7 +246,7 @@ static int shape(int kind, rgb c, bool warning, int frame)
             part(0, 34, 17, 4, 5, 2, 20, TILE_GEM, RGB15(31, 26, 6));
             part(13, 7, 24, 3, 3, 8, 12, TILE_PLAIN, RGB15(31, 15, 3)); // A répa
             eyes(9, 17, 23, 3, eye);
-            return 46;
+            break;
         case MOB_GANDER: // Gúnár, nyakkendőben
             for (int i = -1; i <= 1; i += 2)
             {
@@ -260,7 +259,7 @@ static int shape(int kind, rgb c, bool warning, int frame)
             part(0, 62, 31, 5, 5, 8, 20, TILE_PLAIN, RGB15(31, 16, 3));
             part(0, 22, 23, 3, 13, 1, 12, TILE_CLOTH, RGB15(28, 4, 6));
             eyes(7, 67, 25, 2, warning ? RGB15(31, 4, 3) : RGB15(2, 2, 3));
-            return 76;
+            break;
         default: // A Záróra: leeresztett redőny, fölötte az utolsó óra
             part(0, 0, 0, 34, 58, 17, 28, TILE_CLOTH, dark);
             part(0, 6, 16, 23, 38, 3, 30, TILE_PLATE, c);
@@ -274,53 +273,45 @@ static int shape(int kind, rgb c, bool warning, int frame)
                 part(i * 42, warning ? 30 : 12, 8, 8, 36, 9, 36, TILE_PLATE, dark);
             part(-42, warning ? 60 : -2, 14, 3, 20, 3, 32, TILE_BLADE, RGB15(31, 25, 8)); // Kulcs
             eyes(16, 50, 17, 3, eye);
-            return 84;
+            break;
     }
 }
 
-void hall_boss_draw(const ArenaMob *m, bool shield, bool target, int32_t face_x, int32_t face_z,
-                    int16_t camera_yaw, int frame)
+static const struct { rgb color; int size; } looks[HALL_COUNT] = {
+    { RGB15(27, 15, 29), 150 }, { RGB15(27, 21, 20), 160 }, { RGB15(15, 26, 31), 150 },
+    { RGB15(10, 25, 28), 165 }, { RGB15(29, 14, 7), 165 },  { RGB15(22, 18, 31), 170 },
+    { RGB15(15, 28, 9), 175 },  { RGB15(30, 30, 29), 175 }, { RGB15(25, 9, 13), 235 },
+};
+
+static void scale(int kind)
 {
-    static const struct { rgb color; int size; } looks[HALL_COUNT] = {
-        { RGB15(27, 15, 29), 150 }, { RGB15(27, 21, 20), 160 }, { RGB15(15, 26, 31), 150 },
-        { RGB15(10, 25, 28), 165 }, { RGB15(29, 14, 7), 165 },  { RGB15(22, 18, 31), 170 },
-        { RGB15(15, 28, 9), 175 },  { RGB15(30, 30, 29), 175 }, { RGB15(25, 9, 13), 235 },
-    };
-    if (!m->hp || !boss_kind(m->kind))
-        return;
-    int32_t x = m->x * 256, z = m->y * 256;
-    int look = m->kind - MOB_MOTHER, size = FX_ONE * looks[look].size / 100;
-    rgb color = looks[look].color;
+    int size = FX_ONE * looks[kind - MOB_MOTHER].size / 100;
+    glScalef32(size, size, size);
+}
+
+int hall_boss_height(int kind)
+{
+    static const uint8_t tops[HALL_COUNT] = { 56, 50, 70, 52, 58, 58, 46, 76, 84 };
+    return tops[kind - MOB_MOTHER] * looks[kind - MOB_MOTHER].size / 100;
+}
+
+void hall_boss_shape(const ArenaMob *m, int frame)
+{
+    rgb color = looks[m->kind - MOB_MOTHER].color;
     if (m->warning && (frame & 8))
         color = gfx_mix(color, DANGER, 14);
+    scale(m->kind);
+    shape(m->kind, color, m->warning, frame);
+}
 
-    glPolyFmt(SOLID);
+void hall_shield_draw(const ArenaMob *m, int32_t x, int32_t y, int32_t z)
+{
+    glPolyFmt(FLAT(9, 46));
     glPushMatrix();
-    gfx_translate(x, 0, z);
-    glScalef32(size, size, size);
-    glPushMatrix();
-    glRotateYi(fx_heading(face_x - x, face_z - z));
-    int top = shape(m->kind, color, m->warning, frame);
-    glPopMatrix(1);
-
-    glRotateYi(camera_yaw + 16384);
+    gfx_translate(x, y, z);
     gfx_glow(true);
-    int w = 24 * m->hp / m->max_hp;
-    part(0, top + 5, -1, 25, 6, 1, 32, TILE_PLAIN, RGB15(4, 3, 3));
-    part((w ? w : 1) - 24, top + 6, 1, w ? w : 1, 4, 1, 32, TILE_PLAIN,
-         shield ? RGB15(16, 18, 22) : target ? RGB15(31, 26, 6) : RGB15(30, 6, 6));
+    scale(m->kind);
+    part(0, 0, 0, 44, 88, 44, 20, TILE_GEM, RGB15(14, 24, 31));
     gfx_glow(false);
     glPopMatrix(1);
-    if (shield)
-    {
-        glPolyFmt(FLAT(9, 46));
-        glPushMatrix();
-        gfx_translate(x, 0, z);
-        glScalef32(size, size, size);
-        gfx_glow(true);
-        part(0, 0, 0, 44, top > 80 ? 90 : top + 10, 44, 20, TILE_GEM, RGB15(14, 24, 31));
-        gfx_glow(false);
-        glPopMatrix(1);
-    }
-    glPolyFmt(SOLID);
 }

@@ -1,5 +1,5 @@
 #include "net_party.h"
-#include "net_split.h"
+#include "wire.h"
 #include <stdio.h>
 
 #include <string.h>
@@ -46,13 +46,11 @@ static int host_count;
 // Ezeket a csomagkezelők írják, amelyek megszakításból is futhatnak. A fő
 // program csak kritikus szakaszban nyúlhat hozzájuk.
 static volatile bool rx_enabled;
-static HostPacket rx_packet;
-static NetPart rx_part;
-static NetJoin rx_join;
-static uint8_t tx_state[HOST_WIRE_SIZE]; // Amíg minden darabja elmegy, nem változhat
-static uint16_t tx_sequence;
-static int tx_part;
-_Static_assert(HOST_WIRE_SIZE <= NET_STATE_MAX, "Túl nagy játékállás");
+static PlayerPacket rx_players[NET_MAX_PLAYERS]; // A gazdánál
+static WirePacket rx_parts[WIRE_PARTS];         // A csatlakozónál
+static int rx_part_count[WIRE_PARTS];
+static int parts_seen; // Melyik részek érkeztek már meg
+static int next_part;
 static NetParty party;
 static uint32_t displayed[NET_MAX_PLAYERS];
 static uint16_t displayed_zone;
@@ -114,6 +112,18 @@ void net_controls(int action, bool toggle_pet, bool change_zone)
     if (change_zone && (state == NET_HOSTING || state == NET_OFF))
         me.zone = me.zone == 1 ? 2 : 1;
 }
+
+void net_aim(int x, int y)
+{
+    me.aim_x = x;
+    me.aim_y = y;
+}
+
+void net_lock(int mob)
+{
+    me.lock = mob + 1;
+}
+
 static int rx_count[NET_MAX_PLAYERS];
 
 // Csomagkezelők: itt tilos a printf, a malloc és minden lassú művelet.
@@ -125,20 +135,21 @@ static void on_client_packet(Wifi_MPPacketType type, int aid, int base, int len)
     if (aid < 1 || aid >= NET_MAX_PLAYERS || len < (int)sizeof(PlayerPacket))
         return;
 
-    Wifi_RxRawReadPacket(base, sizeof(PlayerPacket), &rx_packet.players[aid]);
+    Wifi_RxRawReadPacket(base, sizeof(PlayerPacket), &rx_players[aid]);
     rx_count[aid]++;
 }
 
 static void on_host_packet(Wifi_MPPacketType type, int base, int len)
 {
-    if (!rx_enabled || type != WIFI_MPTYPE_CMD || len < (int)sizeof(NetPart))
+    if (!rx_enabled || type != WIFI_MPTYPE_CMD || len < (int)sizeof(WirePacket))
         return;
 
-    Wifi_RxRawReadPacket(base, sizeof(NetPart), &rx_part);
-    if (!net_join_part(&rx_join, &rx_part, HOST_WIRE_SIZE))
+    static WirePacket packet;
+    Wifi_RxRawReadPacket(base, sizeof(packet), &packet);
+    if (packet.part >= WIRE_PARTS)
         return;
-    party_unpack(rx_join.data, &rx_packet);
-    rx_count[0]++;
+    rx_parts[packet.part] = packet;
+    rx_part_count[packet.part]++;
 }
 
 static void set_state(NetState new_state)
@@ -150,11 +161,11 @@ static void set_state(NetState new_state)
 static void reset_session(void)
 {
     int old_ime = enterCriticalSection();
-    memset(&rx_packet, 0, sizeof(rx_packet));
+    memset(rx_players, 0, sizeof(rx_players));
+    memset(rx_part_count, 0, sizeof(rx_part_count));
+    parts_seen = next_part = 0;
     memset(rx_count, 0, sizeof(rx_count));
-    memset(&rx_join, 0, sizeof(rx_join));
     leaveCriticalSection(old_ime);
-    tx_part = 0;
 
     me.attack = me.pet = me.sequence = 0;
     me.zone = 2;
@@ -208,7 +219,7 @@ static void start(bool as_host)
     want_host = as_host;
 
     int result = as_host
-        ? Wifi_MultiplayerHostMode(NET_MAX_PLAYERS - 1, sizeof(NetPart),
+        ? Wifi_MultiplayerHostMode(NET_MAX_PLAYERS - 1, sizeof(WirePacket),
                                    sizeof(PlayerPacket))
         : Wifi_MultiplayerClientMode(sizeof(PlayerPacket));
 
@@ -332,14 +343,59 @@ static void update_scanning(void)
 }
 
 // Átveszi a csomagkezelőktől az új adatokat.
-static void take_received(HostPacket *snapshot,
-                          int counts[NET_MAX_PLAYERS])
+static void take_players(PlayerPacket packets[NET_MAX_PLAYERS], int counts[NET_MAX_PLAYERS])
 {
     int old_ime = enterCriticalSection();
-    *snapshot = rx_packet;
+    memcpy(packets, rx_players, sizeof(rx_players));
     memcpy(counts, rx_count, sizeof(rx_count));
     memset(rx_count, 0, sizeof(rx_count));
     leaveCriticalSection(old_ime);
+}
+
+// A gazda részeit egyenként fűzi be, a régieket eldobja. Hamis, ha nem jött
+// olyan csomag, amelyben a gazda minket is felsorol.
+static bool take_parts(void)
+{
+    static WirePacket parts[WIRE_PARTS];
+    int counts[WIRE_PARTS];
+    int old_ime = enterCriticalSection();
+    memcpy(parts, rx_parts, sizeof(parts));
+    memcpy(counts, rx_part_count, sizeof(counts));
+    memset(rx_part_count, 0, sizeof(rx_part_count));
+    leaveCriticalSection(old_ime);
+
+    static uint16_t last[WIRE_PARTS];
+    bool alive = false;
+    for (int part = 0; part < WIRE_PARTS; part++)
+    {
+        if (!counts[part]
+            || (parts_seen & BIT(part) && !party_newer(parts[part].sequence, last[part])))
+            continue;
+        if (part == 0)
+        {
+            // Ebből tudjuk meg a helyünket, és azt is, ha a gazda már
+            // kiesettnek tekint.
+            static HostPacket view;
+            if (!wire_unpack(&parts[0], &view))
+                continue;
+            int my_slot = -1;
+            for (int slot = 1; slot < NET_MAX_PLAYERS; slot++)
+                if (view.players[slot].id == me.id)
+                    my_slot = slot;
+            if (my_slot < 0)
+                continue;
+            local_slot = my_slot;
+            memcpy(known, view.players, sizeof(known));
+        }
+        else if (!(parts_seen & BIT(0)))
+            continue;
+        if (!wire_unpack(&parts[part], &party.view))
+            continue;
+        last[part] = parts[part].sequence;
+        parts_seen |= BIT(part);
+        alive = true;
+    }
+    return alive;
 }
 
 static void count_packets(int slot, int received)
@@ -357,10 +413,9 @@ static void count_packets(int slot, int received)
 
 static void update_hosting(void)
 {
-    HostPacket snapshot;
-    PlayerPacket *packets = snapshot.players;
+    PlayerPacket packets[NET_MAX_PLAYERS];
     int counts[NET_MAX_PLAYERS];
-    take_received(&snapshot, counts);
+    take_players(packets, counts);
 
     uint32_t mask = Wifi_MultiplayerGetClientMask();
 
@@ -405,11 +460,6 @@ static void update_hosting(void)
 
 static void update_client(void)
 {
-    HostPacket snapshot;
-    PlayerPacket *packets = snapshot.players;
-    int counts[NET_MAX_PLAYERS];
-    take_received(&snapshot, counts);
-
     if (state == NET_JOINING)
     {
         if (Wifi_AssocStatus() == ASSOCSTATUS_CANNOTCONNECT)
@@ -424,24 +474,10 @@ static void update_client(void)
         }
     }
 
-    // Csak az a csomag számít, amelyben a gazda minket is felsorol. Ebből tudjuk
-    // meg a helyünket, és azt is, ha a gazda már kiesettnek tekint.
-    int my_slot = -1;
-    if (counts[0] > 0 && (state == NET_JOINING || party_newer(snapshot.sequence, party.view.sequence)))
+    bool alive = take_parts();
+    if (parts_seen == WIRE_ALL)
     {
-        for (int slot = 1; slot < NET_MAX_PLAYERS; slot++)
-        {
-            if (packets[slot].id == me.id)
-                my_slot = slot;
-        }
-    }
-
-    if (my_slot > 0)
-    {
-        party.view = snapshot;
-        me.zone = snapshot.zone;
-        memcpy(known, packets, sizeof(known));
-        local_slot = my_slot;
+        me.zone = party.view.zone;
         if (state == NET_JOINING)
             set_state(NET_CONNECTED);
     }
@@ -449,7 +485,7 @@ static void update_client(void)
     if (state != NET_CONNECTED)
         return;
 
-    count_packets(0, my_slot > 0 ? counts[0] : 0);
+    count_packets(0, alive);
     if (peers[0].silence > PEER_TIMEOUT)
     {
         radio_off();
@@ -547,16 +583,10 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
 
     if (state == NET_HOSTING)
     {
-        // Képkockánként egy darab: két darabnál másodpercenként 30 teljes állás.
-        NetPart part;
-        if (tx_part == 0)
-        {
-            party_pack(&party.view, tx_state);
-            tx_sequence = party.view.sequence;
-        }
-        net_split(tx_state, HOST_WIRE_SIZE, tx_sequence, tx_part, &part);
-        Wifi_MultiplayerHostCmdTxFrame(&part, sizeof(part));
-        tx_part = (tx_part + 1) % net_split_count(HOST_WIRE_SIZE);
+        static WirePacket packet;
+        wire_pack(&party.view, next_part, &packet);
+        next_part = (next_part + 1) % WIRE_PARTS;
+        Wifi_MultiplayerHostCmdTxFrame(&packet, sizeof(packet));
     }
     else
     {

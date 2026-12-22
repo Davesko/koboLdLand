@@ -1,7 +1,7 @@
 // A város lakói és a megnézhető furcsaságok: párbeszéd, küldetés, bolt.
 
-#ifndef NPC_H
-#define NPC_H
+#ifndef TOWN_H
+#define TOWN_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -32,22 +32,22 @@ typedef struct
 } Npc;
 
 extern const Npc npcs[];
-extern const int npc_count;
+extern const int town_count;
 
-const Npc *npc_near(int x, int z);     // Akivel innen beszélni lehet
-const Npc *npc_giver(int line);        // A szál küldetésadója
+const Npc *town_near(int x, int z);     // Akivel innen beszélni lehet
+const Npc *town_giver(int line);        // A szál küldetésadója
 // Hova vezet a szál következő lépése. Hamis, ha a jutalom vár vagy vége.
-bool npc_goal(const Journal *journal, int line, int *x, int *z);
-int npc_secrets(void);                 // Megtalált titkok
-int npc_secret_count(void);
+bool town_goal(const Journal *journal, int line, int *x, int *z);
+int town_secrets(void);                 // Megtalált titkok
+int town_secret_count(void);
 
-void npc_open(const Npc *npc);
-bool npc_talking(void);
-bool npc_close(void);
+void town_open(const Npc *npc);
+bool town_talking(void);
+bool town_close(void);
 // Az elvégzendő művelet (CLAIM + szál, ACCEPT + szál, BUY_DRINK, UPGRADE) vagy -1.
-int npc_touch(int x, int y);
-int npc_confirm(void);                 // Az A gomb: a nagy gomb
-void npc_panel(int local);
-void npc_draw(int32_t x, int32_t z, int frame);
+int town_touch(int x, int y);
+int town_confirm(void);                 // Az A gomb: a nagy gomb
+void town_panel(int local);
+void town_draw(int32_t x, int32_t z, int frame);
 
 #endif

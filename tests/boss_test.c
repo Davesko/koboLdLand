@@ -268,10 +268,13 @@ static void play(int i, Bot *bot, int frame)
         return;
     // Képességet a pirosra tartogat, ha ügyes. Különben sorban elsüti őket.
     bool red = b->state == BOSS_WINDUP && b->attack == ATTACK_RED;
+    in[i].aim_x = m->x;
+    in[i].aim_y = m->y;
+    in[i].lock = BOSS + 1;
     if ((red && bot->good) || b->state == BOSS_DOWN || rand() % 100 < 4)
         press(i, X_SKILL + rand() % 4);
-    else
-        press(i, BASIC);
+    else if (party.since[i] >= HOLD_FRAMES)
+        press(i, rand() % 100 < bot->skill_pct ? PERFECT : HEAVY);
 }
 
 static void measure(int players, const int *classes, const char *name)
