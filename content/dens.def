@@ -1,0 +1,20 @@
+// DEN(oszlop, sor, három ellenfél)
+// Az ellenfelek búvóhelyei. Az oszlop és a sor a world.def betűje, balról és
+// felülről 0-tól. Egyszerre egy falka él: az, amelyik a játékosokhoz a legközelebb
+// van. Kiirtás után máshol bukkan fel a következő.
+DEN(7,  4, SLIME, SLIME, SLIME) // Zöld domb a tábortól északkeletre
+DEN(7,  6, SLIME, WOLF,  SLIME)
+DEN(5,  6, SLIME, SLIME, WOLF)
+DEN(5,  3, WOLF,  WOLF,  SLIME) // Erdő a patak partján
+DEN(9,  2, WOLF,  SLIME, WOLF)
+DEN(10, 4, SLIME, SLIME, WOLF)  // Gombaliget
+DEN(8,  7, WOLF,  WOLF,  WOLF)  // Erdő a tábortól délre
+DEN(10, 7, WOLF,  WOLF,  SLIME)
+DEN(7,  9, SLIME, WOLF,  WOLF)
+DEN(3,  6, SLIME, SLIME, SLIME)
+DEN(3,  9, WOLF,  WOLF,  SLIME)
+DEN(1,  7, WOLF,  WOLF,  WOLF)
+DEN(3,  3, WOLF,  SLIME, WOLF)
+DEN(1,  4, SLIME, SLIME, WOLF)
+DEN(1,  1, WOLF,  WOLF,  WOLF)  // Fagyott fennsík
+DEN(5,  1, WOLF,  WOLF,  WOLF)  // Sziklák

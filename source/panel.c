@@ -42,7 +42,7 @@ static int ring_count;
 static bool bag_shown;
 static int active_tab=-1, tracked, detail=-1;
 static bool changed;
-static const char *notice;
+static const char *notice, *signal_text;
 static int notice_left;
 static int clock_frames;
 
@@ -91,6 +91,11 @@ void panel_changed(void)
 {
     changed = true;
     bag_changed();
+}
+
+void panel_signal(const char *text)
+{
+    signal_text = text;
 }
 
 void panel_notice(const char *text)
@@ -402,7 +407,7 @@ static void draw_map(const Hero heroes[], int count, int local)
         if(v->mobs[i].hp && x*x+z*z<47*47) draw_dot(x,z,ROSE);
     }
     const Quest *q=journal_current(&v->rewards[local].journal,tracked);
-    if(q && !q->mob)
+    if(q && q->x)
     {
         int x=q->x*4-px,z=q->z*4-pz;
         int d=fx_length(x,z);
@@ -469,9 +474,10 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     const Journal *journal=&net_party()->rewards[local].journal;
     const Quest *goal=journal_current(journal,tracked);
     if(!notice_left && goal && journal->count[tracked]>=goal->count) text="Napló: jutalom vár";
+    if(signal_text) text=signal_text;
     if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (all || text != drawn_text)
-        draw_ribbon(text, notice_left);
+        draw_ribbon(text, notice_left || text == signal_text);
     drawn_text = text;
 
     if (all || clock_frames % MAP_FRAMES == 0)

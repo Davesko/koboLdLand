@@ -62,31 +62,67 @@ static void equip(NetParty *p, int i, bool reset)
     p->cooldown[i] = p->down[i] = p->dodge[i] = 0;
 }
 
-static void spawn(NetParty *p)
+static bool active(const HostPacket *v, int i)
+{
+    return v->players[i].id && v->players[i].zone == v->zone;
+}
+
+static int dist(int x, int y, int a, int b)
+{
+    return (x-a)*(x-a) + (y-b)*(y-b);
+}
+
+// A közepük hálózati egységben: 8 mezős darabok, mezőnként 16.
+#define DEN(column, row, a, b, c) { (column)*128+64, (row)*128+64, { MOB_##a, MOB_##b, MOB_##c } },
+static const struct { int16_t x, y; uint8_t kinds[WAVE_COUNT]; } dens[] = {
+#include "dens.def"
+};
+#undef DEN
+#define DENS (int)(sizeof(dens) / sizeof(dens[0]))
+
+// A bármelyik játékoshoz legközelebbi búvóhely, a kihagyott kivételével.
+static int nearest_den(const HostPacket *v, int skip, int *distance)
+{
+    int found = 0;
+    *distance = 1 << 30;
+    for (int d = 0; d < DENS; ++d)
+        for (int i = 0; i < NET_MAX_PLAYERS; ++i)
+        {
+            const PlayerPacket *a = &v->players[i];
+            int far = dist(a->x, a->y, dens[d].x, dens[d].y);
+            if (active(v,i) && d != skip && far < *distance)
+            {
+                *distance = far;
+                found = d;
+            }
+        }
+    return found;
+}
+
+static void spawn(NetParty *p, int den)
 {
     HostPacket *v = &p->view;
-    int count = 0;
+    int count = 0, anchor = 0;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         count += v->players[i].id != 0;
-    int anchor=0;
     while (anchor < NET_MAX_PLAYERS-1 && !v->players[anchor].id) ++anchor;
-    memset(v->mobs, 0, sizeof(v->mobs));
-    memset(p->enemy, 0, sizeof(p->enemy));
-    for (int m = 0; m < (v->zone == 1 ? 1 : MOB_COUNT); ++m)
+    p->den = den;
+    // A főellenség nem a falka része, a bányánál vár.
+    memset(v->mobs, 0, WAVE_COUNT * sizeof(v->mobs[0]));
+    memset(p->enemy, 0, WAVE_COUNT * sizeof(p->enemy[0]));
+    for (int m = 0; m < (v->zone == 1 ? 1 : WAVE_COUNT); ++m)
     {
-        int kind = m == 0 ? MOB_SLIME : m == 1 ? MOB_WOLF : MOB_MINE_BRUTE;
+        int kind = v->zone == 1 ? MOB_SLIME : dens[den].kinds[m];
         Stats stats;
         stats_for_mob(content_mob(kind), 10, &stats);
         if (count > 1)
             stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
         fighter_init(&p->enemy[m], &stats, 10);
         int hp = p->enemy[m].hp;
-        v->mobs[m] = (ArenaMob){hp, hp, 40 + 85*m, 28, kind, 0};
-        // A világban egy mező 16 hálózati egység.
-        int x=v->players[anchor].x+48*(m-1);
-        int z=v->players[anchor].y-64;
-        v->mobs[m].x=x<8?8:x>1528?1528:x;
-        v->mobs[m].y=z<8?8:z;
+        // Az 1-es zóna a gyakorlótér: ott a játékos elé kerül az ellenfél.
+        int x = v->zone == 1 ? v->players[anchor].x-48 : dens[den].x + 24*(m-1);
+        int y = v->zone == 1 ? v->players[anchor].y-64 : dens[den].y + (m == 1 ? -20 : 12);
+        v->mobs[m] = (ArenaMob){hp, hp, x < 8 ? 8 : x, y < 8 ? 8 : y, kind, 0};
         p->swing[m] = 45;
         p->combo[m] = 0;
     }
@@ -94,16 +130,28 @@ static void spawn(NetParty *p)
     v->respawn = 0;
 }
 
+// Ha mindenki messze jár a falkától, a közelebbi búvóhely éled fel helyette.
+static void roam(NetParty *p)
+{
+    HostPacket *v = &p->view;
+    if (v->zone == 1 || v->sequence % 32 || v->respawn)
+        return;
+    for (int i = 0; i < NET_MAX_PLAYERS; ++i)
+        for (int m = 0; m < WAVE_COUNT; ++m)
+            if (active(v,i) && v->mobs[m].hp &&
+                dist(v->players[i].x, v->players[i].y, v->mobs[m].x, v->mobs[m].y) < 208*208)
+                return;
+    int distance, den = nearest_den(v, -1, &distance);
+    if (den != p->den && distance < (1 << 30))
+        spawn(p, den);
+}
+
 void party_init(NetParty *p, uint32_t seed)
 {
     memset(p, 0, sizeof(*p));
     rng_init(&p->rng, seed);
     p->view.zone = 1;
-}
-
-static bool active(const HostPacket *v, int i)
-{
-    return v->players[i].id && v->players[i].zone == v->zone;
+    p->den = -1;
 }
 
 static void reward_party(NetParty *p, int kind)
@@ -126,10 +174,9 @@ static void reward_party(NetParty *p, int kind)
                 equip(p,i,false);
             }
         }
-        // Két Bányarém után a kovács a választott fegyvert fejleszti.
-        if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY && ++r->waves >= 2)
+        // A Bányarém után a kovács egy fokozattal fejleszti a fegyvert.
+        if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY)
         {
-            r->waves = 0;
             ++r->rarity;
             item_make(&p->rng, p->view.players[i].weapon, r->rarity, 10, &p->weapons[i]);
             equip(p,i,false);
@@ -140,11 +187,6 @@ static void reward_party(NetParty *p, int kind)
         if (r->kills < 3)
             ++r->kills;
     }
-}
-
-static int dist(int x, int y, int a, int b)
-{
-    return (x-a)*(x-a) + (y-b)*(y-b);
 }
 
 static int reach(int weapon)
@@ -184,6 +226,7 @@ static void echo_tick(NetParty *p, int i)
         switch (weapon)
         {
             case ITEM_STAFF:
+                if (j == BOSS) break; // Túl nehéz
                 m->x = (m->x+r->mark_x)/2;
                 m->y = (m->y+r->mark_y)/2;
                 break;
@@ -204,6 +247,7 @@ static void echo_tick(NetParty *p, int i)
                 break;
         }
         fighter_hit(&p->rng,&p->heroes[i],f,power);
+        if (j == BOSS) boss_struck(p,i,false);
     }
 }
 
@@ -332,6 +376,8 @@ static void act(NetParty *p, int i)
                 if (s->status == STATUS_STUN)
                     p->combo[j] = s->status_time * 6;
             }
+            if (j == BOSS)
+                boss_struck(p, i, s != NULL);
         }
     }
     r->flash = 8;
@@ -363,7 +409,7 @@ static void hunt(NetParty *p, int j)
     }
     if (p->swing[j])
         --p->swing[j];
-    int best = 160*160, target = -1;
+    int best = 112*112, target = -1; // Hét mezőről veszi észre a játékost
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
         PlayerPacket *a = &v->players[i];
@@ -456,11 +502,24 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (p->dodge[i]) --p->dodge[i];
         skillbar_update(&p->bars[i]);
         fighter_update(&p->heroes[i]);
-        if (!fighter_alive(&p->heroes[i]) && ++p->down[i] >= 180)
+        // Főellenségnél tovább tart, amíg egy társ tartja a frontot.
+        if (!fighter_alive(&p->heroes[i]) && ++p->down[i] >= (boss_fighting(&v->boss) ? 600 : 180))
             equip(p, i, true);
     }
     if (change || !v->mobs[0].kind || (v->respawn && --v->respawn == 0))
-        spawn(p);
+    {
+        int distance;
+        spawn(p, nearest_den(v, p->den, &distance));
+    }
+    roam(p);
+    if (v->zone == 1)
+        v->mobs[BOSS] = (ArenaMob){0};
+    else
+    {
+        if (change || !v->mobs[BOSS].kind)
+            boss_spawn(p);
+        boss_tick(p);
+    }
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
         if (request[i])
             act(p,i);
@@ -475,7 +534,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         m->hp = p->enemy[j].hp;
         if (!m->hp)
             reward_party(p, m->kind);
-        else
+        else if (j != BOSS)
         {
             ++alive;
             hunt(p,j);

@@ -4,6 +4,7 @@
 #include "lobby.h"
 #include "menu_style.h"
 #include <string.h>
+#include "creature.h"
 #include "effects.h"
 #include "gfx.h"
 #include "panel.h"
@@ -139,6 +140,8 @@ static void update(Input input)
     net_pose(h->yaw,h->y>>6,h->pose.moving);
     net_controls(action,pet,false);
     mask=net_exchange(positions);
+    const char *signal=creature_events(v,local);
+    panel_signal(v->rewards[local].hp?signal:NULL);
     for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         if(!(mask&BIT(i))) continue;
@@ -197,39 +200,6 @@ static void update(Input input)
     }
 }
 
-static void beast(const ArenaMob *m,bool target)
-{
-    if(!m->hp) return;
-    int x=m->x*256,z=m->y*256;
-    Hero *h=&heroes[local];
-    if(fx_length(x-h->x,z-h->z)>FX(11)) return;
-    int y=world_height(x,z);
-    bool boss=m->kind==MOB_MINE_BRUTE,wolf=m->kind==MOB_WOLF;
-    int size=boss?16:wolf?9:10;
-    int top=boss?38:wolf?19:13;
-    rgb color=m->warning?RGB15(31,8,2):boss?RGB15(25,14,9):wolf?RGB15(17,19,23):RGB15(12,28,12);
-    glPushMatrix();
-    gfx_translate(x,y,z);
-    glRotateYi(fx_heading(h->x-x,h->z-z));
-    gfx_box(&(Box){0,0,0,size,top,size,24,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
-    if(boss || wolf)
-        for(int i=-1;i<=1;i+=2)
-            gfx_box(&(Box){i*(size-2),top-2,0,4,10,5,0,TILE_BLADE,TILE_BLADE,TILE_BLADE},WHITE);
-    gfx_glow(true);
-    for(int i=-1;i<=1;i+=2)
-        gfx_box(&(Box){i*4,top-6,size,2,3,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},m->warning?WHITE:RGB15(4,3,4));
-    glPopMatrix(1);
-    glPushMatrix();
-    gfx_translate(x,y,z);
-    glRotateYi(camera.yaw);
-    int w=12*m->hp/m->max_hp;
-    if(w<1) w=1;
-    gfx_box(&(Box){w-12,top+10,0,w,2,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},
-            target?RGB15(31,26,6):RGB15(30,6,6));
-    glPopMatrix(1);
-    gfx_glow(false);
-}
-
 static void draw(void)
 {
     Hero *h=&heroes[local];
@@ -247,7 +217,17 @@ static void draw(void)
             gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM);
     }
     if(scene==PLAY)
-        for(int j=0;j<MOB_COUNT;j++) beast(&net_party()->mobs[j],locked==j);
+    {
+        const HostPacket *v=net_party();
+        for(int j=0;j<MOB_COUNT;j++)
+        {
+            // A főellenség a célpontjára néz, a többi a helyi játékosra.
+            const Hero *face=j==BOSS && v->boss.target<NET_MAX_PLAYERS?&heroes[v->boss.target]:h;
+            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=FX(11))
+                creature_draw(v,j,face->x,face->z,&camera,locked==j,frame);
+        }
+        creature_ground(&v->boss,frame);
+    }
     world_draw_water(&camera,frame);
     effects_draw();
     glFlush(0);

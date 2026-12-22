@@ -7,14 +7,14 @@ static const Quest quests[LINES][STAGES]={
     {
         {"A kurva nagy számla","Bögre Mama két zongorát is felszámolt.","Menj a tábor tüzéhez.",0,1,120,52,44},
         {"A hányás vámot szed","A tegnapi vacsora ma visszaüt.","Győzz le 3 Nyálkát.",MOB_SLIME,3,420,0,0},
-        {"Kilenc nap","A szilánkot egy bányász nyelte le.","Győzd le a Bányarémet.",MOB_MINE_BRUTE,1,900,0,0}
+        {"Kilenc nap","A szilánkot egy bányász nyelte le.","Győzd le a Bányarémet.",MOB_MINE_BRUTE,1,900,68,6}
     },{
         {"Elágazás","A keréknyomok keletre vezetnek.","Keresd a keleti keresztutat.",0,1,250,68,44},
         {"Füstös falu","Délre füst száll a háztetők fölé.","Érd el a délkeleti falut.",0,1,400,76,68},
         {"Az elhagyott bánya","Az ércszállító innen indult.","Keresd meg északon a bányát.",0,1,800,68,4}
     },{
         {"Forog az erdő","Vazul szerint a farkasok csendet kérnek.","Győzz le 2 Farkast.",MOB_WOLF,2,300,0,0},
-        {"Nehéz műszak","A műszakvezető nem enged haza.","Győzz le 2 Bányarémet.",MOB_MINE_BRUTE,2,600,0,0},
+        {"Nehéz műszak","A műszakvezető nem enged haza.","Győzz le 2 Bányarémet.",MOB_MINE_BRUTE,2,600,68,6},
         {"Hazatérés","Vazul a tűznél várja a jelentést.","Térj vissza a tábor tüzéhez.",0,1,500,52,44}
     }
 };
