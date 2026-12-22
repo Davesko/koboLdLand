@@ -1,0 +1,43 @@
+// ITEM(azonosító, kulcs, név, hely, fajta, legkisebb szint, támadás, páncél)
+// Az ANY fajtát minden kaszt használhatja.
+
+// Fegyverek
+ITEM(1,  SWORD,         "Kard",          WEAPON,  SWORD,   1, 8, 0)
+ITEM(2,  AXE,           "Balta",         WEAPON,  AXE,     1, 9, 0)
+ITEM(3,  BOW,           "Ij",            WEAPON,  BOW,     1, 9, 0)
+ITEM(4,  DAGGER,        "Tor",           WEAPON,  DAGGER,  1, 8, 0)
+ITEM(5,  STAFF,         "Bot",           WEAPON,  STAFF,   1, 9, 0)
+ITEM(6,  WAND,          "Palca",         WEAPON,  WAND,    1, 8, 0)
+ITEM(7,  MACE,          "Buzogany",      WEAPON,  MACE,    1, 8, 0)
+
+// Másodkéz
+ITEM(8,  SHIELD,        "Pajzs",         OFFHAND, SHIELD,  1, 0, 6)
+ITEM(9,  TALISMAN,      "Talizman",      OFFHAND, ANY,     3, 2, 0)
+
+// Lemez
+ITEM(10, PLATE_HEAD,    "Sisak",         HEAD,    PLATE,   1, 0, 4)
+ITEM(11, PLATE_BODY,    "Mellvert",      BODY,    PLATE,   1, 0, 8)
+ITEM(12, PLATE_HANDS,   "Vaskesztyu",    HANDS,   PLATE,   1, 0, 3)
+ITEM(13, PLATE_LEGS,    "Labvert",       LEGS,    PLATE,   1, 0, 5)
+
+// Lánc
+ITEM(14, MAIL_HEAD,     "Lanccsuklya",   HEAD,    MAIL,    1, 0, 3)
+ITEM(15, MAIL_BODY,     "Lancing",       BODY,    MAIL,    1, 0, 6)
+ITEM(16, MAIL_HANDS,    "Lanckesztyu",   HANDS,   MAIL,    1, 0, 2)
+ITEM(17, MAIL_LEGS,     "Lancnadrag",    LEGS,    MAIL,    1, 0, 4)
+
+// Bőr
+ITEM(18, LEATHER_HEAD,  "Borcsuklya",    HEAD,    LEATHER, 1, 0, 2)
+ITEM(19, LEATHER_BODY,  "Borzeke",       BODY,    LEATHER, 1, 0, 5)
+ITEM(20, LEATHER_HANDS, "Borkesztyu",    HANDS,   LEATHER, 1, 0, 2)
+ITEM(21, LEATHER_LEGS,  "Bornadrag",     LEGS,    LEATHER, 1, 0, 3)
+
+// Szövet
+ITEM(22, CLOTH_HEAD,    "Csuklya",       HEAD,    CLOTH,   1, 0, 1)
+ITEM(23, CLOTH_BODY,    "Kontos",        BODY,    CLOTH,   1, 0, 3)
+ITEM(24, CLOTH_HANDS,   "Szovetkesztyu", HANDS,   CLOTH,   1, 0, 1)
+ITEM(25, CLOTH_LEGS,    "Szovetnadrag",  LEGS,    CLOTH,   1, 0, 2)
+
+// Ékszerek
+ITEM(26, RING,          "Gyuru",         RING,    ANY,     5, 1, 0)
+ITEM(27, AMULET,        "Amulett",       AMULET,  ANY,     8, 0, 2)

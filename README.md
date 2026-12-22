@@ -41,6 +41,8 @@ v2.0.2-t, majd futtasd a `make` parancsot.
 | Mappa | Tartalom |
 | --- | --- |
 | `source/` | C kód |
+| `content/` | Játékadatok: kasztok, tárgyak, mobok ([leírás](content/README.md)) |
+| `tests/` | A játékszabályok tesztje (`make test`) |
 | `graphics/` | PNG képek és `.grit` beállításaik |
 | `audio/` | Zene és hangeffektek |
 | `data/` | Egyéb bináris adatok (`.bin`) |

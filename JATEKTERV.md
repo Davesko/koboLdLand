@@ -59,6 +59,8 @@ Kasztonként végül 12 képesség és két fejlődési ág.
 ### Fejlődés [JAVASLAT]
 
 - Maximum szint 50, szintenként jellemzők, minden második szinten képességpont.
+- Szintlépéshez azonos szintű mobból az 1. szinten 10, a 49.-en 106 kell.
+  A háromnál több szinttel gyengébb mob egyre kevesebb XP-t ad.
 - Később mesterségek: bányászat, gyógynövény, kovácsolás.
 
 ### Felszerelés és loot [JAVASLAT]
@@ -68,6 +70,9 @@ Kasztonként végül 12 képesség és két fejlődési ág.
 - Egy tárgy = **alaptípus + ritkaság + véletlen tulajdonságok**. Így 60
   alaptípusból és 40 tulajdonságból nagyon sokféle tárgy lesz, kevés rajzzal.
 - Együtt játszva mindenkinek **saját lootja** esik, nincs veszekedés rajta.
+- Mindenkinek csak a saját kasztja által használható tárgy esik.
+- Esélyek ritkaság szerint: 60%, 27%, 10%, 2,7%, 0,3%. Főellenségnél
+  legalább ritka tárgy esik.
 
 ### Petek [JAVASLAT]
 
@@ -139,7 +144,7 @@ játékosok tömbje.
 - **Tartalom külön a kódtól:** mobok, tárgyak, képességek, küldetések és
   párbeszédek a `content/` mappában, adatfájlokban. Minden elemnek állandó
   azonosítója van, amit soha nem számozunk át, mert a mentés és a hálózat
-  is ezt használja.
+  is ezt használja. A formátum leírása: `content/README.md`.
 
 ## Mérföldkövek
 
@@ -171,13 +176,13 @@ Külön modulokban vannak, így nem ütköznek.
 | --- | --- | --- |
 | **A – Hálózat** | 1. mérföldkő: gazda, csatlakozás, pozíciók | `source/net.*` |
 | **B – Világ és látvány** | Ferde kamera, 3D tesztterep, egy pixeles karakter | `source/world.*`, `source/camera.*`, `graphics/` |
-| **C – Szabályok és tartalom** | Jellemzők, XP, sebzés, loot-generálás és a `content/` formátuma | `source/stats.*`, `source/loot.*`, `content/` |
+| **C – Szabályok és tartalom** | Jellemzők, XP, sebzés, loot-generálás és a `content/` formátuma | `source/stats.*`, `source/loot.*`, `source/rng.*`, `source/content.*`, `content/`, `tests/` |
 
 `main.c`-t és a közös adatszerkezeteket csak előre szólva módosítsátok.
 
 ## Nyitott kérdések
 
-- Ki viszi az A, B és C területet?
+- Ki viszi az A és B területet? (A C-t Gergő viszi.)
 - Mindhárman tudtok DSi módban homebrew-t indítani?
 - Ki rajzol, és ki csinál zenét?
 - Jó-e a történetvázlat és a négy kaszt?

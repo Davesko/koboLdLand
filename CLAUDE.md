@@ -31,6 +31,8 @@ törlése kérés nélkül.
 ## Build
 
 - `make` → `koboldland.nds`; `make clean` takarít.
+- `make test` a játékszabályokat teszteli a saját gépen, BlocksDS nélkül.
+  Futtasd, ha a `content/`, `stats`, `loot` vagy `rng` változik.
 - Ha nincs helyi BlocksDS, a GitHub Actions fordít minden pull requestnél, és a
   ROM onnan letölthető. Ilyenkor ne állítsd, hogy lefordul, amíg a Build nem zöld.
 - A SDK verziója a `.github/workflows/build.yml`-ben rögzített (v2.0.2).

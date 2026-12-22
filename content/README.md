@@ -1,0 +1,24 @@
+# Tartalom
+
+Itt vannak a játék adatai, a kódtól külön. Minden sor egy elem, az oszlopok
+jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz nem kell.
+
+| Fájl | Tartalom |
+| --- | --- |
+| `classes.def` | Kasztok |
+| `items.def` | Tárgy-alaptípusok |
+| `affixes.def` | Véletlen tulajdonságok |
+| `rarities.def` | Ritkaságok és esélyeik |
+| `mobs.def` | Mobok |
+
+## Szabályok
+
+- Az **azonosító** (első oszlop) végleges: a mentés és a hálózat is ezt
+  használja. Ne számozd át, és törölt elem számát ne oszd ki újra.
+  Az új elem a következő szabad számot kapja. A 0 foglalt: „nincs”.
+- Két azonos azonosítóval a játék nem fordul le.
+- A `rarities.def` kivétel: ott a sorrend is számít, a gyengébbtől az erősebbig.
+- A nevekben egyelőre nincs ékezet, mert a beépített betűtípus csak ASCII.
+- Az értékek az 1. szintre szólnak. Magasabb szinten a kód szorozza fel őket
+  (`scale_by_level`): az 50. szinten kb. 10,8-szoros.
+- Módosítás után futtasd: `make test`. Ez az egyensúlyt is ellenőrzi.
