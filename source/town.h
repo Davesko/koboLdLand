@@ -48,6 +48,7 @@ bool town_close(void);
 int town_touch(int x, int y);
 int town_confirm(void);                 // Az A gomb: a nagy gomb
 void town_panel(int local);
+void town_push_out(int32_t *x, int32_t *z); // A lakókon nem lehet átsétálni
 void town_draw(int32_t x, int32_t z, int frame);
 
 #endif

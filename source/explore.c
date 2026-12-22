@@ -254,6 +254,7 @@ static void update(Input input)
     creature_update(v);
     lock_target(h,&input);
     int strike=hero_update(h,&input,&camera);
+    if(!h->pose.roll) town_push_out(&h->x,&h->z);
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
     if(h->pose.roll==ROLL_FRAMES-1) { action=EVADE; sfx_play(SFX_DODGE,0); }
@@ -348,13 +349,13 @@ static void draw(void)
         if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(11)) continue;
         hero_draw(other,frame);
         if(scene==PLAY && net_party()->players[i].pet)
-            gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM);
+            { gfx_color(WHITE,31); gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM); }
     }
     if(scene==PLAY)
         for(int i=HALL_GATE;i<HALL_GATE+2*HALL_COUNT;i+=2) {
             int x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
             if(fx_length(x-h->x,z-h->z)<FX(10))
-                gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM);
+                { gfx_color(WHITE,31); gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM); }
         }
     if(scene==PLAY)
     {

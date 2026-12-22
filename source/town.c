@@ -336,6 +336,25 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
     glPopMatrix(1);
 }
 
+void town_push_out(int32_t *x, int32_t *z)
+{
+    for (int i = 0; i < town_count; i++)
+    {
+        if (npcs[i].shape == LOOK_NONE || npcs[i].shape == LOOK_HARMONICA)
+            continue;
+        int32_t dx = *x - npcs[i].x * FX_ONE - FX_ONE / 2, dz = *z - npcs[i].z * FX_ONE - FX_ONE / 2;
+        if (dx > FX(1) || dx < -FX(1) || dz > FX(1) || dz < -FX(1))
+            continue;
+        int32_t distance = fx_length(dx, dz), limit = FX(0.65);
+        if (distance >= limit)
+            continue;
+        if (distance == 0)
+            dz = distance = 1;
+        *x += dx * (limit - distance) / distance;
+        *z += dz * (limit - distance) / distance;
+    }
+}
+
 void town_draw(int32_t x, int32_t z, int frame)
 {
     // Egyszerre legfeljebb négy: a kobold sok lapból áll.
@@ -363,7 +382,12 @@ void town_draw(int32_t x, int32_t z, int frame)
         // Drágakő a feje fölött: új feladat vagy átvehető jutalom.
         if (next->line >= 0 && journal_current(journal, next->line)
             && (!journal_taken(journal, next->line) || journal_ready(journal, next->line)))
+        {
+            gfx_glow(true);
+            gfx_color(WHITE, 31); // Különben az utolsó testrész színét örökölné
+            gfx_glow(false);
             gfx_billboard(nx, world_height(nx, nz) + FX(1.75) + sinLerp(frame * 240 & 32767) / 10, nz,
                           FX(0.2), TILE_GEM);
+        }
     }
 }

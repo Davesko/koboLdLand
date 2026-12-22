@@ -114,11 +114,21 @@ static char letter_at(int x, int z, const Piece **piece)
     return (*piece)->rows[z - cz * CHUNK_CELLS][x - cx * CHUNK_CELLS];
 }
 
+// Az úton álló kis tárgyak alatt is út van, nem fűfolt.
+static bool on_path(int x, int z)
+{
+    const Piece *piece;
+    return (letter_at(x - 1, z, &piece) == 'p') + (letter_at(x + 1, z, &piece) == 'p')
+         + (letter_at(x, z - 1, &piece) == 'p') + (letter_at(x, z + 1, &piece) == 'p') >= 2;
+}
+
 GroundId world_ground(int x, int z)
 {
     const Piece *piece;
     switch (letter_at(x, z, &piece))
     {
+        case 'Q': case 'Z': case 'G': case 'I': case 'N': case 'J':
+            return on_path(x, z) ? GROUND_PATH : piece->ground;
         case 'p':
         case 'F':
             return GROUND_PATH;

@@ -53,9 +53,11 @@ void gfx_glow(bool on);                  // Igaz: a napszak nem sötétíti
 void gfx_color(rgb tint, int shade);     // 0-31
 rgb gfx_mix(rgb a, rgb b, int t);        // t: 0-31
 
+// A csempe széle egy hajszállal beljebb van, különben a szomszéd csempe színe
+// vékony vonalként átüt.
 static inline void gfx_uv(int tile, int u, int v) // u, v: 0-16
 {
-    glTexCoord2t16(inttot16((tile & 7) * 16 + u), inttot16((tile >> 3) * 16 + v));
+    glTexCoord2t16(inttot16((tile & 7) * 16 + u) - (u == 16), inttot16((tile >> 3) * 16 + v) - (v == 16));
 }
 
 void gfx_box(const Box *box, rgb tint);
