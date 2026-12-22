@@ -11,7 +11,7 @@
 #include "world.h"
 #include "world_draw.h"
 #include "hero.h"
-#include "atlas.h"
+#include "regions.h"
 
 enum Screen { CREATE, INTRO, LOBBY, PLAY };
 static enum Screen scene;

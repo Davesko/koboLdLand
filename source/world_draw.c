@@ -4,15 +4,16 @@
 
 #include "gfx.h"
 #include "world.h"
-#include "atlas.h"
+#include "regions.h"
 
 #define VIEW_CELLS 14
 
+static int32_t view_sin,view_cos;
 static bool visible(const Camera *camera, int x, int z, int margin)
 {
     int32_t dx = x * FX_ONE + FX_ONE / 2 - camera->x;
     int32_t dz = z * FX_ONE + FX_ONE / 2 - camera->z;
-    int32_t s = sinLerp(camera->yaw), c = cosLerp(camera->yaw);
+    int32_t s=view_sin,c=view_cos;
     int32_t forward = fx_mul(dx, s) + fx_mul(dz, c);
     int32_t side = fx_mul(dx, c) - fx_mul(dz, s);
     if (side < 0)
@@ -115,6 +116,13 @@ static void draw_house(int x,int seed)
         gfx_box(&(Box){s*23,14,33,5,10,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},RGB15(31,21,6));
     gfx_glow(false);
     gfx_box(&chimney, WHITE);
+    if((x==76 || x==148 || x==244) && seed)
+    {
+        gfx_box(&(Box){0,32,31,33,5,12,24,TILE_PLANKS,TILE_PLANKS,TILE_PLANKS},roof_color);
+        gfx_glow(true);
+        gfx_box(&(Box){0,38,33,6,12,5,6,TILE_GEM,TILE_GEM,TILE_GEM},RGB15(31,23,7));
+        gfx_glow(false);
+    }
 }
 
 static void draw_mine(void)
@@ -285,6 +293,8 @@ static void water_cell(const Chunk *chunk, int x, int z)
 
 void world_draw(const Camera *camera)
 {
+    view_sin=sinLerp(camera->yaw);
+    view_cos=cosLerp(camera->yaw);
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
     glBegin(GL_QUADS);
     each_visible(camera, FX_ONE, draw_ground);
@@ -322,6 +332,19 @@ void world_draw(const Camera *camera)
 void world_draw_water(const Camera *camera, int frame)
 {
     if(gfx_origin[2]>FX(128)) return;
+    glPolyFmt(SOLID);
+    for(int i=8;i<gate_count;i++)
+    {
+        int32_t x=gates[i].x*FX_ONE+FX(0.5),z=FX(42.35);
+        if(fx_length(x-gfx_origin[0],z-gfx_origin[2])>FX(10)) continue;
+        glPushMatrix();
+        gfx_translate(x,WATER_Y+sinLerp(frame*163)/18,z);
+        gfx_box(&(Box){0,-5,0,38,12,16,39,TILE_LOG,TILE_PLANKS,TILE_PLANKS},WHITE);
+        gfx_box(&(Box){0,6,0,2,57,2,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
+        gfx_box(&(Box){0,16,0,23,41,2,5,TILE_CANVAS,TILE_CANVAS,TILE_CANVAS},
+                i%2?RGB15(15,27,31):RGB15(31,20,8));
+        glPopMatrix(1);
+    }
     water_shift = (frame / 8) & 7;
     glPolyFmt(POLY_ALPHA(22) | POLY_CULL_NONE | POLY_ID(10) | POLY_FOG);
     glBegin(GL_QUADS);

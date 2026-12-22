@@ -1,5 +1,5 @@
 #include "net_party.h"
-#include "atlas.h"
+#include "regions.h"
 #include "world.h"
 #include <string.h>
 
@@ -102,8 +102,17 @@ static void spawn(NetParty *p)
             x=room_center(p->spawn_x/16)*16+28*(m-1);
             z=146*16;
         }
+        if((kind==MOB_REEF_CRAB || kind==MOB_SPORE) && p->spawn_z<128*16)
+        {
+            x=p->spawn_x+16*(m-1);
+            z=p->spawn_z-16;
+        }
         v->mobs[m].x=x<8?8:x>REGION_WIDTH*16-8?REGION_WIDTH*16-8:x;
         v->mobs[m].y=z<8?8:z;
+        int32_t mx=v->mobs[m].x*256,mz=v->mobs[m].y*256;
+        world_push_out(&mx,&mz,FX(0.25));
+        v->mobs[m].x=mx>>8;
+        v->mobs[m].y=mz>>8;
         p->swing[m] = 45;
         p->combo[m] = 0;
     }
@@ -410,6 +419,13 @@ static void hunt(NetParty *p, int j)
         PlayerPacket *a = &v->players[target];
         m->x += (a->x > m->x) - (a->x < m->x);
         m->y += (a->y > m->y) - (a->y < m->y);
+        if(v->sequence%4==0)
+        {
+            int32_t x=m->x*256,z=m->y*256;
+            world_push_out(&x,&z,FX(0.25));
+            m->x=x>>8;
+            m->y=z>>8;
+        }
     }
 }
 

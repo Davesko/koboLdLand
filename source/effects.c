@@ -103,6 +103,15 @@ static void emit_from_props(int32_t x, int32_t z, int frame)
 
 void effects_update(int32_t x, int32_t z, int frame)
 {
+    if(z<FX(96) && frame%5==0 && x>=FX(128))
+    {
+        int px=x+spread(FX(5)),pz=z+spread(FX(5));
+        int y=world_height(px,pz);
+        if(x>=FX(224))
+            spawn((Particle){px,y+FX(3.2),pz,31,-121,17,185,0,96,0,SPARK,RGB15(25,29,31)});
+        else if(x<FX(200))
+            spawn((Particle){px,y+240,pz,19,78,15,205,-1,96,0,SPARK,RGB15(31,13,3)});
+    }
     // Két képkockánként elég átnézni a környéket.
     if (frame % 2 == 0)
         emit_from_props(x, z, frame);

@@ -259,3 +259,11 @@ A [tesztaréna](README.md#koboldkészítő-és-aréna-3-as-protokoll) a négy al
 mellett Árnyékpengével és Rúnavárral is játszható. A fegyverválasztást a kaszt
 határozza meg. A harmadik támadás fegyverenként eltérő területi hatást indít.
 A 10-es kezdőszint és a garantált fegyverfejlődés csak az aréna tesztbeállítása.
+
+## Közös 3D világpróba [JAVASLAT]
+
+A három táj korai térképrészletei most a játékmenet próbájához együtt érhetők el.
+A 288×96 mező kültérhez négy külön belső tér, két révút és hat kisebb sziget
+kapcsolódik. A régi kezdőpont és a három szál első
+három célja után további három-három cél próbálható ki. A végleges kontinensek
+történeti kapui és a mentés még hátravannak. A tartalmi terv marad a vilag/ alatt.

@@ -236,7 +236,7 @@ test:
 	$(V)./build/rules_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/net_party_test tests/net_party_test.c source/net_party.c source/journal.c source/atlas.c source/world.c source/fx.c $(RULES_C)
+		-o build/net_party_test tests/net_party_test.c source/net_party.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/net_party_test
 
 clean:

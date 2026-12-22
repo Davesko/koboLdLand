@@ -1,5 +1,5 @@
-#ifndef ATLAS_H
-#define ATLAS_H
+#ifndef REGIONS_H
+#define REGIONS_H
 #include <stdbool.h>
 #include <stdint.h>
 enum { OUTDOOR_DEPTH=96, REGION_WIDTH=288, ROOM_Z=148 };

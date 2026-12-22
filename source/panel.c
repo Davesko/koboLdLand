@@ -1,5 +1,5 @@
 #include "panel.h"
-#include "atlas.h"
+#include "regions.h"
 #include "menu_style.h"
 
 #include <nds.h>
@@ -588,7 +588,12 @@ static void draw_atlas(const Hero *h,int local)
             {
                 int a=x*6/5,b=y*6/5;
                 GroundId g=world_ground(a,b);
-                chart[y][x]=g==GROUND_WATER?INK:g==GROUND_GRASS?UI_GROUND+((x^y)&1):tint[g];
+                int c=g==GROUND_WATER?INK:g==GROUND_GRASS?UI_GROUND+((x^y)&1):tint[g];
+                if(g==GROUND_ASH) c=UI_GROUND+6;
+                if(g==GROUND_SNOW && ((x+2*y)%7==0)) c=BLUE;
+                if(g==GROUND_WATER && ((x*13+y*3)%71==0)) c=SLATE;
+                if(world_prop(a,b)==PROP_TREE) c=DEEP;
+                chart[y][x]=c;
             }
         chart_ready=true;
     }
@@ -597,6 +602,9 @@ static void draw_atlas(const Hero *h,int local)
     label(110,9,GOLD,"Hamuföld");
     label(191,9,BLUE,"Fagyperem");
     for(int y=0;y<80;y++) memcpy(ui_row(y+24)+8,chart[y],240);
+    for(int i=8;i<gate_count;i+=2)
+        for(int a=gates[i].x+3;a<gates[i+1].x;a+=4)
+            ui_fill(8+a*5/6,60,1,1,BLUE);
     for(int i=0;i<gate_count;i++)
     {
         const Passage *g=&gates[i];
@@ -619,7 +627,9 @@ static void draw_atlas(const Hero *h,int local)
     label(42,112,GOLD,"Bejárat");
     label(112,112,BLUE,"Rév");
     label(160,112,ROSE,"Küldetés");
-    label(8,136,MUTE,"Átkelés és belépés: érintsd a hely nevét.");
+    const char *place=world_place_name(h->x>>12,h->z>>12);
+    label(8,136,MINT,place);
+    label(160,136,MUTE,"Érintés: vissza");
 }
 
 void panel_draw(const Hero heroes[], int count, int local)
