@@ -1,4 +1,4 @@
-# DS Játék
+# koboLdLand
 
 Közösen fejlesztett Nintendo DS játék. Mindenki a saját gépén, a saját
 Claude-jával dolgozik, a közös munka itt, a GitHubon találkozik.
@@ -28,7 +28,7 @@ iránygombokkal vagy érintéssel, a felsőn a pozíciója látszik.
 ## Kipróbálás
 
 Fordító nélkül is megy: az **Actions** fülön nyisd meg a legfrissebb zöld
-buildet, töltsd le a `ds-jatek` csomagot, és nyisd meg a benne lévő `.nds`
+buildet, töltsd le a `koboldland` csomagot, és nyisd meg a benne lévő `.nds`
 fájlt egy DS-emulátorban (például melonDS).
 
 Helyi fordításhoz telepítsd a [BlocksDS](https://blocksds.skylyrac.net/docs/setup/)

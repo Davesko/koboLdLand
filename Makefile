@@ -11,11 +11,11 @@ ARM_NONE_EABI_PATH	?= $(WONDERFUL_TOOLCHAIN)/toolchain/gcc-arm-none-eabi/bin/
 # User config
 # ===========
 
-NAME		:= ds-jatek
+NAME		:= koboldland
 
-GAME_TITLE	:= DS Jatek
+GAME_TITLE	:= koboLdLand
 GAME_SUBTITLE	:= Built with BlocksDS
-GAME_AUTHOR	:= DS Jatek csapat
+GAME_AUTHOR	:= koboLdLand csapat
 GAME_ICON	:= icon.gif
 
 # A compile_commands.json file is created if this is set to 1

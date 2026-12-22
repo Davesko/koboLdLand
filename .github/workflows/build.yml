@@ -23,6 +23,6 @@ jobs:
       - run: make
       - uses: actions/upload-artifact@v7
         with:
-          name: ds-jatek
-          path: ds-jatek.nds
+          name: koboldland
+          path: koboldland.nds
           if-no-files-found: error

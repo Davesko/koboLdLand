@@ -7,7 +7,7 @@
 void hud_draw(const Player *player)
 {
     consoleClear();
-    printf("DS JATEK\n\n");
+    printf("KOBOLDLAND\n\n");
     printf("Iranygombok: mozgas\n");
     printf("Erintes: ugras oda\n\n");
     printf("Pozicio: %d, %d\n", player->x, player->y);

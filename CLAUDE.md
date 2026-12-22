@@ -1,4 +1,4 @@
-# DS Játék – közös szabályok minden Claude-nak
+# koboLdLand – közös szabályok minden Claude-nak
 
 Nintendo DS homebrew játék C-ben, BlocksDS-szel (libnds). Többen fejlesztik
 egyszerre, mindenki a saját Claude-jával. A `main` ág a közös, mindig
@@ -27,7 +27,7 @@ törlése kérés nélkül.
 
 ## Build
 
-- `make` → `ds-jatek.nds`; `make clean` takarít.
+- `make` → `koboldland.nds`; `make clean` takarít.
 - Ha nincs helyi BlocksDS, a GitHub Actions fordít minden pull requestnél, és a
   ROM onnan letölthető. Ilyenkor ne állítsd, hogy lefordul, amíg a Build nem zöld.
 - A SDK verziója a `.github/workflows/build.yml`-ben rögzített (v2.0.2).
