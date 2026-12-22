@@ -32,7 +32,7 @@ PIECE('l', LAKE, "Holdtó", SAND, 0,
 PIECE('n', SHORE, "Homokpart", SAND, 0,
       "........", "..R.....", ".....T..", "........", ".m......", "......R.", "........", "...T....")
 PIECE('E', MINE, "Elhagyott bánya", ROCK, 0,
-      "R......R", "..RER...", "........", "...pp...", "R..pp..R", "...pp...", "...pp.R.", "R..pp...")
+      "R......R", "..RER...", "......P.", "...pp...", "R..pp..R", "...pp...", "...pp.R.", "R..pp...")
 PIECE('r', CRAGS, "Szürke sziklák", ROCK, 3,
       "R....R..", "...R....", "......R.", ".R......", "....R...", "R.....R.", "..R.....", ".....R..")
 PIECE('a', ASH, "Hamumező", ASH, 1,
@@ -71,12 +71,6 @@ PIECE('3', LIBRARY, "Csillagvizsgáló", SNOW, 0,
       "........", ".S.OO.S.", "........", ".M....M.", "........", ".S....S.", "........", "........")
 PIECE('4', GALLERY, "Harmadik Műszak", ROCK, 0,
       "........", ".R..O.R.", "........", ".R....R.", "........", ".S....S.", "........", "........")
-PIECE('5', NEST, "Spórakert", MOSS, 0,
-      "........", ".M....M.", "........", ".O....O.", "........", ".M....M.", "........", "........")
-PIECE('6', KILN, "Salakverem", ROCK, 0,
-      "........", ".F.FF.F.", "........", ".R....R.", "........", ".F....F.", "........", "........")
-PIECE('7', VAULT, "Dérkripta", SNOW, 0,
-      "........", ".O.OO.O.", "........", ".S....S.", "........", ".O....O.", "........", "........")
 
 PIECE('j', TIDAL_PATH, "Apályösvény", SAND, 0,
       "wwwwwwww", "w..wwwww", "..O.wwww", "ppppbbbb", "ppppbbbb", "..R.wwww", "w..wwwww", "wwwwwwww")
@@ -88,9 +82,55 @@ PIECE('G', CINDER_GATE, "Kormos bástya", ROCK, 0,
       "LL.pp.LL", "LO.pp.OL", ".F.pp.F.", "pppppppp", "pppppppp", "..RppR..", "L..pp..L", "LL.pp.LL")
 PIECE('J', MOON_GATE, "Holdőrség", SNOW, 0,
       "T..pp..T", ".O.pp.O.", "..mppm..", "pppppppp", "pppppppp", ".R.pp.R.", ".O.pp.O.", "T..pp..T")
-PIECE('8', DROWNED, "Mélyharang", SAND, 0,
-      "R..OO..R", ".O....O.", "...pp...", "..pppp..", "..pppp..", ".O.pp.O.", "...pp...", "R..pp..R")
-PIECE('9', FOUNDRY, "Tűzkereszt", ROCK, 0,
-      "FF.pp.FF", ".R.pp.R.", "...pp...", "pppppppp", "pppppppp", "...pp...", ".R.pp.R.", "FF.pp.FF")
-PIECE('0', SPIRE, "Holdtorony", SNOW, 0,
-      ".O....O.", "..M..M..", "........", "O......O", "O......O", "..m..m..", ".O....O.", "...pp...")
+
+// Alsókorty szobái
+PIECE('5', TOWN_HALL, "Elöljáróság", PATH, 0,
+      "........", ".S.SS.S.", "........", "........", "..U..U..", ".m....m.", "........", "........")
+PIECE('6', VELVET, "Bársony Vakondtúrás", PATH, 0,
+      "........", ".QS..SQ.", "........", ".U....U.", "........", ".U....U.", "........", "........")
+PIECE('7', TOBACCO, "Trafik és Kegytárgybolt", PATH, 0,
+      "........", ".SSUUSS.", "........", "........", ".S....S.", "......J.", ".J......", "........")
+PIECE('8', GUILD, "Céhház", PATH, 0,
+      "........", ".Q.N..Q.", "........", ".D....D.", "........", ".D....D.", "........", "........")
+PIECE('9', SMITHY, "Harapófogó kovácsműhely", ROCK, 0,
+      "........", ".S.FF.S.", "........", "........", ".U....U.", ".J....R.", "........", "........")
+
+// Zöldhon délen
+PIECE('c', FARM, "Szántó", GRASS, 0,
+      ".Y.YY.Y.", ".CCCCCC.", "........", ".CCCCCC.", "........", ".CCCCCC.", "........", ".Y.YY.Y.")
+PIECE('e', GRAVES, "Fizetős temető", GRASS, 1,
+      "T.....T.", "..A..A..", "........", ".A..A...", "......A.", "..A.....", "A....A..", "...m....")
+PIECE('m', SWAMP, "Kocsonyarét", MOSS, 0,
+      "..www...", ".wwww.m.", "..ww....", "m....M..", ".....ww.", ".T..wwww", "....www.", ".m......")
+PIECE('U', TOLL_GATE, "Vámsorompó", MOSS, 0,
+      "Y.QppQ.Y", "...pp...", "J..pp...", "pppppppp", "pppppppp", "...pp..H", "J..pp...", "..Q..Q..")
+PIECE('F', AUTUMN, "Rozsdás erdő", GRASS, 2,
+      "T..T....", "......T.", ".T..R...", "...T...T", "T.......", "..T..T..", "........", ".T...T.J")
+PIECE('S', OLD_TOWER, "Dőlt torony", GRASS, 1,
+      "R......R", "........", "..R.....", "....V...", "......R.", ".R......", "...m....", "R.....R.")
+PIECE('o', STONES, "Suttogó kövek", MOSS, 1,
+      "...O....", ".O....O.", "........", "O..mm..O", "........", ".O....O.", "...O....", "........")
+PIECE('x', GOOSE_CAMP, "Libatelep", GRASS, 0,
+      "Y.YppY.Y", ".K.pp.K.", "...pp...", "Y..pp..Y", "...pp...", ".J....J.", "..K..K..", "Y.YYYY.Y")
+
+// Hamuföld délen
+PIECE('W', ASH_NS, "Kormos út", ASH, 0,
+      "R..pp...", "...pp.R.", "...pp...", ".R.pp...", "...pp..J", "...pp...", "...pp.R.", "R..pp...")
+PIECE('X', ASH_EW, "Kormos út", ASH, 0,
+      "..R.....", "......R.", "........", "pppppppp", "pppppppp", "........", ".R...J..", "......R.")
+PIECE('O', OBSIDIAN, "Obszidiánmező", ROCK, 2,
+      "R..*....", "....R...", ".*....R.", "........", "...R..*.", ".R......", "....*..R", "R.......")
+PIECE('Q', GEYSERS, "Lávatavak", ASH, 0,
+      "..LL....", ".LLLL.O.", "..LL....", "R....LL.", "....LLLL", ".O...LL.", "......R.", ".R......")
+
+// Fagyperem délen
+PIECE('Y', ICE_NS, "Havas út", SNOW, 0,
+      "T..pp...", "...pp.T.", "...pp...", ".R.pp...", "...pp...", "...pp..T", "Q..pp...", "...pp...")
+PIECE('Z', ICE_EW, "Havas út", SNOW, 0,
+      "..T.....", "......T.", ".Q......", "pppppppp", "pppppppp", "........", ".T...R..", "......T.")
+PIECE('K', CRYSTALS, "Kristálymező", SNOW, 1,
+      "*.....*.", "...*....", ".R....*.", "...*....", "......*.", ".*..R...", "........", "...*...*")
+PIECE('M', FROZEN_LAKE, "Befagyott tó", SNOW, 0,
+      "..wwww..", ".wwwwww.", "wwwwwwww", "wwwwwwww", "wwwwwwww", ".wwwwww.", "..wwww..", "T......T")
+PIECE('N', HAMLET, "Dérfalva", SNOW, 0,
+      ".Q....Q.", ".H....H.", "........", "pppppppp", "pppppppp", "...pp...", ".H.pp.J.", "...pp..T")

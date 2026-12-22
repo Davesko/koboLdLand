@@ -170,9 +170,41 @@ bool class_can_use(const ClassDef *cls, const ItemDef *item)
     return item->kind == KIND_ANY || (cls->kinds & (1u << item->kind)) != 0;
 }
 
+const Perk content_perks[] = {
+#define PERK(item, perk, value, text) { ITEM_##item, PERK_##perk, value, text },
+#include "perks.def"
+#undef PERK
+};
+const int content_perk_count = COUNT(content_perks);
+
+const Perk *weapon_perk(int id)
+{
+    static const Perk none = { 0, PERK_NONE, 0, NULL };
+    for (int i = 0; i < content_perk_count; i++)
+        if (content_perks[i].item == id)
+            return &content_perks[i];
+    return &none;
+}
+
+bool item_unique(int id)
+{
+    return id >= ITEM_STOOL && id <= ITEM_STAMP;
+}
+
 int weapon_family(int id)
 {
-    static const int family[]={ITEM_SWORD,ITEM_BOW,ITEM_WAND,ITEM_STAFF,ITEM_DAGGER,ITEM_MACE};
-    if(id>=ITEM_SPEAR && id<=ITEM_HAMMER) return family[id-ITEM_SPEAR];
-    return id>=ITEM_RUNE_SWORD && id<=ITEM_RUNE_MACE ? ITEM_SWORD+id-ITEM_RUNE_SWORD : id;
+    const ItemDef *item = content_item(id);
+    if (!item)
+        return id;
+    switch (item->kind)
+    {
+        case KIND_SWORD: case KIND_SPEAR:    return ITEM_SWORD;
+        case KIND_AXE:                       return ITEM_AXE;
+        case KIND_BOW: case KIND_CROSSBOW:   return ITEM_BOW;
+        case KIND_DAGGER: case KIND_CHAKRAM: return ITEM_DAGGER;
+        case KIND_STAFF: case KIND_TOTEM:    return ITEM_STAFF;
+        case KIND_WAND: case KIND_ORB:       return ITEM_WAND;
+        case KIND_MACE: case KIND_HAMMER:    return ITEM_MACE;
+        default:                             return id;
+    }
 }

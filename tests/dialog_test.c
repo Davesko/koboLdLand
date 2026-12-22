@@ -1,17 +1,57 @@
-// A párbeszédek és a lakók helyének ellenőrzése. Futtatás: make test
+// A jelenetek és a lakók ellenőrzése. Futtatás: make test
 
 #include <stdio.h>
 #include <string.h>
 
-#include "dialog.h"
-#include "journal.h"
+#include "gfx.h"
+#include "kobold.h"
+#include "menu_style.h"
 #include "regions.h"
+#include "talk.h"
+#include "town.h"
 #include "world.h"
 
 static int failures;
+static HostPacket packet;
+static char screen[4096]; // Minden kirajzolt szöveg
 
 #define CHECK(cond, what) \
     do { if (!(cond)) { failures++; printf("HIBA %s:%d: %s (%s)\n", __FILE__, __LINE__, #cond, what); } } while (0)
+
+// --- Amit a town modul a játéktól kapna ------------------------------------
+
+const HostPacket *net_party(void) { return &packet; }
+int net_local_slot(void) { return 0; }
+void gfx_box(const Box *b, rgb c) { (void)b; (void)c; }
+void gfx_translate(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
+void gfx_glow(bool on) { (void)on; }
+void gfx_color(rgb c, int s) { (void)c; (void)s; }
+void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t h, int t) { (void)x; (void)y; (void)z; (void)h; (void)t; }
+void kobold_draw(const KoboldLook *l, const Item *e, const KoboldPose *p, int32_t x, int32_t y,
+                 int32_t z, int16_t yaw, int f)
+{
+    (void)l; (void)e; (void)p; (void)x; (void)y; (void)z; (void)yaw; (void)f;
+}
+void wood(int y, int h) { (void)y; (void)h; screen[0] = 0; }
+void card(int x, int y, int w, int h, int c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
+void label(int x, int y, int c, const char *text)
+{
+    (void)x; (void)y; (void)c;
+    strncat(screen, text, sizeof(screen) - strlen(screen) - 2);
+    strcat(screen, " ");
+}
+void ui_text_center(int x, int y, const char *text, int c, bool s) { (void)s; label(x, y, c, text); }
+int ui_text_width(const char *text) { return (int)strlen(text) * 6; }
+
+// ---------------------------------------------------------------------------
+
+static const Npc *find(const char *name)
+{
+    for (int i = 0; i < town_count; i++)
+        if (!strcmp(npcs[i].name, name))
+            return &npcs[i];
+    return NULL;
+}
 
 // A képernyő betűkészlete: ASCII és a magyar ékezetes betűk.
 static void check_text(const char *text)
@@ -41,8 +81,11 @@ static void test_lines(void)
         const DialogLine *line = &dialog_lines[i];
         if (line->scene)
         {
+            CHECK(line->scene > 0 && line->scene < 64, line->who);
+            CHECK(find(line->who), line->who);
             CHECK(dialog_next(i) >= 0, "üres jelenet");
-            CHECK(line->first >= 0 && line->first <= line->last && (line->last <= STAGES || line->last == STAGE_END), "szakasz");
+            CHECK(line->first >= 0 && line->first <= line->last
+                  && (line->last <= STAGES || line->last == STAGE_END), line->who);
             for (int j = 0; j < i; j++)
                 CHECK(dialog_lines[j].scene != line->scene, "kétszer kiosztott jelenet");
             continue;
@@ -60,79 +103,111 @@ static void test_lines(void)
     }
 }
 
-static void test_residents(void)
+static void test_places(void)
 {
-    for (int i = 0; i < resident_count; i++)
+    for (int i = 0; i < town_count; i++)
     {
-        const Resident *who = &residents[i];
-        CHECK(who->id > 0 && who->id < 256, who->name);
-        int32_t x = who->x * FX_ONE + FX_ONE / 2, z = who->z * FX_ONE + FX_ONE / 2;
-        world_stream(x, z, 25);
-        GroundId ground = world_ground(who->x, who->z);
-        CHECK(ground != GROUND_WATER && ground != GROUND_LAVA, who->name);
-
-        // Aki látszik, az ne álljon tárgyban.
-        int32_t px = x, pz = z;
-        world_push_out(&px, &pz, FX(0.25));
-        if (who->body != BODY_VOICE)
-            CHECK(px == x && pz == z, who->name);
-
-        for (int j = 0; j < i; j++)
-        {
-            CHECK(residents[j].id != who->id, who->name);
-            CHECK(residents[j].x != who->x || residents[j].z != who->z, who->name);
-        }
-        if (who->body == BODY_EXTRA)
-            continue;
-
-        // Az átjárók felirata elnyomja a lakót: mellette állva ne legyen kapu.
-        CHECK(!near_gate(who->x, who->z), who->name);
-        for (int j = 0; j < gate_count; j++)
-            CHECK(dialog_near(gates[j].x * FX_ONE + FX_ONE / 2, gates[j].z * FX_ONE + FX_ONE / 2, STAGES)
-                  != who, who->name);
-
-        int heard = 0;
+        const Npc *npc = &npcs[i];
+        bool met = false;
         for (int stage = 0; stage <= STAGES; stage++)
         {
-            int present = dialog_present(who, stage);
-            CHECK((dialog_near(x, z, stage) == who) == present, who->name);
-            CHECK((dialog_start(who, stage, 0) >= 0) == present, who->name);
-            heard += present;
+            packet.rewards[0].journal.stage[LINE_MAIN] = stage;
+            if (town_here(npc) && town_near(npc->x, npc->z) == npc)
+                met = true;
         }
-        CHECK(heard, who->name);
-        // A történet végén se némuljon el senki.
-        CHECK(dialog_present(who, STAGES), who->name);
+        CHECK(met || !npc->name[0], npc->name);
+        if (npc->talk[0][0])
+            continue;
+
+        // Akinek csak jelenete van, a történet végén se némuljon el.
+        CHECK(town_here(npc), npc->name);
+        CHECK(!near_gate(npc->x, npc->z), npc->name);
+        if (npc->shape == LOOK_NONE)
+            continue;
+        int32_t x = npc->x * FX_ONE + FX_ONE / 2, z = npc->z * FX_ONE + FX_ONE / 2, px = x, pz = z;
+        world_stream(x, z, 25);
+        world_push_out(&px, &pz, FX(0.25));
+        CHECK(px == x && pz == z, npc->name);
+        CHECK(world_ground(npc->x, npc->z) != GROUND_WATER, npc->name);
     }
-    CHECK(!dialog_near(0, 0, 0), "a világ sarka üres");
 }
 
-static void test_turns(void)
+static int play(void) // Végignyomkodja a jelenetet. Hány sor volt?
 {
-    // Minden jelenet sorra kerül, mielőtt az első megismétlődik.
-    for (int i = 0; i < resident_count; i++)
+    int lines = 0;
+    while (talk_active() && lines < 99)
     {
-        const Resident *who = &residents[i];
-        if (who->body == BODY_EXTRA)
-            continue;
-        int first = dialog_start(who, STAGES, 0), turn = 1, last = first;
-        while (dialog_start(who, STAGES, turn) != first)
-        {
-            CHECK(dialog_start(who, STAGES, turn) > last, who->name);
-            last = dialog_start(who, STAGES, turn++);
-        }
-        CHECK(dialog_start(who, STAGES, turn * 255) == first, who->name);
+        town_panel(0);
+        lines++;
+        CHECK(town_confirm() == -1, "jelenet közben nincs művelet");
     }
+    return lines;
+}
+
+static void test_flow(void)
+{
+    // Küldetésadó: egyszer a jelenet, utána a feladat, ami el is vállalható.
+    memset(&packet, 0, sizeof(packet));
+    const Npc *mama = find("Bögre Mama");
+    town_open(mama);
+    CHECK(talk_active(), "Mama jelenettel kezd");
+    CHECK(play() > 1, "több soros");
+    CHECK(town_talking(), "a jelenet után jön a feladat");
+    town_panel(0);
+    CHECK(strstr(screen, "Elvállalom"), screen);
+    CHECK(town_confirm() == ACCEPT + LINE_MAIN, "elvállalható");
+    CHECK(!town_talking(), "elvállalás után bezárul");
+
+    // A B gomb átugorja, a jelenet hallottnak számít.
+    int scenes = 1;
+    for (; scenes < 20; scenes++)
+    {
+        town_open(mama);
+        if (!talk_active())
+            break;
+        CHECK(town_skip() && town_talking(), "átugorva a feladatnál vagyunk");
+        CHECK(!town_skip(), "a feladatot nem ugorja át");
+        town_close();
+    }
+    CHECK(scenes == 4, "Mama négy jelenete egyszer hangzik el");
+    CHECK(town_talking() && town_close() && !town_talking(), "bezárható");
+
+    // Aki csak beszél, mindig mondja, és utána bezárul.
+    const Npc *beggar = find("Koldus");
+    for (int i = 0; i < 3; i++)
+    {
+        town_open(beggar);
+        CHECK(play() == 1, "a koldus egy mondata");
+        CHECK(!town_talking(), "nincs mögötte feladat");
+    }
+    town_open(beggar);
+    CHECK(town_touch(20, 130) == -1 && !town_talking(), "érintéssel is bezárható");
+    town_open(beggar);
+    CHECK(town_close() && !talk_active(), "elsétálva is véget ér");
+
+    // Az italárusnál az Elég gomb nem vásárol.
+    town_open(find("Öreg Csikk"));
+    CHECK(town_touch(20, 130) == -1 && town_talking(), "még nem ital");
+    CHECK(town_touch(20, 130) == BUY_DRINK, "most már ital");
+    town_close();
+
+    // Bódog csak a bánya után ül be a kocsmába.
+    const Npc *bodog = find("Pernye Bódog");
+    CHECK(!town_here(bodog), "Bódog még a bányában van");
+    packet.rewards[0].journal.stage[LINE_MAIN] = 4;
+    CHECK(town_here(bodog), "Bódog kiszabadult");
+    town_draw(28 * FX_ONE, 212 * FX_ONE, 0);
 }
 
 int main(void)
 {
     world_init();
     test_lines();
-    test_residents();
-    test_turns();
+    test_places();
+    test_flow();
     if (failures)
         printf("%d hiba a párbeszédekben\n", failures);
     else
-        printf("A párbeszédek próbája sikerült (%d lakó).\n", resident_count);
+        printf("A párbeszédek próbája sikerült (%d lakó).\n", town_count);
     return failures != 0;
 }

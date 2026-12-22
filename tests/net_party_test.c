@@ -108,14 +108,14 @@ static void test_camps(void)
         tick(60);
         for (int o = 0; o < GROUP_COUNT; o++) assert(party.camps.active[o] != camp || !v->mobs[o*GROUP_SIZE].hp);
     }
-    in[0].x = 250*16; in[0].y = 40*16;
+    in[0].x = 20*16; in[0].y = 180*16;
     tick(200);
     g = visit(camp, 9*16);
     assert(v->mobs[g*GROUP_SIZE].hp);
     // Ha csak egyet győztünk le és elmentünk, az az egy hiányzik.
     party.enemy[g*GROUP_SIZE].hp = 0;
     tick(2);
-    in[0].x = 250*16; in[0].y = 40*16;
+    in[0].x = 20*16; in[0].y = 180*16;
     tick(200);
     g = visit(camp, 9*16);
     assert(!v->mobs[g*GROUP_SIZE].hp && v->mobs[g*GROUP_SIZE+1].hp);
@@ -273,7 +273,16 @@ static void test_wire(void)
         wire_pack(&a, part, &w);
         assert(wire_unpack(&w, &b) && b.sequence == a.sequence);
     }
-    assert(!memcmp(&a, &b, sizeof(a)));
+    // A kitöltő bájtok nem utaznak, ezért mezőnként nézi.
+    for (int part = 0; part < WIRE_PARTS; part++)
+    {
+        WirePacket again;
+        wire_pack(&a, part, &w);
+        wire_pack(&b, part, &again);
+        assert(!memcmp(&w, &again, sizeof(w)));
+    }
+    assert(!memcmp(&a.rewards[2].journal, &b.rewards[2].journal, sizeof(Journal)));
+    assert(!memcmp(&a.hall, &b.hall, sizeof(a.hall)) && a.bond == b.bond);
     w.part = WIRE_PARTS;
     assert(!wire_unpack(&w, &b));
 }
@@ -294,7 +303,7 @@ int main(void)
     assert(resident(habitat(108,44),0)==MOB_REEF_CRAB);
     assert(resident(habitat(172,44),2)==MOB_LAVA_GIANT);
     assert(resident(habitat(260,44),2)==MOB_WARDEN_ICE);
-    assert(sanctuary(habitat(148,43)) && sanctuary(habitat(28,150)));
+    assert(sanctuary(habitat(148,43)) && sanctuary(habitat(28,ROOM_SPOT)));
     for(int z=0;z<OUTDOOR_DEPTH;z+=8)
         for(int x=0;x<REGION_WIDTH;x+=8)
         {
@@ -308,32 +317,55 @@ int main(void)
     assert(!party_newer(7, 7) && party_newer(10, 7));
     assert(party_smooth(10, 11) == 11 && party_smooth(10, 9) == 9);
     assert(party_smooth(0, 8) == 4 && party_smooth(0, 100) == 100);
+    // Minden szál végigvihető, de csak elvállalva számít bármi.
     Journal journal={0};
-    assert(!journal_claim(&journal,0));
-    journal_update(&journal,832,704,0);
-    assert(journal_claim(&journal,0)==120 && !journal_claim(&journal,0));
-    for(int i=0;i<3;i++) journal_update(&journal,0,0,MOB_SLIME);
-    for(int i=0;i<2;i++) journal_update(&journal,0,0,MOB_WOLF);
-    journal_update(&journal,68*16,44*16,0);
-    assert(journal_claim(&journal,0)==420);
-    assert(journal_claim(&journal,1)==250);
-    assert(journal_claim(&journal,2)==300);
-    journal_update(&journal,76*16,68*16,0);
-    assert(journal_claim(&journal,1)==400);
-    journal_update(&journal,68*16,4*16,0);
-    for(int i=0;i<2;i++) journal_update(&journal,0,0,MOB_MINE_BRUTE);
-    assert(journal_claim(&journal,2)==600);
-    journal_update(&journal,832,704,0);
-    assert(journal_claim(&journal,0)==900 && journal_claim(&journal,1)==800 && journal_claim(&journal,2)==500);
     for(int i=0;i<LINES;i++)
-        for(int step=3;step<STAGES;step++)
+    {
+        int steps=0;
+        for(const Quest *q;(q=journal_current(&journal,i));steps++)
         {
-            const Quest *q=journal_current(&journal,i);
-            assert(q && q->title && q->count);
-            for(int j=0;j<q->count;j++) journal_update(&journal,q->x*16,q->z*16,q->mob);
-            assert(journal_claim(&journal,i)==q->xp);
+            int32_t x=q->x*FX_ONE+FX_ONE/2,z=q->z*FX_ONE+FX_ONE/2;
+            assert(q->story && q->goal && q->count && q->xp && q->x<REGION_WIDTH);
+            assert(!q->mob || q->mob==KILL_ANY || content_mob(q->mob));
+            if(q->mob && !boss_kind(q->mob) && q->mob!=MOB_MINE_BRUTE) {
+                // Ahova a küldetés vezet, ott él is ilyen szörny.
+                bool lives=false;
+                for(int c=0;c<camp_count();c++)
+                    for(int m=0;m<GROUP_SIZE;m++)
+                        lives|=(q->mob==KILL_ANY || resident(camp_at(c)->area,m)==q->mob) &&
+                               far(camp_at(c)->x,camp_at(c)->z,q->x,q->z)<=11*11;
+                assert(lives);
+            }
+            if(!q->mob) {
+                // A célhoz oda is lehet állni.
+                world_push_out(&x,&z,FX(0.25));
+                assert(fx_length(x-q->x*FX_ONE,z-q->z*FX_ONE)<FX(3));
+            }
+            journal_update(&journal,q->x*16,q->z*16,q->mob,1);
+            assert(!journal.count[i] && !journal_claim(&journal,i));
+            assert(journal_take(&journal,i) && !journal_take(&journal,i));
+            if(q->squad) {
+                journal_update(&journal,q->x*16,q->z*16,q->mob,0);
+                assert(!journal.count[i]);
+            }
+            for(int j=0;j<q->count;j++) {
+                assert(!journal_ready(&journal,i));
+                journal_update(&journal,q->x*16,q->z*16,q->mob==KILL_ANY?MOB_WOLF:q->mob,1);
+            }
+            assert(journal_claim(&journal,i)==q && !journal_claim(&journal,i));
         }
-    for(int i=0;i<LINES;i++) assert(!journal_current(&journal,i) && !journal_claim(&journal,i));
+        assert(steps>=4 && !journal_take(&journal,i));
+    }
+    // A két szomszédos csarnok pontjai szabadok, és a feladat körei elérhetők.
+    for(int k=0;k<HALL_COUNT;k++)
+        for(int goal=GOAL_RUNES;goal<=GOAL_PLATES;goal++)
+            for(int i=0;i<HALL_POINTS;i++) {
+                int dx,dz;
+                hall_point(goal,i,&dx,&dz);
+                int32_t x=(32*k+12)*FX_ONE+dx*256,z=HALL_Z*FX_ONE+dz*256,a=x,b=z;
+                world_push_out(&a,&b,FX(0.25));
+                assert(fx_length(a-x,b-z)<FX(0.6));
+            }
     test_camps();
     test_combat();
     test_study();
@@ -347,7 +379,7 @@ int main(void)
         visit(camp_count()/2, 9*16);
         assert(party.camps.active[0] >= 0);
         tick(start);
-        in[0].x = 12*16; in[0].y = 151*16;
+        in[0].x = 12*16; in[0].y = (HALL_DOOR-1)*16;
         tick(1);
         assert(v->wave == 0 && v->mobs[0].hp && v->mobs[2].hp);
         tick(40);
@@ -358,7 +390,7 @@ int main(void)
     party_init(&party, 42);
     int camp = camp_count()/2;
     for (int i=0;i<3;i++) join(i, CLASS_WARRIOR, ITEM_SWORD, camp_at(camp)->x*16, camp_at(camp)->z*16);
-    in[2].x = 250*16; in[2].y = 40*16; // Messze van
+    in[2].x = 20*16; in[2].y = 180*16; // Messze van
     tick(8);
     for (int kill=0; kill<30; kill++)
     {
@@ -429,56 +461,92 @@ int main(void)
         }
         assert(pulses>3 && party.enemy[m].hp<hp);
     }
-    int tx=156,tz=149;
+    int tx=156,tz=ROOM_SPOT;
     waypoint(52,44,&tx,&tz);
     assert(tx==94 && tz==44);
-    tx=156; tz=149;
+    tx=156; tz=ROOM_SPOT;
     waypoint(134,44,&tx,&tz);
     assert(tx==198 && tz==44);
-    tx=156; tz=149;
+    tx=156; tz=ROOM_SPOT;
     waypoint(230,44,&tx,&tz);
     assert(tx==244 && tz==43);
-    for(int d=0;d<6;d++) {
-        static const int rooms[]={60,124,188,12,44,76};
-        static const int top[]={18,23,28,21,25,30};
-        int cx=rooms[d];
-        assert(room_gate(cx)==12+d*2);
+    // Végigvisz minden csarnokot: feladat, őrség, főellenség, jutalom.
+    for(int d=0;d<HALL_COUNT;d++) {
+        static const int top[]={18,23,28,21,25,30,20,24,50};
+        int cx=(32*d+12)*16, cz=HALL_Z*16;
+        assert(inner_gate(32*d+12,HALL_Z)==HALL_GATE+d*2);
         party_init(&party,111+d);
+        memset(in,0,sizeof(in));
         solo[0]=(PlayerPacket){.id=1,.class_id=CLASS_MAGE,.zone=2,
-            .weapon=ITEM_STAFF,.x=cx*16,.y=150*16,.amulet=ITEM_COAL,.ring=ITEM_STAR};
+            .weapon=ITEM_STAFF,.x=cx,.y=cz+120,.amulet=ITEM_COAL,.ring=ITEM_STAR};
         party_tick(&party,solo);
+        if(hall_players(d)>1) {
+            // Egyedül el sem indul.
+            for(int t=0;t<600;t++) party_tick(&party,solo);
+            assert(v->hall.goal==GOAL_WAIT && !v->mobs[0].hp && !v->wave);
+            solo[1]=solo[0];
+            solo[1].id=2;
+            party_tick(&party,solo);
+        }
         party.heroes[0].mana=0;
         solo[0].action=EVADE;
         ++solo[0].attack;
         party_tick(&party,solo);
         assert(v->rewards[0].evade==24 && v->rewards[0].mana==8);
-        for(int w=0;w<3;w++) {
-            assert(v->wave==w && v->mobs[0].hp);
-            if(w==2) {
-                assert(v->mobs[0].kind==MOB_MOTHER+d && !v->mobs[1].hp);
-                assert(v->mobs[0].level>=content_mob(MOB_MOTHER+d)->min_level && v->mobs[0].level<=top[d]);
-            }
+        for(int w=0;w<2;w++) {
+            assert(v->wave==w && v->mobs[0].hp && v->hall.goal==hall_goal(d,w));
+            // Feladat nélkül a megölt őrség újra feláll, és nem nyílik tovább.
             for(int m=0;m<3;m++) party.enemy[m].hp=0;
-            party_tick(&party,solo);
-            for(int t=0;t<91;t++) party_tick(&party,solo);
+            for(int t=0;t<260;t++) party_tick(&party,solo);
+            if(v->hall.goal!=GOAL_NONE) assert(v->wave==w && v->mobs[0].hp);
+            for(int t=0;t<3000 && v->wave==w;t++) {
+                int point=v->hall.goal==GOAL_RUNES?v->hall.order>>(v->hall.done*2)&3:t/20%HALL_POINTS;
+                for(int i=0;i<2;i++) {
+                    int dx,dz;
+                    hall_point(v->hall.goal,v->hall.goal==GOAL_PLATES?i:point,&dx,&dz);
+                    solo[i].x=cx+dx; solo[i].y=cz+dz;
+                    party.heroes[i].hp=party.heroes[i].stats.value[STAT_HP];
+                }
+                for(int m=0;m<3;m++) party.enemy[m].hp=0;
+                party_tick(&party,solo);
+            }
+            assert(v->wave==w+1);
         }
-        assert(v->wave==3 && !v->respawn && !v->mobs[0].hp);
-        // Az ékszerek után a mágus saját fegyvere jön, nem más kaszté.
-        assert(v->rewards[0].last_drop.base_id==(d<3?ITEM_ROOT+d:ITEM_ORB));
+        assert(v->mobs[0].kind==MOB_MOTHER+d && !v->mobs[1].hp);
+        assert(v->mobs[0].level>=content_mob(MOB_MOTHER+d)->min_level && v->mobs[0].level<=top[d]);
+        solo[0].x=solo[1].x=cx; solo[0].y=solo[1].y=cz+120;
+        if(d>=6) {
+            // A segítői védik, haláluk után újra sebezhető.
+            party.enemy[0].hp=v->mobs[0].max_hp*3/5;
+            party_tick(&party,solo); party_tick(&party,solo);
+            assert(v->hall.shield && v->mobs[1].hp && v->mobs[2].hp);
+            party.enemy[1].hp=party.enemy[2].hp=0;
+            for(int t=0;t<4;t++) party_tick(&party,solo);
+            assert(!v->hall.shield);
+        }
+        party.enemy[0].hp=0;
+        for(int t=0;t<120;t++) party_tick(&party,solo);
+        assert(v->wave==3 && !v->respawn);
+        int got=v->rewards[0].last_drop.base_id;
+        // Az ékszerek után a mágus saját fegyvere jön, a végén egyedi.
+        if(d<6) assert(got==(d<3?ITEM_ROOT+d:ITEM_ORB));
+        else assert(item_unique(got) && class_can_use(content_class(CLASS_MAGE),content_item(got)));
         assert(item_valid(&v->rewards[0].last_drop));
-        solo[0].x=52*16; solo[0].y=44*16;
+        assert(hall_players(d)==1 || v->bond>=10);
+        solo[0].x=solo[1].x=52*16; solo[0].y=solo[1].y=44*16;
         party_tick(&party,solo);
-        assert(!v->wave);
+        assert(!v->wave && v->hall.goal==GOAL_NONE);
     }
+    memset(in,0,sizeof(in));
     // Új fegyverek: hatótáv, harmadik ütés és mellékhatás.
     for(int w=ITEM_SPEAR;w<=ITEM_HAMMER;w++) {
         int cls=CLASS_WARRIOR+w-ITEM_SPEAR;
         int range=w==ITEM_SPEAR?40:w==ITEM_HAMMER?20:70;
         party_init(&party,77+w);
-        solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=3520,.y=2400};
+        solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=220*16,.y=ROOM_SPOT*16};
         for(int t=0;t<20;t++) party_tick(&party,solo);
         int e=0; // A Harmadik Műszak csapata
-        while(party.camps.active[e]!=camp_count()-1) e++;
+        while(party.camps.active[e]!=2) e++;
         e*=GROUP_SIZE;
         assert(v->players[0].id && weapon_family(w)<=ITEM_MACE);
         party.enemy[e+1].hp=party.enemy[e+2].hp=0;
@@ -501,29 +569,70 @@ int main(void)
         if(w==ITEM_CHAKRAM) assert(party.enemy[e].statuses[STATUS_POISON].frames_left);
         if(w==ITEM_HAMMER) assert(party.heroes[0].statuses[STATUS_GUARD].frames_left);
     }
-    // A romvárak urai: van biztos hely, és aki rossz helyen áll, azt eltalálják.
-    for(int d=3;d<6;d++)
-        for(int safe=0;safe<2;safe++) {
-            static const int rooms[]={12,44,76};
-            int cx=rooms[d-3]*16, cz=ROOM_Z*16;
-            party_init(&party,9+d);
-            solo[0]=(PlayerPacket){.id=1,.class_id=CLASS_WARRIOR,.zone=2,.weapon=ITEM_SWORD,.x=cx,.y=cz+30};
-            party_tick(&party,solo);
-            for(int w=0;w<2;w++) {
-                for(int m=0;m<3;m++) party.enemy[m].hp=0;
-                for(int t=0;t<93;t++) party_tick(&party,solo);
+    // Minden csapásnál van biztos hely, és nem mindenhol az.
+    for(int k=0;k<HALL_COUNT;k++) {
+        party_init(&party,9+k);
+        int cx=(32*k+12)*16, cz=HALL_Z*16;
+        for(int i=0;i<2;i++)
+            solo[i]=(PlayerPacket){.id=1+i,.class_id=CLASS_WARRIOR,.zone=2,.weapon=ITEM_SWORD,.x=cx,.y=cz+40};
+        party_tick(&party,solo);
+        assert(party.open);
+        int seen=0;
+        for(int t=0;t<24;t++) {
+            v->wave=2;
+            v->mobs[0]=(ArenaMob){.hp=t<8?300:100,.max_hp=300,.x=cx,.y=cz-40,.kind=MOB_MOTHER+k};
+            assert(hall_windup(&party)>30);
+            int safe=0,bad=0;
+            for(int z=-170;z<=170;z+=10)
+                for(int x=-170;x<=170;x+=10)
+                    if(blow_hits(&v->hall,0,-40,x,z)) ++bad; else ++safe;
+            assert(safe>20 && bad>20);
+            seen|=1<<v->hall.blow;
+            if(v->hall.blow==BLOW_SOAK) {
+                // Egy ember kevés: mindkettőt elüti. Ketten együtt túlélik.
+                for(int both=0;both<2;both++) {
+                    HallView keep=v->hall;
+                    for(int i=0;i<2;i++) party.heroes[i].hp=party.heroes[i].stats.value[STAT_HP]=5000;
+                    v->players[0].x=cx+v->hall.spots[0][0]*2; v->players[0].y=cz+v->hall.spots[0][1]*2;
+                    v->players[1].x=both?v->players[0].x:cx; v->players[1].y=both?v->players[0].y:cz+100;
+                    party.enemy[0].stats.value[STAT_ATTACK]=500; party.enemy[0].level=10;
+                    hall_strike(&party);
+                    int lost=5000-party.heroes[1].hp;
+                    static int alone;
+                    if(both) assert(lost<alone/2); else alone=lost;
+                    v->hall=keep;
+                }
             }
-            assert(v->mobs[0].kind==MOB_TIDE+d-3);
-            v->mobs[0].x=cx+20; v->mobs[0].y=cz-20;
-            solo[0].x=cx+(d==5?(safe?-40:20):d==4?(safe?32:0):safe?20:-30);
-            solo[0].y=cz+(d==5?(safe?40:0):d==4?32:safe?0:40);
-            party_tick(&party,solo);
-            party.target[0]=0;
-            v->mobs[0].warning=1;
-            v->mobs[0].x=cx+20; v->mobs[0].y=cz-20;
-            int before=party.heroes[0].hp;
-            party_tick(&party,solo);
-            assert(safe ? party.heroes[0].hp>=before : party.heroes[0].hp<before);
         }
+        assert(__builtin_popcount(seen)>=3);
+    }
+    // Csapat: közös XP-előny, kötelék, felsegítés, bolt és kovács.
+    party_init(&party,5);
+    memset(in,0,sizeof(in));
+    for(int i=0;i<2;i++)
+        solo[i]=(PlayerPacket){.id=1+i,.class_id=CLASS_WARRIOR,.zone=2,.weapon=ITEM_SWORD,.x=832,.y=744};
+    int pack=visit(camp,0)*GROUP_SIZE;
+    solo[1].x=solo[0].x; solo[1].y=solo[0].y;
+    party_tick(&party,solo);
+    party.enemy[pack].hp=0;
+    party_tick(&party,solo);
+    assert(v->bond==1 && bond_level(9)==0 && bond_level(10)==1 && bond_level(999)==BOND_LEVELS);
+    party.heroes[1].hp=0;
+    for(int t=0;t<LIFT_FRAMES+2;t++) { for(int m=0;m<BOSS;m++) party.enemy[m].hp=0; party_tick(&party,solo); }
+    assert(party.heroes[1].hp>0 && party.heroes[1].hp<party.heroes[1].stats.value[STAT_HP]/2);
+    v->rewards[0].garas=UPGRADE_PRICE(0)+DRINK_PRICE+3;
+    int rank=v->rewards[0].rarity;
+    if(rank==0) {
+        solo[0].action=UPGRADE; ++solo[0].attack; party_tick(&party,solo);
+        assert(v->rewards[0].rarity==1 && v->rewards[0].garas<UPGRADE_PRICE(0));
+        solo[0].action=BUY_DRINK;
+        for(int t=0;t<3;t++) { ++solo[0].attack; party_tick(&party,solo); }
+        assert(v->rewards[0].potions==6);
+    }
+    solo[0].action=ACCEPT+LINE_MAIN; ++solo[0].attack; party_tick(&party,solo);
+    assert(journal_taken(&v->rewards[0].journal,LINE_MAIN) && !journal_taken(&v->rewards[1].journal,LINE_MAIN));
+    for(int i=0;i<content_item_count;i++)
+        if(content_items[i].slot==SLOT_WEAPON && content_items[i].id>ITEM_MACE)
+            assert(weapon_perk(content_items[i].id)->perk && weapon_perk(content_items[i].id)->text);
     puts("A három játékos hálózati szabálypróbája sikerült.");
 }

@@ -1,0 +1,34 @@
+// PERK(fegyver, hatás, érték, leírás)
+// Hatások (source/net_party.c, perk_hit):
+//   SLOW      lassít ennyi százalékkal         EXECUTE  fél élet alatt ennyi % sebzés
+//   POISON    méreg, pont másodpercenként      LEECH    életlopás ütésenként
+//   MANA      füst ütésenként                  COMBO    ennyi ütésből áll a kombó
+//   STUN      a kombó végén kábít, képkocka    FAR      közelharcon túl ennyi % sebzés
+//   TRIPLE    a kombó végén ennyi % sebzés     MANA3    füst a kombó végén
+//   HEAL3     a kombó végén a csapat élet%-a   GUARD    ennyi % védelem ütés után
+//   WAVE      a kombó végén a körülállókat is üti ennyi %-kal
+PERK(RUNE_SWORD,  SLOW,    40,  "Lassító vágás")
+PERK(RUNE_AXE,    EXECUTE, 145, "Kivégzés fél HP alatt")
+PERK(RUNE_BOW,    POISON,  6,   "Méregnyíl")
+PERK(RUNE_DAGGER, LEECH,   3,   "Életlopás")
+PERK(RUNE_STAFF,  MANA,    4,   "Mana ütésenként")
+PERK(RUNE_WAND,   COMBO,   2,   "Több kombótöltés")
+PERK(RUNE_MACE,   STUN,    12,  "Rövid kábítás")
+PERK(SPEAR,       FAR,     155, "Távoli szúrás +55%")
+PERK(CROSSBOW,    TRIPLE,  200, "3. lövés dupla")
+PERK(ORB,         MANA3,   14,  "Mana 3. ütésre")
+PERK(TOTEM,       HEAL3,   5,   "Csapatgyógyítás")
+PERK(CHAKRAM,     POISON,  8,   "Dobás és méreg")
+PERK(HAMMER,      GUARD,   20,  "Ütés után pajzs")
+PERK(STOOL,       STUN,    30,  "3. ütés: ülj le, kábít")
+PERK(CORKSCREW,   LEECH,   6,   "Kihúzza belőle: életlopás")
+PERK(GOOSE_NECK,  WAVE,    90,  "3. lövés: Gá! Mindenkit üt")
+PERK(CLOTHESLINE, SLOW,    55,  "Kiteregeti: erős lassítás")
+PERK(LAST_MATCH,  POISON,  13,  "Végre ég valami")
+PERK(HARMONICA,   WAVE,    110, "3. hangtól mindenki szenved")
+PERK(LADLE,       HEAL3,   9,   "3. ütés: leves a csapatnak")
+PERK(LAST_CALL,   MANA,    8,   "Sok füst ütésenként")
+PERK(BOTTLE,      EXECUTE, 190, "Fél HP alatt majdnem dupla")
+PERK(TRAY,        TRIPLE,  240, "3. dobás: fizetni kell")
+PERK(PIANO_LEG,   WAVE,    130, "3. ütés: megszólal a zongora")
+PERK(STAMP,       GUARD,   32,  "Ütés után hivatali védelem")

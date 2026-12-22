@@ -7,7 +7,7 @@
 #include "regions.h"
 #include "world.h"
 
-#define SPACING   14  // Mező: ekkora négyzetenként egy tábor
+#define SPACING   16  // Mező: ekkora négyzetenként egy tábor
 #define WAKE      (15 * 16)
 #define SLEEP     (20 * 16)
 #define UNSEEN    (13 * 16) // Ezen túl biztosan nem látszik
@@ -59,19 +59,27 @@ static bool good_place(int x, int z)
 
 static void find_places(void)
 {
+    // Kis helyek, amiket a rács kihagyna, de küldetés vezet oda.
+    static const uint8_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { 220, ROOM_Z } };
     count = 0;
+    for (int i = 0; i < 3; i++)
+        camps[count++] = (Camp){ fixed[i][0], fixed[i][1], habitat(fixed[i][0], fixed[i][1]) };
     for (int gz = 0; gz * SPACING + 8 < OUTDOOR_DEPTH; gz++)
         for (int gx = 0; gx * SPACING + 8 < REGION_WIDTH; gx++)
-            for (int i = 0; i < 16 && count < CAMP_MAX - 1; i++)
+            for (int i = 0; i < 16 && count < CAMP_MAX; i++)
             {
                 uint32_t r = scramble(gx * 7919 + gz * 104729 + i * 31 + 5);
                 int x = gx * SPACING + 5 + (int)(r % 7), z = gz * SPACING + 5 + (int)(r / 7 % 7);
                 if (!good_place(x, z))
                     continue;
+                bool crowded = false;
+                for (int k = 0; k < 3; k++)
+                    crowded |= distance2(x, z, camps[k].x, camps[k].z) < 10 * 10;
+                if (crowded)
+                    continue;
                 camps[count++] = (Camp){ x, z, habitat(x, z) };
                 break;
             }
-    camps[count++] = (Camp){ 220, 146, habitat(220, 146) }; // Harmadik Műszak
 }
 
 int camp_count(void)
@@ -351,39 +359,28 @@ int mob_reach(int kind)
     switch (kind)
     {
         case MOB_EMBER: case MOB_SPORE: return 68;
-        case MOB_MOTHER: case MOB_CANTOR: return 68;
-        case MOB_ANVIL: case MOB_TIDE: case MOB_CINDER: return 48;
-        case MOB_MOON: return 56;
         case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: return 36;
-        default: return 27;
+        default: return boss_kind(kind) ? 55 : 27;
     }
-}
-
-// Eléri-e az ütés az (x, y) helyen állót. A romvárak urai az egész termet
-// ütik, náluk a biztos helyet kell megtalálni.
-static bool struck(const ArenaMob *m, int x, int y)
-{
-    int d = distance2(x, y, m->x, m->y), range = mob_reach(m->kind);
-    if (m->kind == MOB_TIDE)
-        return d > TIDE_SAFE * TIDE_SAFE && d <= 160 * 160;
-    if (m->kind == MOB_CINDER)
-        return d <= 160 * 160 && (abs(x - room_center(m->x / 16) * 16) < CINDER_ROAD
-                                  || abs(y - ROOM_Z * 16) < CINDER_ROAD);
-    return d <= range * range;
 }
 
 static void land(NetParty *p, int j)
 {
     HostPacket *v = &p->view;
     ArenaMob *m = &v->mobs[j];
+    if (boss_kind(m->kind))
+    {
+        hall_strike(p); // A csarnokok urai az egész termet ütik
+        return;
+    }
     // A nagyok körbe csapnak, a többi csak a célpontját üti.
-    bool sweep = m->kind == MOB_ANVIL || m->kind == MOB_LAVA_GIANT || m->kind == MOB_WARDEN_ICE
-                 || m->kind >= MOB_TIDE;
+    bool sweep = m->kind == MOB_LAVA_GIANT || m->kind == MOB_WARDEN_ICE;
+    int range = mob_reach(m->kind);
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         Fighter *hero = &p->heroes[i];
         if ((!sweep && i != p->target[j]) || !playing(p, i) || !fighter_alive(hero)
-            || !struck(m, v->players[i].x, v->players[i].y))
+            || distance2(v->players[i].x, v->players[i].y, m->x, m->y) > range * range)
             continue;
         if (v->rewards[i].evade)
         {
@@ -393,13 +390,7 @@ static void land(NetParty *p, int j)
             fighter_add_status(&p->enemy[j], STATUS_STUN, 0, 40);
             continue;
         }
-        fighter_hit(&p->rng, &p->enemy[j], hero, m->kind == MOB_ANVIL ? 135 : m->kind >= MOB_TIDE ? 125 : 100);
-        if (m->kind == MOB_MOON)
-            fighter_heal(&p->enemy[j], m->max_hp / 16);
-        if (m->kind == MOB_MOTHER)
-            fighter_add_status(hero, STATUS_POISON, 4, 180);
-        if (m->kind == MOB_CANTOR)
-            hero->mana = hero->mana > 9 ? hero->mana - 9 : 0;
+        fighter_hit(&p->rng, &p->enemy[j], hero, 100);
     }
 }
 
@@ -414,7 +405,7 @@ static void hunt(NetParty *p, int j)
         if (--m->warning == 0)
         {
             land(p, j);
-            p->swing[j] = m->kind == MOB_LYNX || m->kind == MOB_WOLF ? 45 : 70;
+            p->swing[j] = m->kind == MOB_LYNX || m->kind == MOB_WOLF || m->kind == MOB_GOOSE ? 45 : 70;
         }
         return;
     }
@@ -450,11 +441,11 @@ static void hunt(NetParty *p, int j)
     {
         mind->blocked = 0;
         if (!p->swing[j])
-            m->warning = m->span = m->kind >= MOB_TIDE ? 66 : m->kind >= MOB_MOTHER ? 48 : mob_reach(m->kind) > 27 ? 42 : 32;
+            m->warning = m->span = boss_kind(m->kind) ? hall_windup(p) : mob_reach(m->kind) > 27 ? 42 : 32;
         return;
     }
     // A vadak gyorsak, a nagyok lassúak. A lassított minden második lépést kihagyja.
-    int pace = m->kind == MOB_WOLF || m->kind == MOB_LYNX ? 1
+    int pace = m->kind == MOB_WOLF || m->kind == MOB_LYNX || m->kind == MOB_GOOSE ? 1
                : m->kind == MOB_LAVA_GIANT || m->kind == MOB_WARDEN_ICE ? 3 : 2;
     if (fighter_speed_pct(enemy) < 100)
         pace *= 2;
@@ -499,6 +490,8 @@ void mob_tick(NetParty *p, int j)
     if (!fighter_can_act(&p->enemy[j]))
     {
         m->warning = 0;
+        if (boss_kind(m->kind))
+            p->view.hall.blow = BLOW_NONE;
         return;
     }
     if (mind->state == MOB_HUNT)
@@ -507,7 +500,7 @@ void mob_tick(NetParty *p, int j)
         go_home(p, j);
     else
     {
-        int who = -1, range = mind->leashed ? NOTICE : 160;
+        int who = -1, range = mind->leashed ? NOTICE : 380;
         int d = nearest_player(p, m->x, m->y, &who);
         if (who >= 0 && d <= range * range && fighter_alive(&p->heroes[who]))
             camps_alert(p, j, who);

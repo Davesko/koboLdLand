@@ -1,19 +1,16 @@
-// Beszélgetés a lakókkal az alsó képernyőn. Csak a helyi játékost érinti, a
-// társak semmit sem látnak belőle, ezért nem megy át a hálózaton.
+// A jelenetek ablaka az alsó képernyőn. A town modul nyitja és zárja: utána
+// jön a lakó feladata vagy boltja. Csak a helyi játékosé, nem megy át a hálózaton.
 
 #ifndef TALK_H
 #define TALK_H
 
 #include "dialog.h"
-#include "hero.h"
 
-int talk_stage(void); // A fő küldetésszál leadott szakaszai
-const Resident *talk_near(const Hero *hero); // Akit meg lehet szólítani, vagy NULL
-bool talk_calm(const Hero *hero); // Nincs a közelben ellenség: az A beszélget, nem üt
-void talk_open(const Resident *who);
+// Hamis, ha a lakónak most nincs új jelenete.
+bool talk_start(const char *who, int stage, bool again);
 bool talk_active(void);
-bool talk_close(void); // Hamis, ha nem volt beszélgetés
-void talk_update(const Input *input);
-void talk_draw(void);
+bool talk_next(void); // Hamis, ha vége
+void talk_end(void);
+void talk_draw(const char *title);
 
 #endif

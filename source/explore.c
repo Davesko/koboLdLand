@@ -2,13 +2,13 @@
 #include <nds.h>
 #include "arena_creator.h"
 #include "lobby.h"
-#include "npc.h"
-#include "talk.h"
 #include "menu_style.h"
+#include "town.h"
 #include <string.h>
 #include "creature.h"
 #include "effects.h"
 #include "gfx.h"
+#include "hall_draw.h"
 #include "panel.h"
 #include "sky.h"
 #include "world.h"
@@ -54,7 +54,6 @@ static void start(void)
     local=scene==PLAY?net_local_slot():0;
     mask=1u<<local;
     locked=-1;
-    talk_close();
     panel_close();
     panel_changed();
     world_stream(home_x,home_z,25);
@@ -77,6 +76,33 @@ static void start(void)
     camera_init(&camera,h->x,h->y,h->z,16384);
 }
 
+// A párbeszéd elveszi a gombokat. Kétes esetben (csata) bezárul.
+static int talk(Hero *h,Input *input)
+{
+    const HostPacket *v=net_party();
+    const Npc *npc=town_near(h->x>>12,h->z>>12);
+    int action=-1;
+    if(town_talking())
+    {
+        if(npc && (input->pressed&KEY_B) && town_skip()) panel_changed();
+        else if(!npc || (input->pressed&KEY_B)) panel_close();
+        else if(input->pressed&KEY_A) { action=town_confirm(); panel_changed(); }
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+    }
+    else if(npc && (input->pressed&KEY_A))
+    {
+        for(int i=0;i<MOB_COUNT;i++)
+            if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
+        panel_close();
+        town_open(npc);
+        panel_changed();
+        input->held&=~KEY_A;
+        input->pressed&=~KEY_A;
+    }
+    return action;
+}
+
 #define LOCK_FAR   FX(10)
 #define LOCK_LOST  FX(13)
 #define LOCK_HOLD  24 // Ennyi képkocka után számít hosszúnak a nyomás
@@ -85,6 +111,24 @@ static void unlock(void)
 {
     camera.locked=false;
     locked=-1;
+}
+
+// Átlépés máshova: kapu, rév, társhoz vagy haza. Mezőben.
+static void jump(Hero *h,int x,int z)
+{
+    h->x=x*FX_ONE+FX_ONE/2;
+    h->z=z*FX_ONE+FX_ONE/2;
+    world_stream(h->x,h->z,25);
+    world_push_out(&h->x,&h->z,FX(0.25));
+    h->y=world_height(h->x,h->z);
+    h->vy=0;
+    h->pose=(KoboldPose){0};
+    h->yaw=16384;
+    camera_init(&camera,h->x,h->y,h->z,h->yaw);
+    unlock();
+    effects_init();
+    spells_init();
+    panel_changed();
 }
 
 // Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
@@ -166,33 +210,6 @@ static void tell_event(const NetReward *r)
     }
 }
 
-// Beszélgetés közben a kobold áll, és nem üt. Ha megsebzik, vége a csevejnek.
-static void chat(Hero *h,Input *input)
-{
-    static int hp;
-    static bool quiet; // Az ablakot záró A még ne legyen ütés
-    if(talk_active())
-    {
-        if(h->fighter.hp<hp) talk_close();
-        else talk_update(input);
-        *input=(Input){.held=input->held&KEY_A};
-        quiet=true;
-    }
-    else if((input->pressed&KEY_A) && !camera.locked && talk_near(h) && talk_calm(h))
-    {
-        talk_open(talk_near(h));
-        quiet=true;
-    }
-    if(!(input->held&KEY_A)) quiet=false;
-    if(quiet)
-    {
-        input->held&=~KEY_A;
-        h->pose.charge=0; // A félbehagyott töltés se süljön el
-        hold_x=0;
-    }
-    hp=h->fighter.hp;
-}
-
 static void update(Input input)
 {
     Hero *h=&heroes[local];
@@ -200,10 +217,9 @@ static void update(Input input)
     if(v->players[local].id && !v->rewards[local].hp)
     {
         input=(Input){0};
-        panel_notice("Újjáéledés...");
+        panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
-    chat(h,&input);
-    int action=-1;
+    int action=talk(h,&input);
     bool pet=false;
     if(input.pressed&KEY_TOUCH)
     {
@@ -216,29 +232,17 @@ static void update(Input input)
             {
                 const Passage *gate=near_gate(h->x>>12,h->z>>12);
                 if(!gate) break;
-                h->x=gate->tx*FX_ONE+FX_ONE/2;
-                h->z=gate->tz*FX_ONE+FX_ONE/2;
-                world_stream(h->x,h->z,25);
-                world_push_out(&h->x,&h->z,FX(0.25));
-                h->y=world_height(h->x,h->z);
-                h->vy=0;
-                h->pose=(KoboldPose){0};
-                h->yaw=16384;
-                camera_init(&camera,h->x,h->y,h->z,h->yaw);
-                unlock();
-                effects_init();
-                spells_init();
-                panel_changed();
+                jump(h,gate->tx,gate->tz);
                 action=-1;
                 break;
             }
-            case PANEL_TALK: talk_open(talk_near(h)); break;
-            case PANEL_CLAIM: action=CLAIM+index; break;
+            case PANEL_ACTION: case PANEL_STUDY: action=index; break;
+            case PANEL_JOIN: jump(h,positions[index].x>>4,positions[index].y>>4); break;
+            case PANEL_HOME: jump(h,home_x>>12,home_z>>12); break;
             case PANEL_SKILL:
                 action=X_SKILL+index;
                 h->pose.charge=0;
                 break;
-            case PANEL_STUDY: action=index; break;
             case PANEL_PET: pet=true; panel_changed(); break;
             case PANEL_POTION: action=DRINK; break;
             case PANEL_LOOK: case PANEL_CLASS:
@@ -251,6 +255,7 @@ static void update(Input input)
     creature_update(v);
     lock_target(h,&input);
     int strike=hero_update(h,&input,&camera);
+    if(!h->pose.roll) town_push_out(&h->x,&h->z);
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
     if(h->pose.roll==ROLL_FRAMES-1) { action=EVADE; sfx_play(SFX_DODGE,0); }
@@ -345,22 +350,23 @@ static void draw(void)
         if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(11)) continue;
         hero_draw(other,frame);
         if(scene==PLAY && net_party()->players[i].pet)
-            gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM);
+            { gfx_color(WHITE,31); gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM); }
     }
-    if(scene==PLAY) npc_draw(h,talk_stage(),frame);
     if(scene==PLAY)
-        for(int i=12;i<gate_count;i+=2) {
+        for(int i=HALL_GATE;i<HALL_GATE+2*HALL_COUNT;i+=2) {
             int x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
             if(fx_length(x-h->x,z-h->z)<FX(10))
-                gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM);
+                { gfx_color(WHITE,31); gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM); }
         }
     if(scene==PLAY)
     {
         const HostPacket *v=net_party();
         for(int j=0;j<MOB_COUNT;j++)
-            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=FX(11))
+            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(11)))
                 creature_draw(v,j,&camera,locked==j,frame);
+        town_draw(h->x,h->z,frame);
         creature_ground(&v->boss,frame);
+        hall_draw(v,frame);
     }
     world_draw_water(&camera,frame);
     effects_draw();
@@ -426,7 +432,7 @@ void explore_run(void)
                 }
             }
         }
-        else if((input.pressed&KEY_START) && !talk_close() && !panel_close())
+        else if((input.pressed&KEY_START) && !panel_close())
         {
             net_leave();
             scene=TITLE;
@@ -435,8 +441,7 @@ void explore_run(void)
         if(scene==PLAY)
         {
             update(input);
-            if(talk_active()) talk_draw();
-            else panel_draw(heroes,NET_MAX_PLAYERS,local);
+            panel_draw(heroes,NET_MAX_PLAYERS,local);
             sky_update();
         }
         else
@@ -458,9 +463,9 @@ void explore_run(void)
                 label(16,77,PAPER,"A Lángmag darabokban. Az ablak is.");
                 label(16,92,PAPER,"A két zongorával 3412 garas lesz.");
                 label(16,115,MINT,"Első nyom");
-                label(16,131,PAPER,"Menj a tűzhöz. A napló a középső fül.");
+                label(16,131,PAPER,"Mama a Részeg Vakondban vár rád.");
                 card(8,161,240,26,GOLD);
-                ui_text_center(128,168,"A   Indulás a táborba",NIGHT,false);
+                ui_text_center(128,168,"A   Felkelés",NIGHT,false);
             }
             else lobby_draw();
             ui_flush();

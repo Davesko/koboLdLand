@@ -1,6 +1,7 @@
 #include "effects.h"
 
 #include "gfx.h"
+#include "regions.h"
 #include "rng.h"
 #include "world.h"
 
@@ -130,7 +131,7 @@ static void emit_from_props(int32_t x, int32_t z, int frame)
 
 void effects_update(int32_t x, int32_t z, int frame)
 {
-    if(z<FX(96) && frame%5==0 && x>=FX(128))
+    if(!indoor(z>>12) && frame%5==0 && x>=FX(128))
     {
         int px=x+spread(FX(5)),pz=z+spread(FX(5));
         int y=world_height(px,pz);

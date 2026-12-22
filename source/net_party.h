@@ -4,6 +4,7 @@
 #include "net.h"
 #include "boss.h"
 #include "camps.h"
+#include "hall.h"
 #include "journal.h"
 #include "loot.h"
 #include "skills.h"
@@ -12,18 +13,27 @@
 #define BOSS       (GROUP_COUNT * GROUP_SIZE) // A Bányarém helye a mobs tömbben
 #define MOB_COUNT  (BOSS + 1)
 
-// CLAIM + szál: küldetésjutalom. LEARN + hely: pont a képességfára.
+// CLAIM + szál: küldetésjutalom. ACCEPT + szál: küldetés elvállalása. LEARN + hely: pont a képességfára.
 // EQUIP + gomb * SKILL_NODES + hely: képesség a gombra.
 enum
 {
     BASIC, X_SKILL, Y_SKILL, L_SKILL, R_SKILL,
     HEAVY, PERFECT, // Feltöltött ütés, és ha a felvillanáskor engedte el
-    EVADE, DRINK, CLAIM,
+    EVADE, DRINK, BUY_DRINK, UPGRADE,
     RESPEC = 15,
     LEARN = 16,
     EQUIP = LEARN + SKILL_NODES,
-    ACTION_END = EQUIP + SKILL_SLOTS * SKILL_NODES,
+    CLAIM = EQUIP + SKILL_SLOTS * SKILL_NODES,
+    ACCEPT = CLAIM + LINES,
+    ACTION_END = ACCEPT + LINES,
 };
+
+#define DRINK_PRICE  25
+#define DRINK_MAX    9
+#define UPGRADE_PRICE(rarity) (150 << (rarity)) // A következő ritkaságig
+#define BOND_LEVELS  5
+#define MATE_RANGE   (14 * 16) // Ennyin belül számít a társ közelinek
+#define LIFT_FRAMES  120       // Ennyi idő felsegíteni valakit
 
 #define HOLD_FRAMES    34 // Ennyi töltés kell a nagy ütéshez
 #define PERFECT_FRAMES 14 // Ennyi ideig tart a felvillanás
@@ -65,17 +75,18 @@ typedef struct {
     uint16_t drops, kills;
     uint16_t hp, mana, max_hp, max_mana;
     uint8_t cooldown[4], evade, flash;
-    uint8_t rarity, charge, echo, spare;
+    uint8_t rarity, charge, echo;
+    uint8_t lift; // Ennyire segítették már fel, LIFT_FRAMES-ig
     uint16_t mark_x, mark_y;
     uint8_t pulse, potions;
-    uint16_t potion_wait;
-    Journal journal;
+    uint16_t potion_wait, garas;
     uint8_t bar[SKILL_SLOTS];  // Képességek a gombokon
     uint8_t rank[SKILL_NODES]; // A képességfa
     // Az utolsó támadás. A casts változásából rajzolja mindenki a lövedéket.
     uint8_t cast, casts, fly, aim; // fly: képkocka a becsapódásig, aim: mob + 1
     uint16_t cast_x, cast_y;
     uint8_t event, events;
+    Journal journal; // Utolsó: a csomag harmadik részében utazik, lásd wire.c
 } NetReward;
 
 typedef struct {
@@ -93,10 +104,11 @@ typedef struct {
     ArenaMob mobs[MOB_COUNT];
     BossView boss;
     uint8_t wave;
+    HallView hall;
+    uint16_t bond; // Közösen megölt szörnyek: ebből nő a csapatkötelék
 } HostPacket;
 
 _Static_assert(sizeof(PlayerPacket) == 80, "PlayerPacket");
-_Static_assert(sizeof(NetReward) == 88, "NetReward");
 
 // Kilőtt, de még be nem csapódott támadás.
 typedef struct {
@@ -111,6 +123,13 @@ typedef struct {
 typedef struct NetParty {
     HostPacket view;
     int area; // A kazamata, ahol valaki harcol, különben -1
+    int spawn_x; // Ebből tudni, melyik csarnok az
+    uint16_t hold; // A feladat számlálója másodpercen belül
+    uint8_t blow;  // Hányadik csapásnál tart a főellenség
+    uint8_t calls; // Hányszor hívott már segítséget
+    bool open, wiped;
+    Item gifts[NET_MAX_PLAYERS][4]; // Sorban, egyenként jutnak el a játékoshoz
+    uint8_t gift_wait[NET_MAX_PLAYERS];
     CampState camps;
     MobBrain minds[MOB_COUNT];
     Shot shots[NET_MAX_PLAYERS][SHOTS];
@@ -127,6 +146,8 @@ typedef struct NetParty {
     BossBrain brain;
 } NetParty;
 
+int bond_level(int bond);
+bool boss_kind(int kind); // Egy csarnok ura
 bool party_newer(uint16_t next, uint16_t old);
 void party_init(NetParty *party, uint32_t seed);
 void party_tick(NetParty *party, const PlayerPacket inputs[NET_MAX_PLAYERS]);

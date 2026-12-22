@@ -3,30 +3,47 @@
 #include <stddef.h>
 #include <string.h>
 
-#define PLAYERS offsetof(HostPacket, players)
-#define REWARDS offsetof(HostPacket, rewards)
-#define REST    offsetof(HostPacket, zone)
+// Játékosonként a küldetések nélkül: azok a harmadik részben férnek el.
+#define REWARD offsetof(NetReward, journal)
+#define REST   offsetof(HostPacket, zone)
+#define ROOM   sizeof(((WirePacket *)0)->data)
 
-static const uint16_t starts[WIRE_PARTS + 1] = { PLAYERS, REWARDS, REST, sizeof(HostPacket) };
+_Static_assert(sizeof(((HostPacket *)0)->players) <= ROOM, "1. rész");
+_Static_assert(REWARD * NET_MAX_PLAYERS <= ROOM, "2. rész");
+_Static_assert(sizeof(Journal) * NET_MAX_PLAYERS + sizeof(HostPacket) - REST <= ROOM, "3. rész");
 
-_Static_assert(PLAYERS == 0 && REWARDS - PLAYERS <= sizeof(((WirePacket *)0)->data), "1. rész");
-_Static_assert(REST - REWARDS <= sizeof(((WirePacket *)0)->data), "2. rész");
-_Static_assert(sizeof(HostPacket) - REST <= sizeof(((WirePacket *)0)->data), "3. rész");
+static void copy(uint8_t **wire, void *state, int size, bool pack)
+{
+    memcpy(pack ? *wire : state, pack ? state : *wire, size);
+    *wire += size;
+}
+
+static void move(HostPacket *view, int part, uint8_t *wire, bool pack)
+{
+    if (part == 0)
+        copy(&wire, view->players, sizeof(view->players), pack);
+    for (int i = 0; part > 0 && i < NET_MAX_PLAYERS; i++)
+        if (part == 1)
+            copy(&wire, &view->rewards[i], REWARD, pack);
+        else
+            copy(&wire, &view->rewards[i].journal, sizeof(Journal), pack);
+    if (part == 2)
+        copy(&wire, &view->zone, sizeof(*view) - REST, pack);
+}
 
 void wire_pack(const HostPacket *view, int part, WirePacket *out)
 {
     memset(out, 0, sizeof(*out));
     out->sequence = view->sequence;
     out->part = part;
-    memcpy(out->data, (const uint8_t *)view + starts[part], starts[part + 1] - starts[part]);
+    move((HostPacket *)view, part, out->data, true);
 }
 
 bool wire_unpack(const WirePacket *in, HostPacket *view)
 {
     if (in->part >= WIRE_PARTS)
         return false;
-    memcpy((uint8_t *)view + starts[in->part], in->data,
-           starts[in->part + 1] - starts[in->part]);
+    move(view, in->part, (uint8_t *)in->data, false);
     view->sequence = in->sequence;
     return true;
 }

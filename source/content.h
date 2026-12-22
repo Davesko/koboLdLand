@@ -121,6 +121,21 @@ typedef struct
     int armor;
 } ItemDef;
 
+// Fegyverhatások, lásd a content/perks.def fejlécét.
+typedef enum
+{
+    PERK_NONE, PERK_SLOW, PERK_EXECUTE, PERK_POISON, PERK_LEECH, PERK_MANA, PERK_COMBO, PERK_STUN,
+    PERK_FAR, PERK_TRIPLE, PERK_MANA3, PERK_HEAL3, PERK_GUARD, PERK_WAVE
+} PerkId;
+
+typedef struct
+{
+    int item;
+    PerkId perk;
+    int value;
+    const char *text;
+} Perk;
+
 typedef struct
 {
     int id;
@@ -182,6 +197,8 @@ extern const RarityDef content_rarities[];
 extern const MobDef content_mobs[];
 extern const SkillDef content_skills[];
 
+extern const Perk content_perks[];
+extern const int content_perk_count;
 extern const int content_class_count;
 extern const int content_item_count;
 extern const int content_affix_count;
@@ -191,7 +208,9 @@ extern const int content_skill_count;
 
 // Ismeretlen azonosítóra NULL (például más verzióból jövő mentésnél).
 const ClassDef *content_class(int id);
-int weapon_family(int id);
+int weapon_family(int id); // A hét alapfegyver egyike: ikon, hang és kombó
+const Perk *weapon_perk(int id); // Sosem NULL: hatás nélkül PERK_NONE
+bool item_unique(int id);
 const ItemDef *content_item(int id);
 const AffixDef *content_affix(int id);
 const RarityDef *content_rarity(int id);

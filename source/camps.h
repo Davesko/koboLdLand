@@ -13,7 +13,7 @@
 
 #define GROUP_COUNT  4  // Egyszerre ébren lévő táborok
 #define GROUP_SIZE   3
-#define CAMP_MAX     160
+#define CAMP_MAX     220
 #define CAMP_RESPAWN 150 // Másodperc
 
 typedef struct
@@ -48,9 +48,6 @@ typedef struct
 } CampState;
 
 struct NetParty;
-
-#define TIDE_SAFE   36 // Zúgó hulláma ennél közelebb nem ér el
-#define CINDER_ROAD 16 // Az Izzóőr tüze az utak közepétől eddig csap fel
 
 int camp_count(void);
 const Camp *camp_at(int index);

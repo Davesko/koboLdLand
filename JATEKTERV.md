@@ -115,7 +115,7 @@ ott áll, azt elüti, a Bányarémet is, és ez nagyot visz a tartásából. 25%
 alatt gyorsabb, és hármat csap egymás után. Aki legyőzi, annak a fegyvere egy
 fokozatot fejlődik.
 
-Még nincs kész: fegyvertípusok előnyei, társak felélesztése, a denevérek és az éneklés a harmadik szakaszban.
+Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harmadik szakaszban.
 
 ### Kasztok [JAVASLAT]
 
@@ -174,13 +174,43 @@ Még nincs kész: fegyvertípusok előnyei, társak felélesztése, a denevérek
 A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
 aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
 
-### Lakók és párbeszédek
+### Alsókorty és a küldetésadók [KIPRÓBÁLÁS ALATT]
 
-Van, akit meg lehet szólítani: a kocsmában, a tábornál, Alsókortyban és a bánya
-felé. A beszélgetés az alsó képernyőn nyílik, a játék közben sem áll meg, sebzésre
-bezárul. Minden játékos külön beszélget, a hálózat nem tud róla. Egy lakó sorban
-mondja a jeleneteit, és a főszál állásától függ, melyek jönnek szóba. Küldetést
-egyelőre nem adnak: azokat a napló vezeti.
+A főváros a kezdőhely (`content/places.def`). A lakók és a boltok:
+`source/town.c`, a küldetések: `source/journal.c`. Az új feladatot a
+küldetésadónál kell elvállalni, a jutalmat a naplóból is át lehet venni.
+
+| Ki | Hol | Mit ad |
+| --- | --- | --- |
+| Bögre Mama | Részeg Vakond | Főszál, a végén A Záróra |
+| Öreg Csikk | Trafik | Felfedezés, ital garasért |
+| Tiszta Vazul | Elöljáróság | Vadászat |
+| Magányos Dezső | Céhház | Csak társsal teljesíthető feladatok |
+| Madame Puszedli | Bársony Vakondtúrás | Mellékszál |
+| Kampó | Főtér | Gá |
+| Kormos Ilka | Kovács | Fegyver nemesítése garasért |
+
+A városban és környékén nyolc titok van, a Csapat fül számolja őket.
+
+A többszereplős jelenetek a `content/dialogs.def` fájlban vannak, a lakó nevéhez
+kötve. Megszólításkor előbb a jelenet jön, utána a feladat vagy a bolt. Aki
+feladatot ad vagy árul, minden jelenetét egyszer mondja el, a többiek körbejárnak.
+Hogy melyik jön szóba, a főszál állásától is függ.
+
+### Csarnokok [KIPRÓBÁLÁS ALATT]
+
+Kilenc dungeon, egyenként három szakasszal (`source/hall.c`). Az őrség
+legyőzése nem elég, a terem feladatát is meg kell oldani: rúnák sorrendben,
+kör megtartása, gyűjtés, két kő egyszerre. Az urak csapása a talajon látszik.
+Az utolsó három óriás, nem kábítható, és kétszer segítséget hív: addig
+sebezhetetlen. **A Záróra csak legalább két koboldnak indul el.**
+
+### Csapat [KIPRÓBÁLÁS ALATT]
+
+- Közeli társsal több az XP, és a közös győzelmek a kötelék öt szintjét
+  építik: szintenként +5% XP és +2% sebzés egymás mellett.
+- Az elterült társ mellé állva két másodperc alatt felsegíthető.
+- A Csapat fülön egy társhoz vagy haza lehet ugrani.
 
 ### Küldetések [JAVASLAT]
 

@@ -1,60 +1,114 @@
 #include "journal.h"
 #include "content.h"
+#include "regions.h"
 #include <stddef.h>
 
 // A térképi célok mezőben, a hálózati pozíciók 1/16 mezőben vannak.
+#define VISIT(title,story,goal,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false}
+#define KILL(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count,xp,x,z,garas,gift,false}
+#define SQUAD(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,mob,count,xp,x,z,garas,gift,true}
+
 static const Quest quests[LINES][STAGES]={
-    {
-        {"A kurva nagy számla","Bögre Mama két zongorát is felszámolt.","Menj a tábor tüzéhez.",0,1,120,52,44},
-        {"A hányás vámot szed","A tegnapi vacsora ma visszaüt.","Győzz le 3 Nyálkát.",MOB_SLIME,3,420,52,52},
-        {"Kilenc nap","A szilánkot egy bányász nyelte le.","Győzd le a Bányarémet.",MOB_MINE_BRUTE,1,900,68,10},
-        {"A második zongora","Mama a pad alá rejtett egy térképet.","Lépj be Alsókorty fogadójába.",0,1,500,28,149},
-        {"Vasba zárt láng","A hamu alatt még lélegzik a kohó.","Keresd fel az üstvárosi kohót.",0,1,850,92,149},
-        {"Az északi lencse","A lencse megmutatja a következő jelet.","Lépj be Dértorony csillagdájába.",0,1,1300,156,149},
-        {"Az üveg alatti hang","A lencse alatt egy sír énekel.","Öld meg a Dérkántort.",MOB_CANTOR,1,3100,276,44},
-        {"A második hold","A Holdfaló a sebedből gyógyul.","Öld meg a Holdfalót.",MOB_MOON,1,4400,268,60}
-    },{
-        {"Elágazás","A keréknyomok keletre vezetnek.","Keresd a keleti keresztutat.",0,1,250,68,44},
-        {"Füstös falu","Délre füst száll a háztetők fölé.","Érd el a délkeleti falut.",0,1,400,76,68},
-        {"Az elhagyott bánya","Az ércszállító innen indult.","Keresd meg északon a bányát.",0,1,800,68,4},
-        {"A negyedik tárna","Fény pislákol a bánya mélyén.","Lépj be a Harmadik Műszakba.",0,1,450,220,149},
-        {"Gyöngyvám","A révész elvesztette az iránytűjét.","Ússz ki a Gyöngyzátony tüzéhez.",0,1,720,108,44},
-        {"A kapu emléke","A kőoszlopok éjjel is világítanak.","Járd be a keleti romokat.",0,1,1050,276,44},
-        {"A vak kertész","A gombák egyetlen agyból nőnek.","Öld meg a Spóraanyát.",MOB_MOTHER,1,1800,84,28},
-        {"A néma harang","Apálykor járható a nyugati híd.","Bújj a hullám alá. Öld meg Zúgót.",MOB_TIDE,1,2600,116,68}
-    },{
-        {"Forog az erdő","Vazul szerint a farkasok csendet kérnek.","Győzz le 2 Farkast.",MOB_WOLF,2,300,52,52},
-        {"Nehéz műszak","A műszakvezető nem enged haza.","Győzz le 2 Bányarémet.",MOB_MINE_BRUTE,2,600,68,10},
-        {"Hazatérés","Vazul a tűznél várja a jelentést.","Térj vissza a tábor tüzéhez.",0,1,500,52,44},
-        {"Ollótörés","A rákok feltörték a ládákat.","Győzz le 2 Zátonyollót.",MOB_REEF_CRAB,2,600,108,44},
-        {"Hamu és vas","A kohó füstjét ő fújja.","Teríts le egy Kohótitánt.",MOB_LAVA_GIANT,1,950,172,44},
-        {"A fagy őre","A kapu őrének jégből van a szíve.","Teríts le egy Jégőrt.",MOB_WARDEN_ICE,1,1300,260,44},
-        {"A hetedik kalapács","Minden csapásra megremeg a föld.","Győzd le az Üllőkirályt.",MOB_ANVIL,1,2400,172,44},
-        {"Négy izzó út","Az utak mentén csap fel a tűz.","Győzd le az Izzóőrt.",MOB_CINDER,1,3500,180,60}
-    }
+    [LINE_MAIN]={
+        VISIT("A kurva nagy számla","Két zongora is rajta van. Hárman tolták.","Menj a tábor tüzéhez.",52,44,120,20,0),
+        KILL("A hányás vámot szed","A buli maradéka útlevelet kér a réten.","Győzz le 3 Nyálkát.",SLIME,3,52,52,420,40,GIFT_GEAR),
+        KILL("Gá","A libák a számlát jöttek behajtani.","Zavarj el 5 Behajtó libát.",GOOSE,5,44,132,600,60,0),
+        KILL("Kilenc nap","A szilánkot egy bányász nyelte le.","Győzd le a Bányarémet.",MINE_BRUTE,1,68,10,900,120,GIFT_UNIQUE),
+        KILL("Egyenruhája van","A Fővámos a levegőre is kivetett vámot.","Győzd le a Fővámost a Vámházban.",TOLLMAN,1,68,108,1500,150,GIFT_GEAR),
+        VISIT("Vasba zárt láng","A hamu alatt még lélegzik a kohó.","Keresd fel az üstvárosi kohót.",92,ROOM_SPOT,850,80,0),
+        VISIT("Az északi lencse","A tudósok szerint a buli ma sem ér véget.","Lépj be Dértorony csillagdájába.",156,ROOM_SPOT,1300,80,GIFT_GEAR),
+        KILL("Még egyszer a refrént","Kilenc napja ugyanaz a szám szól.","Hallgattasd el a Dérkántort.",CANTOR,1,276,44,3100,200,GIFT_GEAR),
+        KILL("A második hold","Egy hold elég volt. Ez meg eszik is.","Öld meg a Holdfalót.",MOON,1,268,60,4400,300,GIFT_UNIQUE),
+        SQUAD("Az a csúnya szó","Mama elsápadt. Egyedül ne menj oda.","Ketten vagy hárman: A Záróra.",MOB_CLOSING,1,60,62,9000,912,GIFT_UNIQUE),
+    },
+    [LINE_ROADS]={
+        VISIT("Volt tüzed, bazmeg","Csikk szerint a Lángoszlop csak sértett.","Nézd meg a Főtéren a Lángoszlopot.",69,42,150,15,0),
+        VISIT("Füstös falu","A füst a házból jön. Ezt fájlalják.","Érd el a délkeleti falut.",76,68,400,30,0),
+        VISIT("Az elhagyott bánya","A budi tizenöt lépésre van. Számold meg.","Keresd meg északon a bányát.",68,4,800,40,0),
+        VISIT("A negyedik tárna","Fény pislákol. Vagy valaki imádkozik.","Lépj be a Harmadik Műszakba.",220,ROOM_SPOT,450,40,GIFT_GEAR),
+        VISIT("Temetésen a halott fizet","Egy sírban részletfizetés folyik.","Látogasd meg a Fizetős temetőt.",12,100,700,50,0),
+        VISIT("Sorompó a semmiben","Kerülhetnéd. De akkor hol a tisztelet?","Menj el a Vámsorompóhoz.",68,132,800,60,0),
+        VISIT("Gyöngyvám","A révész elvesztette az iránytűjét. Kétszer.","Ússz ki a Gyöngyzátony tüzéhez.",108,44,720,60,GIFT_GEAR),
+        VISIT("Lávafürdő","Aki ásít, azt hazaküldik szégyenében.","Járj a lávatavaknál Hamuföldön.",164,102,1500,80,0),
+        VISIT("Dérfalva","Itt mindenki ugyanazt a táncot járja.","Juss el Dérfalvára.",252,124,2000,120,GIFT_GEAR),
+        KILL("A vak kertész","Négyezer gyereke van. Egyik sem ír neki.","Győzd le a Spóraanyát.",MOTHER,1,84,28,1800,150,GIFT_UNIQUE),
+    },
+    [LINE_HUNT]={
+        KILL("Forog az erdő","A farkasok csendet kérnek. Kissé harapnak.","Győzz le 3 Farkast.",WOLF,3,52,52,300,40,0),
+        KILL("Rendezetlen iratok","A csontvázak még tartoznak a temetésért.","Győzz le 4 Adós csontvázat.",BONES,4,12,100,650,60,GIFT_GEAR),
+        KILL("Nehéz műszak","A helyettes is lekéste a budit.","Győzz le 2 Bányarémet.",MINE_BRUTE,2,68,10,900,100,0),
+        KILL("Ollótörés","A rákok idegen poggyászban pózolnak.","Győzz le 3 Zátonyollót.",REEF_CRAB,3,108,44,800,70,0),
+        KILL("Zúgó panasz","Apálykor járható a híd. Lakójával együtt.","Győzd le Zúgót a Mélyharangban.",TIDE,1,116,68,2600,160,GIFT_GEAR),
+        KILL("Hamu és vas","A titán a hivatali időt sem tartja be.","Teríts le egy Kohótitánt.",LAVA_GIANT,1,172,52,950,90,0),
+        KILL("A hetedik kalapács","Hat kalapácsát elhagyta. Kérvényt nem írt.","Győzd le az Üllőkirályt.",ANVIL,1,172,44,2400,180,GIFT_GEAR),
+        KILL("Négy izzó út","Az utak mentén csap fel a tűz.","Győzd le az Izzóőrt.",CINDER,1,180,60,3500,200,0),
+        KILL("A fagy őre","A kapu őrének jégből van a szíve.","Teríts le 2 Jégőrt.",WARDEN_ICE,2,260,52,2600,200,GIFT_UNIQUE),
+    },
+    [LINE_SQUAD]={
+        SQUAD("Írjátok a többihez","Közös adósság, közös élmény.","Egy társsal: 6 bármilyen szörny.",KILL_ANY,6,52,52,500,50,GIFT_GEAR),
+        SQUAD("Létszámleépítés","A libák hárman járnak. Ti is.","Egy társsal: 6 Behajtó liba.",MOB_GOOSE,6,44,132,900,80,0),
+        SQUAD("Csoportos vécészünet","A Bányarém társaságra vágyik.","Egy társsal: a Bányarém.",MOB_MINE_BRUTE,1,68,10,1500,150,GIFT_GEAR),
+        SQUAD("Aláírás két tanúval","A Gúnár csak pecsétre hallgat.","Egy társsal: Gúnár, Behajtóiroda.",MOB_GANDER,1,44,140,3000,200,GIFT_UNIQUE),
+        SQUAD("Utolsó kör","A céhből eddig senki nem jött vissza.","Egy társsal: A Záróra.",MOB_CLOSING,1,60,62,8000,500,GIFT_UNIQUE),
+    },
+    [LINE_VELVET]={
+        KILL("Férfi a gatyában","Egy vendég gatyáját megette a rét.","Győzz le 3 Nyálkát.",SLIME,3,52,108,450,50,0),
+        VISIT("Csak bőgni járok","Egy vendég a Dőlt toronynál hagyta magát.","Nézd meg a Dőlt tornyot.",12,124,700,60,0),
+        KILL("Csendes estét","A spóramanók az ablak alatt szerenádoznak.","Győzz le 4 Spóramanót.",SPORE,4,60,108,900,80,GIFT_GEAR),
+        KILL("Pontos könyvelés","A Fővámos a szomorúságot is megvámolta.","Győzd le a Fővámost.",TOLLMAN,1,68,108,1800,180,0),
+        KILL("Diszkréció","A Gúnár mindent látott, és mindent leírt.","Győzd le a Gúnárt.",GANDER,1,44,140,2800,250,GIFT_UNIQUE),
+    },
+    [LINE_GOOSE]={
+        VISIT("Gá.","Gá.","Gá? (Valami tó. Talán.)",44,116,300,1,0),
+        VISIT("Gá!","Gá, gá.","Gá... (Libatelep?)",44,148,400,2,0),
+        KILL("Gá gá gá","Gá.","Gá! (Rákokra mutat. 2 darab.)",REEF_CRAB,2,108,44,700,3,GIFT_GEAR),
+        VISIT("...","Kampó könnyezik.","(Egy sírra néz a temetőben.)",12,100,1200,3412,GIFT_UNIQUE),
+    },
 };
+
 const Quest *journal_current(const Journal *j,int line)
 {
     if(line<0 || line>=LINES || j->stage[line]>=STAGES) return NULL;
-    return &quests[line][j->stage[line]];
+    const Quest *q=&quests[line][j->stage[line]];
+    return q->title?q:NULL;
 }
 
-void journal_update(Journal *j,int x,int z,int kill)
+bool journal_taken(const Journal *j,int line)
+{
+    return journal_current(j,line) && (j->taken>>line&1);
+}
+
+bool journal_ready(const Journal *j,int line)
+{
+    return journal_taken(j,line) && j->count[line]>=journal_current(j,line)->count;
+}
+
+bool journal_take(Journal *j,int line)
+{
+    if(!journal_current(j,line) || journal_taken(j,line)) return false;
+    j->taken|=1<<line;
+    j->count[line]=0;
+    return true;
+}
+
+void journal_update(Journal *j,int x,int z,int kill,int mates)
 {
     for(int i=0;i<LINES;i++)
     {
         const Quest *q=journal_current(j,i);
-        if(!q || q->mob!=kill || j->count[i]>=q->count) continue;
+        if(!journal_taken(j,i) || j->count[i]>=q->count || (q->squad && !mates)) continue;
+        if(kill?(q->mob!=kill && q->mob!=KILL_ANY):q->mob!=0) continue;
         int dx=x-q->x*16,dz=z-q->z*16;
-        if(kill || dx*dx+dz*dz<=32*32) ++j->count[i];
+        if(kill || dx*dx+dz*dz<=48*48) ++j->count[i];
     }
 }
 
-int journal_claim(Journal *j,int line)
+const Quest *journal_claim(Journal *j,int line)
 {
+    if(!journal_ready(j,line)) return NULL;
     const Quest *q=journal_current(j,line);
-    if(!q || j->count[line]<q->count) return 0;
     ++j->stage[line];
     j->count[line]=0;
-    return q->xp;
+    j->taken&=~(1<<line);
+    return q;
 }

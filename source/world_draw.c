@@ -51,7 +51,7 @@ static void draw_ground(const Chunk *chunk, int x, int z)
     v16 z0 = VIEW_Z(z * FX_ONE), z1 = VIEW_Z((z + 1) * FX_ONE);
 
     gfx_glow(ground == GROUND_LAVA);
-    if(z>=144) tile=TILE_PLANKS;
+    if(indoor(z) && !in_hall(z)) tile=TILE_PLANKS;
     gfx_color(WHITE, chunk->shade[lz + 1][lx]);
     gfx_uv(tile, 0, 16);
     glVertex3v16(x0, VIEW_Y(chunk->height[lz + 1][lx]), z1);
@@ -102,7 +102,7 @@ static void draw_mushroom(bool big, int seed)
     gfx_glow(false);
 }
 
-static void draw_house(int x,int seed)
+static void draw_house(int x,int seed,bool sign)
 {
     static const Box walls = { 0, -8, 0, 36, 46, 32, 32, TILE_WALL, TILE_DOOR, TILE_WALL };
     static const Box roof = { 0, 36, 0, 46, 34, 42, 8, TILE_ROOF, TILE_ROOF, TILE_ROOF };
@@ -116,12 +116,123 @@ static void draw_house(int x,int seed)
         gfx_box(&(Box){s*23,14,33,5,10,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},RGB15(31,21,6));
     gfx_glow(false);
     gfx_box(&chimney, WHITE);
-    if((x==76 || x==148 || x==244) && seed)
+    if(sign)
     {
         gfx_box(&(Box){0,32,31,33,5,12,24,TILE_PLANKS,TILE_PLANKS,TILE_PLANKS},roof_color);
         gfx_glow(true);
         gfx_box(&(Box){0,38,33,6,12,5,6,TILE_GEM,TILE_GEM,TILE_GEM},RGB15(31,23,7));
         gfx_glow(false);
+    }
+}
+
+// Aminek a bejárata délen van, annak cégér jár.
+static bool has_door(int x,int z,int south)
+{
+    for(int i=0;i<gate_count;i+=2)
+        if(gates[i].x==x && gates[i].z==z+south) return true;
+    return false;
+}
+
+static void lit(int x,int y,int z,int w,int h,int d,int top,int tile,rgb color)
+{
+    gfx_glow(true);
+    gfx_box(&(Box){x,y,z,w,h,d,top,tile,tile,tile},color);
+    gfx_glow(false);
+}
+
+static void plain_box(int x,int y,int z,int w,int h,int d,int top,int tile,rgb color)
+{
+    gfx_box(&(Box){x,y,z,w,h,d,top,tile,tile,tile},color);
+}
+
+static void draw_hall_house(int x)
+{
+    bool office=x<70; // Az Elöljáróság fehér és egyenes, a Céhház fából van
+    gfx_box(&(Box){0,-8,0,70,72,62,32,office?TILE_PLATE:TILE_WALL,office?TILE_WALL:TILE_PLANKS,TILE_WALL},
+            office?RGB15(30,31,28):RGB15(31,26,20));
+    plain_box(0,62,0,82,46,74,5,TILE_ROOF,office?RGB15(17,20,28):RGB15(31,17,9));
+    gfx_box(&(Box){0,-8,64,16,52,4,26,TILE_DOOR,TILE_DOOR,TILE_LOG},WHITE);
+    for(int s=-1;s<=1;s+=2)
+    {
+        plain_box(s*52,-8,66,6,72,6,28,office?TILE_ROCK:TILE_LOG,WHITE);
+        lit(s*36,22,63,8,16,1,32,TILE_PLAIN,RGB15(31,21,6));
+    }
+    lit(0,62,72,12,20,3,6,TILE_GEM,office?RGB15(12,24,31):RGB15(31,23,7));
+}
+
+static void draw_town(PropId prop,int x,int z,int seed)
+{
+    switch(prop)
+    {
+        case PROP_HALL: draw_hall_house(x); break;
+        case PROP_BOAT:
+            plain_box(0,-6,0,40,24,24,30,TILE_WALL,WHITE);
+            plain_box(0,16,0,46,34,30,9,TILE_PLANKS,RGB15(26,18,12)); // A hajó feneke a tető
+            plain_box(0,48,0,40,5,3,26,TILE_LOG,WHITE);
+            lit(14,4,25,5,8,1,32,TILE_PLAIN,RGB15(31,21,6));
+            break;
+        case PROP_TOWER:
+            plain_box(0,-6,0,25,92,25,26,TILE_ROCK,RGB15(29,27,25));
+            plain_box(0,84,0,27,38,27,0,TILE_ROOF,RGB15(28,14,9));
+            lit(0,60,22,5,9,2,32,TILE_PLAIN,RGB15(31,21,6));
+            break;
+        case PROP_WALL: plain_box(0,-6,0,16,48+(x+z&1)*6,16,32,TILE_ROCK,RGB15(27,26,25)); break;
+        case PROP_LAMP:
+            plain_box(0,-2,0,2,44,2,28,TILE_LOG,WHITE);
+            lit(0,40,0,5,11,5,16,TILE_GEM,x>=136 && z>=ROOM_Z-4 && x<144?RGB15(31,5,8):RGB15(31,24,9));
+            break;
+        case PROP_STALL:
+            gfx_box(&(Box){0,0,0,20,14,10,32,TILE_LOG,TILE_PLANKS,TILE_PLANKS},WHITE);
+            plain_box(-18,0,-8,2,40,2,32,TILE_LOG,WHITE);
+            plain_box(18,0,-8,2,40,2,32,TILE_LOG,WHITE);
+            plain_box(0,38,-1,24,12,17,4,TILE_CANVAS,seed&1?RGB15(31,13,9):RGB15(15,26,14));
+            break;
+        case PROP_WELL:
+            plain_box(0,-4,0,15,20,15,28,TILE_ROCK,WHITE);
+            plain_box(0,16,0,11,1,11,32,TILE_WATER,WHITE);
+            plain_box(0,38,0,18,14,14,2,TILE_ROOF,RGB15(20,28,20));
+            plain_box(14,8,0,2,34,2,32,TILE_LOG,WHITE);
+            break;
+        case PROP_PILLAR: // A Lángoszlop: kihűlt, csak a pereme dereng
+            plain_box(0,-4,0,24,14,24,26,TILE_ROCK,WHITE);
+            plain_box(0,8,0,11,104,11,22,TILE_ORE,RGB15(27,25,28));
+            plain_box(0,110,0,17,12,17,30,TILE_ROCK,RGB15(24,22,24));
+            lit(0,122,0,8,5,8,10,TILE_GEM,RGB15(9,13,18));
+            break;
+        case PROP_BOARD:
+            plain_box(-14,0,0,2,36,2,32,TILE_LOG,WHITE);
+            plain_box(14,0,0,2,36,2,32,TILE_LOG,WHITE);
+            plain_box(0,14,0,19,20,1,32,TILE_PLANKS,WHITE);
+            plain_box(-5,19,2,6,10,1,32,TILE_PLAIN,RGB15(30,28,21));
+            break;
+        case PROP_BARREL:
+            plain_box(0,-1,0,9,20,9,29,TILE_PLANKS,WHITE);
+            plain_box(0,7,0,10,3,10,32,TILE_PLATE,RGB15(15,14,14));
+            break;
+        case PROP_CROP: plain_box(0,-1,0,11,9+seed%5,7,14,TILE_STRAW,seed&1?RGB15(20,29,9):RGB15(29,26,10)); break;
+        case PROP_FENCE:
+            plain_box(0,-2,0,3,24,3,24,TILE_LOG,WHITE);
+            plain_box(0,12,0,16,4,1,32,TILE_PLANKS,WHITE);
+            break;
+        case PROP_GRAVE:
+            plain_box(0,-2,0,9,22+seed%7,3,24,TILE_ROCK,RGB15(24,25,27));
+            plain_box(0,-1,14,9,3,12,26,TILE_PATH,WHITE);
+            break;
+        case PROP_CRYSTAL:
+            lit(0,-4,0,8,34+seed%16,8,0,TILE_GEM,x>=224?RGB15(13,27,31):RGB15(31,12,6));
+            lit(9,-4,5,5,20,5,0,TILE_GEM,x>=224?RGB15(18,20,31):RGB15(28,8,14));
+            break;
+        case PROP_PRIVY:
+            gfx_box(&(Box){0,-4,0,13,46,13,31,TILE_PLANKS,TILE_DOOR,TILE_PLANKS},WHITE);
+            plain_box(0,40,1,17,8,17,20,TILE_ROOF,RGB15(20,28,14));
+            break;
+        case PROP_PIANO:
+            glRotateZi(x&1?1900:-1300); // Ahogy az ablakból érkezett
+            plain_box(0,0,0,22,24,9,32,TILE_BARK,RGB15(15,8,6));
+            plain_box(0,14,11,20,3,5,32,TILE_PLAIN,RGB15(31,30,26));
+            plain_box(0,24,-3,23,3,8,30,TILE_PLANKS,RGB15(17,9,6));
+            break;
+        default: break;
     }
 }
 
@@ -175,7 +286,7 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
         case PROP_MUSHROOM:     draw_mushroom(false, seed); break;
         case PROP_BIG_MUSHROOM: draw_mushroom(true, seed); break;
         case PROP_ROCK:         gfx_box(&rock, WHITE); break;
-        case PROP_HOUSE:        draw_house(x,seed); break;
+        case PROP_HOUSE:        draw_house(x,seed,has_door(x,z,2)); break;
         case PROP_TENT:         gfx_box(&tent, WHITE); break;
         case PROP_CAMPFIRE:     DRAW(fire, WHITE); break;
         case PROP_DUMMY:        DRAW(dummy, WHITE); break;
@@ -198,7 +309,7 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
                 gfx_box(&(Box){j*7-7,36,0,2,6+j*2,2,20,TILE_GEM,TILE_GEM,TILE_GEM},
                         j?RGB15(12,27,24):RGB15(31,15,9));
             break;
-        default:                break;
+        default:                draw_town(prop,x,z,seed); break;
     }
     glPopMatrix(1);
 }
@@ -211,17 +322,27 @@ static const Camera *view;
 // Igaz, ha a tárgy a kamera és a karakter (a gazdapont) közé esik.
 static bool blocks_view(PropId prop, int x, int z)
 {
-    if (prop == PROP_MUSHROOM || prop == PROP_CAMPFIRE || prop == PROP_DUMMY)
-        return false;
+    switch (prop)
+    {
+        case PROP_MUSHROOM: case PROP_CAMPFIRE: case PROP_DUMMY: case PROP_LAMP: case PROP_CROP:
+        case PROP_FENCE: case PROP_BARREL: case PROP_GRAVE:
+            return false;
+        default:
+            break;
+    }
     int32_t dx = x * FX_ONE + FX_ONE / 2 - view->x;
     int32_t dz = z * FX_ONE + FX_ONE / 2 - view->z;
     int32_t s = sinLerp(view->yaw), c = cosLerp(view->yaw);
     int32_t forward = fx_mul(dx, s) + fx_mul(dz, c);
     int32_t side = fx_mul(dx, c) - fx_mul(dz, s);
-    int32_t reach = prop == PROP_HOUSE || prop == PROP_MINE ? FX(2) : FX(1.1);
+    int32_t reach = prop == PROP_HALL ? FX(3) : prop == PROP_HOUSE || prop == PROP_MINE || prop == PROP_BOAT ? FX(2) : FX(1.1);
     int32_t to_hero = fx_length(gfx_origin[0] - view->x, gfx_origin[2] - view->z);
     return forward < to_hero && side > -reach && side < reach;
 }
+
+// A szoba vagy csarnok, amelyikben a játékos van. Más ilyenkor nem látszik.
+static bool inside;
+static int room_x, room_z, room_half;
 
 typedef void (*CellFn)(const Chunk *chunk, int x, int z);
 
@@ -232,7 +353,8 @@ static void each_visible(const Camera *camera, int32_t margin, CellFn fn)
     {
         for (int x = cx - VIEW_CELLS; x <= cx + VIEW_CELLS; x++)
         {
-            if(gfx_origin[2]>FX(128) && (z<144 || z>=152 || x/8!=(gfx_origin[0]>>15))) continue;
+            if(inside && (x<room_x-room_half || x>=room_x+room_half ||
+                          z<room_z-room_half || z>=room_z+room_half)) continue;
             if (!visible(camera, x, z, margin))
                 continue;
             const Chunk *chunk = world_chunk(x >> 3, z >> 3);
@@ -295,6 +417,11 @@ void world_draw(const Camera *camera)
 {
     view_sin=sinLerp(camera->yaw);
     view_cos=cosLerp(camera->yaw);
+    int at_x=gfx_origin[0]>>12,at_z=gfx_origin[2]>>12;
+    inside=indoor(at_z);
+    room_x=inner_x(at_x,at_z);
+    room_z=inner_z(at_z);
+    room_half=in_hall(at_z)?12:4;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
     glBegin(GL_QUADS);
     each_visible(camera, FX_ONE, draw_ground);
@@ -303,43 +430,53 @@ void world_draw(const Camera *camera)
     view = camera;
     glPolyFmt(SOLID);
     each_visible(camera, FX(1.5), prop_cell);
-    if(gfx_origin[2]>FX(128))
+    if(!inside) return;
+    bool hall=room_half==12;
+    // Csarnokonként és szobánként más fény. A szobák sorrendje a regions.c-é.
+    static const rgb hall_tints[HALL_COUNT]={RGB15(16,26,14),RGB15(30,16,8),RGB15(16,24,31),
+        RGB15(8,24,25),RGB15(30,10,5),RGB15(19,15,31),RGB15(20,27,9),RGB15(27,25,20),RGB15(25,8,12)};
+    static const rgb room_tints[]={0,RGB15(31,20,12),0,RGB15(31,14,9),0,RGB15(16,25,31),0,
+        RGB15(29,31,28),0,RGB15(31,8,13),0,RGB15(25,22,16),0,RGB15(28,20,11),0,RGB15(26,14,9)};
+    unsigned slot=room_x/16;
+    rgb tint=hall?hall_tints[fx_clamp(room_x/32,0,HALL_COUNT-1)]:
+             slot<sizeof(room_tints)/sizeof(*room_tints) && room_tints[slot]?room_tints[slot]:RGB15(18,16,24);
+    int panels=4, wide=room_half*32/panels; // Egy falmező fél szélessége
+    int tile=hall?TILE_ROCK:TILE_WALL;
+    for(int i=0;i<4;i++)
     {
-        int cx=room_center(gfx_origin[0]>>12);
-        rgb tint=cx<64?RGB15(31,20,12):cx<128?RGB15(31,14,9):cx<192?RGB15(16,25,31):RGB15(18,16,24);
-        if(cx==12) tint=RGB15(8,26,26);
-        if(cx==44) tint=RGB15(30,10,5);
-        if(cx==76) tint=RGB15(19,15,31);
-        for(int i=0;i<4;i++)
+        int dx=i==1?1:i==3?-1:0,dz=i==2?1:i==0?-1:0;
+        // A kamera és a játékos közti fal nem kell.
+        if((camera->x-room_x*FX_ONE)*dx+(camera->z-room_z*FX_ONE)*dz>room_half*FX_ONE-FX(0.2)) continue;
+        glPushMatrix();
+        gfx_translate(room_x*FX_ONE,0,room_z*FX_ONE);
+        glRotateYi(-i*8192);
+        for(int j=1-panels;j<panels;j+=2)
         {
-            int dx=i==1?1:i==3?-1:0,dz=i==2?1:i==0?-1:0;
-            if((camera->x-cx*FX_ONE)*dx+(camera->z-FX(148))*dz>FX(3.8)) continue;
             glPushMatrix();
-            gfx_translate(cx*FX_ONE,0,FX(148));
-            glRotateYi(-i*8192);
-            for(int j=-3;j<=3;j+=2)
+            glTranslatef32(j*wide*UNIT,0,-(room_half*32-2)*UNIT);
+            gfx_box(&(Box){0,-4,0,wide,hall?130:89,2,32,tile,tile,TILE_PLANKS},tint);
+            gfx_box(&(Box){2-wide,0,3,hall?7:3,hall?124:85,hall?7:3,hall?26:32,
+                hall?TILE_ORE:TILE_LOG,hall?TILE_ORE:TILE_LOG,TILE_LOG},hall?tint:WHITE);
+            if(hall)
             {
-                glPushMatrix();
-                glTranslatef32(j*32*UNIT,0,-126*UNIT);
-                gfx_box(&(Box){0,-4,0,32,89,2,32,TILE_WALL,TILE_WALL,TILE_PLANKS},tint);
-                gfx_box(&(Box){-30,0,3,3,85,3,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
-                glPopMatrix(1);
-            }
-            if(cx==12 || cx==44 || cx==76) {
                 gfx_glow(true);
-                gfx_box(&(Box){0,63,-121,7,14,3,14,TILE_GEM,TILE_GEM,TILE_GEM},tint);
+                gfx_box(&(Box){2-wide,58,11,4,13,3,8,TILE_GEM,TILE_GEM,TILE_GEM},gfx_mix(tint,WHITE,10));
                 gfx_glow(false);
             }
-            if(i==2)
-                gfx_box(&(Box){0,0,-120,18,53,2,32,TILE_DOOR,TILE_DOOR,TILE_LOG},WHITE);
             glPopMatrix(1);
         }
+        if(i==2)
+        {
+            glTranslatef32(0,0,-(room_half*32-8)*UNIT);
+            gfx_box(&(Box){0,0,0,18,53,2,32,TILE_DOOR,TILE_DOOR,TILE_LOG},WHITE);
+        }
+        glPopMatrix(1);
     }
 }
 
 void world_draw_water(const Camera *camera, int frame)
 {
-    if(gfx_origin[2]>FX(128)) return;
+    if(inside) return;
     glPolyFmt(SOLID);
     for(int i=8;i<12;i++)
     {

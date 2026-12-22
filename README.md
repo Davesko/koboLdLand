@@ -84,10 +84,8 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
   varázslatnál a gomb után a térképen bökj oda, ahová szánod.
 - A Tudás fülön a képességfa: tanulás, fejlesztés, gombra tétel, újraosztás.
 - Balra lent ital, jobbra a társ jelzője.
-- A lakók fölött szikra lebeg. Mellettük A vagy a szalag érintése nyitja a
-  beszélgetést, A lép tovább, B abbahagyja. Ha ellenség van a közelben, az A üt,
-  ilyenkor csak a szalag nyitja. Beszélgetni csak magadnak nyílik meg, a társak
-  közben szabadon mozognak.
+- A lakók mellett A vagy a szalag érintése nyitja a beszélgetést. Akinek jelenete
+  van, azzal kezdi: A lép tovább, B átugorja, és utána jön a feladat vagy a bolt.
 - A térkép az atlaszt nyitja. A Napló fülön három küldetésszál van. Nyiss meg egyet,
   jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
   a sárga pont nyugodt, a piros támadó ellenfél, a fehér gyűrű a befogott. A harc a napló és a táska böngészése alatt is folytatódik.

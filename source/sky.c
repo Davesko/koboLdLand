@@ -3,6 +3,7 @@
 #include <nds.h>
 
 #include "gfx.h"
+#include "regions.h"
 
 typedef struct
 {
@@ -84,7 +85,7 @@ void sky_draw(const Camera *camera)
     rgb horizon = gfx_mix(now->horizon, next->horizon, t);
     rgb light = gfx_mix(now->light, next->light, t);
 
-    if(gfx_origin[2]>FX(128))
+    if(indoor(gfx_origin[2]>>12))
     {
         horizon=RGB15(3,3,6);
         zenith=RGB15(6,5,9);
