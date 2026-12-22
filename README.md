@@ -60,6 +60,8 @@ rádióval vagy a kóddal van-e a baj.
 | Mappa | Tartalom |
 | --- | --- |
 | `source/` | C kód |
+| `content/` | Játékadatok: kasztok, tárgyak, mobok ([leírás](content/README.md)) |
+| `tests/` | A játékszabályok tesztje (`make test`) |
 | `graphics/` | PNG képek és `.grit` beállításaik |
 | `audio/` | Zene és hangeffektek |
 | `data/` | Egyéb bináris adatok (`.bin`) |
