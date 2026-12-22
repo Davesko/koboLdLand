@@ -1,18 +1,19 @@
-// A játékos: mozgás és kirajzolás.
+// Egy játékos: mozgás és kirajzolás. Minden játékos ugyanilyen, a helye
+// (0..NET_MAX_PLAYERS-1) dönti el a színét.
 
 #ifndef PLAYER_H
 #define PLAYER_H
 
 #include "input.h"
+#include "net.h"
 
 typedef struct
 {
-    int x; // A középpont helye képpontban
-    int y;
+    NetPosition position; // A középpont helye képpontban
 } Player;
 
-void player_init(Player *player);
-void player_update(Player *player, const Input *input);
-void player_draw(const Player *player);
+void player_init(Player *player, int slot);
+void player_update(Player *player, const Input *input); // Csak a saját játékosra
+void player_draw(const Player *player, int slot);
 
 #endif

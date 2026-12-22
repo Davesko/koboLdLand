@@ -1,10 +1,10 @@
-// A felső képernyő szövegei.
+// A felső képernyő szövegei játék közben, a kapcsolat mérőszámaival.
 
 #ifndef HUD_H
 #define HUD_H
 
-#include "player.h"
+#include <stdint.h>
 
-void hud_draw(const Player *player);
+void hud_draw(uint32_t player_mask);
 
 #endif
