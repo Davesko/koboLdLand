@@ -1,0 +1,14 @@
+// A világ térképe: minden betű egy darab a pieces.def-ből. Felül van észak.
+// Az első C a kezdőhely. A térképen kívül víz van.
+WORLD_ROW("sssswrrrEraa")
+WORLD_ROW("sssfwrrr|raa")
+WORLD_ROW("ssffwfr.|.ra")
+WORLD_ROW("sfffwf..|.gg")
+WORLD_ROW("f.ffwf..|ggg")
+WORLD_ROW("--+-b-C-+-gg")
+WORLD_ROW("f.|.w.|.|.fg")
+WORLD_ROW("ff|.w.|.f.ff")
+WORLD_ROW("f.V-b-+--V-+")
+WORLD_ROW("f.|fw.|.ff.|")
+WORLD_ROW("nnnnwn|nnnnn")
+WORLD_ROW("llllllllllll")

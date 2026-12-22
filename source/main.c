@@ -3,6 +3,7 @@
 #include <nds.h>
 #include <gl2d.h>
 
+#include "explore.h"
 #include "hud.h"
 #include "arena_creator.h"
 #include "input.h"
@@ -112,6 +113,9 @@ int main(int argc, char **argv)
             game_draw();
         glEnd2D();
         glFlush(0);
+
+        if (input.pressed & KEY_SELECT)
+            explore_run(); // 3D világ, START-ra jön vissza
     }
 
     return 0;

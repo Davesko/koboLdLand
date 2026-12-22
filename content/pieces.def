@@ -1,0 +1,41 @@
+// PIECE(betű, kulcs, név, alaptalaj, dombok 0-3, nyolc sor)
+// Egy darab 8x8 mező. Felfelé van észak. A középső két sor és oszlop az út helye,
+// így a darabok bármilyen sorrendben összeillenek. A folyó a 2-5. oszlopban megy.
+//
+// .  alaptalaj    p  út          w  víz           b  híd
+// T  fa           m  kis gomba   M  óriásgomba    R  szikla
+// H  ház (3x3)    K  sátor       F  tábortűz      D  gyakorlóbábu
+// E  bányabejárat (3x3)          L  láva
+
+PIECE('C', CAMP, "Koboldtabor", GRASS, 0,
+      "K..pp..K", "...pp...", "...pp...", "pppppppp", "ppppFppp", "...pp..D", ".K.pp...", "...pp.m.")
+PIECE('V', VILLAGE, "Fustos falu", GRASS, 0,
+      "...pp...", ".H.pp.H.", "...pp...", "pppppppp", "pppppppp", "...pp...", ".H.pp.T.", "...pp...")
+PIECE('.', MEADOW, "Zold domb", GRASS, 3,
+      "........", "..T.....", "........", ".....m..", "........", "R.......", "......T.", "........")
+PIECE('f', FOREST, "Suttogo erdo", GRASS, 2,
+      ".T...T..", "....T..T", "T.......", "...T..T.", ".....T..", ".T......", "...T..T.", "T.....T.")
+PIECE('|', ROAD_NS, "Zold domb", GRASS, 1,
+      ".T.pp...", "...pp.T.", "...pp...", "T..pp...", "...pp..m", "...pp...", ".m.pp..T", "...pp...")
+PIECE('-', ROAD_EW, "Zold domb", GRASS, 1,
+      "..T.....", "......T.", "........", "pppppppp", "pppppppp", "........", ".T...m..", "......T.")
+PIECE('+', CROSSROADS, "Keresztut", GRASS, 0,
+      ".T.pp...", "...pp.T.", "...pp...", "pppppppp", "pppppppp", "...pp...", ".R.pp...", "...pp.T.")
+PIECE('g', MUSHROOMS, "Izzo gombaliget", MOSS, 1,
+      ".M....m.", "...m....", "......M.", "m.......", "...M....", ".m....m.", "......M.", "..m.....")
+PIECE('w', RIVER, "Kek patak", GRASS, 0,
+      "..wwww.T", "..wwww..", "T.wwww..", "..wwww..", "..wwww.m", ".Rwwww..", "..wwww..", "T.wwww..")
+PIECE('b', BRIDGE, "Oreg hid", GRASS, 0,
+      "..wwww..", ".Twwww..", "..wwww..", "ppbbbbpp", "ppbbbbpp", "..wwww..", "..wwwwT.", "..wwww..")
+PIECE('l', LAKE, "Holdto", SAND, 0,
+      "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww")
+PIECE('n', SHORE, "Homokpart", SAND, 0,
+      "........", "..R.....", ".....T..", "........", ".m......", "......R.", "........", "...T....")
+PIECE('E', MINE, "Elhagyott banya", ROCK, 0,
+      "R......R", "..RER...", "........", "...pp...", "R..pp..R", "...pp...", "...pp.R.", "R..pp...")
+PIECE('r', CRAGS, "Szurke sziklak", ROCK, 3,
+      "R....R..", "...R....", "......R.", ".R......", "....R...", "R.....R.", "..R.....", ".....R..")
+PIECE('a', ASH, "Hamumezo", ASH, 1,
+      "R....LL.", "....LLL.", "........", ".LL.....", ".LLL..R.", "..L.....", "......R.", "R.......")
+PIECE('s', SNOW, "Fagyott fennsik", SNOW, 3,
+      ".T....T.", "....R...", "T.......", "......T.", "..T.....", "........", ".R...T..", "T.......")
