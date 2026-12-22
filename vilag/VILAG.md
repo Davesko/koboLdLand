@@ -75,6 +75,10 @@ a South Park és a Movie 43 szellemében. A stílus a minta: szereplőt, jelenet
 3. **Minden megoldásra jön egy még kínosabb feltétel**, ami a maga módján logikus.
 4. **Az utolsó sor nem lezár, hanem rátesz még egyet.** Utána vágás.
 
+**Rövid változat, 2–5 sor:** valami hatalmas (a Halál, egy isten, a végzet)
+kisszerű, nagyon emberi okból viselkedik szarul. A másik felháborodik, és a
+válasz csak ront rajta. Ezek az „Elkapott beszélgetések” a demóban.
+
 **Még néhány szabály**
 
 - **Természetes, élő magyar mondatok.** Minden sor az előzőre válaszoljon. Ha
