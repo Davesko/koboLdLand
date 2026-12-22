@@ -66,6 +66,8 @@ static void spawn(NetParty *p)
     int count = 0;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         count += v->players[i].id != 0;
+    int anchor=0;
+    while (anchor < NET_MAX_PLAYERS-1 && !v->players[anchor].id) ++anchor;
     memset(v->mobs, 0, sizeof(v->mobs));
     memset(p->enemy, 0, sizeof(p->enemy));
     for (int m = 0; m < (v->zone == 1 ? 1 : MOB_COUNT); ++m)
@@ -78,6 +80,11 @@ static void spawn(NetParty *p)
         fighter_init(&p->enemy[m], &stats, 10);
         int hp = p->enemy[m].hp;
         v->mobs[m] = (ArenaMob){hp, hp, 40 + 85*m, 28, kind, 0};
+        // A világban egy mező 16 hálózati egység.
+        int x=v->players[anchor].x+48*(m-1);
+        int z=v->players[anchor].y-64;
+        v->mobs[m].x=x<8?8:x>1528?1528:x;
+        v->mobs[m].y=z<8?8:z;
         p->swing[m] = 45;
         p->combo[m] = 0;
     }
@@ -338,7 +345,7 @@ static void hunt(NetParty *p, int j)
     }
     if (p->swing[j])
         --p->swing[j];
-    int best = 100000, target = -1;
+    int best = 160*160, target = -1;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
         PlayerPacket *a = &v->players[i];
@@ -384,7 +391,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         const ItemDef *weapon = content_item(a.weapon);
         if (!a.id || !c || !weapon || weapon->slot != SLOT_WEAPON ||
             weapon->min_level > 10 || !class_can_use(c, weapon) ||
-            a.x < 0 || a.x > 255 || a.y < 0 || a.y > 191)
+            a.x < 0 || a.x > 1536 || a.y < 0 || a.y > 1536)
         {
             *old = (PlayerPacket){0};
             *r = (NetReward){0};
@@ -450,6 +457,8 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             NetReward *r = &v->rewards[i];
             r->hp = p->heroes[i].hp;
+            r->max_hp = p->heroes[i].stats.value[STAT_HP];
+            r->max_mana = p->heroes[i].stats.value[STAT_MANA];
             r->mana = p->heroes[i].mana;
             for (int k = 0; k < SKILL_SLOTS; ++k)
                 r->cooldown[k] = (p->bars[i].cooldown[k]+59)/60;

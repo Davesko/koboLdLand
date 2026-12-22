@@ -1,107 +1,66 @@
 #include "lobby.h"
-
+#include "panel.h"
 #include <nds.h>
 #include <stdio.h>
-
-#include "net.h"
-
 static int selected;
 
-static bool update_menu(const Input *input)
+bool lobby_update(const Input *in)
 {
-    if (input->pressed & KEY_A)
-        return true;
-    if (input->pressed & KEY_X)
-        net_host();
-    else if (input->pressed & KEY_Y)
+    unsigned k=in->pressed;
+    int x=in->touch_x,y=in->touch_y;
+    NetState state=net_state();
+    if(state==NET_OFF)
     {
-        selected = 0;
-        net_scan();
+        if((k&KEY_TOUCH) && y>=33 && y<153)
+            k |= (unsigned[]){KEY_A,KEY_X,KEY_Y}[(y-33)/40];
+        if(k&KEY_A) return true;
+        if(k&KEY_X) net_host();
+        else if(k&KEY_Y) { selected=0; net_scan(); }
+    }
+    else if(state==NET_HOSTING || state==NET_CONNECTED) return true;
+    else if((k&KEY_B) || ((k&KEY_TOUCH) && y>=160)) net_leave();
+    else if(state==NET_SCANNING && net_host_count())
+    {
+        int n=net_host_count();
+        selected=(selected+n+!!(k&KEY_DOWN)-!!(k&KEY_UP))%n;
+        if((k&KEY_TOUCH) && y>=30 && y<30+30*n && x>=6)
+        {
+            selected=(y-30)/30;
+            k|=KEY_A;
+        }
+        if(k&KEY_A) net_join(selected);
     }
     return false;
-}
-
-static void update_host_list(const Input *input)
-{
-    if (input->pressed & KEY_UP)
-        selected--;
-    if (input->pressed & KEY_DOWN)
-        selected++;
-    if (selected >= net_host_count())
-        selected = net_host_count() - 1;
-    if (selected < 0)
-        selected = 0;
-
-    if (input->pressed & KEY_A)
-        net_join(selected);
-}
-
-bool lobby_update(const Input *input)
-{
-    NetState state = net_state();
-
-    if (state == NET_OFF)
-        return update_menu(input);
-    if (state == NET_HOSTING || state == NET_CONNECTED)
-        return true;
-
-    if (input->pressed & KEY_B)
-        net_leave();
-    else if (state == NET_SCANNING)
-        update_host_list(input);
-
-    return false;
-}
-
-static void draw_host_list(void)
-{
-    printf("Jatekok a kozelben:\n\n");
-
-    if (net_host_count() == 0)
-        printf("Kereses...\n");
-
-    for (int i = 0; i < net_host_count(); i++)
-    {
-        const NetHost *host = net_get_host(i);
-        const char *note = "";
-        if (!host->same_version)
-            note = "mas verzio";
-        else if (!host->joinable)
-            note = "tele";
-        printf("%s %-10s %d/%d %s\n", i == selected ? ">" : " ", host->name,
-               host->players, NET_MAX_PLAYERS, note);
-    }
-
-    printf("\nA: csatlakozas\n");
 }
 
 void lobby_draw(void)
 {
-    consoleClear();
-    printf("KOBOLDLAND\n");
-    printf("%s mod\n\n", isDSiMode() ? "DSi" : "DS");
-
-    switch (net_state())
+    panel_begin("Kaland indítása",isDSiMode()?"DSi":"DS");
+    NetState state=net_state();
+    if(state==NET_OFF)
     {
-        case NET_OFF:
-            printf("B: karakterkeszito\n");
-            printf("A: jatek egyedul\n");
-            printf("X: kozos jatek inditasa\n");
-            printf("Y: csatlakozas\n");
-            return;
-        case NET_SCANNING:
-            draw_host_list();
-            break;
-        case NET_JOINING:
-            printf("Csatlakozas...\n");
-            break;
-        case NET_ERROR:
-            printf("Hiba: %s\n", net_error());
-            break;
-        default:
-            printf("Wifi inditasa...\n");
-            break;
+        static const char *names[]={"Egyedül","Csapat létrehozása","Csatlakozás"};
+        for(int i=0;i<3;i++)
+        {
+            int y=33+i*40;
+            card(7,y,242,35,i?INK:MINT);
+            card(15,y+7,21,21,i?SLATE:DEEP);
+            label(23,y+14,i?GOLD:MINT,(const char*[]){"A","X","Y"}[i]);
+            label(47,y+14,i?PAPER:NIGHT,names[i]);
+            label(230,y+14,i?MUTE:DEEP,">");
+        }
     }
-
-    printf("B: vissza\n");
+    else if(state==NET_SCANNING && net_host_count())
+    {
+        for(int i=0;i<net_host_count();i++)
+        {
+            const NetHost *h=net_get_host(i);
+            int y=30+30*i;
+            card(7,y,242,27,i==selected?DEEP:INK);
+            label(17,y+10,PAPER,h->name);
+            label(138,y+10,h->joinable?MINT:GOLD,!h->same_version?"Más verzió":h->joinable?"Belépés":"Megtelt");
+        }
+    }
+    else label(12,84,GOLD,state==NET_ERROR?net_error():state==NET_SCANNING?"Csapatok keresése...":"Kapcsolódás...");
+    label(12,171,MUTE,state==NET_OFF?"B   Karakter szerkesztése":"B   Vissza");
 }

@@ -70,6 +70,13 @@ void net_character(int class_id, int weapon, int look)
     }
 }
 
+void net_pose(int16_t yaw, int16_t height, uint8_t pose)
+{
+    me.yaw=yaw;
+    me.height=height;
+    me.pose=pose;
+}
+
 void net_controls(int action, bool toggle_pet, bool change_zone)
 {
     if (action >= 0)

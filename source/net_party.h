@@ -15,22 +15,25 @@ typedef struct {
     uint16_t attack, zone;
     uint8_t class_id, pet;
     uint16_t sequence;
-    uint8_t weapon, look, action, reserved;
+    uint8_t weapon, look, action, pose;
+    int16_t yaw, height;
 } PlayerPacket;
 
 typedef struct {
     Progress progress;
     Item last_drop;
     uint16_t drops, kills;
-    uint16_t hp, mana;
+    uint16_t hp, mana, max_hp, max_mana;
     uint8_t cooldown[4], evade, flash;
     uint8_t rarity, charge, echo, waves;
-    uint8_t mark_x, mark_y, pulse, spare;
+    uint16_t mark_x, mark_y;
+    uint8_t pulse, spare;
 } NetReward;
 
 typedef struct {
     uint16_t hp, max_hp;
-    uint8_t x, y, kind, warning;
+    uint16_t x, y;
+    uint8_t kind, warning;
 } ArenaMob;
 
 typedef struct {
@@ -40,8 +43,8 @@ typedef struct {
     ArenaMob mobs[MOB_COUNT];
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 28, "PlayerPacket");
-_Static_assert(sizeof(HostPacket) == 272, "HostPacket");
+_Static_assert(sizeof(PlayerPacket) == 32, "PlayerPacket");
+_Static_assert(sizeof(HostPacket) == 304, "HostPacket");
 
 typedef struct {
     HostPacket view;
@@ -61,6 +64,7 @@ int party_smooth(int current, int target);
 int arena_weapon(int class_id, int index);
 const SkillDef *arena_skill(int class_id, int slot);
 void net_character(int class_id, int weapon, int look);
+void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool toggle_pet, bool change_zone);
 const HostPacket *net_party(void);
 

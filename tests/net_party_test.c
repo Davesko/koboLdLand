@@ -16,13 +16,15 @@ int main(void)
         in[i].id = i + 1;
         in[i].class_id = CLASS_WARRIOR;
         in[i].weapon = ITEM_SWORD;
-        in[i].x = 40;
-        in[i].y = 30;
+        in[i].x = 832;
+        in[i].y = 744;
         in[i].zone = 1;
     }
     HostPacket *v = &party.view;
     party_tick(&party, in);
     int hp = v->hp;
+    assert(v->mobs[0].x==784 && v->mobs[0].y==680);
+    in[1].x=784; in[1].y=680;
     in[1].attack = 3;
     in[1].pet = 1;
     party_tick(&party, in);
@@ -36,6 +38,7 @@ int main(void)
     party_tick(&party, in);
     assert(v->zone == 2 && v->hp == hp);
     in[0].zone = 1;
+    in[1].x=832; in[1].y=744;
     in[2].zone = 2;
     party_tick(&party, in);
     for (int kill = 1; kill <= 30; ++kill)
@@ -75,6 +78,7 @@ int main(void)
             PlayerPacket solo[3] = {{.id=1,.class_id=id,.zone=2,.weapon=arena_weapon(id,j%2),.x=40,.y=30}};
             party_tick(&party,solo);
             assert(v->mobs[2].hp && v->rewards[0].progress.level==10);
+            solo[0].x=v->mobs[0].x; solo[0].y=v->mobs[0].y;
             int mana = v->rewards[0].mana;
             solo[0].action = X_SKILL+j;
             ++solo[0].attack;
@@ -88,6 +92,7 @@ int main(void)
     assert(!v->players[0].id);
     solo[0].weapon = ITEM_STAFF;
     party_tick(&party,solo);
+    solo[0].x=832;
     solo[0].action = X_SKILL;
     solo[0].attack++;
     int mana = v->rewards[0].mana;
