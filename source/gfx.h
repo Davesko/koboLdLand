@@ -16,6 +16,7 @@ typedef enum
     TILE_SKIN, TILE_EYES, TILE_RASTA, TILE_CLOTH, TILE_LEATHER, TILE_MAIL, TILE_PLATE, TILE_BLADE,
     TILE_SMOKE, TILE_FLAME, TILE_SPARK, TILE_PLAIN, TILE_GEM, TILE_SHIELD, TILE_HAIR, TILE_STRAW,
     TILE_TENT_DOOR,
+    TILE_DIGITS, // Három csempe, bennük négy-négy számjegy
 } TileId;
 
 // 1/32 mező egységben. A w és a d fél szélesség, a h teljes magasság, az y az
@@ -59,6 +60,9 @@ static inline void gfx_uv(int tile, int u, int v) // u, v: 0-16
 
 void gfx_box(const Box *box, rgb tint);
 void gfx_set_billboard(int16_t camera_yaw);
+// Kamera felé forduló sáv két pont között: nyíl, villám, csóva.
+void gfx_beam(const int32_t from[3], const int32_t to[3], int32_t half, int tile);
+void gfx_number(int32_t x, int32_t y, int32_t z, int32_t half, int value);
 void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t half, int tile); // Világkoordináta
 
 #endif

@@ -309,6 +309,8 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
         int t = ATTACK_FRAMES - pose->attack;
         right_arm = t < 6 ? -2500 * t : -15000 + (t - 6) * 1200;
     }
+    else if (pose->charge > 6) // Feltartva gyűjti az erőt
+        right_arm = -1250 * (pose->charge < 12 ? pose->charge : 12) + sinLerp((frame * 3000) & 32767) / 12;
     if (pose->swimming)
         right_arm = -9000 + sway * 2, left_arm = -9000 - sway * 2;
     draw_arm(-1, right_arm, -700, equipment, skin);

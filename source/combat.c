@@ -112,11 +112,12 @@ void fighter_update(Fighter *fighter)
         }
     }
 
-    // Másodpercenként a teljes mana 3%-a, de legalább 1.
+    // Másodpercenként a teljes mana 2%-a, de legalább 1. A többit harccal kell
+    // visszaszerezni: időzített ütéssel, kitéréssel, félbeszakítással.
     if (++fighter->frame >= COMBAT_FPS)
     {
         int max = fighter->stats.value[STAT_MANA];
-        int regen = max * 3 / 100;
+        int regen = max * 2 / 100;
         fighter->frame = 0;
         fighter->mana += regen > 0 ? regen : 1;
         if (fighter->mana > max)
@@ -135,6 +136,7 @@ Hit fighter_hit(Rng *rng, const Fighter *attacker, Fighter *target, int skill_pc
     hit = roll_hit(rng, &stats, attacker->level, &target->stats, skill_pct);
 
     hit.damage = hit.damage * (100 - status_value(target, STATUS_GUARD)) / 100;
+    hit.damage = hit.damage * (100 + status_value(target, STATUS_MARK)) / 100;
     if (hit.damage < 1)
         hit.damage = 1;
     take_damage(target, hit.damage);

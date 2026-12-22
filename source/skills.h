@@ -13,20 +13,16 @@
 #include "rng.h"
 #include "stats.h"
 
-#define SKILL_SLOTS     4  // X, Y, L, R
-#define SKILL_BOOK_SIZE 12 // Kasztonként ennyi képesség lesz végül
-#define SKILL_RANK_MAX  5
+#define SKILL_SLOTS    4
+#define SKILL_BRANCHES 3
+#define SKILL_TIERS    3
+#define SKILL_NODES    (SKILL_BRANCHES * SKILL_TIERS) // Hely a fán: ág * 3 + fok
+#define SKILL_RANK_MAX 5
 
-// A képességekre költött pontok. A mentés része, ezért azonosítót tárol.
+// A képességfára költött pontok: rang helyenként, 0: nincs megtanulva.
 typedef struct
 {
-    uint16_t id;    // 0: üres
-    uint16_t extra; // Az 1. rangon felüli rangok
-} SkillPoints;
-
-typedef struct
-{
-    SkillPoints entries[SKILL_BOOK_SIZE];
+    uint8_t rank[SKILL_NODES];
 } SkillBook;
 
 typedef struct
@@ -50,14 +46,22 @@ typedef struct
     int healed;
 } SkillEffect;
 
-// A kaszt képességei a megfelelő szinten, 1. rangon maguktól megnyílnak.
-bool skill_unlocked(const Progress *progress, const SkillDef *skill);
-int skill_rank(const SkillBook *book, int skill_id);
-int skill_points_left(const Progress *progress, const SkillBook *book);
-bool skill_rank_up(SkillBook *book, const Progress *progress, int skill_id);
+// A kaszt képessége a fa egy helyén, vagy NULL.
+const SkillDef *skill_at(int class_id, int node);
+int skill_node(const SkillDef *skill);
+const char *skill_branch(int class_id, int branch); // Az ág neve
 
-// Hamis, ha nem használható, máshol már fent van, vagy a hely még töltődik.
-bool skillbar_equip(SkillBar *bar, const Progress *progress, int slot, int skill_id);
+int skill_rank(const SkillBook *book, const SkillDef *skill);
+int skill_points_left(const Progress *progress, const SkillBook *book);
+// Van rá pont, elég a szint, és megvan az ág előző foka.
+bool skill_can_learn(const SkillBook *book, const Progress *progress, int node);
+bool skill_learn(SkillBook *book, const Progress *progress, int node);
+// Kezdő kiosztás: négy képesség a gombokon, a többi pont szabad.
+void skill_defaults(SkillBook *book, SkillBar *bar, const Progress *progress);
+
+// Hamis, ha nincs megtanulva, vagy valamelyik érintett hely még töltődik.
+// Ha máshol már fent van, a két hely helyet cserél. 0: üres.
+bool skillbar_equip(SkillBar *bar, const SkillBook *book, int class_id, int slot, int skill_id);
 void skillbar_update(SkillBar *bar); // Képkockánként egyszer
 
 int skill_mana_cost(const SkillDef *skill, const Fighter *caster);
