@@ -172,5 +172,7 @@ bool class_can_use(const ClassDef *cls, const ItemDef *item)
 
 int weapon_family(int id)
 {
+    static const int family[]={ITEM_SWORD,ITEM_BOW,ITEM_WAND,ITEM_STAFF,ITEM_DAGGER,ITEM_MACE};
+    if(id>=ITEM_SPEAR && id<=ITEM_HAMMER) return family[id-ITEM_SPEAR];
     return id>=ITEM_RUNE_SWORD && id<=ITEM_RUNE_MACE ? ITEM_SWORD+id-ITEM_RUNE_SWORD : id;
 }
