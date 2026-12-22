@@ -18,26 +18,51 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 - **[ELDÖNTVE]** Hárman valós időben látják egymást, együtt küldeteznek és farmolnak.
 - **[ELDÖNTVE]** Könnyen érthető, de mély: kevés gomb, sok kombináció.
 - **[ELDÖNTVE]** Vannak petek, több város, több kontinens, sok mob és dungeon, XP és szintek.
-- **[JAVASLAT]** Saját világ, nevek és grafika. A WoW csak hangulati minta,
-  semmit nem veszünk át belőle.
+- **[ELDÖNTVE]** Nyílt világ felfedezhető helyekkel, zónaváltás nélkül.
+- **[ELDÖNTVE]** Mindenki saját koboldot alakít ki, és a viselt felszerelés
+  látszik rajta.
+- **[JAVASLAT]** Saját világ, nevek és grafika. A WoW és a Diablo csak hangulati
+  minta, semmit nem veszünk át belőlük.
+
+## Stílus
+
+- **[ELDÖNTVE]** Stoner koboldok élénk, mesés fantasy világban: laza hippi és
+  reggae, stoner metal, pszichedelikus színek, szétesett humor. Nagy fej, álmos
+  szemek.
+- **[ELDÖNTVE]** A növény kitalált, de az utalás egyértelmű. A füstje a **mana
+  helyett** van, és ideiglenes erősítést is ad. A kódban a neve marad `mana`.
+- **[JAVASLAT]** A növény neve **mohafű**, a manáé **füst**.
+- **[JAVASLAT]** Választható külső: szarvas, bozontos vagy nagyfülű kobold, hat
+  bőrszín, háromféle haj.
 
 ## Játékmenet
 
 A kör: **küldetés vagy farmolás → XP és loot → erősebb karakter → nehezebb
 terület vagy dungeon → jobb loot.**
 
-### Irányítás [JAVASLAT]
+### Irányítás
+
+**[ELDÖNTVE]** Az L és az R a kamerát forgatja, a célpont gombbal rögzíthető,
+és van futás, ugrás, gurulás, mászás, úszás és hátas. A többi **[JAVASLAT]**.
 
 | Bemenet | Funkció |
 | --- | --- |
-| Iránygombok | Mozgás |
+| Iránygombok | Futás a kamerához képest, vízben úszás |
+| L, R | Kamera forgatása |
 | A | Alaptámadás, beszéd, felvétel |
-| B | Kitérés |
-| X, Y, L, R | Négy felszerelt képesség |
-| Érintés | Táska, térkép, karakter, pet, küldetések |
-| START | Menü |
+| B | Ugrás |
+| Y | Gurulás (kitérés) |
+| X | Célpont rögzítése |
+| Érintés | Négy képesség, ital, társállat, térkép és a fülek |
+| START | Nyitott fülből vissza a harchoz, különben menü |
 
-Felül a játékvilág látszik, alul az érintős kezelőfelület.
+**[ELDÖNTVE]** Felül szinte csak a játékvilág látszik, minden kijelzés az alsó
+képernyőre kerül. A képességek ezért nagy, hüvelykujjal elérhető gombok.
+
+**[ELDÖNTVE]** Az alsó képernyő faragott fa és bronz. Harc közben középen kerek
+térkép van, körülötte az élet (piros) és a füst (zöld) íve. Alul öt fül: táska,
+képességek, küldetések, csapat, menü. A világ nyitott fülnél sem áll meg.
+Kész a harci nézet és a táska, a többi fül és a nagy térkép még hiányzik.
 
 ### Harc [JAVASLAT]
 
@@ -109,8 +134,12 @@ Végső cél 3 kontinens. Egyik a másik után készül el, nem párhuzamosan.
 | Hamuföld | Sivatag, vulkán, romok | 18–35 | 2 |
 | Fagyperem | Hó, jég, ősi erődök | 33–50 | 2 |
 
-Felépítés: a kontinens összekapcsolt **zónákból** áll, zónánként egy
-betöltéssel. Nem egyetlen folytonos világ, mert az nem fér a memóriába.
+Felépítés **[ELDÖNTVE]**: folyamatos világ, menet közben töltve. 8x8 mezős kész
+darabokból áll (`content/pieces.def`, `content/world.def`), és mindig csak a
+játékos környéke van kibontva. A dungeonök külön terek lehetnek.
+
+Dungeonök **[ELDÖNTVE]**: elhagyott koboldbánya, izzó gombabarlang, sötét
+kripta, lávás mélység.
 
 **Történetvázlat:** a koboldok a föld alatt őrizték a Lángmagot, ami életben
 tartja a világot. Valaki darabokra törte, a darabok mindhárom kontinensen
@@ -123,8 +152,9 @@ belülről, a saját népük egyik vezetője törte szét.
 - **[ELDÖNTVE]** Helyi vezeték nélküli kapcsolat, 3 játékos, internet nélkül.
 - **[JAVASLAT]** Az egyik konzol a **gazda**. Ő számolja a mobokat, a sebzést
   és a dropot, a többiek a saját mozgásukat és képességeiket küldik neki.
-- **[JAVASLAT]** A csoport mindig egy zónában van. Ha a gazda zónát vált,
-  mindenki megy vele. Aki mást csinálna, kilép és egyedül folytatja.
+- **[JAVASLAT]** A csoport a gazda környékén marad, mert a mobokat ő számolja.
+  Dungeonbe együtt mennek. Aki mást csinálna, kilép és egyedül folytatja.
+  *(A folyamatos világ miatt módosult, a hálózattal még egyeztetni kell.)*
 - **[JAVASLAT]** A karakter mindig a saját konzol SD-kártyáján van, így
   ugyanaz a karakter játszik egyedül és közösen. Ha a kapcsolat megszakad,
   senki nem veszít haladást.
@@ -139,16 +169,21 @@ játékosok tömbje.
 
 - **Célgép:** DSi / DSi XL, DSi módban (16 MB memória, gyorsabb processzor).
   Ehhez olyan konzol kell, amely DSi módban indít homebrew-t.
-- **Kép [JAVASLAT]:** ferde felülnézet, alacsony poligonszámú 3D terep, benne
-  pixeles karakterek síklapokon. 3D csak a felső képernyőn van.
-- **Keret képkockánként** (a hardver határa kb. 2048 háromszög, 6144 csúcspont):
+- **Kép [ELDÖNTVE]:** harmadik személyű kamera a karakter mögött. A karakterek
+  és a terep is 3D, pixeles textúrával. 3D csak a felső képernyőn van.
+- **Effektek [ELDÖNTVE]:** füst, távoli köd, napszakok, eső és hó, mozgó víz,
+  színes varázslatok.
+- **Keret képkockánként** (a hardver határa 2048 lap és 6144 csúcspont, egy
+  négyszög egy lapnak számít):
 
-| Mi | Háromszög |
+| Mi | Lap |
 | --- | --- |
-| Terep és épületek | 1200 |
-| 3 játékos, 3 pet, 12 mob | 100 |
-| Effektek | 400 |
-| Tartalék | 348 |
+| Terep, víz és ég | 400 |
+| Fák, házak, sziklák | 400 |
+| 3 játékos | 330 |
+| 3 pet és 12 mob | 450 |
+| Effektek | 250 |
+| Tartalék | 218 |
 
 - **Kapcsolat:** DSWifi helyi többjátékos mód. A könyvtár a DSi új
   wifi-chipjével ezt nem tudja, de a forrása szerint DSi módban futó
@@ -173,7 +208,7 @@ többi terv előtt ezt kell megoldani.
 nincs kipróbálva.** A teszt lépései a README-ben vannak.
 
 ### 2. Alapjáték
-Egy zóna 3D tereppel, egy kaszt (Harcos), egy mobfajta, harc, XP, loot, táska, mentés.
+Bejárható 3D terep, egy kaszt (Harcos), egy mobfajta, harc, XP, loot, táska, mentés.
 
 ### 3. Első teljes szelet
 Egy város, két vadászterület, egy dungeon főellenséggel, 2 kaszt, 6 mob,
@@ -192,16 +227,15 @@ Külön modulokban vannak, így nem ütköznek.
 | Terület | Első feladat | Fájlok |
 | --- | --- | --- |
 | **A – Hálózat** | 1. mérföldkő: gazda, csatlakozás, pozíciók | `source/net.*` |
-| **B – Világ és látvány** | Ferde kamera, 3D tesztterep, egy pixeles karakter | `source/world.*`, `source/camera.*`, `graphics/` |
+| **B – Világ és látvány** | Kamera, 3D tesztterep, koboldmodell | `source/explore.*`, `world*`, `camera.*`, `kobold.*`, `hero.*`, `effects.*`, `sky.*`, `panel.*`, `bag.*`, `ui*`, `gfx.*`, `fx.*`, `content/pieces.def`, `content/world.def`, `graphics/`, `tools/` |
 | **C – Szabályok és tartalom** | Jellemzők, XP, sebzés, loot-generálás és a `content/` formátuma | `source/stats.*`, `source/loot.*`, `source/combat.*`, `source/skills.*`, `source/rng.*`, `source/content.*`, `content/`, `tests/` |
 
 `main.c`-t és a közös adatszerkezeteket csak előre szólva módosítsátok.
 
 ## Nyitott kérdések
 
-- Ki viszi az A és B területet? (A C-t Gergő viszi.)
 - Mindhárman tudtok DSi módban homebrew-t indítani?
-- Ki rajzol, és ki csinál zenét?
+- Ki csinál zenét? (A grafika egyelőre ideiglenes, a Claude készíti.)
 - Jó-e a történetvázlat és a négy kaszt?
 
 ## Külön harci próba [JAVASLAT]

@@ -73,7 +73,8 @@ A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 Fel/le léptet a sorok között, bal/jobb vált. A főmenüben B-vel újra
 szerkeszthető a karakter. A választás a program bezárásáig marad meg.
 A három fajta, hat bőrszín, három haj és négy köpeny 216 külsőt ad.
-Az aréna saját pixelrajzot használ, a külön 3D világ integrációja még hátravan.
+Az aréna saját pixelrajzot használ. A 3D világ külön próba, egyedül: a főmenüből
+SELECT indítja, START lép vissza.
 
 | Kaszt | Fegyver | Kombóötlet |
 | --- | --- | --- |

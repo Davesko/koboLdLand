@@ -3,6 +3,7 @@
 #include <nds.h>
 #include <gl2d.h>
 
+#include "explore.h"
 #include "hud.h"
 #include "arena_creator.h"
 #include "input.h"
@@ -112,6 +113,11 @@ int main(int argc, char **argv)
             game_draw();
         glEnd2D();
         glFlush(0);
+
+        // 3D világ, START-ra jön vissza. Csak a főmenüből: kapcsolat közben a
+        // net_update() kimaradna, az arénában pedig a SELECT módosító gomb.
+        if (!creator && !in_game && net_state() == NET_OFF && (input.pressed & KEY_SELECT))
+            explore_run();
     }
 
     return 0;
