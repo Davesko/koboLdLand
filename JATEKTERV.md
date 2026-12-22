@@ -71,7 +71,8 @@ képernyőre kerül. A képességek ezért nagy, hüvelykujjal elérhető gombok
 **[ELDÖNTVE]** Az alsó képernyő faragott fa és bronz. Harc közben középen kerek
 térkép van, körülötte az élet (piros) és a füst (zöld) íve. Alul öt fül: táska,
 képességek, küldetések, csapat, menü. A világ nyitott fülnél sem áll meg.
-Kész a harci nézet és a táska, a többi fül és a nagy térkép még hiányzik.
+Új képernyőhöz a `menu_style` `wood()`, `card()` és `label()` függvényét
+használjátok, ezek adják a deszkafalat, a bronzkeretet és az árnyékos betűt.
 
 ### Harc [JAVASLAT]
 

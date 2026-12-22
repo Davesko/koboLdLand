@@ -110,6 +110,14 @@ void ui_background(int sheet_y, int x, int y, int w, int h)
                (const uint8_t *)uisheetBitmap + (sheet_y + row) * UI_WIDTH + x, w);
 }
 
+void ui_tile(int sheet_y, int tile_h, int y, int h)
+{
+    touch_rows(y, h);
+    for (int row = y; row < y + h; row++)
+        memcpy(&screen[row * UI_WIDTH],
+               (const uint8_t *)uisheetBitmap + (sheet_y + row % tile_h) * UI_WIDTH, UI_WIDTH);
+}
+
 static int recolor(int color, int ramp)
 {
     return color <= RAMP_COLORS ? UI_RAMP(ramp, color - 1) : color;

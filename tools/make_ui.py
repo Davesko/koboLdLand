@@ -18,7 +18,7 @@ P = [(1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)]
 INK = (24, 12, 8)
 GOLD = [(96, 56, 16), (160, 104, 32), (216, 160, 64), (255, 224, 136)]
 WOODS = [(40, 22, 12), (62, 36, 20), (80, 48, 26), (104, 64, 34)]
-HEIGHT = 744
+HEIGHT = 792
 
 # Négy árnyalatú színsorok, a sorrend a RAMP_ lista a ui.h-ban.
 RAMPS = [
@@ -700,6 +700,17 @@ for i, (c, mark) in enumerate(ACCENTS):
         rows[0] = 0
     glyph(95 + i, rows, mark=mark, mark_y=1)
     glyph(104 + i, [int(r, 16) for r in FONT[c.upper()]], mark=mark, mark_y=0)
+
+
+# --- Ismételhető deszkafal a füleknek és a menüknek: a hátterek színeiből ---------
+
+back_colors = sorted(set(sheet.crop((0, 0, 256, 384)).getdata()))
+planks = Image.new("RGB", (256, 48))
+wood(planks, 0, 0, 256, 48, WOODS, 24)
+nearest = {c: min(back_colors, key=lambda b: sum((p - q) ** 2 for p, q in zip(b, c)))
+           for c in set(planks.getdata())}
+planks.putdata([nearest[c] for c in planks.getdata()])
+sheet.paste(planks, (0, 744))
 
 
 # --- Paletta: 0 átlátszó, 1-4 festhető, 5 betű, 8-tól színsorok, 96-tól nevesített --

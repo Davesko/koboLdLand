@@ -68,7 +68,7 @@ void title_draw(void)
     static const char *prefs[]={"Menüzene","Kamera","Vissza"};
     static const char *levels[]={"Ki","Halk","Közepes","Hangos"};
     static const char *hints[]={"Egy játékos","2-3 játékos","Hang és kamera"};
-    ui_fill(0,0,256,192,NIGHT);
+    wood(0,UI_HEIGHT);
     for(int i=0;i<2;i++) {
         ui_fill(14+160*i,21,68,1,EDGE);
         for(int j=-3;j<=3;j++) {
@@ -76,7 +76,7 @@ void title_draw(void)
             ui_fill(87+82*i+r,21+j,7-2*r,1,GOLD);
         }
     }
-    ui_text_center(128,16,settings?"Beállítások":"Koboldland",GOLD,false);
+    ui_text_center(128,16,settings?"Beállítások":"Koboldland",GOLD,true);
     for(int i=0;i<3;i++) {
         int y=46+38*i;
         bool on=i==cursor;
@@ -91,5 +91,5 @@ void title_draw(void)
         const char *hint=settings?(i==0?levels[volume]:i==1?(reverse?"Fordított":"Normál"):"B"):hints[i];
         label(231-ui_text_width(hint),y+14,color,hint);
     }
-    ui_text_center(128,171,settings?"Bal / jobb    B  Vissza":"A  Kiválasztás",MUTE,false);
+    ui_text_center(128,171,settings?"Bal / jobb    B  Vissza":"A  Kiválasztás",MUTE,true);
 }
