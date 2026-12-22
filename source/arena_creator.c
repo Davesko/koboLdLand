@@ -5,6 +5,7 @@
 #endif
 
 static int row, cls, weapon, skin, hair, coat, breed, page;
+bool creator_first(void) { return page==0; }
 static int *const options[]={&breed,&skin,&hair,&coat};
 static const int counts[]={3,6,3,4};
 static const char *titles[]={"Fajta","Bőrszín","Frizura","Köpeny"};

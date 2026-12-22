@@ -178,5 +178,43 @@ int main(void)
         assert(waves==8 && pulses>0 && prev==RARITY_LEGENDARY);
         assert(item_valid(&party.weapons[0]) && party.weapons[0].base_id==w);
     }
+    int tx=156,tz=149;
+    waypoint(52,44,&tx,&tz);
+    assert(tx==94 && tz==44);
+    tx=156; tz=149;
+    waypoint(134,44,&tx,&tz);
+    assert(tx==198 && tz==44);
+    tx=156; tz=149;
+    waypoint(230,44,&tx,&tz);
+    assert(tx==244 && tz==43);
+    for(int d=0;d<3;d++) {
+        int cx=60+d*64;
+        assert(room_gate(cx)==12+d*2);
+        party_init(&party,111+d);
+        solo[0]=(PlayerPacket){.id=1,.class_id=CLASS_MAGE,.zone=2,
+            .weapon=ITEM_STAFF,.x=cx*16,.y=150*16,.amulet=ITEM_COAL,.ring=ITEM_STAR};
+        party_tick(&party,solo);
+        party.heroes[0].mana=0;
+        solo[0].action=EVADE;
+        ++solo[0].attack;
+        party_tick(&party,solo);
+        assert(v->rewards[0].evade==24 && v->rewards[0].mana==8);
+        for(int w=0;w<3;w++) {
+            assert(v->wave==w && v->mobs[0].hp);
+            if(w==2) {
+                assert(v->mobs[0].kind==MOB_MOTHER+d && !v->mobs[1].hp);
+                assert(v->mobs[0].level>=12+d*2);
+            }
+            for(int m=0;m<3;m++) party.enemy[m].hp=0;
+            party_tick(&party,solo);
+            for(int t=0;t<90;t++) party_tick(&party,solo);
+        }
+        assert(v->wave==3 && !v->respawn && !v->hp);
+        assert(v->rewards[0].last_drop.base_id==ITEM_ROOT+d);
+        assert(item_valid(&v->rewards[0].last_drop));
+        solo[0].x=52*16; solo[0].y=44*16;
+        party_tick(&party,solo);
+        assert(!v->wave);
+    }
     puts("A három játékos hálózati szabálypróbája sikerült.");
 }

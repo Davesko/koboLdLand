@@ -75,6 +75,8 @@ void net_character(int class_id, int weapon, int look)
 void net_gear(const Item *items, bool swapped)
 {
     Stats gear={0};
+    me.ring=items[SLOT_RING].base_id;
+    me.amulet=items[SLOT_AMULET].base_id;
     for (int i=1;i<SLOT_COUNT;i++) item_add_stats(&items[i], &gear);
     for (int i=0;i<STAT_COUNT;i++) me.gear[i]=gear.value[i];
     if(swapped)

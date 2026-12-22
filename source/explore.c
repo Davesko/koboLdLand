@@ -13,7 +13,8 @@
 #include "hero.h"
 #include "regions.h"
 
-enum Screen { CREATE, INTRO, LOBBY, PLAY };
+#include "title.h"
+enum Screen { TITLE, CREATE, INTRO, LOBBY, PLAY };
 static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
 static Camera camera;
@@ -154,7 +155,7 @@ static void update(Input input)
     if(h->pose.roll==ROLL_FRAMES-1) action=EVADE;
     else if(action<CLAIM && (h->pose.roll || h->pose.swimming)) action=-1;
     world_stream(h->x,h->z,1);
-    camera_update(&camera,h->x,h->y,h->z,!!(input.held&KEY_L)-!!(input.held&KEY_R));
+    camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
     net_pose(h->yaw,h->y>>6,h->pose.moving);
     net_controls(action,pet,false);
@@ -224,16 +225,16 @@ static void beast(const ArenaMob *m,bool target)
     Hero *h=&heroes[local];
     if(fx_length(x-h->x,z-h->z)>FX(11)) return;
     int y=world_height(x,z);
-    bool boss=m->kind==MOB_MINE_BRUTE || m->kind==MOB_LAVA_GIANT || m->kind==MOB_WARDEN_ICE;
+    bool boss=m->kind>=MOB_MOTHER || m->kind==MOB_MINE_BRUTE || m->kind==MOB_LAVA_GIANT || m->kind==MOB_WARDEN_ICE;
     bool wolf=m->kind==MOB_WOLF || m->kind==MOB_LYNX;
     int size=boss?16:wolf?9:10;
     int top=boss?38:wolf?19:13;
     rgb color=m->warning?RGB15(31,8,2):boss?RGB15(25,14,9):wolf?RGB15(17,19,23):RGB15(12,28,12);
     if(!m->warning)
     {
-        if(m->kind==MOB_LYNX || m->kind==MOB_WARDEN_ICE) color=RGB15(10,25,31);
-        if(m->kind==MOB_LAVA_GIANT || m->kind==MOB_EMBER) color=RGB15(31,12,3);
-        if(m->kind==MOB_SPORE) color=RGB15(24,9,29);
+        if(m->kind==MOB_LYNX || m->kind==MOB_WARDEN_ICE || m->kind==MOB_CANTOR) color=RGB15(10,25,31);
+        if(m->kind==MOB_LAVA_GIANT || m->kind==MOB_EMBER || m->kind==MOB_ANVIL) color=RGB15(31,12,3);
+        if(m->kind==MOB_SPORE || m->kind==MOB_MOTHER) color=RGB15(24,9,29);
         if(m->kind==MOB_REEF_CRAB) color=RGB15(30,8,13);
     }
     if(m->kind==MOB_SPORE || m->kind==MOB_EMBER)
@@ -249,6 +250,11 @@ static void beast(const ArenaMob *m,bool target)
         gfx_box(&(Box){0,top,0,15,11,15,9,TILE_CAP,TILE_CAP,TILE_CAP},WHITE);
     if(m->kind==MOB_EMBER)
         gfx_box(&(Box){0,top,0,8,18,8,0,TILE_LAVA,TILE_LAVA,TILE_LAVA},WHITE);
+    if(m->kind==MOB_MOTHER)
+        gfx_box(&(Box){0,top,0,24,14,24,12,TILE_CAP,TILE_CAP,TILE_CAP},color);
+    if(m->kind==MOB_ANVIL || m->kind==MOB_CANTOR)
+        for(int s=-1;s<=1;s+=2)
+            gfx_box(&(Box){s*20,13,0,7,m->kind==MOB_ANVIL?18:32,8,7,TILE_GEM,TILE_GEM,TILE_GEM},color);
     if(boss)
         gfx_box(&(Box){0,6,size,7,12,2,16,TILE_GEM,TILE_GEM,TILE_GEM},WHITE);
     if(boss || wolf)
@@ -286,6 +292,12 @@ static void draw(void)
             gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM);
     }
     if(scene==PLAY)
+        for(int i=12;i<gate_count;i+=2) {
+            int x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
+            if(fx_length(x-h->x,z-h->z)<FX(10))
+                gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM);
+        }
+    if(scene==PLAY)
         for(int j=0;j<MOB_COUNT;j++) beast(&net_party()->mobs[j],locked==j);
     world_draw_water(&camera,frame);
     effects_draw();
@@ -299,6 +311,8 @@ void explore_run(void)
     rng_init(&rng,1977);
     sky_init();
     start();
+    title_init();
+    bool multiplayer=false;
     Input input={0};
     for(;;)
     {
@@ -306,18 +320,32 @@ void explore_run(void)
         input_update(&input);
         net_update();
         bool back=(input.pressed&KEY_B) || ((input.pressed&KEY_TOUCH) && input.touch_y>=160);
-        if(scene==CREATE)
+        title_music(scene!=PLAY);
+        if(scene==TITLE) {
+            int mode=title_update(&input);
+            if(mode>=0) {
+                multiplayer=mode==1;
+                scene=CREATE;
+            }
+        }
+        else if(scene==CREATE)
         {
-            if(arena_creator_update(&input)) scene=INTRO;
+            if((input.pressed&KEY_B) && creator_first()) scene=TITLE;
+            else if(arena_creator_update(&input)) scene=INTRO;
         }
         else if(scene==INTRO)
         {
             if(input.pressed&KEY_B) scene=CREATE;
-            else if(input.pressed&(KEY_A|KEY_TOUCH)) scene=LOBBY;
+            else if(input.pressed&(KEY_A|KEY_TOUCH)) {
+                PlayerPacket a=selection();
+                net_character(a.class_id,a.weapon,a.look);
+                scene=multiplayer?LOBBY:PLAY;
+                if(scene==PLAY) { start(); input=(Input){0}; }
+            }
         }
         else if(scene==LOBBY)
         {
-            if(net_state()==NET_OFF && back) scene=CREATE;
+            if(net_state()==NET_OFF && back) scene=TITLE;
             else
             {
                 if(net_state()==NET_OFF)
@@ -336,7 +364,7 @@ void explore_run(void)
         else if((input.pressed&KEY_START) && !panel_close())
         {
             net_leave();
-            scene=LOBBY;
+            scene=TITLE;
             start();
         }
         if(scene==PLAY)
@@ -353,7 +381,8 @@ void explore_run(void)
                 h->yaw+=!!(input.held&KEY_R)*180-!!(input.held&KEY_L)*180;
             camera.z=h->z+FX(2.15);
             camera.y=h->y+FX(1.05);
-            if(scene==CREATE) arena_preview();
+            if(scene==TITLE) title_draw();
+            else if(scene==CREATE) arena_preview();
             else if(scene==INTRO)
             {
                 panel_begin("A Részeg Vakond","01 / 01");

@@ -11,7 +11,10 @@ const Passage gates[]={
     ROOM(244,43,156,"Csillagvizsgáló"),
     ROOM(68,4,220,"Harmadik Műszak"),
     BOAT(94,134,"Zöldhon","Hamuföld"),
-    BOAT(198,230,"Hamuföld","Fagyperem")
+    BOAT(198,230,"Hamuföld","Fagyperem"),
+    ROOM(84,28,60,"Spórakert"),
+    ROOM(172,44,124,"Salakverem"),
+    ROOM(276,44,188,"Dérkripta")
 };
 const int gate_count=sizeof(gates)/sizeof(gates[0]);
 
@@ -24,12 +27,27 @@ const Passage *near_gate(int x,int z)
     }
     return NULL;
 }
-int room_center(int x) { return x/64*64+28; }
+int room_center(int x) { return (x-12)/32*32+28; }
+int room_gate(int x)
+{
+    for(int i=0;i<gate_count;i+=2)
+        if(gates[i].tz==150 && gates[i].tx==room_center(x)) return i;
+    return 0;
+ }
 
-enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA };
+enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, NEST_AREA, KILN_AREA, VAULT_AREA };
+int dungeon(int area) { return area>=NEST_AREA ? area-NEST_AREA+1 : 0; }
 int habitat(int x,int z)
 {
-    if(z>=OUTDOOR_DEPTH) return x>=192?CAVERN:TOWN;
+    if(z>=OUTDOOR_DEPTH) {
+        switch(room_center(x)) {
+            case 60: return NEST_AREA;
+            case 124: return KILN_AREA;
+            case 188: return VAULT_AREA;
+            case 220: return CAVERN;
+            default: return TOWN;
+        }
+    }
     if((x>=96 && x<128) || (x>=200 && x<224))
         return world_ground(x,z)==GROUND_WATER?SEA:COAST;
     if(world_ground(x,z)==GROUND_WATER) return SEA;
@@ -52,7 +70,43 @@ int resident(int area,int slot)
         {MOB_SLIME,MOB_SPORE,MOB_SPORE},
         {0,0,0},
         {MOB_SPORE,MOB_EMBER,MOB_MINE_BRUTE},
-        {0,0,0}
+        {0,0,0},
+        {MOB_WOLF,MOB_SPORE,MOB_WOLF},
+        {MOB_EMBER,MOB_REEF_CRAB,MOB_EMBER},
+        {MOB_LYNX,MOB_SPORE,MOB_LYNX}
     };
     return groups[area][slot];
+}
+
+const char *waypoint(int x,int z,int *tx,int *tz)
+{
+    if(z>128) {
+        if(*tz>128 && room_center(*tx)==room_center(x)) return "Helyben";
+        int i=room_gate(x);
+        if(*tx==gates[i].x && *tz==gates[i].z && dungeon(habitat(x,z))) {
+            *tx=room_center(x);
+            *tz=146;
+            return "Aréna";
+        }
+        *tx=room_center(x);
+        *tz=150;
+        return "Kijárat";
+    }
+    const char *name="Cél";
+    if(*tz>128) {
+        const Passage *gate=&gates[room_gate(*tx)];
+        *tx=gate->x;
+        *tz=gate->z;
+        name=gate->label;
+    }
+    // A köztes szigetekhez úszni kell.
+    int ferry=-1;
+    if(x<96 && *tx>=128) ferry=8;
+    else if(x>=224 && *tx<200) ferry=11;
+    else if(x>=128 && x<200 && *tx>=224) ferry=10;
+    else if(x>=128 && x<200 && *tx<96) ferry=9;
+    if(ferry<0) return name;
+    *tx=gates[ferry].x;
+    *tz=gates[ferry].z;
+    return "Rév";
 }

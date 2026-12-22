@@ -185,6 +185,7 @@ extern const int content_skill_count;
 
 // Ismeretlen azonosítóra NULL (például más verzióból jövő mentésnél).
 const ClassDef *content_class(int id);
+int weapon_family(int id);
 const ItemDef *content_item(int id);
 const AffixDef *content_affix(int id);
 const RarityDef *content_rarity(int id);

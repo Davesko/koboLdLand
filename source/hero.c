@@ -83,10 +83,10 @@ void hero_fill_bag(Hero *hero, Rng *rng)
     memset(hero->bag, 0, sizeof(hero->bag));
     for (int i = 0; i < 14; i++)
     {
-        const ItemDef *item = &content_items[rng_range(rng, 0, content_item_count - 1)];
+        const ItemDef *item = &content_items[rng_range(rng, 0, ITEM_AMULET - 1)];
         // Az első nyolcat biztosan felveheti.
         while (i < 8 && !class_can_use(content_class(hero->progress.class_id), item))
-            item = &content_items[rng_range(rng, 0, content_item_count - 1)];
+            item = &content_items[rng_range(rng, 0, ITEM_AMULET - 1)];
         item_make(rng, item->id, i % 5, START_LEVEL, &hero->bag[i]);
     }
 }
