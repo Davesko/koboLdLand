@@ -1,0 +1,11 @@
+// AFFIX(azonosító, kulcs, név, jellemző, legkisebb, legnagyobb, nő-e a szinttel)
+// A kritikus esély ezrelékben van, és nem nő a szinttel.
+AFFIX(1, STRENGTH,  "Ero",           STAT_STR,    1,  3,  true)
+AFFIX(2, AGILITY,   "Ugyesseg",      STAT_AGI,    1,  3,  true)
+AFFIX(3, INTELLECT, "Ertelem",       STAT_INT,    1,  3,  true)
+AFFIX(4, STAMINA,   "Allokepesseg",  STAT_STA,    1,  3,  true)
+AFFIX(5, SHARPNESS, "Elesseg",       STAT_ATTACK, 1,  2,  true)
+AFFIX(6, TOUGHNESS, "Szivossag",     STAT_ARMOR,  1,  3,  true)
+AFFIX(7, PRECISION, "Pontossag",     STAT_CRIT,   10, 30, false)
+AFFIX(8, HEALTH,    "Eletero",       STAT_HP,     5,  15, true)
+AFFIX(9, MANA,      "Mana",          STAT_MANA,   5,  15, true)

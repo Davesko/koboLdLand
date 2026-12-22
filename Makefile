@@ -33,7 +33,7 @@ SDIMAGE		:= image.bin
 # -----------------
 
 SOURCEDIRS	:= source
-INCLUDEDIRS	:= source
+INCLUDEDIRS	:= source content
 GFXDIRS		:= graphics
 BINDIRS		:= data
 AUDIODIRS	:= audio
@@ -182,7 +182,7 @@ DEPS		:= $(OBJS:.o=.d)
 # Targets
 # -------
 
-.PHONY: all clean dump dldipatch sdimage
+.PHONY: all clean dump dldipatch sdimage test
 
 all: $(ROM)
 
@@ -221,6 +221,18 @@ $(DUMP): $(ELF)
 	$(V)$(OBJDUMP) -h -C -S $< > $@
 
 dump: $(DUMP)
+
+# A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
+HOSTCC		?= cc
+RULES_C		:= source/combat.c source/content.c source/loot.c source/rng.c \
+		   source/skills.c source/stats.c
+
+test:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/rules_test tests/rules_test.c $(RULES_C)
+	$(V)./build/rules_test
 
 clean:
 	@echo "  CLEAN"

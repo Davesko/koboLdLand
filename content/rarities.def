@@ -1,0 +1,7 @@
+// RARITY(azonosító, kulcs, név, esély súlya, alapérték %, tulajdonságok száma)
+// A súlyok összege 1000, így egy súly ezreléknek olvasható.
+RARITY(0, COMMON,    "Kozonseges", 600, 100, 0)
+RARITY(1, FINE,      "Jo",         270, 110, 1)
+RARITY(2, RARE,      "Ritka",      100, 125, 2)
+RARITY(3, HEROIC,    "Hosi",       27,  145, 3)
+RARITY(4, LEGENDARY, "Legendas",   3,   170, 4)

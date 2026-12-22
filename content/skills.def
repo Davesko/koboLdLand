@@ -1,0 +1,36 @@
+// SKILL(azonosító, kulcs, név, kaszt, szint, célzás, hatótáv, sugár,
+//       töltési idő, mana %, sebzés %, gyógyítás %,
+//       hatás, hatás értéke, hatás ideje)
+//
+// - Célzás: ENEMY egy ellenség; ENEMY_AREA a célpont és a körülötte lévők;
+//   AROUND ellenségek körülöttem; SELF magam; ALLY egy társ vagy magam;
+//   PARTY a csapat, velem együtt.
+// - Távolság: 16 egység egy karakter szélessége. 0: nem számít.
+// - Idők: tizedmásodperc (40 = 4 mp). A mana a teljes manához viszonyított %.
+// - A sebzés és a gyógyítás a támadás százaléka (az alaptámadás 100).
+// - Hatás értéke: STUN nem használja; SLOW, ATTACK_UP és GUARD %;
+//   POISON és REGEN a támadás %-a másodpercenként.
+
+// Harcos
+SKILL(1,  HEAVY_STRIKE,  "Eros csapas",    CLASS_WARRIOR, 1,  ENEMY,      24,  0,  40,  15, 180, 0,   NONE,      0,  0)
+SKILL(2,  SHIELD_BASH,   "Pajzslokes",     CLASS_WARRIOR, 3,  ENEMY,      24,  0,  100, 20, 80,  0,   STUN,      0,  15)
+SKILL(3,  WHIRLWIND,     "Porges",         CLASS_WARRIOR, 6,  AROUND,     0,   32, 80,  25, 120, 0,   NONE,      0,  0)
+SKILL(4,  BATTLE_CRY,    "Csatakialtas",   CLASS_WARRIOR, 10, PARTY,      0,   96, 300, 30, 0,   0,   ATTACK_UP, 20, 100)
+
+// Vadász
+SKILL(5,  AIMED_SHOT,    "Celzott loves",  CLASS_HUNTER,  1,  ENEMY,      128, 0,  50,  15, 200, 0,   NONE,      0,  0)
+SKILL(6,  POISON_ARROW,  "Mergezett nyil", CLASS_HUNTER,  3,  ENEMY,      128, 0,  100, 20, 50,  0,   POISON,    30, 60)
+SKILL(7,  SNARE_TRAP,    "Csapda",         CLASS_HUNTER,  6,  ENEMY_AREA, 80,  32, 120, 20, 60,  0,   SLOW,      50, 40)
+SKILL(8,  ARROW_RAIN,    "Nyilzapor",      CLASS_HUNTER,  10, ENEMY_AREA, 128, 48, 140, 35, 140, 0,   NONE,      0,  0)
+
+// Mágus
+SKILL(9,  FIREBALL,      "Tuzgolyo",       CLASS_MAGE,    1,  ENEMY_AREA, 112, 20, 40,  15, 150, 0,   NONE,      0,  0)
+SKILL(10, FROST_NOVA,    "Fagygyuru",      CLASS_MAGE,    3,  AROUND,     0,   40, 120, 20, 60,  0,   SLOW,      60, 30)
+SKILL(11, ARCANE_SHIELD, "Varazspajzs",    CLASS_MAGE,    6,  SELF,       0,   0,  200, 20, 0,   0,   GUARD,     40, 60)
+SKILL(12, METEOR,        "Meteor",         CLASS_MAGE,    10, ENEMY_AREA, 112, 48, 180, 40, 250, 0,   NONE,      0,  0)
+
+// Sámán
+SKILL(13, LIGHTNING,     "Villamcsapas",   CLASS_SHAMAN,  1,  ENEMY,      112, 0,  40,  15, 170, 0,   NONE,      0,  0)
+SKILL(14, HEAL,          "Gyogyitas",      CLASS_SHAMAN,  3,  ALLY,       112, 0,  60,  25, 0,   200, NONE,      0,  0)
+SKILL(15, STONE_SKIN,    "Kobor",          CLASS_SHAMAN,  6,  PARTY,      0,   96, 250, 25, 0,   0,   GUARD,     20, 80)
+SKILL(16, HEALING_RAIN,  "Gyogyito eso",   CLASS_SHAMAN,  10, PARTY,      0,   96, 300, 40, 0,   0,   REGEN,     40, 60)

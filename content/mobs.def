@@ -1,0 +1,5 @@
+// MOB(azonosító, kulcs, név, legkisebb szint, legnagyobb szint,
+//     élet, támadás, páncél, XP %, drop esély %, legkisebb ritkaság)
+MOB(1, SLIME,      "Nyalka",       1, 5,  50,  8,  2,  100, 25,  RARITY_COMMON)
+MOB(2, WOLF,       "Farkas",       3, 10, 60,  10, 4,  110, 30,  RARITY_COMMON)
+MOB(3, MINE_BRUTE, "Banyarem",     8, 12, 400, 16, 10, 800, 100, RARITY_RARE)
