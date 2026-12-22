@@ -104,7 +104,22 @@ BagAction bag_touch(Hero *hero, int x, int y)
     confirm = false;
     notice = NULL;
 
-    if (inside(x, y, BUTTON_X, WEAR_Y, BUTTON_W, BUTTON_H) && selected_item(hero))
+    if (selected==NOTHING && inside(x,y,BUTTON_X,WEAR_Y,BUTTON_W,BUTTON_H))
+    {
+        for(int i=1;i<BAG_SIZE;i++)
+        {
+            Item entry=hero->bag[i];
+            if(!entry.base_id) continue;
+            int k=i;
+            while(k>0 && (!hero->bag[k-1].base_id || hero->bag[k-1].rarity<entry.rarity))
+            {
+                hero->bag[k]=hero->bag[k-1];
+                --k;
+            }
+            hero->bag[k]=entry;
+        }
+    }
+    else if (inside(x, y, BUTTON_X, WEAR_Y, BUTTON_W, BUTTON_H) && selected_item(hero))
         use_selected(hero);
     else if (inside(x, y, BUTTON_X, DROP_Y, BUTTON_W, BUTTON_H) && selected_item(hero))
     {
@@ -119,7 +134,10 @@ BagAction bag_touch(Hero *hero, int x, int y)
             confirm = true;
     }
     else if (inside(x, y, CELL_X, CELL_Y, COLUMNS * CELL, BAG_SIZE / COLUMNS * CELL))
-        selected = (y - CELL_Y) / CELL * COLUMNS + (x - CELL_X) / CELL;
+    {
+        int next=(y-CELL_Y)/CELL*COLUMNS+(x-CELL_X)/CELL;
+        selected=selected==next?NOTHING:next;
+    }
     else if (inside(x, y, 31, 3, 60, 18))
         return BAG_CLASS;
     else if (inside(x, y, 31, 21, 60, 88))
@@ -341,7 +359,7 @@ void bag_draw(const Hero *hero)
     draw_info(hero);
 
     const Item *item = selected_item(hero);
-    draw_button(WEAR_Y, item && selected >= BAG_SIZE ? "Levesz" : "Felvesz",
-                item && (selected >= BAG_SIZE || hero_can_wear(hero, item)));
+    draw_button(WEAR_Y,!item?"Rendezés":selected>=BAG_SIZE?"Levesz":"Felvesz",
+                !item || (selected>=BAG_SIZE?selected!=BAG_SIZE+SLOT_WEAPON:hero_can_wear(hero,item)));
     draw_button(DROP_Y, confirm ? "Megerősít" : "Eldob", item && selected < BAG_SIZE);
 }

@@ -73,9 +73,16 @@ void arena_preview(void)
             int x=7+(i%2)*123,y=28+(i/2)*30;
             bool on=i==cls;
             card(x,y,119,27,on?MINT:INK);
-            ui_sprite((i%2)*128+6,SHEET_SKILLS+i/2*32+5,20,22,x+2,y+2,RAMP_GOLD);
-            label(x+22,y+5,on?NIGHT:PAPER,class_name(content_classes[i].id));
-            label(x+22,y+16,on?DEEP:MUTE,roles[i]);
+            // Kicsinyített ikon az eredeti képességlapról.
+            int tile=i*4;
+            for(int v=0;v<22;v++)
+                for(int u=0;u<22;u++)
+                {
+                    int c=ui_sheet(tile%8*32+u*32/22,SHEET_SKILLS+tile/8*32+v*32/22);
+                    if(c) ui_row(y+2+v)[x+3+u]=c<=4?UI_RAMP(RAMP_GOLD,c-1):c;
+                }
+            label(x+29,y+5,on?NIGHT:PAPER,class_name(content_classes[i].id));
+            label(x+29,y+16,on?DEEP:MUTE,roles[i]);
         }
         label(10,122,MUTE,"Fegyver");
         label(213,122,MUTE,"L / R");
@@ -94,12 +101,24 @@ void arena_preview(void)
             int y=28+32*i, c=row==i?MINT:MUTE;
             card(7,y,242,29,row==i?DEEP:INK);
             label(15,y+11,c,titles[i]);
-            label(103,y+11,c,"<");
+            for(int j=-4;j<=4;j++)
+            {
+                int offset=j<0?-j:j;
+                ui_fill(102+offset,y+14+j,2,1,c);
+                ui_fill(235-offset,y+14+j,2,1,c);
+            }
             label(137,y+11,PAPER,choices[i][*options[i]]);
-            label(233,y+11,c,">");
+            int n=counts[i];
+            for(int j=0;j<n;j++)
+                ui_fill(133+8*j,y+23,6,2,*options[i]==j?GOLD:EDGE);
+            if(i==1 || i==3)
+            {
+                const int hues[]={ROSE,BLUE,GOLD,PLUM};
+                card(76,y+8,12,12,i==1?UI_RAMP(RAMP_SKIN+skin,2):hues[coat]);
+            }
         }
     }
     if(page) label(12,173,MUTE,"B  Vissza");
     card(page?82:7,163,page?167:242,26,GOLD);
-    label(page?130:85,173,NIGHT,page?"A  Kész":"A  Testreszabás");
+    ui_text_center(page?165:128,170,page?"A  Kész":"A  Testreszabás",NIGHT,false);
 }

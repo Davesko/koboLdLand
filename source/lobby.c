@@ -47,7 +47,7 @@ void lobby_draw(void)
             card(15,y+7,21,21,i?SLATE:DEEP);
             label(23,y+14,i?GOLD:MINT,(const char*[]){"A","X","Y"}[i]);
             label(47,y+14,i?PAPER:NIGHT,names[i]);
-            label(230,y+14,i?MUTE:DEEP,">");
+            for(int j=-4;j<=4;j++) ui_fill(233-(j<0?-j:j),y+17+j,2,1,i?MUTE:DEEP);
         }
     }
     else if(state==NET_SCANNING && net_host_count())

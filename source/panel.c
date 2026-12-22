@@ -455,10 +455,21 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     }
     drawn_sky = sky;
 
+    if(all || clock_frames%10==0)
+    {
+        char status[16];
+        ui_fill(60,0,57,12,NIGHT);
+        ui_fill(139,0,57,12,NIGHT);
+        snprintf(status,sizeof(status),"%d HP",hero->fighter.hp);
+        ui_text(61,1,status,ROSE,false);
+        snprintf(status,sizeof(status),"%d MP",hero->fighter.mana);
+        ui_text(195-ui_text_width(status),1,status,BLUE,false);
+    }
     const char *text = notice_left ? notice : world_place_name(hero->x >> 12, hero->z >> 12);
     const Journal *journal=&net_party()->rewards[local].journal;
     const Quest *goal=journal_current(journal,tracked);
     if(!notice_left && goal && journal->count[tracked]>=goal->count) text="Napló: jutalom vár";
+    if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (all || text != drawn_text)
         draw_ribbon(text, notice_left);
     drawn_text = text;

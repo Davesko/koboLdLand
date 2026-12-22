@@ -60,6 +60,7 @@ void net_character(int class_id, int weapon, int look)
     me.class_id = class_id;
     me.weapon = weapon;
     me.revision = me.quality = 0;
+    me.hand=(Item){0};
     me.look = look;
     me.zone = 2;
     if (state == NET_OFF)
@@ -80,6 +81,7 @@ void net_gear(const Item *items, bool swapped)
     {
         me.weapon=items[0].base_id;
         me.quality=items[0].rarity;
+        me.hand=items[0];
         ++me.revision;
     }
 }

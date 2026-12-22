@@ -429,13 +429,14 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             request[i] = party_newer(a.attack, old->attack) && a.zone == v->zone && !change;
             a.class_id = old->class_id;
-            bool swap=a.revision!=old->revision && a.quality<=RARITY_LEGENDARY &&
+            bool swap=a.revision!=old->revision && item_valid(&a.hand) &&
+                      a.hand.base_id==a.weapon && a.hand.rarity==a.quality &&
                       class_can_use(content_class(old->class_id),weapon);
             if(!swap) a.weapon=old->weapon;
             else
             {
                 r->rarity=a.quality;
-                item_make(&p->rng,a.weapon,r->rarity,10,&p->weapons[i]);
+                p->weapons[i]=a.hand;
                 r->charge=r->echo=r->pulse=0;
             }
             bool refresh=swap || memcmp(a.gear,old->gear,sizeof(a.gear));
@@ -486,6 +487,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)
         {
+            v->players[i].hand=p->weapons[i];
             NetReward *r = &v->rewards[i];
             r->hp = p->heroes[i].hp;
             r->max_hp = p->heroes[i].stats.value[STAT_HP];

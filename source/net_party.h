@@ -20,6 +20,7 @@ typedef struct {
     int16_t yaw, height;
     int16_t gear[STAT_COUNT];
     uint8_t quality, revision;
+    Item hand;
 } PlayerPacket;
 
 typedef struct {
@@ -48,8 +49,8 @@ typedef struct {
     ArenaMob mobs[MOB_COUNT];
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 52, "PlayerPacket");
-_Static_assert(sizeof(HostPacket) == 388, "HostPacket");
+_Static_assert(sizeof(PlayerPacket) == 72, "PlayerPacket");
+_Static_assert(sizeof(HostPacket) == 448, "HostPacket");
 
 typedef struct {
     HostPacket view;

@@ -104,7 +104,11 @@ static void update(Input input)
 {
     Hero *h=&heroes[local];
     const HostPacket *v=net_party();
-    if(v->players[local].id && !v->rewards[local].hp) input=(Input){0};
+    if(v->players[local].id && !v->rewards[local].hp)
+    {
+        input=(Input){0};
+        panel_notice("Újjáéledés...");
+    }
     int action=(input.held&KEY_A)?BASIC:-1;
     bool pet=false;
     if(input.pressed&KEY_TOUCH)
@@ -157,7 +161,7 @@ static void update(Input input)
             Item *w=&h->equipment[0];
             if(w->base_id==a->weapon && w->rarity<r->rarity)
             {
-                item_make(&rng,a->weapon,r->rarity,10,w);
+                if(item_valid(&a->hand)) *w=a->hand;
                 panel_changed();
             }
             h->progress=r->progress;
@@ -306,7 +310,8 @@ void explore_run(void)
         {
             Hero *h=&heroes[0];
             outfit(h,selection(),0);
-            h->yaw+=110*(!!(input.held&KEY_R)-!!(input.held&KEY_L));
+            if(scene==CREATE)
+                h->yaw+=!!(input.held&KEY_R)*180-!!(input.held&KEY_L)*180;
             camera.z=h->z+FX(2.15);
             camera.y=h->y+FX(1.05);
             if(scene==CREATE) arena_preview();
