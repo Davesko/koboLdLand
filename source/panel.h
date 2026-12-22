@@ -11,7 +11,10 @@ typedef enum
     PANEL_CLASS,  // Másik kasztot kér
     PANEL_LOOK,   // Másik kinézetet kér
     PANEL_SKILL,  // index: 0-3
-    PANEL_POTION, PANEL_PET, PANEL_CLAIM, PANEL_PASSAGE,
+    PANEL_POTION, PANEL_PET, PANEL_PASSAGE,
+    PANEL_ACTION, // index: a gazdának szóló művelet (CLAIM + szál, UPGRADE...)
+    PANEL_JOIN,   // index: ehhez a társhoz ugrik
+    PANEL_HOME,
 } PanelAction;
 
 void panel_init(void);

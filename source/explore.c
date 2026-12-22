@@ -3,10 +3,12 @@
 #include "arena_creator.h"
 #include "lobby.h"
 #include "menu_style.h"
+#include "npc.h"
 #include <string.h>
 #include "creature.h"
 #include "effects.h"
 #include "gfx.h"
+#include "hall_draw.h"
 #include "panel.h"
 #include "sky.h"
 #include "world.h"
@@ -71,6 +73,49 @@ static void start(void)
     camera_init(&camera,h->x,h->y,h->z,16384);
 }
 
+// Átlépés máshova: kapu, rév, társhoz vagy haza. Mezőben.
+static void jump(Hero *h,int x,int z)
+{
+    h->x=x*FX_ONE+FX_ONE/2;
+    h->z=z*FX_ONE+FX_ONE/2;
+    world_stream(h->x,h->z,25);
+    world_push_out(&h->x,&h->z,FX(0.25));
+    h->y=world_height(h->x,h->z);
+    h->vy=0;
+    h->pose=(KoboldPose){0};
+    h->yaw=16384;
+    camera_init(&camera,h->x,h->y,h->z,h->yaw);
+    locked=-1;
+    effects_init();
+    panel_changed();
+}
+
+// A párbeszéd elveszi a gombokat. Kétes esetben (csata) bezárul.
+static int talk(Hero *h,Input *input)
+{
+    const HostPacket *v=net_party();
+    const Npc *npc=npc_near(h->x>>12,h->z>>12);
+    int action=-1;
+    if(npc_talking())
+    {
+        if(!npc || (input->pressed&KEY_B)) panel_close();
+        else if(input->pressed&KEY_A) { action=npc_confirm(); panel_changed(); }
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+    }
+    else if(npc && (input->pressed&KEY_A))
+    {
+        for(int i=0;i<MOB_COUNT;i++)
+            if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
+        panel_close();
+        npc_open(npc);
+        panel_changed();
+        input->held&=~KEY_A;
+        input->pressed&=~KEY_A;
+    }
+    return action;
+}
+
 static void lock_target(Hero *h,bool toggle)
 {
     const HostPacket *v=net_party();
@@ -110,9 +155,10 @@ static void update(Input input)
     if(v->players[local].id && !v->rewards[local].hp)
     {
         input=(Input){0};
-        panel_notice("Újjáéledés...");
+        panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
-    int action=(input.held&KEY_A)?BASIC:-1;
+    int action=talk(h,&input);
+    if(action<0 && (input.held&KEY_A)) action=BASIC;
     bool pet=false;
     if(input.pressed&KEY_TOUCH)
     {
@@ -125,22 +171,13 @@ static void update(Input input)
             {
                 const Passage *gate=near_gate(h->x>>12,h->z>>12);
                 if(!gate) break;
-                h->x=gate->tx*FX_ONE+FX_ONE/2;
-                h->z=gate->tz*FX_ONE+FX_ONE/2;
-                world_stream(h->x,h->z,25);
-                world_push_out(&h->x,&h->z,FX(0.25));
-                h->y=world_height(h->x,h->z);
-                h->vy=0;
-                h->pose=(KoboldPose){0};
-                h->yaw=16384;
-                camera_init(&camera,h->x,h->y,h->z,h->yaw);
-                locked=-1;
-                effects_init();
-                panel_changed();
+                jump(h,gate->tx,gate->tz);
                 action=-1;
                 break;
             }
-            case PANEL_CLAIM: action=CLAIM+index; break;
+            case PANEL_ACTION: action=index; break;
+            case PANEL_JOIN: jump(h,positions[index].x>>4,positions[index].y>>4); break;
+            case PANEL_HOME: jump(h,home_x>>12,home_z>>12); break;
             case PANEL_SKILL: action=X_SKILL+index; break;
             case PANEL_PET: pet=true; panel_changed(); break;
             case PANEL_POTION: action=DRINK; break;
@@ -154,7 +191,7 @@ static void update(Input input)
     lock_target(h,input.pressed&KEY_X);
     hero_update(h,&input,&camera);
     if(h->pose.roll==ROLL_FRAMES-1) action=EVADE;
-    else if(action<CLAIM && (h->pose.roll || h->pose.swimming)) action=-1;
+    else if(action<BUY_DRINK && (h->pose.roll || h->pose.swimming)) action=-1;
     world_stream(h->x,h->z,1);
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
@@ -221,47 +258,6 @@ static void update(Input input)
     }
 }
 
-static void dungeon_boss(const ArenaMob *m,bool target)
-{
-    if(!m->hp) return;
-    int x=m->x*256,z=m->y*256;
-    Hero *h=&heroes[local];
-    if(fx_length(x-h->x,z-h->z)>FX(11)) return;
-    int y=world_height(x,z);
-    int size=16, top=38;
-    rgb color=m->kind==MOB_MOTHER?RGB15(24,9,29):
-              m->kind==MOB_CANTOR?RGB15(10,25,31):m->kind==MOB_TIDE?RGB15(6,22,24):
-              m->kind==MOB_MOON?RGB15(20,16,31):RGB15(31,12,3);
-    if(m->warning) color=RGB15(31,8,2);
-    glPushMatrix();
-    gfx_translate(x,y,z);
-    glRotateYi(fx_heading(h->x-x,h->z-z));
-    gfx_box(&(Box){0,0,0,size,top,size,24,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
-    if(m->kind==MOB_MOTHER)
-        gfx_box(&(Box){0,top,0,24,14,24,12,TILE_CAP,TILE_CAP,TILE_CAP},color);
-    if(m->kind==MOB_MOON || m->kind==MOB_TIDE)
-        gfx_box(&(Box){0,top,0,m->kind==MOB_MOON?9:21,18,9,m->kind==MOB_MOON?4:20,TILE_GEM,TILE_GEM,TILE_GEM},color);
-    if(m->kind==MOB_ANVIL || m->kind==MOB_CANTOR || m->kind==MOB_CINDER)
-        for(int s=-1;s<=1;s+=2)
-            gfx_box(&(Box){s*20,13,0,7,m->kind==MOB_ANVIL?18:32,8,7,TILE_GEM,TILE_GEM,TILE_GEM},color);
-    gfx_box(&(Box){0,6,size,7,12,2,16,TILE_GEM,TILE_GEM,TILE_GEM},WHITE);
-    for(int i=-1;i<=1;i+=2)
-            gfx_box(&(Box){i*(size-2),top-2,0,4,10,5,0,TILE_BLADE,TILE_BLADE,TILE_BLADE},WHITE);
-    gfx_glow(true);
-    for(int i=-1;i<=1;i+=2)
-        gfx_box(&(Box){i*4,top-6,size,2,3,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},m->warning?WHITE:RGB15(4,3,4));
-    glPopMatrix(1);
-    glPushMatrix();
-    gfx_translate(x,y,z);
-    glRotateYi(camera.yaw);
-    int w=12*m->hp/m->max_hp;
-    if(w<1) w=1;
-    gfx_box(&(Box){w-12,top+10,0,w,2,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},
-            target?RGB15(31,26,6):RGB15(30,6,6));
-    glPopMatrix(1);
-    gfx_glow(false);
-}
-
 static void draw(void)
 {
     Hero *h=&heroes[local];
@@ -279,7 +275,7 @@ static void draw(void)
             gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM);
     }
     if(scene==PLAY)
-        for(int i=12;i<gate_count;i+=2) {
+        for(int i=HALL_GATE;i<HALL_GATE+2*HALL_COUNT;i+=2) {
             int x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
             if(fx_length(x-h->x,z-h->z)<FX(10))
                 gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM);
@@ -291,13 +287,16 @@ static void draw(void)
         {
             // A főellenség a célpontjára néz, a többi a helyi játékosra.
             const Hero *face=j==BOSS && v->boss.target<NET_MAX_PLAYERS?&heroes[v->boss.target]:h;
-            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=FX(11))
+            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(11)))
             {
-                if(v->mobs[j].kind>=MOB_MOTHER) dungeon_boss(&v->mobs[j],locked==j);
+                if(boss_kind(v->mobs[j].kind))
+                    hall_boss_draw(&v->mobs[j],v->hall.shield,locked==j,h->x,h->z,camera.yaw,frame);
                 else creature_draw(v,j,face->x,face->z,&camera,locked==j,frame);
             }
         }
+        npc_draw(h->x,h->z,frame);
         creature_ground(&v->boss,frame);
+        hall_draw(v,frame);
     }
     world_draw_water(&camera,frame);
     effects_draw();
@@ -392,9 +391,9 @@ void explore_run(void)
                 label(16,77,PAPER,"A Lángmag darabokban. Az ablak is.");
                 label(16,92,PAPER,"A két zongorával 3412 garas lesz.");
                 label(16,115,MINT,"Első nyom");
-                label(16,131,PAPER,"Menj a tűzhöz. A napló a középső fül.");
+                label(16,131,PAPER,"Mama a Részeg Vakondban vár rád.");
                 card(8,161,240,26,GOLD);
-                ui_text_center(128,168,"A   Indulás a táborba",NIGHT,false);
+                ui_text_center(128,168,"A   Felkelés",NIGHT,false);
             }
             else lobby_draw();
             ui_flush();

@@ -96,6 +96,38 @@ static void giant(rgb color)
     eyes(5, 29, 15, 2, WHITE);
 }
 
+static void goose(rgb color, bool warning, int frame)
+{
+    int step = sinLerp((frame * 1500) & 32767) * 3 / FX_ONE;
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 3, 0, i * step, 2, 7, 3, 26, RGB15(31, 16, 3));
+        plain(i * (warning ? 12 : 8), 10, -1, warning ? 6 : 1, 6, 7, 22, color);
+    }
+    plain(0, 6, -1, 7, 11, 11, 22, color);
+    plain(0, 14, 8, 2, 17, 2, 28, color);
+    plain(0, 29, 10, 4, 6, 5, 24, color);
+    plain(0, 30, 16, 2, 2, 4, 20, RGB15(31, 16, 3));
+    eyes(3, 32, 13, 1, warning ? RED : RGB15(3, 3, 4));
+}
+
+static void bones(bool warning, int frame)
+{
+    rgb bone = warning ? RGB15(31, 24, 12) : RGB15(28, 28, 23);
+    int step = sinLerp((frame * 1100) & 32767) * 3 / FX_ONE;
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 4, 0, i * step, 1, 12, 1, 32, bone);
+        plain(i * 9, 11, 3 - i * step, 1, 13, 1, 32, bone);
+    }
+    plain(0, 11, 0, 5, 3, 3, 32, bone);
+    plain(0, 14, 0, 2, 5, 2, 32, bone);
+    plain(0, 18, 0, 8, 7, 4, 28, bone);
+    plain(0, 27, 1, 6, 10, 6, 28, bone);
+    plain(11, 16, 6, 4, 6, 1, 32, RGB15(31, 29, 20)); // A tartozása papíron
+    eyes(3, 31, 7, 1, warning ? RED : RGB15(6, 26, 14));
+}
+
 // Az élete magasságát adja vissza.
 static int resident_draw(int kind, bool warning, int frame)
 {
@@ -109,6 +141,8 @@ static int resident_draw(int kind, bool warning, int frame)
         case MOB_EMBER:      ember(warning ? WHITE : RGB15(31, 12, 3)); return 38;
         case MOB_LAVA_GIANT: giant(warning ? alert : RGB15(31, 12, 3)); return 54;
         case MOB_WARDEN_ICE: giant(warning ? alert : RGB15(10, 25, 31)); return 54;
+        case MOB_GOOSE:      goose(RGB15(30, 30, 28), warning, frame); return 40;
+        case MOB_BONES:      bones(warning, frame); return 42;
         default:             slime(warning, frame); return 24;
     }
 }

@@ -32,7 +32,7 @@ PIECE('l', LAKE, "Holdtó", SAND, 0,
 PIECE('n', SHORE, "Homokpart", SAND, 0,
       "........", "..R.....", ".....T..", "........", ".m......", "......R.", "........", "...T....")
 PIECE('E', MINE, "Elhagyott bánya", ROCK, 0,
-      "R......R", "..RER...", "........", "...pp...", "R..pp..R", "...pp...", "...pp.R.", "R..pp...")
+      "R......R", "..RER...", "......P.", "...pp...", "R..pp..R", "...pp...", "...pp.R.", "R..pp...")
 PIECE('r', CRAGS, "Szürke sziklák", ROCK, 3,
       "R....R..", "...R....", "......R.", ".R......", "....R...", "R.....R.", "..R.....", ".....R..")
 PIECE('a', ASH, "Hamumező", ASH, 1,
