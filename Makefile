@@ -48,12 +48,13 @@ DEFINES		:=
 # Libraries
 # ---------
 
-# Remember to use an ARM7 core with dswifi if you use it on the ARM9
-#ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_dswifi_maxmod.elf
-ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_maxmod.elf
+# The network module needs an ARM7 core with dswifi. Wifi_InitDefault() hangs
+# without it.
+ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_dswifi_maxmod.elf
 
-LIBS		:= -lmm9 -lnds9
-LIBDIRS		:= $(BLOCKSDS)/libs/maxmod \
+LIBS		:= -ldswifi9_noip -lmm9 -lnds9
+LIBDIRS		:= $(BLOCKSDS)/libs/dswifi \
+		   $(BLOCKSDS)/libs/maxmod \
 		   $(BLOCKSDS)/libs/libnds
 
 # Build artifacts
@@ -233,6 +234,10 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/rules_test tests/rules_test.c $(RULES_C)
 	$(V)./build/rules_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/net_party_test tests/net_party_test.c source/net_party.c $(RULES_C)
+	$(V)./build/net_party_test
 
 clean:
 	@echo "  CLEAN"
