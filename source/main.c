@@ -25,8 +25,6 @@ int main(int argc, char **argv)
         swiWaitForVBlank();
 
         input_update(&input);
-        if (input.pressed & KEY_SELECT)
-            explore_run(); // 3D világ, START-ra jön vissza
         player_update(&player, &input);
 
         hud_draw(&player);
@@ -35,6 +33,9 @@ int main(int argc, char **argv)
         player_draw(&player);
         glEnd2D();
         glFlush(0);
+
+        if (input.pressed & KEY_SELECT)
+            explore_run(); // 3D világ, START-ra jön vissza
     }
 
     return 0;
