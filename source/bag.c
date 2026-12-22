@@ -192,7 +192,6 @@ static void draw_icon(int icon, int x, int y, int ramp)
 
 static void draw_cell(const Item *item, int x, int y, bool is_selected)
 {
-    card(x,y,24,24,SLATE);
     if (item->base_id)
     {
         ui_outline(x, y, 24, 24, UI_RAMP(RAMP_RARITY + item->rarity, item->rarity ? 2 : 0));
@@ -290,15 +289,15 @@ static void draw_stats(const Hero *hero, const Item *item)
         if (item && value == 0)
             continue;
         int x = 9 + shown % 2 * 76, y = 124 + shown / 2 * 9;
-        int color = !item ? PAPER : value > 0 ? MINT : ROSE;
+        int color = !item ? UI_INK : value > 0 ? UI_SMOKE_DARK : UI_LIFE_DARK;
         format_stat(text, sizeof(text), stat, value < 0 ? -value : value,
                     !item ? "" : value > 0 ? "+" : "-");
         x += ui_text(x, y, text, color, false);
-        ui_text(x, y, shown_stats[i].name, PAPER, false);
+        ui_text(x, y, shown_stats[i].name, UI_INK, false);
         shown++;
     }
     if (!shown)
-        ui_text(9, 124, "Ugyanolyan jó, mint a mostani.", PAPER, false);
+        ui_text(9, 124, "Ugyanolyan jó, mint a mostani.", UI_INK, false);
 }
 
 static void draw_info(const Hero *hero)
@@ -307,8 +306,8 @@ static void draw_info(const Hero *hero)
     if (item)
     {
         const char *rarity = ui_name(content_rarity(item->rarity)->name);
-        ui_text(9, 113, ui_name(content_item(item->base_id)->name), PAPER, false);
-        ui_text(152 - ui_text_width(rarity), 113, rarity, UI_RAMP(RAMP_RARITY + item->rarity, 3), false);
+        ui_text(9, 113, ui_name(content_item(item->base_id)->name), UI_INK, false);
+        ui_text(152 - ui_text_width(rarity), 113, rarity, UI_RAMP(RAMP_RARITY + item->rarity, 0), false);
     }
     else
     {
@@ -316,22 +315,22 @@ static void draw_info(const Hero *hero)
         for(int i=0;i<BAG_SIZE;i++) free+=!hero->bag[i].base_id;
         char text[32];
         snprintf(text,sizeof(text),"Táska   %d / %d",BAG_SIZE-free,BAG_SIZE);
-        ui_text(9,113,text,GOLD,false);
+        ui_text(9,113,text,UI_INK,false);
     }
 
     if (notice)
-        ui_text(9, 124, notice, ROSE, false);
+        ui_text(9, 124, notice, UI_LIFE_DARK, false);
     else if (item && !hero_can_wear(hero, item))
-        ui_text(9, 124, "Ezt a kasztod nem viselheti.", ROSE, false);
+        ui_text(9, 124, "Ezt a kasztod nem viselheti.", UI_LIFE_DARK, false);
     else
         draw_stats(hero, item);
 }
 
 static void draw_button(int y, const char *text, bool enabled)
 {
-    card(BUTTON_X,y,BUTTON_W,BUTTON_H,enabled?(y==WEAR_Y?DEEP:SLATE):INK);
     ui_text_center(BUTTON_X + BUTTON_W / 2, y + 5, text, enabled ? UI_CREAM : UI_TAN, true);
-
+    if (!enabled)
+        ui_darken(BUTTON_X + 4, y + 4, BUTTON_W - 8, BUTTON_H - 8);
 }
 
 void bag_draw(const Hero *hero)
@@ -340,9 +339,7 @@ void bag_draw(const Hero *hero)
         return;
     changed = false;
 
-    ui_fill(0,0,UI_WIDTH,VIEW_H,NIGHT);
-    card(31,3,60,106,INK);
-    card(4,111,154,44,INK);
+    ui_background(SHEET_BAG, 0, 0, UI_WIDTH, VIEW_H);
     for (int i = 0; i < SLOT_COUNT; i++)
     {
         static const uint8_t empty_icon[SLOT_COUNT] = { 0, 7, 9, 12, 13, 14, 15, 16 };
