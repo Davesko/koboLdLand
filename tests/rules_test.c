@@ -216,9 +216,9 @@ static void test_skill_content(void)
             {
                 count++;
                 starting += content_skills[i].level == 1;
+                CHECK(skill_at(content_classes[c].id, skill_node(&content_skills[i])) == &content_skills[i]);
             }
-        CHECK(count >= SKILL_SLOTS && count <= SKILL_BOOK_SIZE);
-        CHECK(starting >= 1);
+        CHECK(count == SKILL_NODES && starting == SKILL_BRANCHES);
     }
     for (int i = 0; i < content_skill_count; i++)
     {
@@ -233,6 +233,18 @@ static void test_skill_content(void)
         CHECK(s->target >= TARGET_SELF ? s->damage_pct == 0 : s->heal_pct == 0);
         CHECK(s->status != STATUS_SLOW || s->status_value < 100);
         CHECK(s->status != STATUS_GUARD || s->status_value < 100);
+        CHECK(s->status != STATUS_MARK || s->status_value <= 30);
+        CHECK(s->branch >= 0 && s->branch < SKILL_BRANCHES && s->tier >= 0 && s->tier < SKILL_TIERS);
+        CHECK((s->combo == STATUS_NONE) == (s->combo_pct == 0)
+              && (s->combo == STATUS_NONE || s->combo != s->status));
+        // Az a hatás, amelyre ráépül, elérhető ugyanannál a kasztnál.
+        if (s->combo != STATUS_NONE)
+        {
+            bool found = false;
+            for (int j = 0; j < content_skill_count; j++)
+                found |= content_skills[j].class_id == s->class_id && content_skills[j].status == s->combo;
+            CHECK(found);
+        }
         // A másodpercenkénti hatás csak egész másodpercekkel pontos.
         if (s->status == STATUS_POISON || s->status == STATUS_REGEN)
             CHECK(s->status_time % 10 == 0);
@@ -265,21 +277,35 @@ static void test_skills(void)
     SkillBar bar = { 0 };
     SkillBook book = { 0 };
 
-    // Felszerelés
-    CHECK(skillbar_equip(&bar, &p, 0, SKILL_HEAVY_STRIKE));
-    CHECK(!skillbar_equip(&bar, &p, 1, SKILL_HEAVY_STRIKE)); // Kétszer nem
-    CHECK(!skillbar_equip(&bar, &p, 1, SKILL_SHIELD_BASH));  // Még kevés a szint
-    CHECK(!skillbar_equip(&bar, &p, 1, SKILL_FIREBALL));     // Más kaszté
-    CHECK(!skillbar_equip(&bar, &p, 4, SKILL_HEAVY_STRIKE) && !skillbar_equip(&bar, &p, 1, 999));
-
-    // Pontok
-    CHECK(!skill_rank_up(&book, &p, SKILL_HEAVY_STRIKE));
+    // Képességfa: kell a pont, a szint és az ág előző foka
+    enum { FIRST = 0, SECOND = 1, OTHER = 3 };
+    CHECK(!skill_learn(&book, &p, FIRST)); // 1. szinten még nincs pont
+    p.level = 2;
+    CHECK(!skill_learn(&book, &p, SECOND) && !skill_learn(&book, &p, -1) && !skill_learn(&book, &p, SKILL_NODES));
+    CHECK(skill_learn(&book, &p, FIRST) && skill_points_left(&p, &book) == 0);
+    CHECK(!skill_learn(&book, &p, FIRST));
     p.level = 50;
     for (int i = 0; i < 4; i++)
-        CHECK(skill_rank_up(&book, &p, SKILL_HEAVY_STRIKE));
-    CHECK(!skill_rank_up(&book, &p, SKILL_HEAVY_STRIKE));
-    CHECK(skill_rank(&book, SKILL_HEAVY_STRIKE) == 5 && skill_rank(&book, SKILL_WHIRLWIND) == 1);
-    CHECK(skill_points_left(&p, &book) == 21);
+        CHECK(skill_learn(&book, &p, FIRST));
+    CHECK(!skill_learn(&book, &p, FIRST));
+    CHECK(skill_rank(&book, skill_at(CLASS_WARRIOR, FIRST)) == 5 && skill_points_left(&p, &book) == 20);
+
+    // Gombok
+    int cls = CLASS_WARRIOR;
+    CHECK(skillbar_equip(&bar, &book, cls, 0, SKILL_HEAVY_STRIKE));
+    CHECK(!skillbar_equip(&bar, &book, cls, 1, SKILL_SHIELD_BASH)); // Nincs megtanulva
+    CHECK(!skillbar_equip(&bar, &book, cls, 1, SKILL_FIREBALL));    // Más kaszté
+    CHECK(!skillbar_equip(&bar, &book, cls, 4, SKILL_HEAVY_STRIKE) && !skillbar_equip(&bar, &book, cls, 1, 999));
+    CHECK(skill_learn(&book, &p, OTHER) && skillbar_equip(&bar, &book, cls, 1, SKILL_SHIELD_BASH));
+    CHECK(skillbar_equip(&bar, &book, cls, 0, SKILL_SHIELD_BASH)); // Helyet cserélnek
+    CHECK(bar.id[0] == SKILL_SHIELD_BASH && bar.id[1] == SKILL_HEAVY_STRIKE);
+    bar = (SkillBar){ { SKILL_HEAVY_STRIKE }, { 0 } };
+    p.level = 10;
+    SkillBar start;
+    skill_defaults(&book, &start, &p);
+    for (int i = 0; i < SKILL_SLOTS; i++)
+        CHECK(start.id[i]);
+    CHECK(skill_points_left(&p, &book) == 1);
 
     // Mana és töltési idő
     Fighter me, mob;
@@ -288,7 +314,7 @@ static void test_skills(void)
     CHECK(skill_start(&bar, 1, &me) == SKILL_EMPTY);
     CHECK(cost > 0 && skill_start(&bar, 0, &me) == SKILL_OK && me.mana == mana - cost);
     CHECK(skill_start(&bar, 0, &me) == SKILL_COOLDOWN && me.mana == mana - cost);
-    CHECK(!skillbar_equip(&bar, &p, 0, 0));
+    CHECK(!skillbar_equip(&bar, &book, cls, 0, 0));
     for (int i = 0; i < 239; i++)
         skillbar_update(&bar);
     CHECK(skill_start(&bar, 0, &me) == SKILL_COOLDOWN);
@@ -320,6 +346,18 @@ static void test_skills(void)
     CHECK(fighter_attack(&me) == attack * 120 / 100);
     run_frames(&me, 600);
     CHECK(fighter_attack(&me) == attack);
+
+    // Bélyeg: mindenkitől többet kap
+    long plain = 0, marked = 0;
+    for (int i = 0; i < 4000; i++)
+    {
+        fighter_init(&mob, &mob_stats, 10);
+        plain += fighter_hit(&rng, &me, &mob, 100).damage;
+        fighter_init(&mob, &mob_stats, 10);
+        fighter_add_status(&mob, STATUS_MARK, 30, 60);
+        marked += fighter_hit(&rng, &me, &mob, 100).damage;
+    }
+    CHECK(marked > plain * 5 / 4 && marked < plain * 7 / 5);
 
     // Mérgezés: hat ütem, és ölhet is
     fighter_init(&mob, &mob_stats, 10);
@@ -373,8 +411,8 @@ static int boss_fight(Rng *rng, int class_id, bool use_skills, int *hp_pct)
         make_fighter(rng, class_id, 10, RARITY_FINE, &me);
         stats_for_mob(content_mob(MOB_MINE_BRUTE), 10, &mob_stats);
         fighter_init(&mob, &mob_stats, 10);
-        for (int i = 0, slot = 0; i < content_skill_count && slot < SKILL_SLOTS; i++)
-            slot += skillbar_equip(&bar, &p, slot, content_skills[i].id);
+        SkillBook book;
+        skill_defaults(&book, &bar, &p);
 
         int t = 0;
         for (; fighter_alive(&me) && fighter_alive(&mob) && t < 60 * 300; t++)

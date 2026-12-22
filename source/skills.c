@@ -5,56 +5,76 @@
 // A töltési idő tizedmásodpercben van a tartalomban.
 #define FRAMES(tenths) ((tenths) * COMBAT_FPS / 10)
 
-bool skill_unlocked(const Progress *progress, const SkillDef *skill)
+const SkillDef *skill_at(int class_id, int node)
 {
-    return skill->class_id == progress->class_id && progress->level >= skill->level;
+    for (int i = 0; i < content_skill_count; i++)
+        if (content_skills[i].class_id == class_id && skill_node(&content_skills[i]) == node)
+            return &content_skills[i];
+    return NULL;
 }
 
-static int find_entry(const SkillBook *book, int skill_id)
+int skill_node(const SkillDef *skill)
 {
-    for (int i = 0; i < SKILL_BOOK_SIZE; i++)
-        if (book->entries[i].id == skill_id)
-            return i;
-    return -1;
+    return skill->branch * SKILL_TIERS + skill->tier;
 }
 
-int skill_rank(const SkillBook *book, int skill_id)
+const char *skill_branch(int class_id, int branch)
 {
-    int i = skill_id ? find_entry(book, skill_id) : -1;
-    return i < 0 ? 1 : 1 + book->entries[i].extra;
+    static const char *const names[][SKILL_BRANCHES] = {
+        [CLASS_WARRIOR] = { "Pusztítás", "Pajzs", "Hadikürt" },
+        [CLASS_HUNTER] = { "Íjászat", "Csapdák", "Vadászat" },
+        [CLASS_MAGE] = { "Tűz", "Jég", "Arkán" },
+        [CLASS_SHAMAN] = { "Vihar", "Víz", "Ősök" },
+        [CLASS_ROGUE] = { "Méreg", "Árnyék", "Pengék" },
+        [CLASS_WARDEN] = { "Rúna", "Bástya", "Föld" },
+    };
+    if (class_id < CLASS_WARRIOR || class_id > CLASS_WARDEN)
+        return "";
+    return names[class_id][branch];
+}
+
+int skill_rank(const SkillBook *book, const SkillDef *skill)
+{
+    return skill ? book->rank[skill_node(skill)] : 0;
 }
 
 int skill_points_left(const Progress *progress, const SkillBook *book)
 {
     int left = progress_skill_points(progress);
-    for (int i = 0; i < SKILL_BOOK_SIZE; i++)
-        if (book->entries[i].id)
-            left -= book->entries[i].extra;
+    for (int i = 0; i < SKILL_NODES; i++)
+        left -= book->rank[i];
     return left;
 }
 
-bool skill_rank_up(SkillBook *book, const Progress *progress, int skill_id)
+bool skill_can_learn(const SkillBook *book, const Progress *progress, int node)
 {
-    const SkillDef *skill = content_skill(skill_id);
-    if (!skill || !skill_unlocked(progress, skill))
+    if (node < 0 || node >= SKILL_NODES)
         return false;
-    if (skill_points_left(progress, book) <= 0 || skill_rank(book, skill_id) >= SKILL_RANK_MAX)
-        return false;
+    const SkillDef *skill = skill_at(progress->class_id, node);
+    return skill && progress->level >= skill->level && book->rank[node] < SKILL_RANK_MAX
+           && skill_points_left(progress, book) > 0
+           && (skill->tier == 0 || book->rank[node - 1] > 0);
+}
 
-    int i = find_entry(book, skill_id);
-    if (i < 0)
-        i = find_entry(book, 0);
-    if (i < 0)
+bool skill_learn(SkillBook *book, const Progress *progress, int node)
+{
+    if (!skill_can_learn(book, progress, node))
         return false;
-
-    if (book->entries[i].id == 0)
-        book->entries[i].extra = 0;
-    book->entries[i].id = skill_id;
-    book->entries[i].extra++;
+    book->rank[node]++;
     return true;
 }
 
-bool skillbar_equip(SkillBar *bar, const Progress *progress, int slot, int skill_id)
+void skill_defaults(SkillBook *book, SkillBar *bar, const Progress *progress)
+{
+    static const uint8_t first[SKILL_SLOTS] = { 0, 1, 2, 3 }; // Egy teljes ág és a következő eleje
+    *book = (SkillBook){ { 0 } };
+    *bar = (SkillBar){ { 0 }, { 0 } };
+    for (int i = 0; i < SKILL_SLOTS; i++)
+        if (skill_learn(book, progress, first[i]))
+            bar->id[i] = skill_at(progress->class_id, first[i])->id;
+}
+
+bool skillbar_equip(SkillBar *bar, const SkillBook *book, int class_id, int slot, int skill_id)
 {
     // Töltődő hely nem cserélhető, különben cserével nullázni lehetne az időt.
     if (slot < 0 || slot >= SKILL_SLOTS || bar->cooldown[slot] > 0)
@@ -63,11 +83,15 @@ bool skillbar_equip(SkillBar *bar, const Progress *progress, int slot, int skill
     if (skill_id != 0)
     {
         const SkillDef *skill = content_skill(skill_id);
-        if (!skill || !skill_unlocked(progress, skill))
+        if (!skill || skill->class_id != class_id || !skill_rank(book, skill))
             return false;
         for (int i = 0; i < SKILL_SLOTS; i++)
             if (i != slot && bar->id[i] == skill_id)
-                return false;
+            {
+                if (bar->cooldown[i] > 0)
+                    return false;
+                bar->id[i] = bar->id[slot];
+            }
     }
     bar->id[slot] = skill_id;
     return true;

@@ -157,3 +157,53 @@ void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t half, int tile)
     glVertex3v16(vx - rx, vy + h, vz - rz);
     glEnd();
 }
+
+void gfx_beam(const int32_t from[3], const int32_t to[3], int32_t half, int tile)
+{
+    int ax = VIEW_X(from[0]), ay = VIEW_Y(from[1]), az = VIEW_Z(from[2]);
+    int bx = VIEW_X(to[0]), by = VIEW_Y(to[1]), bz = VIEW_Z(to[2]);
+    // A szélessége merőleges a képernyőn látszó irányára.
+    int along = fx_mul(bx - ax, right_x) + fx_mul(bz - az, right_z), up = by - ay;
+    int length = fx_length(along, up);
+    if (length == 0)
+        length = 1;
+    int side = half / 2 * up / length, rise = half / 2 * along / length;
+    int wx = fx_mul(right_x, side), wz = fx_mul(right_z, side);
+
+    glBegin(GL_QUADS);
+    gfx_uv(tile, 0, 16);
+    glVertex3v16(ax - wx, ay + rise, az - wz);
+    gfx_uv(tile, 16, 16);
+    glVertex3v16(ax + wx, ay - rise, az + wz);
+    gfx_uv(tile, 16, 0);
+    glVertex3v16(bx + wx, by - rise, bz + wz);
+    gfx_uv(tile, 0, 0);
+    glVertex3v16(bx - wx, by + rise, bz - wz);
+    glEnd();
+}
+
+void gfx_number(int32_t x, int32_t y, int32_t z, int32_t half, int value)
+{
+    int digit[5], count = 0;
+    do
+        digit[count++] = value % 10;
+    while ((value /= 10) && count < 5);
+
+    int vx = VIEW_X(x), vy = VIEW_Y(y), vz = VIEW_Z(z), h = half >> 1;
+    glBegin(GL_QUADS);
+    for (int i = 0; i < count; i++)
+    {
+        int d = digit[count - 1 - i], tile = TILE_DIGITS + d / 4;
+        int u = d % 2 * 8, v = d % 4 / 2 * 8;
+        int left = (2 * i - count) * h * 7 / 8, right = left + 2 * h;
+        gfx_uv(tile, u, v + 8);
+        glVertex3v16(vx + fx_mul(right_x, left), vy - h, vz + fx_mul(right_z, left));
+        gfx_uv(tile, u + 8, v + 8);
+        glVertex3v16(vx + fx_mul(right_x, right), vy - h, vz + fx_mul(right_z, right));
+        gfx_uv(tile, u + 8, v);
+        glVertex3v16(vx + fx_mul(right_x, right), vy + h, vz + fx_mul(right_z, right));
+        gfx_uv(tile, u, v);
+        glVertex3v16(vx + fx_mul(right_x, left), vy + h, vz + fx_mul(right_z, left));
+    }
+    glEnd();
+}

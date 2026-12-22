@@ -62,6 +62,7 @@ typedef enum
     STATUS_REGEN,     // Gyógyulás másodpercenként
     STATUS_ATTACK_UP, // Nagyobb támadás
     STATUS_GUARD,     // Kevesebb kapott sebzés
+    STATUS_MARK,      // Több kapott sebzés, bárkitől
     STATUS_COUNT
 } StatusId;
 
@@ -70,6 +71,7 @@ typedef enum
     TARGET_ENEMY,
     TARGET_ENEMY_AREA,
     TARGET_AROUND,
+    TARGET_GROUND, // A térképen kijelölt hely
     TARGET_SELF,
     TARGET_ALLY,
     TARGET_PARTY
@@ -157,7 +159,8 @@ typedef struct
     int id;
     const char *name;
     int class_id;
-    int level;        // Ezen a szinten nyílik meg
+    int level;        // Ettől a szinttől tanulható
+    int branch, tier; // Helye a képességfán, 0-2
     TargetId target;
     int range;        // 16 egység = egy karakter szélessége
     int radius;
@@ -168,6 +171,8 @@ typedef struct
     StatusId status;
     int status_value;
     int status_time;  // Tizedmásodperc
+    StatusId combo;   // Ezt használja el a célponton
+    int combo_pct;    // Ennyivel nagyobb sebzésért
 } SkillDef;
 
 extern const ClassDef content_classes[];

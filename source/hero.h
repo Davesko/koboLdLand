@@ -19,6 +19,10 @@ typedef struct
     int16_t yaw;
     int16_t roll_yaw;
     KoboldPose pose;
+    uint8_t recover;     // Ennyi képkocka múlva üthet újra
+    bool queued;         // Közben már kérte a következő ütést
+    uint8_t dash;        // Roham vagy szökkenés hátralévő képkockái
+    int32_t dash_x, dash_z;
 
     KoboldLook look;
     Item equipment[SLOT_COUNT];
@@ -46,7 +50,10 @@ void hero_stats(const Hero *hero, const Item *item, Stats *out);
 
 bool hero_drink(Hero *hero); // Hamis, ha nincs ital, vagy még várni kell
 
-void hero_update(Hero *hero, const Input *input, const Camera *camera);
+// A támadás, amit most enged el: BASIC, HEAVY, PERFECT, vagy -1.
+int hero_update(Hero *hero, const Input *input, const Camera *camera);
+// Képességgel járó mozgás. leap: ugorva, ennyi idő alatt ér földet.
+void hero_dash(Hero *hero, int32_t x, int32_t z, int frames, bool leap);
 // Élet, füst, töltődés és a talaj hatása. Képkockánként egyszer.
 void hero_update_body(Hero *hero, int frame);
 void hero_draw(const Hero *hero, int frame);

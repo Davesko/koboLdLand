@@ -1,8 +1,13 @@
 #include "net_party.h"
 #include "regions.h"
 #include "world.h"
-#include <stdlib.h>
 #include <string.h>
+
+#ifndef TOUGH_PCT
+#define TOUGH_PCT      400 // A content életéhez képest
+#define MOB_ATTACK_PCT 180
+#endif
+#define PERFECT_POWER  330
 
 bool party_newer(uint16_t next, uint16_t old)
 {
@@ -33,14 +38,6 @@ int arena_weapon(int class_id, int index)
     return 0;
 }
 
-const SkillDef *arena_skill(int class_id, int slot)
-{
-    for (int i = 0; i < content_skill_count; i++)
-        if (content_skills[i].class_id == class_id && content_skills[i].level <= 10 && slot-- == 0)
-            return &content_skills[i];
-    return NULL;
-}
-
 static void equip(NetParty *p, int i, bool reset)
 {
     Progress *progress = &p->view.rewards[i].progress;
@@ -55,89 +52,76 @@ static void equip(NetParty *p, int i, bool reset)
         return;
     }
     fighter_init(&p->heroes[i], &stats, progress->level);
-    p->bars[i] = (SkillBar){0};
-    for (int j = 0; j < SKILL_SLOTS; j++)
-    {
-        const SkillDef *s = arena_skill(progress->class_id, j);
-        if (s)
-            skillbar_equip(&p->bars[i], progress, j, s->id);
-    }
+    memset(p->bars[i].cooldown, 0, sizeof(p->bars[i].cooldown));
+    memset(p->shots[i], 0, sizeof(p->shots[i]));
     p->cooldown[i] = p->down[i] = p->dodge[i] = 0;
 }
 
-static void spawn(NetParty *p)
+void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
 {
-    HostPacket *v = &p->view;
+    const MobDef *def = content_mob(kind);
+    Stats stats;
     int count = 0;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
-        count += v->players[i].id != 0;
-    int anchor=0;
-    while (anchor < NET_MAX_PLAYERS-1 && !v->players[anchor].id) ++anchor;
-    p->spawn_x=v->players[anchor].x;
-    p->spawn_z=v->players[anchor].y;
-    p->area=habitat(p->spawn_x/16,p->spawn_z/16);
-    // A főellenség nem a hullám része, a bányánál vár.
-    memset(v->mobs, 0, WAVE_COUNT * sizeof(v->mobs[0]));
-    memset(p->enemy, 0, WAVE_COUNT * sizeof(p->enemy[0]));
-    int depth=dungeon(p->area);
-    memset(p->combo,0,sizeof(p->combo));
-    if(sanctuary(p->area))
+        count += p->view.players[i].id != 0;
+    if (level < def->min_level) level = def->min_level;
+    if (level > def->max_level) level = def->max_level;
+    stats_for_mob(def, level, &stats);
+    // Hogy legyen idő jelezni, kitérni és egymásra építeni.
+    bool giant = kind == MOB_LAVA_GIANT || kind == MOB_WARDEN_ICE;
+    int tough = kind >= MOB_MOTHER ? TOUGH_PCT * 3/4 : giant ? TOUGH_PCT / 2 : TOUGH_PCT;
+    stats.value[STAT_HP] = stats.value[STAT_HP] * tough / 100;
+    stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * (kind >= MOB_MOTHER ? 130 : MOB_ATTACK_PCT) / 100;
+    if (count > 1)
+        stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
+    party_remove_mob(p, slot);
+    fighter_init(&p->enemy[slot], &stats, level);
+    int32_t mx = x*256, mz = y*256;
+    world_push_out(&mx, &mz, FX(0.25));
+    ArenaMob *m = &p->view.mobs[slot];
+    *m = (ArenaMob){.hp=stats.value[STAT_HP], .max_hp=stats.value[STAT_HP],
+                    .x=mx>>8, .y=mz>>8, .kind=kind, .level=level};
+    p->minds[slot] = (MobBrain){.home_x=m->x, .home_y=m->y, .goal_x=m->x, .goal_y=m->y};
+    p->swing[slot] = 45;
+}
+
+void party_remove_mob(NetParty *p, int slot)
+{
+    p->view.mobs[slot] = (ArenaMob){0};
+    p->enemy[slot] = (Fighter){0};
+    p->minds[slot] = (MobBrain){0};
+    p->combo[slot] = p->swing[slot] = p->target[slot] = 0;
+    memset(p->owner[slot], 0, sizeof(p->owner[slot]));
+    // A régi célpontra kilőtt lövedék ne az újat találja el.
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        for (int k = 0; k < SHOTS; k++)
+            if (p->shots[i][k].target == slot)
+                p->shots[i][k].frames = 0;
+}
+
+// Kazamatában három hullám, a harmadik a főellenség.
+static void spawn_wave(NetParty *p, int guide)
+{
+    static const int guards[][3]={
+        {MOB_SPORE,MOB_REEF_CRAB,MOB_SPORE},
+        {MOB_REEF_CRAB,MOB_LAVA_GIANT,MOB_EMBER},
+        {MOB_LYNX,MOB_WARDEN_ICE,MOB_EMBER},
+        {MOB_REEF_CRAB,MOB_REEF_CRAB,MOB_SPORE},
+        {MOB_EMBER,MOB_LAVA_GIANT,MOB_EMBER},
+        {MOB_LYNX,MOB_WARDEN_ICE,MOB_LYNX}
+    };
+    HostPacket *v = &p->view;
+    int depth = dungeon(p->area), level = v->rewards[guide].progress.level;
+    int center = room_center(v->players[guide].x/16)*16;
+    for (int m = 0; m < WAVE_COUNT; ++m)
+        party_remove_mob(p, m);
+    for (int m = 0; m < (v->wave==2 ? 1 : WAVE_COUNT); ++m)
     {
-        v->hp=0;
-        v->respawn=0;
-        return;
+        int kind = v->wave==0 ? resident(p->area,m) : v->wave==1 ? guards[depth-1][m]
+                   : MOB_MOTHER+depth-1;
+        party_add_mob(p, m, kind, level+2*(depth-1)+v->wave,
+                      center+28*(v->wave==2?0:m-1), 146*16);
     }
-    for (int m = 0; m < ((depth ? v->wave==2 : v->zone==1) ? 1 : WAVE_COUNT); ++m)
-    {
-        int kind = resident(p->area,m);
-        Stats stats;
-        if(depth && v->wave==1) {
-            static const int guards[][3]={
-                {MOB_SPORE,MOB_REEF_CRAB,MOB_SPORE},
-                {MOB_REEF_CRAB,MOB_LAVA_GIANT,MOB_EMBER},
-                {MOB_LYNX,MOB_WARDEN_ICE,MOB_EMBER},
-                {MOB_REEF_CRAB,MOB_REEF_CRAB,MOB_SPORE},
-                {MOB_EMBER,MOB_LAVA_GIANT,MOB_EMBER},
-                {MOB_LYNX,MOB_WARDEN_ICE,MOB_LYNX}
-            };
-            kind=guards[depth-1][m];
-        }
-        if(depth && v->wave==2) kind=MOB_MOTHER+depth-1;
-        const MobDef *def=content_mob(kind);
-        int level=v->rewards[anchor].progress.level;
-        if(depth) level+=2*(depth-1)+v->wave;
-        else if(kind==MOB_LYNX || kind==MOB_WARDEN_ICE) level+=3;
-        if(level<def->min_level) level=def->min_level;
-        if(level>def->max_level) level=def->max_level;
-        stats_for_mob(content_mob(kind), level, &stats);
-        if (count > 1)
-            stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
-        fighter_init(&p->enemy[m], &stats, level);
-        int hp = p->enemy[m].hp;
-        v->mobs[m] = (ArenaMob){hp, hp, 40 + 85*m, 28, kind, 0, level};
-        // A világban egy mező 16 hálózati egység.
-        int x=v->players[anchor].x+48*(m-1);
-        int z=v->players[anchor].y-64;
-        if(p->spawn_z>=128*16)
-        {
-            x=room_center(p->spawn_x/16)*16+28*(depth && v->wave==2?0:m-1);
-            z=146*16;
-        }
-        if((kind==MOB_REEF_CRAB || kind==MOB_SPORE) && p->spawn_z<128*16)
-        {
-            x=p->spawn_x+16*(m-1);
-            z=p->spawn_z-16;
-        }
-        v->mobs[m].x=x<8?8:x>REGION_WIDTH*16-8?REGION_WIDTH*16-8:x;
-        v->mobs[m].y=z<8?8:z;
-        int32_t mx=v->mobs[m].x*256,mz=v->mobs[m].y*256;
-        world_push_out(&mx,&mz,FX(0.25));
-        v->mobs[m].x=mx>>8;
-        v->mobs[m].y=mz>>8;
-        p->swing[m] = 45;
-        p->combo[m] = 0;
-    }
-    v->hp = v->mobs[0].hp;
     v->respawn = 0;
 }
 
@@ -146,6 +130,22 @@ void party_init(NetParty *p, uint32_t seed)
     memset(p, 0, sizeof(*p));
     rng_init(&p->rng, seed);
     p->view.zone = 1;
+    p->area = -1;
+    camps_reset(p);
+}
+
+void party_mana(NetParty *p, int i, int pct)
+{
+    Fighter *hero = &p->heroes[i];
+    int max = hero->stats.value[STAT_MANA];
+    hero->mana += max * pct / 100;
+    if (hero->mana > max) hero->mana = max;
+}
+
+void party_event(NetParty *p, int i, int event)
+{
+    p->view.rewards[i].event = event;
+    ++p->view.rewards[i].events;
 }
 
 static bool active(const HostPacket *v, int i)
@@ -155,11 +155,11 @@ static bool active(const HostPacket *v, int i)
 
 static int dist(int x,int y,int a,int b);
 
-static void reward_party(NetParty *p, int kind, int level)
+static void reward_party(NetParty *p, int j)
 {
+    int kind = p->view.mobs[j].kind, level = p->view.mobs[j].level;
     const MobDef *mob = content_mob(kind);
-    int x = kind == MOB_MINE_BRUTE ? BOSS_HOME_X : p->spawn_x;
-    int z = kind == MOB_MINE_BRUTE ? BOSS_HOME_Y : p->spawn_z;
+    int x = p->view.mobs[j].x, z = p->view.mobs[j].y;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
         if (!active(&p->view, i) || dist(p->view.players[i].x,p->view.players[i].y,x,z)>400*400)
@@ -263,6 +263,7 @@ static void echo_tick(NetParty *p, int i)
         }
         fighter_hit(&p->rng,&p->heroes[i],f,power);
         if (j == BOSS) boss_struck(p,i,false);
+        else camps_alert(p,j,i);
     }
 }
 
@@ -284,28 +285,393 @@ static void heal_party(NetParty *p,int i,int pct)
     }
 }
 
+// --- Támadások ---------------------------------------------------------------
+
+bool mob_has(const ArenaMob *mob, StatusId status)
+{
+    switch (status)
+    {
+        case STATUS_STUN:   return mob->state & MOB_OPEN;
+        case STATUS_SLOW:   return mob->state & MOB_SLOWED;
+        case STATUS_POISON: return mob->state & MOB_POISONED;
+        case STATUS_MARK:   return mob->state & MOB_MARKED;
+        default:            return false;
+    }
+}
+
+static void lay_status(NetParty *p, int i, int j, StatusId status, int frames)
+{
+    if (status == STATUS_NONE)
+        return;
+    p->owner[j][status] = i;
+    // A kábítás rövid, de utána még egy ideig rá lehet épülni. A
+    // főellenségnél is, aki nem kábul el.
+    if (status == STATUS_STUN)
+        p->combo[j] = frames + 120 > 250 ? 250 : frames + 120;
+}
+
+// Ha a képesség rá tud épülni a célponton lévő hatásra, elhasználja.
+static int use_combo(NetParty *p, int i, int j, const SkillDef *s, int power)
+{
+    Fighter *enemy = &p->enemy[j];
+    if (s->combo == STATUS_NONE
+        || !(s->combo == STATUS_STUN ? p->combo[j] : enemy->statuses[s->combo].frames_left))
+        return power;
+    int friend = p->owner[j][s->combo];
+    power = power * (100 + s->combo_pct) / 100;
+    if (s->combo == STATUS_STUN)
+        p->combo[j] = 0;
+    else
+        enemy->statuses[s->combo] = (StatusEffect){0};
+    if (friend != i && friend < NET_MAX_PLAYERS && p->view.players[friend].id)
+    {
+        // Csapatkombó: még nagyobbat szól, és mindkettőjüknek füstöt ad.
+        power = power * 13 / 10;
+        party_mana(p, i, 10);
+        party_mana(p, friend, 10);
+        party_event(p, friend, EVENT_TEAM);
+        party_event(p, i, EVENT_TEAM);
+    }
+    else
+    {
+        party_mana(p, i, 5);
+        party_event(p, i, EVENT_COMBO);
+    }
+    return power;
+}
+
+static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
+{
+    HostPacket *v = &p->view;
+    Fighter *hero = &p->heroes[i], *enemy = &p->enemy[j];
+    ArenaMob *m = &v->mobs[j];
+    int weapon = v->players[i].weapon;
+    bool stuns = s && s->status == STATUS_STUN, mighty = power >= PERFECT_POWER;
+    bool third = !v->rewards[i].charge; // Minden harmadik ütés
+    Hit hit;
+    if (s)
+    {
+        SkillDef cast = *s;
+        cast.damage_pct = use_combo(p, i, j, s, s->damage_pct);
+        int rank = skill_rank(&p->books[i], s);
+        hit = skill_apply(&p->rng, &cast, rank ? rank : 1, hero, enemy).hit;
+        lay_status(p, i, j, s->status, s->status_time * 6);
+    }
+    else
+    {
+        if (weapon == ITEM_RUNE_AXE && enemy->hp < m->max_hp/2) power = power * 145 / 100;
+        if (weapon == ITEM_SPEAR && dist(v->players[i].x,v->players[i].y,m->x,m->y) > 26*26) power = power * 155 / 100;
+        if (weapon == ITEM_CROSSBOW && third) power *= 2;
+        hit = fighter_hit(&p->rng, hero, enemy, power);
+        switch (weapon) {
+            case ITEM_RUNE_SWORD: fighter_add_status(enemy,STATUS_SLOW,40,75); lay_status(p,i,j,STATUS_SLOW,75); break;
+            case ITEM_RUNE_BOW: fighter_add_status(enemy,STATUS_POISON,6,150); lay_status(p,i,j,STATUS_POISON,150); break;
+            case ITEM_RUNE_DAGGER: fighter_heal(hero,3); break;
+            case ITEM_RUNE_STAFF: restore_mana(hero,4); break;
+            case ITEM_RUNE_MACE: if(third) { fighter_add_status(enemy,STATUS_STUN,0,12); lay_status(p,i,j,STATUS_STUN,12); } break;
+            case ITEM_ORB: if(third) restore_mana(hero,14); break;
+            case ITEM_TOTEM: if(third) heal_party(p,i,5); break;
+            case ITEM_CHAKRAM: fighter_add_status(enemy,STATUS_POISON,8,180); lay_status(p,i,j,STATUS_POISON,180); break;
+            case ITEM_HAMMER: fighter_add_status(hero,STATUS_GUARD,20,75); break;
+        }
+    }
+    m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
+    if (j == BOSS)
+    {
+        boss_struck(p, i, s != NULL);
+        return;
+    }
+    camps_alert(p, j, i);
+    // Kábítás vagy jól időzített nagy ütés megszakítja a támadását.
+    if (m->warning && fighter_alive(enemy) && (stuns || mighty))
+    {
+        m->warning = 0;
+        p->swing[j] = 80;
+        fighter_add_status(enemy, STATUS_STUN, 0, 30);
+        party_mana(p, i, 10);
+        party_event(p, i, EVENT_BREAK);
+    }
+}
+
+// Becsapódott: a célpontot és a körülötte lévőket találja el.
+static void land(NetParty *p, int i, const Shot *shot)
+{
+    HostPacket *v = &p->view;
+    const SkillDef *s = shot->skill ? content_skill(shot->skill) : NULL;
+    int x = shot->x, y = shot->y;
+    if (shot->target < MOB_COUNT)
+    {
+        x = v->mobs[shot->target].x;
+        y = v->mobs[shot->target].y;
+    }
+    for (int j = 0; j < MOB_COUNT; ++j)
+    {
+        ArenaMob *m = &v->mobs[j];
+        if (!fighter_alive(&p->enemy[j]) || (j != shot->target
+            && (!shot->splash || dist(x,y,m->x,m->y) > shot->splash*shot->splash)))
+            continue;
+        if (s && j != BOSS && (s->id == SKILL_VORTEX || s->id == SKILL_ANCHOR))
+        {
+            // Összehúzza őket, de nem egymásba.
+            m->x = x + (m->x - x) / 4;
+            m->y = y + (m->y - y) / 4;
+        }
+        hit_mob(p, i, j, s, j == shot->target || s ? shot->power : shot->power / 2);
+    }
+}
+
+static void shoot(NetParty *p, int i, Shot shot, int fly)
+{
+    if (!fly)
+    {
+        land(p, i, &shot);
+        return;
+    }
+    int k = 0;
+    while (k < SHOTS-1 && p->shots[i][k].frames) ++k;
+    if (p->shots[i][k].frames) land(p, i, &p->shots[i][k]);
+    shot.frames = fly;
+    p->shots[i][k] = shot;
+}
+
+static void shots_tick(NetParty *p, int i)
+{
+    for (int k = 0; k < SHOTS; k++)
+    {
+        Shot *shot = &p->shots[i][k];
+        if (shot->frames && --shot->frames == 0)
+        {
+            Shot landed = *shot;
+            land(p, i, &landed);
+        }
+    }
+}
+
+static void announce(NetParty *p, int i, int cast, int fly, int target, int x, int y)
+{
+    NetReward *r = &p->view.rewards[i];
+    r->cast = cast;
+    r->fly = fly;
+    r->aim = target < MOB_COUNT ? target + 1 : 0;
+    r->cast_x = x;
+    r->cast_y = y;
+    ++r->casts;
+    r->flash = 8;
+}
+
+// A befogott célpont, ha elérhető. Befogott, de távoli ellenfélnél nem
+// választ helyette mást. Befogás nélkül a legközelebbi.
+static int find_target(const NetParty *p, int i, int range)
+{
+    const HostPacket *v = &p->view;
+    const PlayerPacket *a = &v->players[i];
+    int target = -1, best = range*range + 1;
+    if (a->lock && a->lock <= MOB_COUNT && fighter_alive(&p->enemy[a->lock-1]))
+    {
+        const ArenaMob *m = &v->mobs[a->lock-1];
+        return dist(a->x,a->y,m->x,m->y) < best ? a->lock-1 : -1;
+    }
+    for (int j = 0; j < MOB_COUNT; ++j)
+    {
+        int d = dist(a->x,a->y,v->mobs[j].x,v->mobs[j].y);
+        if (fighter_alive(&p->enemy[j]) && d < best)
+        {
+            target = j;
+            best = d;
+        }
+    }
+    return target;
+}
+
+static int root(int v)
+{
+    int r = 0;
+    while ((r+1)*(r+1) <= v) ++r;
+    return r;
+}
+
+static void charge_up(NetParty *p, int i, int x, int y)
+{
+    NetReward *r = &p->view.rewards[i];
+    int weapon = p->view.players[i].weapon;
+    if (++r->charge < (weapon==ITEM_RUNE_WAND?2:3)) return;
+    r->charge = 0;
+    r->mark_x = x;
+    r->mark_y = y;
+    r->echo = weapon_family(weapon) == ITEM_MACE ? 26 : 12;
+}
+
+static void strike(NetParty *p, int i, int action)
+{
+    HostPacket *v = &p->view;
+    PlayerPacket *a = &v->players[i];
+    bool heavy = action != BASIC;
+    if (p->cooldown[i] || (heavy && p->since[i] < HOLD_FRAMES-6))
+        return;
+    int range = reach(a->weapon);
+    int target = find_target(p, i, heavy ? range + 6 : range);
+    if (target < 0)
+        return;
+    int x = v->mobs[target].x, y = v->mobs[target].y;
+    int fly = range > 50 ? root(dist(a->x,a->y,x,y)) / 9 : 0;
+    p->since[i] = 0;
+    p->cooldown[i] = heavy ? 26 : 22;
+    charge_up(p, i, x, y);
+    announce(p, i, action==PERFECT ? CAST_PERFECT : heavy ? CAST_HEAVY : CAST_LIGHT, fly, target, x, y);
+    party_mana(p, i, action==PERFECT ? 10 : heavy ? 5 : 1);
+    shoot(p, i, (Shot){.target=target, .splash=heavy?26:0, .x=x, .y=y,
+        .power=action==PERFECT ? PERFECT_POWER : heavy ? 220 : 80}, fly);
+}
+
+static void bless(NetParty *p, int i, int slot, const SkillDef *s)
+{
+    HostPacket *v = &p->view;
+    PlayerPacket *a = &v->players[i];
+    Fighter *hero = &p->heroes[i];
+    int ally = i;
+    if (s->target == TARGET_ALLY)
+        for (int j = 0; j < NET_MAX_PLAYERS; ++j)
+        {
+            PlayerPacket *b = &v->players[j];
+            if (active(v, j) && fighter_alive(&p->heroes[j]) &&
+                dist(a->x,a->y,b->x,b->y) <= s->range*s->range &&
+                p->heroes[j].hp * p->heroes[ally].stats.value[STAT_HP] <
+                p->heroes[ally].hp * p->heroes[j].stats.value[STAT_HP])
+                ally = j;
+        }
+    if (skill_start(&p->bars[i], slot, hero) != SKILL_OK)
+        return;
+    announce(p, i, s->id, 0, 255, v->players[ally].x, v->players[ally].y);
+    for (int j = 0; j < NET_MAX_PLAYERS; ++j)
+    {
+        PlayerPacket *b = &v->players[j];
+        if (active(v,j) && (s->target == TARGET_PARTY ?
+            dist(a->x,a->y,b->x,b->y) <= s->radius*s->radius : j == ally))
+            skill_apply(&p->rng, s, skill_rank(&p->books[i], s), hero, &p->heroes[j]);
+    }
+    p->since[i] = 0;
+    p->cooldown[i] = 12;
+}
+
+static void cast(NetParty *p, int i, int slot)
+{
+    HostPacket *v = &p->view;
+    PlayerPacket *a = &v->players[i];
+    const SkillDef *s = content_skill(p->bars[i].id[slot]);
+    if (!s)
+        return;
+    if (s->target >= TARGET_SELF)
+    {
+        bless(p, i, slot, s);
+        return;
+    }
+    int target = 255, x = a->x, y = a->y, fly = 0;
+    if (s->target == TARGET_GROUND)
+    {
+        // A hatótávon túli helyet visszahúzza a szélére.
+        int d = root(dist(a->x,a->y,a->aim_x,a->aim_y));
+        x = a->aim_x;
+        y = a->aim_y;
+        if (d > s->range)
+        {
+            x = a->x + (x - a->x) * s->range / d;
+            y = a->y + (y - a->y) * s->range / d;
+        }
+        fly = 34;
+    }
+    else if (s->target == TARGET_AROUND)
+    {
+        bool near = false;
+        for (int j = 0; j < MOB_COUNT; j++)
+            near |= fighter_alive(&p->enemy[j])
+                    && dist(x,y,v->mobs[j].x,v->mobs[j].y) <= s->radius*s->radius;
+        if (!near)
+            return;
+    }
+    else
+    {
+        target = find_target(p, i, s->range);
+        if (target < 0)
+            return;
+        x = v->mobs[target].x;
+        y = v->mobs[target].y;
+        int d = root(dist(a->x,a->y,x,y));
+        // A villám azonnal csap, a mozgással járók megérkezéskor ütnek.
+        if (s->id == SKILL_CHARGE || s->id == SKILL_SHADOWSTEP) fly = 1 + d / 12;
+        else if (s->id != SKILL_LIGHTNING && s->id != SKILL_CHAIN_BOLT && s->range > 40) fly = d / 8;
+    }
+    if (skill_start(&p->bars[i], slot, &p->heroes[i]) != SKILL_OK)
+        return;
+    p->since[i] = 0;
+    p->cooldown[i] = 12;
+    charge_up(p, i, x, y);
+    announce(p, i, s->id, fly, target, x, y);
+    shoot(p, i, (Shot){.skill=s->id, .target=target, .splash=s->radius, .power=s->damage_pct,
+                       .x=x, .y=y}, fly);
+}
+
+// Képességfa: csak harcon kívül.
+static void study(NetParty *p, int i, int action)
+{
+    NetReward *r = &p->view.rewards[i];
+    SkillBook *book = &p->books[i];
+    SkillBar *bar = &p->bars[i];
+    if (party_in_fight(p, i))
+        return;
+    if (action == RESPEC)
+    {
+        *book = (SkillBook){{0}};
+        memset(bar->id, 0, sizeof(bar->id));
+    }
+    else if (action < EQUIP)
+    {
+        int node = action - LEARN;
+        if (!skill_learn(book, &r->progress, node) || book->rank[node] > 1)
+            return;
+        // Az új képesség az első üres gombra kerül.
+        for (int k = 0; k < SKILL_SLOTS; k++)
+            if (!bar->id[k])
+            {
+                skillbar_equip(bar, book, r->progress.class_id, k,
+                               skill_at(r->progress.class_id, node)->id);
+                break;
+            }
+    }
+    else
+    {
+        const SkillDef *s = skill_at(r->progress.class_id, (action-EQUIP) % SKILL_NODES);
+        if (s) skillbar_equip(bar, book, r->progress.class_id, (action-EQUIP) / SKILL_NODES, s->id);
+    }
+}
+
 static void act(NetParty *p, int i)
 {
     HostPacket *v = &p->view;
     PlayerPacket *a = &v->players[i];
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
+    if (a->action >= RESPEC)
+    {
+        if (a->action < ACTION_END) study(p, i, a->action);
+        return;
+    }
     if(a->action>=CLAIM)
     {
         int xp=journal_claim(&r->journal,a->action-CLAIM);
         if(xp && progress_add_xp(&r->progress,xp)) equip(p,i,false);
         return;
     }
-    if(a->action==DRINK && fighter_alive(hero) && r->potions && !r->potion_wait)
+    if(a->action==DRINK)
     {
-        if(fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
+        if(fighter_alive(hero) && r->potions && !r->potion_wait
+           && fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
         {
             --r->potions;
             r->potion_wait=a->ring==ITEM_ROOT?360:600;
         }
         return;
     }
-    if (!fighter_can_act(hero) || a->action > EVADE)
+    if (!fighter_can_act(hero))
         return;
     if (a->action == EVADE)
     {
@@ -315,221 +681,23 @@ static void act(NetParty *p, int i)
             if(a->ring==ITEM_STAR) restore_mana(hero,8);
             p->dodge[i] = 65;
         }
-        return;
     }
-    if (p->cooldown[i] && a->action == BASIC)
-        return;
-    int slot = (int)a->action - 1;
-    const SkillDef *s = slot < 0 ? NULL : content_skill(p->bars[i].id[slot]);
-    if (slot >= 0 && !s)
-        return;
-    int range = s ? s->range : reach(a->weapon);
-    if (s && s->target >= TARGET_SELF)
-    {
-        int ally = i;
-        if (s->target == TARGET_ALLY)
-            for (int j = 0; j < NET_MAX_PLAYERS; ++j)
-            {
-                PlayerPacket *b = &v->players[j];
-                if (active(v, j) && fighter_alive(&p->heroes[j]) &&
-                    dist(a->x,a->y,b->x,b->y) <= range*range &&
-                    p->heroes[j].hp * p->heroes[ally].stats.value[STAT_HP] <
-                    p->heroes[ally].hp * p->heroes[j].stats.value[STAT_HP])
-                    ally = j;
-            }
-        if (skill_start(&p->bars[i], slot, hero) != SKILL_OK)
-            return;
-        for (int j = 0; j < NET_MAX_PLAYERS; ++j)
-        {
-            PlayerPacket *b = &v->players[j];
-            if (active(v,j) && (s->target == TARGET_PARTY ?
-                dist(a->x,a->y,b->x,b->y) <= s->radius*s->radius : j == ally))
-                skill_apply(&p->rng, s, 1, hero, &p->heroes[j]);
-        }
-    }
+    else if (a->action >= X_SKILL && a->action <= R_SKILL)
+        cast(p, i, a->action - X_SKILL);
     else
-    {
-        if (s && s->target == TARGET_AROUND)
-            range = s->radius;
-        int target = -1, best = range*range + 1;
-        for (int j = 0; j < MOB_COUNT; ++j)
-        {
-            ArenaMob *m = &v->mobs[j];
-            int d = dist(a->x,a->y,m->x,m->y);
-            if (fighter_alive(&p->enemy[j]) && d < best)
-            {
-                target = j;
-                best = d;
-            }
-        }
-        if (target < 0 || (s && skill_start(&p->bars[i], slot, hero) != SKILL_OK))
-            return;
-        int x = v->mobs[target].x, y = v->mobs[target].y;
-        bool third = ++r->charge >= (a->weapon==ITEM_RUNE_WAND?2:3);
-        if (third)
-        {
-            r->charge = 0;
-            r->mark_x = x;
-            r->mark_y = y;
-            r->echo = weapon_family(a->weapon) == ITEM_MACE ? 26 : 12;
-        }
-        if (s && s->target == TARGET_AROUND)
-        {
-            x = a->x;
-            y = a->y;
-        }
-        for (int j = 0; j < MOB_COUNT; ++j)
-        {
-            Fighter *enemy = &p->enemy[j];
-            ArenaMob *m = &v->mobs[j];
-            if (!fighter_alive(enemy) || (j != target &&
-                (!s || !s->radius || dist(x,y,m->x,m->y) > s->radius*s->radius)))
-                continue;
-            if (!s)
-            {
-                int power=a->weapon==ITEM_RUNE_AXE && enemy->hp<m->max_hp/2?145:100;
-                if(a->weapon==ITEM_SPEAR && dist(a->x,a->y,m->x,m->y)>26*26) power=155;
-                if(a->weapon==ITEM_CROSSBOW && third) power=200;
-                fighter_hit(&p->rng, hero, enemy, power);
-                switch(a->weapon) {
-                    case ITEM_RUNE_SWORD: fighter_add_status(enemy,STATUS_SLOW,40,75); break;
-                    case ITEM_RUNE_BOW: fighter_add_status(enemy,STATUS_POISON,6,150); break;
-                    case ITEM_RUNE_DAGGER: fighter_heal(hero,3); break;
-                    case ITEM_RUNE_STAFF: restore_mana(hero,4); break;
-                    case ITEM_RUNE_MACE: if(!r->charge) fighter_add_status(enemy,STATUS_STUN,0,12); break;
-                    case ITEM_ORB: if(third) restore_mana(hero,14); break;
-                    case ITEM_TOTEM: if(third) heal_party(p,i,5); break;
-                    case ITEM_CHAKRAM: fighter_add_status(enemy,STATUS_POISON,8,180); break;
-                    case ITEM_HAMMER: fighter_add_status(hero,STATUS_GUARD,20,75); break;
-                }
-            }
-            else
-            {
-                SkillDef cast = *s;
-                // A fagyba zárt célponton a meteor széttöri a lassítást.
-                if (s->id == SKILL_METEOR && enemy->statuses[STATUS_SLOW].frames_left)
-                {
-                    cast.damage_pct += 100;
-                    enemy->statuses[STATUS_SLOW] = (StatusEffect){0};
-                }
-                // A kivégzés a még hátralévő méregidőt azonnali sebzéssé alakítja.
-                if (s->id == SKILL_FINISH && enemy->statuses[STATUS_POISON].frames_left)
-                {
-                    cast.damage_pct += enemy->statuses[STATUS_POISON].frames_left / 3;
-                    enemy->statuses[STATUS_POISON] = (StatusEffect){0};
-                }
-                if (p->combo[j] && (s->id == SKILL_HEAVY_STRIKE || s->id == SKILL_FINISH))
-                {
-                    cast.damage_pct = cast.damage_pct * 5 / 4;
-                    p->combo[j] = 0;
-                }
-                skill_apply(&p->rng, &cast, 1, hero, enemy);
-                if (s->status == STATUS_STUN)
-                    p->combo[j] = s->status_time * 6;
-            }
-            if (j == BOSS)
-                boss_struck(p, i, s != NULL);
-        }
-    }
-    r->flash = 8;
-    if (p->cooldown[i] < 10 || slot < 0)
-        p->cooldown[i] = slot < 0 ? 20 : 10;
+        strike(p, i, a->action);
 }
 
-// A romvárak urai az egész termet ütik, csak a biztos helyen nem fáj.
-static void ruin_strike(NetParty *p, int j)
+static void show_state(NetParty *p, int j)
 {
-    HostPacket *v = &p->view;
-    ArenaMob *m = &v->mobs[j];
-    int cx = room_center(m->x/16)*16, cz = ROOM_Z*16;
-    for (int k = 0; k < NET_MAX_PLAYERS; k++)
-    {
-        const PlayerPacket *a = &v->players[k];
-        if (!active(v,k) || v->rewards[k].evade || !fighter_alive(&p->heroes[k]) ||
-            dist(a->x,a->y,m->x,m->y) > 160*160)
-            continue;
-        bool hit = m->kind == MOB_TIDE ? dist(a->x,a->y,m->x,m->y) > 36*36 :
-                   m->kind == MOB_CINDER ? abs(a->x-cx) < 16 || abs(a->y-cz) < 16 :
-                   dist(a->x,a->y,m->x,m->y) <= 56*56;
-        if (!hit) continue;
-        fighter_hit(&p->rng,&p->enemy[j],&p->heroes[k],125);
-        if (m->kind == MOB_MOON)
-            fighter_heal(&p->enemy[j],m->max_hp/16);
-    }
-}
-
-static void hunt(NetParty *p, int j)
-{
-    HostPacket *v = &p->view;
-    ArenaMob *m = &v->mobs[j];
-    Fighter *enemy = &p->enemy[j];
-    if (!fighter_can_act(enemy))
-    {
-        m->warning = 0;
-        return;
-    }
-    if (m->warning)
-    {
-        int i = p->target[j];
-        PlayerPacket *a = &v->players[i];
-        if (--m->warning == 0)
-        {
-            if(m->kind>=MOB_TIDE) ruin_strike(p,j);
-            else if(m->kind==MOB_ANVIL) {
-                for(int k=0;k<NET_MAX_PLAYERS;k++)
-                    if(active(v,k) && !v->rewards[k].evade &&
-                       dist(v->players[k].x,v->players[k].y,m->x,m->y)<=48*48)
-                        fighter_hit(&p->rng,enemy,&p->heroes[k],135);
-            }
-            else if (active(v,i) && !v->rewards[i].evade && dist(a->x,a->y,m->x,m->y) <= (m->kind==MOB_EMBER || m->kind==MOB_SPORE || m->kind>=MOB_MOTHER?68*68:27*27))
-            {
-                Fighter *victim=&p->heroes[i];
-                fighter_hit(&p->rng, enemy, victim, 100);
-                if(m->kind==MOB_MOTHER) fighter_add_status(victim,STATUS_POISON,4,180);
-                if(m->kind==MOB_CANTOR) victim->mana=victim->mana>9?victim->mana-9:0;
-            }
-            p->swing[j] = m->kind==MOB_LYNX?36:60;
-        }
-        return;
-    }
-    if (p->swing[j])
-        --p->swing[j];
-    int best = 160*160, target = -1;
-    for (int i = 0; i < NET_MAX_PLAYERS; ++i)
-    {
-        PlayerPacket *a = &v->players[i];
-        int d = dist(a->x,a->y,m->x,m->y);
-        if (active(v,i) && fighter_alive(&p->heroes[i]) && d < best)
-        {
-            best = d;
-            target = i;
-        }
-    }
-    if (target < 0)
-        return;
-    int reach=m->kind==MOB_EMBER || m->kind==MOB_SPORE || m->kind==MOB_CANTOR || m->kind==MOB_MOTHER?62:m->kind==MOB_ANVIL?40:20;
-    if (best <= reach*reach)
-    {
-        if (!p->swing[j])
-        {
-            p->target[j] = target;
-            m->warning = m->kind>=MOB_MOTHER?42:j == 2 ? 35 : 22;
-        }
-    }
-    else if (v->sequence % (j == 1 ? 2 : 3) == 0 &&
-             (fighter_speed_pct(enemy) == 100 || (v->sequence / (j == 1 ? 2 : 3)) % 2 == 0))
-    {
-        PlayerPacket *a = &v->players[target];
-        m->x += (a->x > m->x) - (a->x < m->x);
-        m->y += (a->y > m->y) - (a->y < m->y);
-        if(v->sequence%4==0)
-        {
-            int32_t x=m->x*256,z=m->y*256;
-            world_push_out(&x,&z,FX(0.25));
-            m->x=x>>8;
-            m->y=z>>8;
-        }
-    }
+    ArenaMob *m = &p->view.mobs[j];
+    const StatusEffect *st = p->enemy[j].statuses;
+    m->state &= ~(MOB_SLOWED | MOB_POISONED | MOB_MARKED | MOB_STUNNED | MOB_OPEN);
+    if (st[STATUS_SLOW].frames_left) m->state |= MOB_SLOWED;
+    if (st[STATUS_POISON].frames_left) m->state |= MOB_POISONED;
+    if (st[STATUS_MARK].frames_left) m->state |= MOB_MARKED;
+    if (st[STATUS_STUN].frames_left) m->state |= MOB_STUNNED;
+    if (p->combo[j]) m->state |= MOB_OPEN;
 }
 
 void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
@@ -562,6 +730,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             r->progress.level = 10;
             r->potions=5;
             item_make(&p->rng, a.weapon, RARITY_COMMON, 10, &p->weapons[i]);
+            skill_defaults(&p->books[i], &p->bars[i], &r->progress);
             equip(p, i, true);
         }
         else
@@ -593,27 +762,36 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (r->flash) --r->flash;
         if (p->cooldown[i]) --p->cooldown[i];
         if (p->dodge[i]) --p->dodge[i];
+        if (p->since[i] < 1000) ++p->since[i];
         skillbar_update(&p->bars[i]);
         fighter_update(&p->heroes[i]);
         // Főellenségnél tovább tart, amíg egy társ tartja a frontot.
         if (!fighter_alive(&p->heroes[i]) && ++p->down[i] >= (boss_fighting(&v->boss) ? 600 : 180))
             equip(p, i, true);
     }
-    int leader=0;
-    while(leader<NET_MAX_PLAYERS-1 && !v->players[leader].id) ++leader;
-    const PlayerPacket *guide=&v->players[leader];
-    int area=habitat(guide->x/16,guide->y/16);
-    if(change || area!=p->area) {
-        v->wave=0;
-        spawn(p);
-    } else if(!sanctuary(area) && v->wave<3) {
-        if(!v->mobs[0].kind || dist(guide->x,guide->y,p->spawn_x,p->spawn_z)>224*224)
-            spawn(p);
-        else if(v->respawn && --v->respawn==0) {
-            if(dungeon(area)) ++v->wave;
-            spawn(p);
+    // Ha valaki kazamatában jár, az első ilyen játékosé a hullám.
+    int area=-1, guide=0;
+    for(int i=NET_MAX_PLAYERS-1;i>=0;i--)
+        if(active(v,i) && dungeon(habitat(v->players[i].x/16,v->players[i].y/16)))
+        {
+            guide=i;
+            area=habitat(v->players[i].x/16,v->players[i].y/16);
         }
+    if(change || area!=p->area) {
+        if(p->area>=0)
+            for(int m=0;m<WAVE_COUNT;m++) party_remove_mob(p,m);
+        if(change) for(int m=0;m<BOSS;m++) party_remove_mob(p,m);
+        if(change) camps_reset(p);
+        p->area=area;
+        v->wave=v->respawn=0;
+        camps_tick(p,area>=0);
+        if(area>=0) spawn_wave(p,guide);
     }
+    else if(v->respawn && --v->respawn==0) {
+        ++v->wave;
+        spawn_wave(p,guide);
+    }
+    camps_tick(p,p->area>=0);
     if (v->zone == 1)
         v->mobs[BOSS] = (ArenaMob){0};
     else
@@ -623,9 +801,12 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         boss_tick(p);
     }
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
         if (request[i])
             act(p,i);
-    int alive = 0;
+        shots_tick(p,i);
+    }
+    bool wave_alive = false;
     for (int j = 0; j < MOB_COUNT; ++j)
     {
         ArenaMob *m = &v->mobs[j];
@@ -633,21 +814,24 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             continue;
         if (p->combo[j]) --p->combo[j];
         fighter_update(&p->enemy[j]);
+        if (j!=BOSS && fighter_alive(&p->enemy[j]))
+            mob_tick(p,j);
         m->hp = p->enemy[j].hp;
+        show_state(p,j);
         if (!m->hp)
-            reward_party(p, m->kind,m->level);
-        else if(j!=BOSS)
         {
-            ++alive;
-            hunt(p,j);
+            m->warning = 0;
+            reward_party(p,j);
+            camps_killed(p,j);
         }
+        else if (j < WAVE_COUNT)
+            wave_alive = true;
     }
-    if (!alive && !v->respawn && !sanctuary(p->area))
+    if (p->area>=0 && !wave_alive && !v->respawn)
     {
-        if(dungeon(p->area) && v->wave>=2) v->wave=3;
-        else v->respawn=dungeon(p->area)?90:COMBAT_FPS;
+        if (v->wave>=2) v->wave=3;
+        else v->respawn=90;
     }
-    v->hp = v->mobs[0].hp;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)
         {
@@ -658,6 +842,10 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             r->max_mana = p->heroes[i].stats.value[STAT_MANA];
             r->mana = p->heroes[i].mana;
             for (int k = 0; k < SKILL_SLOTS; ++k)
+            {
                 r->cooldown[k] = (p->bars[i].cooldown[k]+59)/60;
+                r->bar[k] = p->bars[i].id[k];
+            }
+            memcpy(r->rank, p->books[i].rank, sizeof(r->rank));
         }
 }

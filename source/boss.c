@@ -4,7 +4,7 @@
 
 #include "net_party.h"
 
-#define HP_PCT        900  // A content életének százaléka: ez hosszú harc
+#define HP_PCT        1200 // A content életének százaléka: ez hosszú harc
 #define HP_PER_FRIEND 70   // Társanként ennyi százalékkal több
 #define ARMOR_PCT     60   // Álló tartásnál ennyivel kevesebb sebzést kap
 #define OPEN_PCT      50   // Kiütve ennyivel többet
@@ -20,7 +20,7 @@
 
 #define YELLOW_PCT    330
 #define RED_PCT       620
-#define PURPLE_PCT    1500 // Ennyi oszlik meg
+#define PURPLE_PCT    1700 // Ennyi oszlik meg
 #define CART_PCT      300
 #define SOLO_HP       520
 #define SOLO_PCT      75   // Egyedül nincs, aki gyógyít vagy elvonja a figyelmét
@@ -79,7 +79,7 @@ void boss_spawn(NetParty *p)
     p->combo[BOSS] = 0;
     p->brain = (BossBrain){ .red_wait = 500, .purple_wait = 800, .cart_wait = 120 };
     p->view.mobs[BOSS] = (ArenaMob){ stats.value[STAT_HP], stats.value[STAT_HP],
-                                     BOSS_HOME_X, BOSS_HOME_Y, MOB_MINE_BRUTE, 0, 10 };
+                                     BOSS_HOME_X, BOSS_HOME_Y, MOB_MINE_BRUTE, 0, 10, 0, 0 };
     enter(p, BOSS_SLEEP, SLEEP_FRAMES);
 }
 
