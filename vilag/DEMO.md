@@ -582,26 +582,11 @@ Nem küldetések, csak meg lehet szólítani őket.
 
 ### A koldus
 
-> **Koldus:** Szervusz, mágusom! Varázsolj már egy ezrest a kezembe, mennék a kőbányára!
->
-> **Játékos:** Bocs, nincs nálam pénz.
->
-> **Koldus:** Semmi baj. Akkor megölelsz?
->
-> **Játékos:** Inkább nem.
->
-> **Koldus:** Akkor ezer.
+A főtéren ül. Mindig, mindenkinek, minden kasztnak szóról szóra ugyanezt mondja:
 
-*Megöleli. Nagyon sokáig.*
+> **Koldus:** Szervusz, mágusom! Varázsolj már egy ezrest a kezembe, mennék busszal a kőbányára!
 
-> **Játékos:** Most már elengedhetsz.
->
-> **Koldus:** Én már rég elengedtelek. Te szorítasz, bazmeg.
->
-> **Játékos:** ...Itt az ezres. Erről senkinek egy szót se.
-
-*A megszólítás a kaszthoz igazodik: mágusom, vitézem, sámánkám. Az ezres felkerül
-a Számlára.*
+*Busz nincs. Soha nem is volt.*
 
 ### A kidobó
 
@@ -624,6 +609,101 @@ a Számlára.*
 - „Te vagy az, akivel tegnap álmodtam! Nem baj, ha most nem nézek a szemedbe?”
 - „Megfognád ezt egy percre? Köszi. Többet nem kérem vissza, és ne szagold meg.”
 - „Az a kecske nálunk lakik. Már mi kérdezzük meg tőle, hogy hazamehetünk-e.”
+
+### Elkapott beszélgetések
+
+Két járókelő beszél egymással, a játékos csak elmegy mellettük. Egyszerre egy
+hangzik el, véletlen sorrendben, és addig nem ismétlődik, amíg van új.
+
+**A Halál**
+
+> **Halál:** Eljöttem érted. Én vagyok a Halál.
+>
+> **Kobold:** Ne már, pont most?! Holnap van a születésnapom!
+>
+> **Halál:** Tudom. Nem vettem semmit, és így a legegyszerűbb.
+
+**A hercegnő**
+
+> **Lovag:** Megöltem a sárkányt, hercegnő! Szabad vagy!
+>
+> **Hercegnő:** Megölted ZSOLTOT?!
+>
+> **Lovag:** ...Fogva tartott!
+>
+> **Hercegnő:** Tizenegy éve együtt élünk, bazmeg! Most vettünk konyhát!
+
+**A vámpír**
+
+> **Vámpír:** Nem léphetek be, amíg be nem hívsz.
+>
+> **Kobold:** Gyere be!
+>
+> **Vámpír:** Nem úgy hangzott, mintha tényleg szeretnéd.
+>
+> **Kobold:** GYERE MÁR BE, BAZMEG!
+>
+> **Vámpír:** Na, most meg kiabálsz.
+
+**A jósnő**
+
+> **Jósnő:** Látom a jövődet! Kedden nagyon gazdag leszel!
+>
+> **Kobold:** Úristen! És mikor halok meg?
+>
+> **Jósnő:** Hát, a kedd elég sűrű lesz.
+
+**A dzsinn**
+
+> **Kobold:** Azt kívánom, hogy az exem bánja meg, hogy elhagyott!
+>
+> **Dzsinn:** Megbánta.
+>
+> **Kobold:** Tényleg?! Honnan tudod?
+>
+> **Dzsinn:** Együtt vagyunk. Folyton rólad beszél, kurvára elegem van belőle.
+
+**A feltámasztott**
+
+> **Sámán:** Sikerült! Három nap után visszahoztalak a halálból!
+>
+> **Halott:** Három nap után?! Végre elaludtam, te geci!
+
+**A teremtő**
+
+> **Kobold:** Te teremtetted a világot?
+>
+> **Isten:** Én. Hat nap alatt.
+>
+> **Kobold:** Látszik.
+>
+> **Isten:** Csoportmunka volt, és csak én dolgoztam, jó?!
+
+**A kiválasztott**
+
+> **Kobold:** Kihúztam a kardot a kőből! Én vagyok a kiválasztott!
+>
+> **Őr:** DUGD VISSZA, AZ TARTJA A VÁROST!
+
+**A jövőből jött**
+
+> **Időutazó:** A jövőből jöttem! Csak te mentheted meg a világot!
+>
+> **Kobold:** Én?! Miért, mit fogok csinálni?
+>
+> **Időutazó:** SEMMIT, BAZMEG! Ezért jöttem vissza tizedszer!
+
+**A démon**
+
+> **Démon:** KI MERTE MEGIDÉZNI A POKOL URÁT?!
+>
+> **Kobold:** Bocsi, elírtam. A Pékek Urát akartam.
+>
+> **Démon:** ...
+>
+> **Kobold:** Kenyeret nem tudsz véletlenül?
+>
+> **Démon:** De. Kovászosat.
 
 ## Mi kell hozzá
 
