@@ -56,6 +56,37 @@ static void draw_weapon(const Item *item)
     // A kéz alatt a nyél, a z tengely mentén előre a penge.
     switch (worn_kind(item))
     {
+        case KIND_SPEAR:
+            box(0,-1,8,1,2,19,32,TILE_LOG,WHITE);
+            box(0,-2,31,2,4,6,9,TILE_BLADE,trim);
+            break;
+        case KIND_CROSSBOW:
+            box(0,-2,6,2,4,10,32,TILE_LOG,WHITE);
+            box(0,-1,12,12,2,2,20,TILE_PLATE,trim);
+            box(0,1,11,1,1,9,10,TILE_BLADE,WHITE);
+            break;
+        case KIND_ORB:
+            gfx_glow(true);
+            box(0,2,7,5,10,5,10,TILE_GEM,trim);
+            box(0,6,7,7,2,7,16,TILE_PLATE,WHITE);
+            break;
+        case KIND_TOTEM:
+            box(-3,-8,5,2,30,2,32,TILE_LOG,WHITE);
+            box(-3,19,5,8,5,3,23,TILE_LOG,trim);
+            gfx_glow(true);
+            box(-3,21,8,2,5,2,13,TILE_GEM,trim);
+            break;
+        case KIND_CHAKRAM:
+            for(int s=-1;s<=1;s+=2) {
+                box(s*7,0,9,1,2,7,22,TILE_BLADE,trim);
+                box(0,0,9+s*7,7,2,1,22,TILE_BLADE,WHITE);
+            }
+            break;
+        case KIND_HAMMER:
+            box(0,-1,7,1,2,13,32,TILE_LOG,WHITE);
+            box(0,-9,19,5,18,5,27,TILE_PLATE,trim);
+            box(0,-2,24,3,4,1,12,TILE_GEM,trim);
+            break;
         case KIND_SWORD:
             box(0, -1, 0, 1, 2, 4, 32, TILE_LEATHER, WHITE);
             box(0, -1, 5, 4, 2, 1, 32, TILE_PLAIN, trim);
@@ -309,6 +340,8 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
         int t = ATTACK_FRAMES - pose->attack;
         right_arm = t < 6 ? -2500 * t : -15000 + (t - 6) * 1200;
     }
+    else if (pose->charge > 6) // Feltartva gyűjti az erőt
+        right_arm = -1250 * (pose->charge < 12 ? pose->charge : 12) + sinLerp((frame * 3000) & 32767) / 12;
     if (pose->swimming)
         right_arm = -9000 + sway * 2, left_arm = -9000 - sway * 2;
     draw_arm(-1, right_arm, -700, equipment, skin);

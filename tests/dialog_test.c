@@ -42,7 +42,7 @@ static void test_lines(void)
         if (line->scene)
         {
             CHECK(dialog_next(i) >= 0, "üres jelenet");
-            CHECK(line->first >= 0 && line->first <= line->last && line->last <= STAGES, "szakasz");
+            CHECK(line->first >= 0 && line->first <= line->last && (line->last <= STAGES || line->last == STAGE_END), "szakasz");
             for (int j = 0; j < i; j++)
                 CHECK(dialog_lines[j].scene != line->scene, "kétszer kiosztott jelenet");
             continue;
@@ -100,6 +100,8 @@ static void test_residents(void)
             heard += present;
         }
         CHECK(heard, who->name);
+        // A történet végén se némuljon el senki.
+        CHECK(dialog_present(who, STAGES), who->name);
     }
     CHECK(!dialog_near(0, 0, 0), "a világ sarka üres");
 }

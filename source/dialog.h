@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 
+#define STAGE_END 255 // Akárhány szakaszos a szál, a végéig
 #define DIALOG_TEXT_MAX 90 // Karakter, nem bájt
 
 typedef enum { BODY_KOBOLD, BODY_GOAT, BODY_VOICE, BODY_EXTRA } BodyId;

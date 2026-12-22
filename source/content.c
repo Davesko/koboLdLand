@@ -46,10 +46,10 @@ const MobDef content_mobs[] = {
 const int content_mob_count = COUNT(content_mobs);
 
 const SkillDef content_skills[] = {
-#define SKILL(id, key, name, cls, level, target, range, radius, cooldown, mana, \
-              damage, heal, status, value, time) \
-    { id, name, cls, level, TARGET_##target, range, radius, cooldown, mana, \
-      damage, heal, STATUS_##status, value, time },
+#define SKILL(id, key, name, cls, level, branch, tier, target, range, radius, cooldown, mana, \
+              damage, heal, status, value, time, combo, bonus) \
+    { id, name, cls, level, branch, tier, TARGET_##target, range, radius, cooldown, mana, \
+      damage, heal, STATUS_##status, value, time, STATUS_##combo, bonus },
 #include "skills.def"
 #undef SKILL
 };
@@ -172,5 +172,7 @@ bool class_can_use(const ClassDef *cls, const ItemDef *item)
 
 int weapon_family(int id)
 {
+    static const int family[]={ITEM_SWORD,ITEM_BOW,ITEM_WAND,ITEM_STAFF,ITEM_DAGGER,ITEM_MACE};
+    if(id>=ITEM_SPEAR && id<=ITEM_HAMMER) return family[id-ITEM_SPEAR];
     return id>=ITEM_RUNE_SWORD && id<=ITEM_RUNE_MACE ? ITEM_SWORD+id-ITEM_RUNE_SWORD : id;
 }

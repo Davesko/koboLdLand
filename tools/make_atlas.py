@@ -176,6 +176,34 @@ TILES = [
     lambda x, y: (168, 128, 56) if (x * 2 + y) % 5 == 0 else (224, 192, 104),
     lambda x, y: (56, 32, 24) if abs(x - 7.5) < y / 2.6 else ((200, 168, 112) if x % 8 < 6 else (160, 72, 56)),
 ]
+# Sebzésszámok: 8x8-as számjegyek, csempénként négy.
+FONT = {
+    0: "01110100011000110001100011000101110", 1: "00100011000010000100001000010001110",
+    2: "01110100010000100110010001000011111", 3: "11110000010000101110000010000111110",
+    4: "00010001100101010010111110001000010", 5: "11111100001111000001000011000101110",
+    6: "01110100001000011110100011000101110", 7: "11111000010001000100010000100001000",
+    8: "01110100011000101110100011000101110", 9: "01110100011000101111000010000101110",
+}
+
+
+def digits(first):
+    def lit(x, y):
+        d = first + x // 8 + y // 8 * 2
+        col, row = x % 8 - 1, y % 8
+        if d > 9 or not (0 <= col < 5 and 0 <= row < 7):
+            return False
+        return FONT[d][row * 5 + col] == "1"
+
+    def paint(x, y):
+        if lit(x, y):
+            return (255, 255, 255)
+        near = [(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)
+                if (x + a) // 8 == x // 8 and (y + b) // 8 == y // 8]
+        return (16, 12, 20) if any(lit(a, b) for a, b in near if a >= 0 and b >= 0) else None
+    return paint
+
+
+TILES += [digits(0), digits(4), digits(8)]
 for index, paint in enumerate(TILES):
     tile(index, paint)
 

@@ -24,6 +24,7 @@ enum
     SHEET_TABS = 720,    // 22x22, 24 képpontonként
     SHEET_WOOD = 744,    // 256x48-as, függőlegesen ismételhető deszkák
     WOOD_H = 48,
+    SHEET_SKILLS_MORE = 792, // 32x32, a 25. azonosítótól
 };
 
 // Színsorok: a lap festhető (1-4.) színei helyére kerülnek.
@@ -70,6 +71,8 @@ void ui_background(int sheet_y, int x, int y, int w, int h);
 void ui_tile(int sheet_y, int tile_h, int y, int h); // Teljes szélességű, ismétlődő minta
 void ui_sprite(int sheet_x, int sheet_y, int w, int h, int x, int y, int ramp);
 void ui_sprite_double(int sheet_x, int sheet_y, int w, int h, int x, int y, int ramp);
+void ui_skill(int skill_id, int x, int y); // 32x32-es képességikon
+void ui_skill_small(int skill_id, int x, int y); // 22x22
 void ui_fill(int x, int y, int w, int h, int color);
 void ui_outline(int x, int y, int w, int h, int color);
 void ui_darken(int x, int y, int w, int h);

@@ -1,0 +1,28 @@
+// A gazda csomagja három részben. A dswifi egy gazdacsomagban legfeljebb 276
+// bájtot enged (MAC_CMDBUF_SIZE a dswifi forrásában), a teljes állapot ennél
+// nagyobb. Képkockánként egy rész megy el, így mindegyik másodpercenként 20-szor
+// frissül. A részek külön is érvényesek: egy elveszett csomag nem akasztja meg
+// a többit.
+
+#ifndef WIRE_H
+#define WIRE_H
+
+#include "net_party.h"
+
+#define WIRE_PARTS 3
+#define WIRE_LIMIT 276
+#define WIRE_ALL   ((1 << WIRE_PARTS) - 1)
+
+typedef struct
+{
+    uint16_t sequence;
+    uint8_t part, spare;
+    uint8_t data[268];
+} WirePacket;
+
+_Static_assert(sizeof(WirePacket) <= WIRE_LIMIT, "Nem fér el a wifi csomagjában");
+
+void wire_pack(const HostPacket *view, int part, WirePacket *out);
+bool wire_unpack(const WirePacket *in, HostPacket *view); // Hamis, ha hibás
+
+#endif

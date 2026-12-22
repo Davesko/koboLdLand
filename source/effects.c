@@ -16,7 +16,7 @@ typedef struct
     rgb color;
 } Particle;
 
-#define PARTICLES 72
+#define PARTICLES 120
 
 static Particle particles[PARTICLES];
 static int cursor;
@@ -67,6 +67,33 @@ void effects_burst(int32_t x, int32_t y, int32_t z, rgb color)
     for (int i = 0; i < 14; i++)
         spawn((Particle){ x, y, z, spread(150), 60 + spread(110), spread(150), 620, -14, 36, 0,
                           SPARK, color });
+}
+
+void effects_trail(int32_t x, int32_t y, int32_t z, rgb color, int size)
+{
+    spawn((Particle){ x + spread(90), y + spread(90), z + spread(90), spread(14), spread(14),
+                      spread(14), size, -size / 14 - 4, 14, 0, SPARK, color });
+}
+
+void effects_fire(int32_t x, int32_t y, int32_t z, int32_t area, int count)
+{
+    for (int i = 0; i < count; i++)
+        spawn((Particle){ x + spread(area), y + spread(300), z + spread(area), spread(30),
+                          50 + spread(35), spread(30), 1500 + spread(500), -45, 30, 0, FLAME, WHITE });
+}
+
+void effects_cloud(int32_t x, int32_t y, int32_t z, int32_t area, int count, rgb color)
+{
+    for (int i = 0; i < count; i++)
+        spawn((Particle){ x + spread(area), y + 300 + spread(300), z + spread(area), spread(24),
+                          14 + spread(12), spread(24), 1100 + spread(400), 26, 55, 0, SMOKE, color });
+}
+
+void effects_rise(int32_t x, int32_t y, int32_t z, int32_t area, int count, rgb color)
+{
+    for (int i = 0; i < count; i++)
+        spawn((Particle){ x + spread(area), y + spread(500), z + spread(area), 0, 60 + spread(30), 0,
+                          480, -9, 42, 0, SPARK, color });
 }
 
 static void emit_from_props(int32_t x, int32_t z, int frame)

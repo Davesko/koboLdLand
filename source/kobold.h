@@ -37,6 +37,7 @@ typedef struct
     uint8_t moving;     // 0-31: mennyire lendül a lába
     uint8_t attack;     // Hátralévő képkockák, ATTACK_FRAMES-től
     uint8_t roll;       // Hátralévő képkockák, ROLL_FRAMES-től
+    uint8_t charge;     // Ennyi képkockája tölti az ütést
     bool airborne;
     bool swimming;
 } KoboldPose;

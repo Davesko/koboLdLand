@@ -4,13 +4,16 @@
 
 #include "effects.h"
 #include "gfx.h"
+#include "net_party.h"
 #include "world.h"
 
 #define RUN_SPEED  340
 #define SWIM_SPEED 170
+#define CHARGE_SPEED 190 // Töltés közben lassabb
 #define ROLL_SPEED 560
 #define JUMP_SPEED 380
 #define GRAVITY    22
+#define CHARGE_MAX (HOLD_FRAMES + PERFECT_FRAMES + 1)
 #define BODY       FX(0.25)
 
 #define START_LEVEL 10 // Próbaérték, hogy mind a négy képesség nyitva legyen
@@ -68,10 +71,8 @@ void hero_equip_class(Hero *hero, int class_id, Rng *rng)
             item_make(rng, base, (slot + class_id) % 5, START_LEVEL, &hero->equipment[slot]);
     }
 
-    memset(&hero->skills, 0, sizeof(hero->skills));
-    for (int i = 0, slot = 0; i < content_skill_count && slot < SKILL_SLOTS; i++)
-        if (skillbar_equip(&hero->skills, &hero->progress, slot, content_skills[i].id))
-            slot++;
+    SkillBook book;
+    skill_defaults(&book, &hero->skills, &hero->progress);
 
     Stats stats;
     hero_stats(hero, NULL, &stats);
@@ -147,7 +148,72 @@ static void start_roll(Hero *hero, int16_t yaw)
     hero->yaw = yaw;
 }
 
-void hero_update(Hero *hero, const Input *input, const Camera *camera)
+void hero_dash(Hero *hero, int32_t x, int32_t z, int frames, bool leap)
+{
+    hero->dash = frames;
+    hero->dash_x = x;
+    hero->dash_z = z;
+    hero->pose.roll = hero->pose.charge = 0;
+    if (leap)
+    {
+        hero->vy = GRAVITY * frames / 2;
+        hero->y += 1;
+    }
+}
+
+// Kis lépésekben halad, hogy ne ugorja át a falat.
+static void dash_step(Hero *hero)
+{
+    int32_t dx = (hero->dash_x - hero->x) / hero->dash, dz = (hero->dash_z - hero->z) / hero->dash;
+    for (int i = 0; i < 4; i++)
+    {
+        hero->x += dx / 4;
+        hero->z += dz / 4;
+        world_push_out(&hero->x, &hero->z, BODY);
+    }
+    hero->dash--;
+    if (hero->dash % 3 == 0)
+        effects_dust(hero->x, hero->y, hero->z);
+}
+
+// Röviden nyomva gyenge ütés, tartva töltődik. Elengedéskor csap.
+static int attack(Hero *hero, const Input *input)
+{
+    KoboldPose *pose = &hero->pose;
+    int action = -1;
+    if (hero->recover)
+        hero->recover--;
+    if (pose->roll || pose->swimming || hero->dash)
+    {
+        pose->charge = 0;
+        hero->queued = false;
+        return -1;
+    }
+    if (input->held & KEY_A)
+    {
+        if (pose->charge < CHARGE_MAX)
+            pose->charge++;
+    }
+    else if (pose->charge)
+    {
+        if (pose->charge < HOLD_FRAMES)
+            hero->queued = true;
+        else
+            action = pose->charge < HOLD_FRAMES + PERFECT_FRAMES ? PERFECT : HEAVY;
+        pose->charge = 0;
+    }
+    if (action < 0 && hero->queued && !hero->recover)
+        action = BASIC;
+    if (action >= 0)
+    {
+        hero->queued = false;
+        hero->recover = action == BASIC ? 22 : 26;
+        pose->attack = ATTACK_FRAMES;
+    }
+    return action;
+}
+
+int hero_update(Hero *hero, const Input *input, const Camera *camera)
 {
     KoboldPose *pose = &hero->pose;
     int right = !!(input->held & KEY_RIGHT) - !!(input->held & KEY_LEFT);
@@ -160,11 +226,12 @@ void hero_update(Hero *hero, const Input *input, const Camera *camera)
 
     if (pose->attack)
         pose->attack--;
-    if ((input->pressed & KEY_A) && !pose->attack && !pose->roll && !pose->swimming)
-        pose->attack = ATTACK_FRAMES;
-    if ((input->pressed & KEY_Y) && grounded && !pose->roll && !pose->swimming)
+    int action = attack(hero, input);
+    if (hero->dash)
+        moving = false;
+    if ((input->pressed & KEY_Y) && !hero->dash && grounded && !pose->roll && !pose->swimming)
         start_roll(hero, moving ? direction : hero->yaw);
-    if ((input->pressed & KEY_B) && grounded && !pose->roll)
+    if ((input->pressed & KEY_B) && grounded && !pose->roll && !hero->dash)
     {
         hero->vy = JUMP_SPEED;
         pose->swimming = false;
@@ -181,7 +248,7 @@ void hero_update(Hero *hero, const Input *input, const Camera *camera)
             effects_dust(hero->x, hero->y, hero->z);
     }
     else if (moving)
-        speed = pose->swimming ? SWIM_SPEED : RUN_SPEED;
+        speed = pose->swimming ? SWIM_SPEED : pose->charge > 8 ? CHARGE_SPEED : RUN_SPEED;
 
     if (speed)
     {
@@ -190,7 +257,9 @@ void hero_update(Hero *hero, const Input *input, const Camera *camera)
         world_push_out(&hero->x, &hero->z, BODY);
         pose->stride += speed * 4;
     }
-    pose->moving = fx_clamp(pose->moving + (speed ? 5 : -5), 0, 31);
+    if (hero->dash)
+        dash_step(hero);
+    pose->moving = fx_clamp(pose->moving + (speed || hero->dash ? 5 : -5), 0, 31);
 
     // Rögzített célpontnál azzal szemben marad, különben a futás irányába fordul.
     if (camera->locked && !pose->roll)
@@ -222,6 +291,7 @@ void hero_update(Hero *hero, const Input *input, const Camera *camera)
     }
     pose->swimming = deep && hero->y <= SWIM_Y;
     pose->airborne = hero->y > floor;
+    return action;
 }
 
 void hero_update_body(Hero *hero, int frame)

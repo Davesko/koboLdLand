@@ -44,6 +44,11 @@ static int ring_count;
 static bool bag_shown;
 static bool atlas_open;
 static int active_tab=-1, tracked, detail=-1;
+static int aiming=-1;            // Erre a gombra várja a helyet a térképen
+static bool aimed;               // Most érintette meg
+static int aim_dx, aim_dy;       // Térképi képpont
+static int chosen;               // Kijelölt hely a képességfán
+static bool sure;                // Az újraosztás első nyomása megvolt
 static bool changed;
 static const char *notice, *signal_text;
 static int notice_left;
@@ -124,11 +129,79 @@ static PanelAction touch_tab(int tab)
     else
     {
         active_tab=tab;
-        detail=-1;
+        detail=aiming=-1;
+        sure=false;
         bag_shown=tab==TAB_BAG;
         if(bag_shown) bag_open();
         changed=true;
     }
+    return PANEL_NONE;
+}
+
+int panel_aim(const Hero *hero, int *x, int *y)
+{
+    if (aimed)
+    {
+        // Egy térképi képpont negyed mező.
+        aimed = false;
+        *x = (hero->x >> 8) + aim_dx * 4;
+        *y = (hero->z >> 8) + aim_dy * 4;
+    }
+    const SkillDef *s = aiming >= 0 ? content_skill(hero->skills.id[aiming]) : NULL;
+    return s ? s->range : 0;
+}
+
+// Harc közben a gazda nem engedi átrendezni a képességeket.
+static bool fighting(void)
+{
+    const HostPacket *v = net_party();
+    const PlayerPacket *a = &v->players[net_local_slot()];
+    for (int i = 0; i < BOSS; i++)
+        if (v->mobs[i].hp && v->mobs[i].state & MOB_ANGRY
+            && fx_length(v->mobs[i].x - a->x, v->mobs[i].y - a->y) < 260)
+            return true;
+    return boss_fighting(&v->boss)
+           && fx_length(a->x - BOSS_HOME_X, a->y - BOSS_HOME_Y) < 256;
+}
+
+#define TREE_X  6
+#define TREE_Y  39
+#define TREE_W  46
+#define TREE_H  38
+#define PANE_X  148
+
+static PanelAction study(int action, int *index)
+{
+    if (fighting())
+    {
+        panel_notice("Harcban nem lehet");
+        sure = false;
+        return PANEL_NONE;
+    }
+    *index = action;
+    return PANEL_STUDY;
+}
+
+static PanelAction touch_tree(int x, int y, int *index)
+{
+    bool was_sure = sure;
+    sure = false;
+    changed = true;
+    if (y < 22 && x >= 170)
+    {
+        sure = !was_sure;
+        return was_sure ? study(RESPEC, index) : PANEL_NONE;
+    }
+    if (x < TREE_X + 3 * TREE_W && y >= TREE_Y)
+    {
+        chosen = (x < TREE_X ? 0 : (x - TREE_X) / TREE_W) * SKILL_TIERS
+                 + fx_clamp((y - TREE_Y) / TREE_H, 0, SKILL_TIERS - 1);
+        return PANEL_NONE;
+    }
+    if (x >= PANE_X && y >= 92 && y < 110)
+        return study(LEARN + chosen, index);
+    if (x >= PANE_X && y >= 122)
+        return study(EQUIP + fx_clamp((x - PANE_X) / 26, 0, SKILL_SLOTS - 1) * SKILL_NODES + chosen, index);
     return PANEL_NONE;
 }
 
@@ -164,9 +237,23 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
                 }
             }
         }
+        else if(active_tab==TAB_SKILLS) return touch_tree(x,y,index);
         else panel_close();
         changed=true;
         return PANEL_NONE;
+    }
+    if (aiming >= 0)
+    {
+        int dx = x - MAP_X, dy = y - MAP_Y;
+        if (dx * dx + dy * dy <= MAP_RADIUS * MAP_RADIUS)
+        {
+            aim_dx = dx;
+            aim_dy = dy;
+            aimed = true;
+            *index = aiming;
+            aiming = -1;
+            return PANEL_SKILL;
+        }
     }
     bool left = x < 3 + BUTTON_W;
     if (!left && x < 199)
@@ -184,7 +271,21 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         return PANEL_PET;
     }
     *index = (y >= 56 ? 2 : 0) + !left;
-    return PANEL_SKILL;
+    const SkillDef *skill = content_skill(hero->skills.id[*index]);
+    if (!skill)
+        return touch_tab(TAB_SKILLS);
+    if (skill->target != TARGET_GROUND)
+    {
+        aiming = -1;
+        return PANEL_SKILL;
+    }
+    if (aiming == *index)
+        aiming = -1; // Még egyszer megnyomva: mégse
+    else if (hero->skills.cooldown[*index] || hero->fighter.mana < skill_mana_cost(skill, &hero->fighter))
+        panel_notice("Még nem áll készen");
+    else
+        aiming = *index;
+    return PANEL_NONE;
 }
 
 static void draw_tabs(void)
@@ -201,21 +302,50 @@ static void draw_tabs(void)
     }
 }
 
+// Van-e hatótávon belül olyan célpont, amire most rá tud épülni.
+static bool combo_ready(const Hero *hero, int slot)
+{
+    const SkillDef *s = content_skill(hero->skills.id[slot]);
+    if (!s || s->combo == STATUS_NONE || hero->skills.cooldown[slot]
+        || hero->fighter.mana < skill_mana_cost(s, &hero->fighter))
+        return false;
+    const HostPacket *v = net_party();
+    int lock = v->players[net_local_slot()].lock;
+    bool single = s->target == TARGET_ENEMY || s->target == TARGET_ENEMY_AREA;
+    int best = s->range + s->radius, near = -1;
+    for (int i = 0; i < MOB_COUNT; i++)
+    {
+        const ArenaMob *m = &v->mobs[i];
+        if (!m->hp || (single && lock && i != lock - 1))
+            continue;
+        int d = fx_length(m->x - (hero->x >> 8), m->y - (hero->z >> 8));
+        if (d > best)
+            continue;
+        if (!single && mob_has(m, s->combo))
+            return true;
+        near = i;
+        best = single ? d : best;
+    }
+    return single && near >= 0 && mob_has(&v->mobs[near], s->combo);
+}
+
 static void draw_skill(const Hero *hero, int slot)
 {
     const SkillDef *skill = content_skill(hero->skills.id[slot]);
     int x = skill_pos[slot][0], y = skill_pos[slot][1];
     ui_background(SHEET_PLAY,x,y,BUTTON_W,SKILL_H);
     if (!skill)
+    {
+        ui_text_center(x + BUTTON_W / 2, y + 19, "+", UI_TAN, true);
         return;
+    }
 
-    int icon = skill->id - 1;
     int wait = hero->skills.cooldown[slot];
     int cost = skill_mana_cost(skill, &hero->fighter);
     bool affordable = hero->fighter.mana >= cost;
     char text[16];
 
-    ui_sprite(icon % 8 * 32, SHEET_SKILLS + icon / 8 * 32, 32, 32, x + 11, y + 4, RAMP_GOLD);
+    ui_skill(skill->id, x + 11, y + 4);
     if (!affordable)
         ui_darken(x + 4, y + 4, BUTTON_W - 8, SKILL_H - 8);
     else if (wait)
@@ -232,6 +362,13 @@ static void draw_skill(const Hero *hero, int slot)
     }
     snprintf(text, sizeof(text), "%d", cost);
     ui_text_center(x + BUTTON_W / 2, y + 36, text, affordable ? UI_GREEN : UI_RED, true);
+    // Arany, lüktető keret: most érdemes. Fehér: helyet vár a térképen.
+    if (slot == aiming || combo_ready(hero, slot))
+    {
+        int color = slot == aiming ? UI_WHITE : clock_frames & 16 ? UI_CREAM : GOLD;
+        for (int i = 0; i < 3; i++)
+            ui_outline(x + i, y + i, BUTTON_W - 2 * i, SKILL_H - 2 * i, color);
+    }
 }
 
 // Amitől a gomb képe függ, egy számban.
@@ -240,10 +377,11 @@ static int skill_state(const Hero *hero, int slot)
     const SkillDef *skill = content_skill(hero->skills.id[slot]);
     if (!skill)
         return 0;
+    int light = slot == aiming ? 3 : combo_ready(hero, slot) ? 1 + !!(clock_frames & 16) : 0;
     int cost = skill_mana_cost(skill, &hero->fighter);
     // Elég másodpercenként néhányszor lépni.
     return (hero->skills.cooldown[slot] + 9) / 10 * 2 + (hero->fighter.mana >= cost)
-           + skill->id * 4096;
+           + light * 1024 + skill->id * 4096;
 }
 
 static void draw_quick(const Hero *hero)
@@ -414,7 +552,12 @@ static void draw_map(const Hero heroes[], int count, int local)
     for(int i=0;i<MOB_COUNT;i++)
     {
         int x=v->mobs[i].x/4-px,z=v->mobs[i].y/4-pz;
-        if(v->mobs[i].hp && x*x+z*z<47*47) draw_dot(x,z,ROSE);
+        if(!v->mobs[i].hp || x*x+z*z>=46*46) continue;
+        if(i==v->players[local].lock-1)
+            for(int a=-5;a<=5;a++)
+                for(int b=-5;b<=5;b++)
+                    if(a*a+b*b<=29 && a*a+b*b>10 && on_map(x+a,z+b)) ui_row(MAP_Y+z+b)[MAP_X+x+a]=UI_WHITE;
+        draw_dot(x,z,v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
     }
     const Quest *q=journal_current(&v->rewards[local].journal,tracked);
     if(q && q->x && net_party()->rewards[local].journal.count[tracked]<q->count)
@@ -440,6 +583,19 @@ static void draw_map(const Hero heroes[], int count, int local)
         draw_dot(x,z,GOLD);
     }
     draw_arrow(heroes[local].yaw);
+    const SkillDef *s = aiming >= 0 ? content_skill(heroes[local].skills.id[aiming]) : NULL;
+    if (!s)
+        return;
+    // A hatótáv köre, azon kívül sötétebb.
+    int range = s->range / 4;
+    for (int y = -MAP_RADIUS; y <= MAP_RADIUS; y++)
+        for (int x = -MAP_RADIUS; x <= MAP_RADIUS; x++)
+        {
+            int d = x * x + y * y;
+            if (on_map(x, y) && d > (range - 1) * (range - 1)
+                && (d <= (range + 1) * (range + 1) || (x + y) & 1))
+                ui_row(MAP_Y + y)[MAP_X + x] = d <= (range + 1) * (range + 1) ? UI_WHITE : UI_INK;
+        }
 }
 
 static int arc_level(int value, int max)
@@ -512,7 +668,9 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
             if(m->hp && x*x+z*z<best) { best=x*x+z*z; near=m; }
         }
         if(near && inside && party->wave==2 && near->warning)
-            text=near->kind==MOB_MOTHER?"Méreg! Kitérés":near->kind==MOB_ANVIL?"Csapás! Távolodj":"Manarablás!";
+            text=near->kind==MOB_MOTHER?"Méreg! Kitérés":near->kind==MOB_ANVIL?"Csapás! Távolodj":
+                 near->kind==MOB_TIDE?"Hullám! Bújj hozzá":near->kind==MOB_CINDER?"Tűz! Le az utakról":
+                 near->kind==MOB_MOON?"Életrablás! Távolodj":"Manarablás!";
         else if(near && (!goal || journal->count[tracked]<goal->count)) {
             snprintf(enemy,sizeof(enemy),"%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",
                      content_mob(near->kind)->name,near->level);
@@ -531,16 +689,130 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     }
     greeted=who;
     calm=quiet;
-    if(signal_text) text=signal_text;
+    if(aiming>=0) text="Hova? Bökj a térképre";
+    else if(signal_text) text=signal_text;
     else if(gate) text=gate->label;
     else if(who) text=greeting;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (all || text != drawn_text || (text==enemy && clock_frames%10==0))
-        draw_ribbon(text, notice_left || text==signal_text);
+        draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
     drawn_text = text;
 
     if (all || clock_frames % MAP_FRAMES == 0)
         draw_map(heroes, count, local);
+}
+
+static const char *status_text(const SkillDef *s, char *out, int size)
+{
+    int whole = s->status_time / 10, tenth = s->status_time % 10;
+    static const char *formats[STATUS_COUNT] = {
+        [STATUS_STUN] = "Kábít", [STATUS_SLOW] = "Lassít", [STATUS_POISON] = "Mérgez",
+        [STATUS_REGEN] = "Gyógyít", [STATUS_ATTACK_UP] = "Erősít", [STATUS_GUARD] = "Véd",
+        [STATUS_MARK] = "Megjelöl",
+    };
+    if (s->status == STATUS_NONE)
+        return "";
+    if (s->status == STATUS_STUN)
+        snprintf(out, size, "%s: %d,%d mp", formats[s->status], whole, tenth);
+    else
+        snprintf(out, size, "%s: %d%%, %d mp", formats[s->status], s->status_value, whole);
+    return out;
+}
+
+static void draw_tree(const NetReward *r)
+{
+    static const char *targets[] = { "Egy célpont", "Célpont körül", "Körülötted", "Térképen célzod",
+                                     "Magadra", "Egy társra", "A csapatra" };
+    static const char *needs[STATUS_COUNT] = { [STATUS_STUN] = "kábult", [STATUS_SLOW] = "lassított",
+                                               [STATUS_POISON] = "mérgezett", [STATUS_MARK] = "megjelölt" };
+    SkillBook book;
+    memcpy(book.rank, r->rank, sizeof(book.rank));
+    int cls = r->progress.class_id, points = skill_points_left(&r->progress, &book);
+    char buf[64];
+
+    snprintf(buf, sizeof(buf), "%d pont", points);
+    if (!notice_left)
+        label(88, 8, points ? MINT : MUTE, buf);
+    card(170, 4, 82, 17, sure ? GOLD : SLATE);
+    ui_text_center(211, 8, sure ? "Biztos?" : "Újraosztás", sure ? NIGHT : PAPER, false);
+
+    for (int b = 0; b < SKILL_BRANCHES; b++)
+    {
+        int x = TREE_X + b * TREE_W;
+        ui_text_center(x + TREE_W / 2 - 1, 26, skill_branch(cls, b), GOLD, true);
+        for (int t = 0; t < SKILL_TIERS; t++)
+        {
+            int node = b * SKILL_TIERS + t, y = TREE_Y + t * TREE_H;
+            const SkillDef *s = skill_at(cls, node);
+            if (!s)
+                continue;
+            if (t)
+                ui_fill(x + TREE_W / 2 - 2, y - 4, 3, 5, book.rank[node] ? GOLD : UI_INK);
+            card(x + 1, y, TREE_W - 3, TREE_H - 3, node == chosen ? DEEP : INK);
+            ui_skill(s->id, x + 6, y);
+            if (!book.rank[node])
+                ui_darken(x + 3, y + 2, TREE_W - 7, TREE_H - 7);
+            for (int k = 0; k < SKILL_RANK_MAX; k++) // Rang
+                ui_fill(x + 7 + k * 6, y + 31, 4, 2, k < book.rank[node] ? GOLD : UI_EMPTY);
+            if (skill_can_learn(&book, &r->progress, node))
+                ui_outline(x + 1, y, TREE_W - 3, TREE_H - 3, MINT);
+            else if (node == chosen)
+                ui_outline(x + 1, y, TREE_W - 3, TREE_H - 3, PAPER);
+        }
+    }
+
+    const SkillDef *s = skill_at(cls, chosen);
+    card(PANE_X - 3, 24, 110, 130, INK);
+    if (!s)
+        return;
+    int rank = book.rank[chosen], y = 28;
+    label(PANE_X, y, GOLD, ui_name(s->name));
+    label(PANE_X, y += 11, MUTE, targets[s->target]);
+    if (s->damage_pct)
+        snprintf(buf, sizeof(buf), "Sebzés: %d%%", s->damage_pct);
+    else if (s->heal_pct)
+        snprintf(buf, sizeof(buf), "Gyógyítás: %d%%", s->heal_pct);
+    if (s->damage_pct || s->heal_pct)
+        label(PANE_X, y += 11, PAPER, buf);
+    if (s->status)
+        label(PANE_X, y += 11, PAPER, status_text(s, buf, sizeof(buf)));
+    if (s->combo)
+    {
+        snprintf(buf, sizeof(buf), "%s: +%d%%", needs[s->combo], s->combo_pct);
+        label(PANE_X, y += 11, MINT, buf);
+    }
+    snprintf(buf, sizeof(buf), "%d füst, %d mp", s->mana_pct * r->max_mana / 100, s->cooldown / 10);
+    label(PANE_X, 81, BLUE, buf);
+
+    bool can = skill_can_learn(&book, &r->progress, chosen);
+    card(PANE_X, 92, 104, 18, can ? GOLD : SLATE);
+    if (can)
+        snprintf(buf, sizeof(buf), rank ? "Fejlesztés" : "Megtanulás");
+    else if (rank >= SKILL_RANK_MAX)
+        snprintf(buf, sizeof(buf), "Teljes rang");
+    else if (r->progress.level < s->level)
+        snprintf(buf, sizeof(buf), "%d. szinttől", s->level);
+    else if (chosen % SKILL_TIERS && !book.rank[chosen - 1])
+        snprintf(buf, sizeof(buf), "Előbb a fölötte lévő");
+    else
+        snprintf(buf, sizeof(buf), "Nincs pont");
+    ui_text_center(PANE_X + 52, 97, buf, can ? NIGHT : MUTE, false);
+
+    label(PANE_X, 112, rank ? PAPER : MUTE, "Melyik gombra?");
+    for (int k = 0; k < SKILL_SLOTS; k++)
+    {
+        int x = PANE_X + k * 26;
+        bool here = r->bar[k] == s->id;
+        card(x, 124, 25, 28, here ? DEEP : SLATE);
+        if (r->bar[k])
+            ui_skill_small(r->bar[k], x + 1, 125);
+        else
+            ui_text_center(x + 13, 131, "+", MUTE, false);
+        // Melyik sarokban van a harci képernyőn.
+        ui_fill(x + 3 + (k & 1) * 15, 148, 4, 2, k < 2 ? GOLD : ROSE);
+        if (here)
+            ui_outline(x, 124, 25, 28, GOLD);
+    }
 }
 
 static void book(int local)
@@ -552,8 +824,9 @@ static void book(int local)
     static const char *heads[]={"Táska","Képességek","Küldetésnapló","Csapat","Irányítás"};
     char buf[64];
     wood(0,156);
-    label(10,10,GOLD,heads[active_tab]);
-    label(175,10,MUTE,"START  vissza");
+    bool told=active_tab==TAB_SKILLS && notice_left;
+    label(10,10,told?ROSE:GOLD,told?notice:heads[active_tab]);
+    if(active_tab!=TAB_SKILLS) label(175,10,MUTE,"START  vissza");
     if(active_tab==TAB_QUESTS)
     {
         if(detail<0)
@@ -603,17 +876,7 @@ static void book(int local)
         }
     }
     if(active_tab==TAB_SKILLS)
-        for(int i=0;i<4;i++)
-        {
-            const SkillDef *s=arena_skill(r->progress.class_id,i);
-            if(!s) continue;
-            int y=27+i*32,k=s->id-1;
-            card(6,y,244,30,INK);
-            ui_sprite(k%8*32,SHEET_SKILLS+k/8*32,32,32,9,y-1,RAMP_GOLD);
-            label(45,y+5,PAPER,ui_name(s->name));
-            snprintf(buf,sizeof(buf),"%d MP    %d mp    %d hatótáv",s->mana_pct*r->max_mana/100,s->cooldown/10,s->range?s->range:s->radius);
-            label(45,y+16,MINT,buf);
-        }
+        draw_tree(r);
     if(active_tab==TAB_PARTY)
         for(int i=0;i<NET_MAX_PLAYERS;i++)
         {
@@ -629,10 +892,12 @@ static void book(int local)
     if(active_tab==TAB_MENU)
     {
         card(4,25,248,126,INK);
-        label(12,35,PAPER,"A   Támadás           B   Ugrás");
-        label(12,55,PAPER,"X   Célrögzítés       Y   Gurulás");
-        label(12,75,PAPER,"L / R   Kamera       SELECT   Napszak");
-        label(12,95,MINT,"Képességek a térkép két oldalán");
+        label(12,31,PAPER,"A   Ütés. Tartsd, villanáskor engedd el!");
+        label(12,45,PAPER,"Y   Gurulás       B   Ugrás");
+        label(12,59,PAPER,"X   Röviden: célváltás. Hosszan: elenged");
+        label(12,73,PAPER,"L / R   Kamera       SELECT   Napszak");
+        label(12,87,MINT,"Nagy varázslat: ikon, aztán a térkép");
+        label(12,101,MINT,"Arany keret: most üt nagyot");
         label(12,118,GOLD,"START a harctéren kilép.");
         label(12,135,MUTE,"A próba nem ment az SD-kártyára.");
     }

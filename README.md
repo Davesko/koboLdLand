@@ -68,23 +68,29 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
-## Közös 3D próba, 7-es protokoll
+## Közös 3D próba, 10-es protokoll
 
 A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
 választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
 A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal indulhatsz. A Multiplayer menüben X a gazda, Y a keresés.
 
-- D-pad mozgás, A támadás, B ugrás, Y gurulás, X kamerarögzítés, L/R kamera,
-  SELECT napszak. A kamera követheti az ellenfelet, a támadás a legközelebbit éri.
+- D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT napszak.
+- A támadás: röviden gyenge. Tartsd nyomva, és a felvillanáskor engedd el: ez a
+  legerősebb, és félbeszakítja az ellenfél ütését.
+- X röviden befog egy ellenfelet, újra röviden a következőre vált. Hosszan
+  nyomva elenged. Magától nem vált.
 - A négy képesség a térkép mellett érinthető. A szám a költség, töltéskor a
-  hátralévő idő is látszik. Balra lent ital, jobbra a társ jelzője.
+  hátralévő idő is látszik. Arany keret: a célponton most nagyobbat üt. A nagy
+  varázslatnál a gomb után a térképen bökj oda, ahová szánod.
+- A Tudás fülön a képességfa: tanulás, fejlesztés, gombra tétel, újraosztás.
+- Balra lent ital, jobbra a társ jelzője.
 - A lakók fölött szikra lebeg. Mellettük A vagy a szalag érintése nyitja a
   beszélgetést, A lép tovább, B abbahagyja. Ha ellenség van a közelben, az A üt,
   ilyenkor csak a szalag nyitja. Beszélgetni csak magadnak nyílik meg, a társak
   közben szabadon mozognak.
 - A térkép az atlaszt nyitja. A Napló fülön három küldetésszál van. Nyiss meg egyet,
   jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
-  a piros az ellenfél. A harc a napló és a táska böngészése alatt is folytatódik.
+  a sárga pont nyugodt, a piros támadó ellenfél, a fehér gyűrű a befogott. A harc a napló és a táska böngészése alatt is folytatódik.
 - A táskában koppints a tárgyra az összehasonlításhoz. Újabb koppintás megszünteti
   a kijelölést. Ekkor a Rendezés ritkaság szerint sorba rakja a tárgyakat.
 - START bezárja a megnyitott fület. A harci nézetből START kilép a menübe.
@@ -92,8 +98,9 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
 
 A tömörített nyitány és a három szál a világterv próbaváltozata. A teljes történet
 a vilag/DEMO.md-ben található. A táska 20 férőhelyes. Minden legyőzött Bányarém
-egy fokozattal fejleszti a fegyvert. A gazda környezetében legfeljebb három ellenfél aktív.
-A csoport együtt utazzon. A távoli csapattagoknak nincs külön ellenségszimulációjuk.
+egy fokozattal fejleszti a fegyvert. Az ellenfelek
+állandó táborokban élnek, egyszerre legfeljebb négy csapat ébren.
+A csoport együtt utazzon.
 
 ## Útikalauz
 
