@@ -3,18 +3,20 @@
 Ez a világ közös leírása: hangulat, helyek, szereplők, humor. A demo története:
 [DEMO.md](DEMO.md). A játékszabályok a [JATEKTERV.md](../JATEKTERV.md) fájlban vannak.
 
-**[ELDÖNTVE]** Fantáziadús és nagyon vicces világ, ahol a koboldok cigiznek,
-isznak, bordélyba járnak és tavernákban buliznak. Minden más itt **[JAVASLAT]**.
+**[ELDÖNTVE]** Fantáziadús, durva és abszurd világ, ahol a koboldok cigiznek,
+isznak, bordélyba járnak és tavernákban buliznak. Ami nincs külön jelölve, az itt
+**[JAVASLAT]**.
 
 **Figyelem: a teljes történet le van írva, a csattanóval együtt.**
 
 ## Az alapötlet
 
-Egy egész nép ébred másnaposan, és senki nem emlékszik rá, ki törte össze a
-világot.
+Egy egész nép ébred másnaposan, és senki nem emlékszik rá, ki a fasz törte össze
+a világot.
 
 A koboldok mélyen a föld alatt őrizték a **Lángmagot**, ami melegen és életben
-tartja a világot. Ez szent feladat volt. A gyakorlatban arról gyújtottak rá.
+tartja a világot. Ez szent feladat volt. A gyakorlatban arról gyújtottak
+rá, és aki részeg volt, lehúgyozta.
 
 A **Nagy Buli** éjszakáján a Lángmag darabokra tört, és a szilánkjai szétszóródtak
 a három kontinensen. Ahol földet értek, ott minden megbolondult.
@@ -39,31 +41,42 @@ róla rágyújtani.
 A Lángmagot **Tiszta Vazul**, a köztiszteletben álló elöljáró törte szét. Ő volt
 az egyetlen józan kobold azon az éjszakán, ezért ő az egyetlen, aki emlékszik.
 
-Nem gonosz, csak nagyon fáradt. Harminc éve ő takarít mások bulija után. Azt
+Nem gonosz, csak nagyon fáradt. Harminc éve ő mossa fel mások hányását. Azt
 akarta, hogy egyszer legyen **záróra**. Azt hitte, ha a Láng kisebb lesz, a népe
 is lecsendesedik. Nem számolt vele, hogy a világ is.
 
 Ami ettől jó: **igaza is van egy kicsit.** A végén nem az a kérdés, legyőzzük-e,
-hanem az, hogy ki mosogat el.
+hanem az, hogy ki mossa ki végre azt a kurva harmonikát.
 
 ## Hangnem
 
-1. **A világ komolyan veszi magát, a helyzet nevetséges.** A szereplők nem
-   tudják, hogy viccesek. Nem kacsintanak ki, és nem magyarázzák a poént.
-2. **Hivatalos nyelv teljes káoszra.** Minden katasztrófáról van űrlap.
-3. **Minden szereplő akar valami kicsit és konkrétat.** Egy nadrágot, egy
-   aláírást, egy óra csendet.
-4. **Minden harmadik poén után legyen valami őszinte.** Ettől szeretjük őket.
-5. **Rövid mondatok.** Egy szövegbuborék legfeljebb 90 karakter.
+**[ELDÖNTVE]** Nagyon durva, abszurd, felnőtteknek szóló humor, a Rick és Morty,
+a South Park és a Movie 43 szellemében. A stílus a minta: szereplőt, jelenetet
+és poént nem veszünk át belőlük.
 
-**Határok**
+1. **Káromkodás: igen.** De legyen ritmusa. Ha minden szó „bazmeg”, egyik sem az.
+2. **Abszurd alaphelyzet, halálos komolysággal.** A hányás alkotmányt ír, és az
+   egyetlen kérdés az, hogy átmegy-e a módosító indítvány.
+3. **Mindig egy lépéssel tovább, mint illene.** Ha a poén megvan, kérdezd meg:
+   és ha még *ezután* is történik valami? Aztán vágj el onnan.
+4. **Undorító és szent egyszerre.** A világot megmentő ereklye egy bányászból
+   jön ki. Mindenki tudja. Mindenki rágyújt róla.
+5. **A gagek visszatérnek és rosszabbodnak:** a nedves harmonika, a kecske, a
+   talicska, a számla, a pecsét.
+6. **Egyszer-kétszer legyen valami őszinte.** Négy másodpercig. Aztán valaki
+   beszarik. Enélkül csak zaj az egész.
+7. **Rövid mondatok.** Egy szövegbuborék legfeljebb 90 karakter.
+
+**Szabály a csattanó miatt: Tiszta Vazul soha nem káromkodik.** A demo utolsó
+szava az első. Ha máshol is trágár, elveszik a nyom és a poén is.
+
+**Határok** (ettől még bármi lehet durva)
 
 - Minden szereplő felnőtt. A koboldok közt nincs gyerek a játékban.
-- A bordélyban az ajtó mindig becsukódik. A humor a zavarban lévő vendégről
-  szól, nem a testekről, és soha nem az ott dolgozókról.
-- Az ivásnak és a cigizésnek van ára is: másnaposság, köhögés, számla.
-- Nem viccelünk valódi népcsoportokkal és valódi személyekkel. Kobolddal,
-  libával és hivatallal korlátlanul.
+- A bordélyban az ajtó mindig becsukódik. A vendégen nevetünk, nem az ott
+  dolgozókon. Kényszerből nincs poén.
+- Valódi személy és valódi népcsoport nem céltábla. Kobold, liba, isten és
+  hivatal korlátlanul.
 
 ## A koboldok
 
@@ -73,26 +86,29 @@ Kb. egy méter magasak, nagy fülük, hosszú farkuk és rossz ötleteik vannak.
 
 - **Füst.** Őseik a Lángmagról gyújtottak rá, ezért minden cigi egy kicsit ima.
   A rövid ima neve „szünet”. A hosszú ima neve „munkaidő”.
-- **Pia.** A békekötés, az esküvő és a fogorvosi kezelés is ugyanúgy kezdődik.
+- **Pia.** A békekötés, az esküvő és a műtét is ugyanúgy kezdődik. Gyakran ugyanaz
+  az esemény.
 - **Hitel.** A pénzük a **garas**, de garast ritkán látni. A tekintélyt abban
   mérik, kinek mennyivel mernek adósa maradni.
 
 **Szokások**
 
-- Köszönés: „Van tüzed?” Válasz: „Volt.” A Nagy Buli óta ez már nem vicces.
+- Köszönés: „Van tüzed?” A Nagy Buli óta a válasz: „Volt, bazmeg.”
 - Búcsú: „Írd a többihez.”
-- Káromkodás: „A záróráját!” Rossz helyen verekedés lesz belőle.
+- Szabadon káromkodnak, egyetlen szó kivételével. A „záróra” annyira trágár,
+  hogy a kocsmából is kidobnak érte.
 - Aki elalszik a kocsmában, azt letakarják. Aki elalszik a munkában, azt
-  előléptetik, mert láthatóan bízik a kollégáiban.
+  előléptetik, mert addig sem csinált kárt.
+- Temetésen a halott fizet.
 
 ### A négy kaszt a koboldok szemével
 
 | Kaszt | Civilben | Mottó |
 | --- | --- | --- |
-| Harcos | Kocsmai kidobó | „Szépen kértem. Egyszer.” |
-| Vadász | Orvvadász, a papírjai úton vannak | „Már így találtam.” |
-| Mágus | Autodidakta, a szemöldöke ideiglenesen nincs meg | „Ez szándékos volt.” |
-| Sámán | Pálinkafőző, a gyógyítás mellékhatás | „Ha csíp, akkor használ.” |
+| Harcos | Kocsmai kidobó | „Szépen kértem. Most a székkel kérem.” |
+| Vadász | Orvvadász, a papírjai úton vannak | „Már így találtam. Mind a tizenkettőt.” |
+| Mágus | Autodidakta, a szemöldöke ideiglenesen nincs meg | „Ez szándékos volt. Kinek a lába ez?” |
+| Sámán | Pálinkafőző, a gyógyítás mellékhatás | „Idd meg vagy kend rá. Leszarom, hat.” |
 
 ## Helyek
 
@@ -109,42 +125,49 @@ hordókból, csizmákból és egy felborult hajóból. Tenger nincs a közelben.
 
 - **A Részeg Vakond** – taverna, a város szíve. Itt lehet küldetést felvenni,
   enni, inni, zenélni, verekedni és számlát törleszteni. A padlója azért
-  ragad, hogy a vendégek ne essenek el.
+  ragad, hogy a vendégek ne essenek el. A kecske törzsvendég.
 - **A Bársony Vakondtúrás** – bordély, vörös lámpással és kifogástalan
   könyveléssel. Az ott dolgozók közös tulajdona, ők a város legokosabb lakói.
-  A vendégek fele csak beszélgetni jár oda, és ezt mindenki letagadja. Itt
+  A vendégek fele csak bőgni jár oda, és ezt mindenki letagadja: inkább
+  azt mondják, talicskának öltöztek. Itt
   lehet **híreket** venni, mert itt mindenki mindent elmond.
-- **Elöljáróság** – az egyetlen tiszta épület. Van benne növény. Él.
+- **Elöljáróság** – az egyetlen tiszta épület. Van benne növény. Él, neve van, és
+  nyugdíjra jogosult.
 - **Trafik és Kegytárgybolt** – a kettő ugyanaz a pult.
 - **Főtér** – közepén a Lángoszlop, ahol régen mindenki rágyújtott. Most hideg.
   A városlakók reggelente még mindig odaállnak a cigijükkel, és várnak.
 
 ### Vadászterületek és az első dungeon
 
-- **Kocsonyarét (1–4)** – ide öntötték ki a Nagy Buli maradékát. Azóta lakik.
-- **Farkasfejfájás-erdő (4–8)** – a farkasok is ott voltak a bulin. Csendet kérnek.
-- **Harmadik Műszak (8–10)** – bánya, ahol kilenc napja nem ért véget a műszak.
+- **Kocsonyarét (1–4)** – ide öntötték ki a Nagy Buli hányását. Azóta
+  parlamentje van.
+- **Farkasfejfájás-erdő (4–8)** – a farkasok is ott voltak a bulin.
+  Csendet kérnek. Aki nem adja, azt megeszik, aztán bocsánatot kérnek.
+- **Harmadik Műszak (8–10)** – bánya, ahol kilenc napja nem ért véget a
+  műszak, és azóta senki nem mehetett ki vécére.
 
 ## Szereplők
 
 | Név | Ki ő | Mit akar | Beszédstílus |
 | --- | --- | --- | --- |
-| **Bögre Mama** | A Részeg Vakond kocsmárosa | Hogy egyszer valaki fizessen | Mindent tud, semmin nem lepődik meg |
-| **Madame Puszedli** | A Bársony Vakondtúrás szóvivője | Csendes estét és pontos könyvelést | Elegáns, halálosan udvarias |
-| **Tiszta Vazul** | Elöljáró, titokban a tettes | Rendet, és hogy ne kelljen félnie a haragtól | Kedves, teát kínál, mindig tudja a dátumot |
-| **Pernye Bódog** | Bányamester, később a Bányarém | Hogy valaki aláírja a jelenléti ívét | Lelkiismeretes, amíg meg nem őrül |
-| **Öreg Csikk** | Trafikos és pap | Még egyszer rágyújtani a Lángról | Prédikál, köhög, prédikál |
-| **Kampó** | Behajtó liba | A pénzt | Gágog. Mindenki pontosan érti |
+| **Bögre Mama** | A Részeg Vakond kocsmárosa | Hogy egyszer valaki fizessen | Anyáskodva káromkodik, semmin nem lepődik meg |
+| **Madame Puszedli** | A Bársony Vakondtúrás szóvivője | Csendes estét és pontos könyvelést | Elegáns, udvarias, egy mondattal megöl |
+| **Tiszta Vazul** | Elöljáró, titokban a tettes | Rendet, és hogy ne kelljen félnie a haragtól | Kedves, teát kínál, **soha nem káromkodik** |
+| **Pernye Bódog** | Bányamester, később a Bányarém | Hogy valaki aláírja a jelenléti ívét | Lelkiismeretes, összeszorított foggal és mással |
+| **Öreg Csikk** | Trafikos és pap | Még egyszer rágyújtani a Lángról | Prédikál, köhög, túl sokat árul el magáról |
+| **Kampó** | Behajtó liba | A pénzt | Gágog, a felirat fordítja: részletes fenyegetés |
+| **A kecske** | Törzsvendég, a buliban ő volt a pap | Semmit. Mindent látott | Nem szól. Néz |
 
-**Miért libák a behajtók?** Mert megpróbáltak mást is, de a libától mindenki fél.
+**Miért libák a behajtók?** Mert a verőlegényeket le lehetett itatni. A liba
+józanul is ilyen.
 
 ## Petek a demóban
 
 | Pet | Milyen | Passzív | Aktív |
 | --- | --- | --- | --- |
-| **Hamutartó béka** | Megeszi a csikket, füstkarikát böfög | Gyorsabb manatöltés | Füstfelhő: lassít |
-| **Részeges mosómedve** | Mindent megmos, a pénztárcádat is | Kicsit több drop | Belopózik és rúg egyet |
-| **Felmondott csille** | Kis bányakocsi, saját akarata van | Több páncél | Beleszalad az ellenségbe |
+| **Hamutartó béka** | Megeszi a csikket, füstkarikát fingik | Gyorsabb manatöltés | Füstfelhő: lassít |
+| **Részeges mosómedve** | Mindent megmos, a pénztárcádat is, a harmonikát nem | Kicsit több drop | Belopózik és rúg egyet |
+| **Felmondott csille** | Kis bányakocsi, saját akarata van | Több páncél | Leszarja a féket, és nekimegy az ellenségnek |
 
 ## Ivás, füst, buli a játékmenetben
 
@@ -152,8 +175,8 @@ Ne csak díszlet legyen. Az első kettő a már kész harci hatásokra épülhet
 
 | Tevékenység | Előny | Ára |
 | --- | --- | --- |
-| **Sör, pálinka** | Nagyobb támadás egy ideig | A harmadiknál imbolyog a kamera, utána másnaposság |
-| **Cigiszünet** | Állva gyorsan tölti a manát (hideg cigivel is, a szünet az szünet) | Köhögés: a közeli mobok meghallják |
+| **Sör, pálinka** | Nagyobb támadás egy ideig | A harmadiknál imbolyog a kamera, az ötödiknél hányás: csúszós folt, a mobok is elesnek rajta |
+| **Cigiszünet** | Állva gyorsan tölti a manát (hideg cigivel is, a szünet az szünet) | Köhögőroham: a közeli mobok meghallják |
 | **Tánc a tavernában** | Ritmusjáték az érintőképernyőn, hárman együtt is | Ha rontasz, az egész kocsma látja |
 | **A Bársony Vakondtúrás** | „Kipihent”: kicsit több XP egy ideig, és egy hír | Garas, és hogy a többiek látják, ahogy kijössz |
 | **Kocsmai verekedés** | Küzdőtér, ahol egymás ellen is lehet menni | A törött bútor a számlára megy |
@@ -166,7 +189,8 @@ Ferde felülnézet, 3D terep, pixeles karakterek (lásd a játéktervet).
   demóban az őrkulcs a nyakban, a demo végétől a cigi parazsa. A figura kicsi, ezért ennyiből kell felismerni.
 - **A fénypont színe a játékos színe.** Kevés élettel halványul, halálkor kialszik
   és füstöl. Így a fény egyszerre dísz, játékosjelzés és életcsík.
-- **Tétlenül** a kobold rágyújtana (a demo után sikerül is), vakarózik, a farkába botlik.
+- **Tétlenül** a kobold rágyújtana (a demo után sikerül is), vakarózik,
+  és megszagolja.
 - **Házak:** semmi nem függőleges. Kevés háromszög, erős, görbe formák.
 - **Fény:** kint hideg és kékes, mert a Láng nincs meg. A taverna ablaka meleg
   narancs. A játékos mindig lássa, hol várja valaki.
@@ -179,12 +203,12 @@ Ferde felülnézet, 3D terep, pixeles karakterek (lásd a játéktervet).
 | Farkasfejfájás-erdő | Sötétkék, ezüst, tompa lila |
 | Harmadik Műszak | Fekete, rozsda, parázsnarancs |
 
-**Hang:** kicsit hamis harmonika, tuba, bögrék ütemre. Minden téma ugyanannak a
+**Hang:** nedves harmonika (valaki belehányt), tuba, bögrék ütemre. Minden téma ugyanannak a
 kocsmadalnak a változata: az erdőben lassan, a bányában kalapáccsal, a
-főellenségnél dühösen. A demo végén hangzik el először rendesen.
+főellenségnél dühösen. A demo végén kiöntik a harmonikát, és akkor
+szól először tisztán.
 
 ## Nyitott kérdések
 
 - Tetszik a csattanó, vagy legyen más a tettes?
-- Mennyire legyen durva a szöveg? Most enyhén trágár, de nem káromkodós.
 - Vazult a végén le kell győzni, vagy meg lehet egyezni vele?

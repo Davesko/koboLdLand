@@ -112,8 +112,8 @@ Végső cél 3 kontinens. Egyik a másik után készül el, nem párhuzamosan.
 Felépítés: a kontinens összekapcsolt **zónákból** áll, zónánként egy
 betöltéssel. Nem egyetlen folytonos világ, mert az nem fér a memóriába.
 
-**[ELDÖNTVE]** Fantáziadús és nagyon vicces világ: a koboldok cigiznek, isznak,
-bordélyba járnak és tavernákban buliznak.
+**[ELDÖNTVE]** Fantáziadús, nagyon durva és abszurd humorú, felnőtteknek szóló
+világ: a koboldok cigiznek, isznak, bordélyba járnak és tavernákban buliznak.
 
 **Történetvázlat:** a koboldok a föld alatt őrizték a Lángmagot, ami életben
 tartja a világot. A Nagy Buli éjszakáján valaki darabokra törte, és másnap senki
