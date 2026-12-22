@@ -59,6 +59,7 @@ void net_character(int class_id, int weapon, int look)
 {
     me.class_id = class_id;
     me.weapon = weapon;
+    me.revision = me.quality = 0;
     me.look = look;
     me.zone = 2;
     if (state == NET_OFF)
@@ -67,6 +68,19 @@ void net_character(int class_id, int weapon, int look)
         me.id = 1;
         strcpy(me.name, "Kobold");
         party_init(&party, 1);
+    }
+}
+
+void net_gear(const Item *items, bool swapped)
+{
+    Stats gear={0};
+    for (int i=1;i<SLOT_COUNT;i++) item_add_stats(&items[i], &gear);
+    for (int i=0;i<STAT_COUNT;i++) me.gear[i]=gear.value[i];
+    if(swapped)
+    {
+        me.weapon=items[0].base_id;
+        me.quality=items[0].rarity;
+        ++me.revision;
     }
 }
 

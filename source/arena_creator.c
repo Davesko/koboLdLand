@@ -1,5 +1,5 @@
 #include "arena_creator.h"
-#include "panel.h"
+#include "menu_style.h"
 #ifndef UI_PREVIEW
 #include <nds.h>
 #endif
@@ -73,7 +73,7 @@ void arena_preview(void)
             int x=7+(i%2)*123,y=28+(i/2)*30;
             bool on=i==cls;
             card(x,y,119,27,on?MINT:INK);
-            icon(x+7,y+9,on?DEEP:GOLD,1+i%6);
+            ui_sprite((i%2)*128+6,SHEET_SKILLS+i/2*32+5,20,22,x+2,y+2,RAMP_GOLD);
             label(x+22,y+5,on?NIGHT:PAPER,class_name(content_classes[i].id));
             label(x+22,y+16,on?DEEP:MUTE,roles[i]);
         }
@@ -84,7 +84,7 @@ void arena_preview(void)
             int x=7+i*123;
             card(x,133,119,23,i==weapon?DEEP:INK);
             label(x+10,141,i==weapon?MINT:MUTE,weapon_name(arena_weapon(content_classes[cls].id,i)));
-            if(i==weapon) icon(x+99,140,MINT,2);
+            if(i==weapon) label(x+99,141,MINT,"+");
         }
     }
     else

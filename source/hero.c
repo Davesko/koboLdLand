@@ -13,6 +13,8 @@
 #define GRAVITY    22
 #define BODY       FX(0.25)
 
+#define START_LEVEL 10 // Próbaérték, hogy mind a négy képesség nyitva legyen
+
 void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, KoboldLook look)
 {
     memset(hero, 0, sizeof(*hero));
@@ -21,12 +23,13 @@ void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, Kobo
     hero->y = world_height(x, z);
     hero->yaw = yaw;
     hero->look = look;
-    hero->class_id = class_id;
+    hero->progress.class_id = class_id;
+    hero->potions = 5;
 }
 
 static int next_usable(const Hero *hero, SlotId slot, int after)
 {
-    const ClassDef *cls = content_class(hero->class_id);
+    const ClassDef *cls = content_class(hero->progress.class_id);
     for (int i = 0; i < content_item_count; i++)
     {
         const ItemDef *item = &content_items[i];
@@ -36,37 +39,105 @@ static int next_usable(const Hero *hero, SlotId slot, int after)
     return 0;
 }
 
-void hero_next_item(Hero *hero, SlotId slot, Rng *rng)
+void hero_stats(const Hero *hero, const Item *item, Stats *out)
 {
-    Item *item = &hero->equipment[slot];
-    int base = item->base_id;
-    int rarity = item->rarity;
+    int slot = item && item->base_id ? (int)content_item(item->base_id)->slot : -1;
+    Stats gear = { 0 };
+    for (int i = 0; i < SLOT_COUNT; i++)
+        item_add_stats(i == slot ? item : &hero->equipment[i], &gear);
+    stats_for_player(&hero->progress, &gear, out);
+}
 
-    // Előbb a ritkaságok sorban, aztán a következő alaptípus.
-    if (base && rarity < RARITY_LEGENDARY)
-        rarity++;
-    else
-    {
-        base = next_usable(hero, slot, base);
-        rarity = RARITY_COMMON;
-    }
-
-    if (base)
-        item_make(rng, base, rarity, 10, item);
-    else
-        memset(item, 0, sizeof(*item));
+static void refresh_stats(Hero *hero)
+{
+    Stats stats;
+    hero_stats(hero, NULL, &stats);
+    fighter_set_stats(&hero->fighter, &stats, hero->progress.level);
 }
 
 void hero_equip_class(Hero *hero, int class_id, Rng *rng)
 {
-    hero->class_id = class_id;
+    progress_init(&hero->progress, class_id);
+    hero->progress.level = START_LEVEL;
+
     memset(hero->equipment, 0, sizeof(hero->equipment));
     for (int slot = 0; slot < SLOT_COUNT; slot++)
     {
         int base = next_usable(hero, slot, 0);
         if (base)
-            item_make(rng, base, (slot + class_id) % 5, 10, &hero->equipment[slot]);
+            item_make(rng, base, (slot + class_id) % 5, START_LEVEL, &hero->equipment[slot]);
     }
+
+    memset(&hero->skills, 0, sizeof(hero->skills));
+    for (int i = 0, slot = 0; i < content_skill_count && slot < SKILL_SLOTS; i++)
+        if (skillbar_equip(&hero->skills, &hero->progress, slot, content_skills[i].id))
+            slot++;
+
+    Stats stats;
+    hero_stats(hero, NULL, &stats);
+    fighter_init(&hero->fighter, &stats, hero->progress.level);
+}
+
+void hero_fill_bag(Hero *hero, Rng *rng)
+{
+    memset(hero->bag, 0, sizeof(hero->bag));
+    for (int i = 0; i < 14; i++)
+    {
+        const ItemDef *item = &content_items[rng_range(rng, 0, content_item_count - 1)];
+        // Az első nyolcat biztosan felveheti.
+        while (i < 8 && !class_can_use(content_class(hero->progress.class_id), item))
+            item = &content_items[rng_range(rng, 0, content_item_count - 1)];
+        item_make(rng, item->id, i % 5, START_LEVEL, &hero->bag[i]);
+    }
+}
+
+bool hero_can_wear(const Hero *hero, const Item *item)
+{
+    const ItemDef *def = content_item(item->base_id);
+    return def && def->min_level <= hero->progress.level
+           && class_can_use(content_class(hero->progress.class_id), def);
+}
+
+bool hero_wear(Hero *hero, int bag_index)
+{
+    Item *item = &hero->bag[bag_index];
+    if (!hero_can_wear(hero, item))
+        return false;
+    Item *worn = &hero->equipment[content_item(item->base_id)->slot];
+    Item old = *worn;
+    *worn = *item;
+    *item = old;
+    refresh_stats(hero);
+    return true;
+}
+
+bool hero_take_off(Hero *hero, SlotId slot)
+{
+    for (int i = 0; i < BAG_SIZE; i++)
+    {
+        if (hero->bag[i].base_id)
+            continue;
+        hero->bag[i] = hero->equipment[slot];
+        hero->equipment[slot] = (Item){ 0 };
+        refresh_stats(hero);
+        return true;
+    }
+    return false;
+}
+
+void hero_drop(Hero *hero, int bag_index)
+{
+    hero->bag[bag_index] = (Item){ 0 };
+}
+
+bool hero_drink(Hero *hero)
+{
+    if (!hero->potions || hero->potion_wait)
+        return false;
+    hero->potions--;
+    hero->potion_wait = POTION_REST;
+    fighter_heal(&hero->fighter, hero->fighter.stats.value[STAT_HP] * 2 / 5);
+    return true;
 }
 
 static void start_roll(Hero *hero, int16_t yaw)
@@ -151,6 +222,24 @@ void hero_update(Hero *hero, const Input *input, const Camera *camera)
     }
     pose->swimming = deep && hero->y <= SWIM_Y;
     pose->airborne = hero->y > floor;
+}
+
+void hero_update_body(Hero *hero, int frame)
+{
+    Fighter *fighter = &hero->fighter;
+    fighter_update(fighter);
+    skillbar_update(&hero->skills);
+    if (hero->potion_wait)
+        hero->potion_wait--;
+
+    // A láva éget, de amíg nincs halál a játékban, egy élet mindig marad.
+    if (frame % 30 == 0 && !hero->pose.airborne
+        && world_ground(hero->x >> 12, hero->z >> 12) == GROUND_LAVA)
+    {
+        int burn = fighter->stats.value[STAT_HP] / 12;
+        fighter->hp = fighter->hp > burn ? fighter->hp - burn : 1;
+        effects_burst(hero->x, hero->y + FX(0.3), hero->z, RGB15(31, 14, 3));
+    }
 }
 
 void hero_draw(const Hero *hero, int frame)

@@ -62,11 +62,16 @@ terület vagy dungeon → jobb loot.**
 | B | Ugrás |
 | Y | Gurulás (kitérés) |
 | X | Célpont rögzítése |
-| Érintés | Négy képesség, felszerelés, térkép |
-| START | Menü |
+| Érintés | Négy képesség, ital, társállat, térkép és a fülek |
+| START | Nyitott fülből vissza a harchoz, különben menü |
 
 **[ELDÖNTVE]** Felül szinte csak a játékvilág látszik, minden kijelzés az alsó
 képernyőre kerül. A képességek ezért nagy, hüvelykujjal elérhető gombok.
+
+**[ELDÖNTVE]** Az alsó képernyő faragott fa és bronz. Harc közben középen kerek
+térkép van, körülötte az élet (piros) és a füst (zöld) íve. Alul öt fül: táska,
+képességek, küldetések, csapat, menü. A világ nyitott fülnél sem áll meg.
+Kész a harci nézet és a táska, a többi fül és a nagy térkép még hiányzik.
 
 ### Harc [JAVASLAT]
 
@@ -237,7 +242,7 @@ Külön modulokban vannak, így nem ütköznek.
 | Terület | Első feladat | Fájlok |
 | --- | --- | --- |
 | **A – Hálózat** | 1. mérföldkő: gazda, csatlakozás, pozíciók | `source/net.*` |
-| **B – Világ és látvány** | Kamera, 3D tesztterep, koboldmodell | `source/explore.*`, `world*`, `camera.*`, `kobold.*`, `hero.*`, `effects.*`, `sky.*`, `panel.*`, `gfx.*`, `fx.*`, `content/pieces.def`, `content/world.def`, `graphics/`, `tools/` |
+| **B – Világ és látvány** | Kamera, 3D tesztterep, koboldmodell | `source/explore.*`, `world*`, `camera.*`, `kobold.*`, `hero.*`, `effects.*`, `sky.*`, `panel.*`, `bag.*`, `ui*`, `gfx.*`, `fx.*`, `content/pieces.def`, `content/world.def`, `graphics/`, `tools/` |
 | **C – Szabályok és tartalom** | Jellemzők, XP, sebzés, loot-generálás és a `content/` formátuma | `source/stats.*`, `source/loot.*`, `source/combat.*`, `source/skills.*`, `source/rng.*`, `source/content.*`, `content/`, `tests/` |
 
 `main.c`-t és a közös adatszerkezeteket csak előre szólva módosítsátok.

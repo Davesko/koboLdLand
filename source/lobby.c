@@ -1,5 +1,5 @@
 #include "lobby.h"
-#include "panel.h"
+#include "menu_style.h"
 #include <nds.h>
 #include <stdio.h>
 static int selected;

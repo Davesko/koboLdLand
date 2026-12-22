@@ -2,6 +2,8 @@
 #include <nds.h>
 #include "arena_creator.h"
 #include "lobby.h"
+#include "menu_style.h"
+#include <string.h>
 #include "effects.h"
 #include "gfx.h"
 #include "panel.h"
@@ -15,7 +17,7 @@ static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
 static Camera camera;
 static Rng rng;
-static int frame,local,page,locked=-1;
+static int frame,local,locked=-1;
 static uint32_t mask;
 static NetPosition positions[NET_MAX_PLAYERS];
 static int32_t home_x,home_z;
@@ -29,7 +31,7 @@ static void outfit(Hero *h,PlayerPacket a,int rarity)
 {
     if (!content_class(a.class_id) || !content_item(a.weapon)) return;
     h->look=decode(a.look);
-    if (!h->equipment[SLOT_BODY].base_id || h->class_id!=a.class_id)
+    if (!h->progress.level || h->progress.class_id!=a.class_id)
     {
         hero_equip_class(h,a.class_id,&rng);
         h->equipment[SLOT_HEAD]=(Item){0};
@@ -45,7 +47,8 @@ static void start(void)
     local=scene==PLAY?net_local_slot():0;
     mask=1u<<local;
     locked=-1;
-    page=0;
+    panel_close();
+    panel_changed();
     world_stream(home_x,home_z,25);
     effects_init();
     for(int i=0;i<NET_MAX_PLAYERS;i++)
@@ -56,6 +59,11 @@ static void start(void)
     }
     Hero *h=&heroes[local];
     outfit(h,a,0);
+    if(scene==PLAY)
+    {
+        hero_fill_bag(h,&rng);
+        net_gear(h->equipment,false);
+    }
     camera_init(&camera,h->x,h->y,h->z,16384);
 }
 
@@ -101,10 +109,18 @@ static void update(Input input)
     if(input.pressed&KEY_TOUCH)
     {
         int x=input.touch_x,y=input.touch_y;
-        if(y>=132 && x>=7 && x<249 && y<192)
-            action=X_SKILL+(y-132)/30*2+x/128;
-        else if(page && x>=147 && y>=60 && y<93) pet=true;
-        else if(y>=26 && y<115) page^=1;
+        Item before=h->equipment[SLOT_WEAPON];
+        int index=0;
+        switch(panel_touch(h,x,y,&index))
+        {
+            case PANEL_SKILL: action=X_SKILL+index; break;
+            case PANEL_PET: pet=true; panel_changed(); break;
+            case PANEL_POTION: action=DRINK; break;
+            case PANEL_LOOK: case PANEL_CLASS:
+                panel_close(); panel_notice("Külső a főmenüben"); break;
+            default: break;
+        }
+        net_gear(h->equipment,memcmp(&before,&h->equipment[0],sizeof(Item))!=0);
     }
     if(input.pressed&KEY_SELECT) sky_skip();
     lock_target(h,input.pressed&KEY_X);
@@ -123,7 +139,34 @@ static void update(Input input)
         Hero *other=&heroes[i];
         const PlayerPacket *a=&v->players[i];
         const NetReward *r=&v->rewards[i];
-        outfit(other,*a,r->rarity);
+        if(i!=local) outfit(other,*a,r->rarity);
+        if(i==local && a->id)
+        {
+            static uint16_t last;
+            if(r->drops!=last && r->drops)
+            {
+                int k=0;
+                while(k<BAG_SIZE && h->bag[k].base_id) ++k;
+                if(k<BAG_SIZE) h->bag[k]=r->last_drop;
+                panel_notice(k<BAG_SIZE?"Új zsákmány":"Tele a táska");
+                panel_changed();
+            }
+            last=r->drops;
+            Item *w=&h->equipment[0];
+            if(w->base_id==a->weapon && w->rarity<r->rarity)
+            {
+                item_make(&rng,a->weapon,r->rarity,10,w);
+                panel_changed();
+            }
+            h->progress=r->progress;
+            h->fighter.hp=r->hp;
+            h->fighter.mana=r->mana;
+            h->fighter.stats.value[STAT_HP]=r->max_hp;
+            h->fighter.stats.value[STAT_MANA]=r->max_mana;
+            h->potions=r->potions;
+            h->potion_wait=r->potion_wait;
+            for(int j=0;j<4;j++) h->skills.cooldown[j]=r->cooldown[j]*60;
+        }
         if(i!=local)
         {
             other->x=positions[i].x*256;
@@ -240,7 +283,7 @@ void explore_run(void)
                 }
             }
         }
-        else if(input.pressed&KEY_START)
+        else if((input.pressed&KEY_START) && !panel_close())
         {
             net_leave();
             scene=LOBBY;
@@ -249,7 +292,7 @@ void explore_run(void)
         if(scene==PLAY)
         {
             update(input);
-            if(!(frame%4) || input.pressed) { panel_draw(local,page); panel_end(); }
+            panel_draw(heroes,NET_MAX_PLAYERS,local);
             sky_update();
         }
         else
@@ -260,7 +303,7 @@ void explore_run(void)
             camera.z=h->z+FX(2.15);
             camera.y=h->y+FX(1.05);
             if(scene==CREATE) arena_preview(); else lobby_draw();
-            panel_end();
+            ui_flush();
         }
         effects_update(heroes[local].x,heroes[local].z,frame);
         draw();

@@ -11,6 +11,6 @@ void sky_init(void);
 void sky_update(void);
 void sky_skip(void); // Ugrás a következő napszakra
 void sky_draw(const Camera *camera);
-const char *sky_name(void);
+int sky_phase(void); // 0 hajnal, 1 nappal, 2 alkony, 3 éjjel
 
 #endif

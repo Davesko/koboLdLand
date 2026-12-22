@@ -6,15 +6,14 @@
 
 typedef struct
 {
-    const char *name;
     rgb zenith, horizon, light;
 } Phase;
 
 static const Phase phases[4] = {
-    { "Hajnal", RGB15(13, 14, 25), RGB15(30, 21, 20), RGB15(29, 25, 25) },
-    { "Nappal", RGB15(9, 18, 30),  RGB15(22, 28, 31), RGB15(31, 31, 31) },
-    { "Alkony", RGB15(13, 7, 21),  RGB15(31, 17, 12), RGB15(31, 23, 19) },
-    { "Ejjel",  RGB15(2, 2, 9),    RGB15(8, 8, 18),   RGB15(12, 13, 21) },
+    { RGB15(13, 14, 25), RGB15(30, 21, 20), RGB15(29, 25, 25) },
+    { RGB15(9, 18, 30),  RGB15(22, 28, 31), RGB15(31, 31, 31) },
+    { RGB15(13, 7, 21),  RGB15(31, 17, 12), RGB15(31, 23, 19) },
+    { RGB15(2, 2, 9),    RGB15(8, 8, 18),   RGB15(12, 13, 21) },
 };
 
 #define PHASE_FRAMES (DAY_FRAMES / 4)
@@ -45,9 +44,9 @@ void sky_skip(void)
     day_time = (day_time / PHASE_FRAMES + 1) % 4 * PHASE_FRAMES;
 }
 
-const char *sky_name(void)
+int sky_phase(void)
 {
-    return phases[day_time / PHASE_FRAMES].name;
+    return day_time / PHASE_FRAMES;
 }
 
 // Lent a köd színébe olvad, így nem látszik a terep széle.

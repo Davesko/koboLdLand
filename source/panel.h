@@ -1,14 +1,24 @@
+// Az alsó, érintős képernyő: harci nézet térképpel és képességekkel, alul fülek.
+
 #ifndef PANEL_H
 #define PANEL_H
-#include "net_party.h"
-enum { NIGHT=1, INK, SLATE, EDGE, PAPER, MUTE, MINT, DEEP, GOLD, ROSE, BLUE, PLUM, LEAF, TRAIL, SEA };
+
+#include "hero.h"
+
+typedef enum
+{
+    PANEL_NONE,
+    PANEL_CLASS,  // Másik kasztot kér
+    PANEL_LOOK,   // Másik kinézetet kér
+    PANEL_SKILL,  // index: 0-3
+    PANEL_POTION, PANEL_PET,
+} PanelAction;
+
 void panel_init(void);
-void panel_begin(const char *title,const char *step);
-void panel_end(void);
-void card(int x,int y,int w,int h,int color);
-void label(int x,int y,int color,const char *text);
-void icon(int x,int y,int color,int kind);
-void panel_draw(int local,int page);
-const char *class_name(int id);
-const char *weapon_name(int id);
+PanelAction panel_touch(Hero *hero, int x, int y, int *index);
+bool panel_close(void); // Vissza a harci nézetre. Hamis, ha már ott volt.
+void panel_changed(void); // Más a felszerelés vagy a kaszt
+void panel_notice(const char *text); // Rövid üzenet a szalagon
+void panel_draw(const Hero heroes[], int count, int local);
+
 #endif

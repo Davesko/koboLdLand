@@ -42,6 +42,8 @@ static void equip(NetParty *p, int i, bool reset)
 {
     Progress *progress = &p->view.rewards[i].progress;
     Stats gear = {0}, stats;
+    for(int k=0;k<STAT_COUNT;k++)
+        gear.value[k]=p->view.players[i].gear[k];
     item_add_stats(&p->weapons[i], &gear);
     stats_for_player(progress, &gear, &stats);
     if (!reset)
@@ -210,6 +212,15 @@ static void act(NetParty *p, int i)
     PlayerPacket *a = &v->players[i];
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
+    if(a->action==DRINK && fighter_alive(hero) && r->potions && !r->potion_wait)
+    {
+        if(fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
+        {
+            --r->potions;
+            r->potion_wait=600;
+        }
+        return;
+    }
     if (!fighter_can_act(hero) || a->action > EVADE)
         return;
     if (a->action == EVADE)
@@ -403,6 +414,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             *r = (NetReward){0};
             progress_init(&r->progress, a.class_id);
             r->progress.level = 10;
+            r->potions=5;
             item_make(&p->rng, a.weapon, RARITY_COMMON, 10, &p->weapons[i]);
             equip(p, i, true);
         }
@@ -410,14 +422,25 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             request[i] = party_newer(a.attack, old->attack) && a.zone == v->zone && !change;
             a.class_id = old->class_id;
-            a.weapon = old->weapon;
+            bool swap=a.revision!=old->revision && a.quality<=RARITY_LEGENDARY &&
+                      class_can_use(content_class(old->class_id),weapon);
+            if(!swap) a.weapon=old->weapon;
+            else
+            {
+                r->rarity=a.quality;
+                item_make(&p->rng,a.weapon,r->rarity,10,&p->weapons[i]);
+                r->charge=r->echo=r->pulse=0;
+            }
+            bool refresh=swap || memcmp(a.gear,old->gear,sizeof(a.gear));
             a.look = old->look;
             *old = a;
+            if(refresh) equip(p,i,false);
         }
         if (change || !active(v,i) || !fighter_alive(&p->heroes[i]))
             r->echo = r->pulse = r->charge = 0;
         else
             echo_tick(p,i);
+        if (r->potion_wait) --r->potion_wait;
         if (r->evade) --r->evade;
         if (r->flash) --r->flash;
         if (p->cooldown[i]) --p->cooldown[i];
