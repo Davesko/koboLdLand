@@ -21,6 +21,15 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 - **[JAVASLAT]** Saját világ, nevek és grafika. A WoW csak hangulati minta,
   semmit nem veszünk át belőle.
 
+### Harc és felfedezés [ELDÖNTVE]
+
+- A játék legyen kihívás. A győzelemhez számítson a kombók időzítése, a helyezkedés és az ellenfélhez választott felszerelés.
+- A történet és a szintlépések során új útvonalak és egyre összetettebb harci helyzetek nyíljanak meg.
+- A települések és állomások között különböző lények éljenek. A játékos találjon felfedeznivalót a kijelölt úton kívül is, és lássa a világ lakóit a saját dolguk után járni.
+- Legyen meglovagolható pet, amellyel gyorsabban járhatjuk be a világot.
+
+Az első játszható útvonal és az egyensúlyozás részletei a [harc és felfedezés tervében](FELFEDEZES.md) szerepelnek javaslatként.
+
 ## Játékmenet
 
 A kör: **küldetés vagy farmolás → XP és loot → erősebb karakter → nehezebb
@@ -91,7 +100,7 @@ számok: `content/skills.def`):
 ### Petek [JAVASLAT]
 
 A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
-aktív képességük van. Egyszerre egy lehet kint. Később hátasok is.
+aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
 
 ### Küldetések [JAVASLAT]
 
