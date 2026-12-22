@@ -88,6 +88,7 @@ void lobby_draw(void)
             printf("A: jatek egyedul\n");
             printf("X: kozos jatek inditasa\n");
             printf("Y: csatlakozas\n");
+            printf("SELECT: 3D vilag (proba)\n");
             return;
         case NET_SCANNING:
             draw_host_list();
