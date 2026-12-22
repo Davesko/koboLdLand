@@ -18,6 +18,7 @@ void panel_init(void);
 PanelAction panel_touch(Hero *hero, int x, int y, int *index);
 bool panel_close(void); // Vissza a harci nézetre. Hamis, ha már ott volt.
 void panel_changed(void); // Más a felszerelés vagy a kaszt
+void panel_signal(const char *text); // Harci jelzés, minden mást megelőz. NULL: nincs
 void panel_notice(const char *text); // Rövid üzenet a szalagon
 void panel_draw(const Hero heroes[], int count, int local);
 

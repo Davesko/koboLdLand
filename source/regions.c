@@ -35,7 +35,7 @@ int room_gate(int x)
     return 0;
  }
 
-enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, NEST_AREA, KILN_AREA, VAULT_AREA };
+enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, NEST_AREA, KILN_AREA, VAULT_AREA };
 int dungeon(int area) { return area>=NEST_AREA ? area-NEST_AREA+1 : 0; }
 int habitat(int x,int z)
 {
@@ -48,6 +48,7 @@ int habitat(int x,int z)
             default: return TOWN;
         }
     }
+    if(x>=52 && x<84 && z<27) return LAIR;
     if((x>=96 && x<128) || (x>=200 && x<224))
         return world_ground(x,z)==GROUND_WATER?SEA:COAST;
     if(world_ground(x,z)==GROUND_WATER) return SEA;
@@ -59,17 +60,18 @@ int habitat(int x,int z)
     if(world_ground(x,z)==GROUND_MOSS) return GROVE;
     return GREEN;
 }
-bool sanctuary(int area) { return area==TOWN || area==SEA; }
+bool sanctuary(int area) { return area==TOWN || area==SEA || area==LAIR; }
 int resident(int area,int slot)
 {
     static const int groups[][3]={
-        {MOB_SLIME,MOB_WOLF,MOB_MINE_BRUTE},
+        {MOB_SLIME,MOB_WOLF,MOB_SLIME},
         {MOB_REEF_CRAB,MOB_SPORE,MOB_REEF_CRAB},
         {MOB_EMBER,MOB_EMBER,MOB_LAVA_GIANT},
         {MOB_LYNX,MOB_LYNX,MOB_WARDEN_ICE},
         {MOB_SLIME,MOB_SPORE,MOB_SPORE},
         {0,0,0},
-        {MOB_SPORE,MOB_EMBER,MOB_MINE_BRUTE},
+        {MOB_SPORE,MOB_EMBER,MOB_EMBER},
+        {0,0,0},
         {0,0,0},
         {MOB_WOLF,MOB_SPORE,MOB_WOLF},
         {MOB_EMBER,MOB_REEF_CRAB,MOB_EMBER},

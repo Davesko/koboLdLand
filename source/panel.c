@@ -44,7 +44,7 @@ static bool bag_shown;
 static bool atlas_open;
 static int active_tab=-1, tracked, detail=-1;
 static bool changed;
-static const char *notice;
+static const char *notice, *signal_text;
 static int notice_left;
 static int clock_frames;
 
@@ -93,6 +93,11 @@ void panel_changed(void)
 {
     changed = true;
     bag_changed();
+}
+
+void panel_signal(const char *text)
+{
+    signal_text = text;
 }
 
 void panel_notice(const char *text)
@@ -415,7 +420,7 @@ static void draw_map(const Hero heroes[], int count, int local)
         waypoint(px/4,pz/4,&tx,&tz);
         for(int i=0;i<MOB_COUNT;i++) {
             const ArenaMob *m=&v->mobs[i];
-            if(m->hp && m->kind==q->mob) {
+            if(m->hp && m->kind==q->mob && fx_length(m->x/4-px,m->y/4-pz)<64) {
                 tx=m->x/16;
                 tz=m->y/16;
                 break;
@@ -512,10 +517,11 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         }
         else if(inside && party->wave==3) text="Megtisztítva";
     }
-    if(gate) text=gate->label;
+    if(signal_text) text=signal_text;
+    else if(gate) text=gate->label;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (all || text != drawn_text || (text==enemy && clock_frames%10==0))
-        draw_ribbon(text, notice_left);
+        draw_ribbon(text, notice_left || text==signal_text);
     drawn_text = text;
 
     if (all || clock_frames % MAP_FRAMES == 0)
@@ -566,7 +572,7 @@ static void book(int local)
                     int a=q->x,b=q->z;
                     const char *step=waypoint(x,z,&a,&b);
                     int dx=a-x,dz=b-z;
-                    int d=fx_length(dx,dz);
+                    int d=fx_sqrt_int(dx*dx+dz*dz);
                     if(d<=2) snprintf(buf,sizeof(buf),"%s  -  Itt vagy",step);
                     else snprintf(buf,sizeof(buf),"%s   %s%s   %d mező",step,
                         dz<-1?"É":dz>1?"D":"",dx<-1?"Ny":dx>1?"K":"",d);

@@ -75,8 +75,9 @@ static void spawn(NetParty *p)
     p->spawn_x=v->players[anchor].x;
     p->spawn_z=v->players[anchor].y;
     p->area=habitat(p->spawn_x/16,p->spawn_z/16);
-    memset(v->mobs, 0, sizeof(v->mobs));
-    memset(p->enemy, 0, sizeof(p->enemy));
+    // A főellenség nem a hullám része, a bányánál vár.
+    memset(v->mobs, 0, WAVE_COUNT * sizeof(v->mobs[0]));
+    memset(p->enemy, 0, WAVE_COUNT * sizeof(p->enemy[0]));
     int depth=dungeon(p->area);
     memset(p->combo,0,sizeof(p->combo));
     if(sanctuary(p->area))
@@ -85,7 +86,7 @@ static void spawn(NetParty *p)
         v->respawn=0;
         return;
     }
-    for (int m = 0; m < ((depth ? v->wave==2 : v->zone==1) ? 1 : MOB_COUNT); ++m)
+    for (int m = 0; m < ((depth ? v->wave==2 : v->zone==1) ? 1 : WAVE_COUNT); ++m)
     {
         int kind = resident(p->area,m);
         Stats stats;
@@ -153,9 +154,11 @@ static int dist(int x,int y,int a,int b);
 static void reward_party(NetParty *p, int kind, int level)
 {
     const MobDef *mob = content_mob(kind);
+    int x = kind == MOB_MINE_BRUTE ? BOSS_HOME_X : p->spawn_x;
+    int z = kind == MOB_MINE_BRUTE ? BOSS_HOME_Y : p->spawn_z;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
-        if (!active(&p->view, i) || dist(p->view.players[i].x,p->view.players[i].y,p->spawn_x,p->spawn_z)>400*400)
+        if (!active(&p->view, i) || dist(p->view.players[i].x,p->view.players[i].y,x,z)>400*400)
             continue;
         NetReward *r = &p->view.rewards[i];
         Item item;
@@ -172,10 +175,9 @@ static void reward_party(NetParty *p, int kind, int level)
                 equip(p,i,false);
             }
         }
-        // Két Bányarém után a kovács a választott fegyvert fejleszti.
-        if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY && ++r->waves >= 2)
+        // A Bányarém után a kovács egy fokozattal fejleszti a fegyvert.
+        if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY)
         {
-            r->waves = 0;
             ++r->rarity;
             item_make(&p->rng, p->view.players[i].weapon, r->rarity, 10, &p->weapons[i]);
             equip(p,i,false);
@@ -230,6 +232,7 @@ static void echo_tick(NetParty *p, int i)
         switch (weapon_family(weapon))
         {
             case ITEM_STAFF:
+                if (j == BOSS) break; // Túl nehéz
                 m->x = (m->x+r->mark_x)/2;
                 m->y = (m->y+r->mark_y)/2;
                 break;
@@ -250,6 +253,7 @@ static void echo_tick(NetParty *p, int i)
                 break;
         }
         fighter_hit(&p->rng,&p->heroes[i],f,power);
+        if (j == BOSS) boss_struck(p,i,false);
     }
 }
 
@@ -395,6 +399,8 @@ static void act(NetParty *p, int i)
                 if (s->status == STATUS_STUN)
                     p->combo[j] = s->status_time * 6;
             }
+            if (j == BOSS)
+                boss_struck(p, i, s != NULL);
         }
     }
     r->flash = 8;
@@ -538,7 +544,8 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (p->dodge[i]) --p->dodge[i];
         skillbar_update(&p->bars[i]);
         fighter_update(&p->heroes[i]);
-        if (!fighter_alive(&p->heroes[i]) && ++p->down[i] >= 180)
+        // Főellenségnél tovább tart, amíg egy társ tartja a frontot.
+        if (!fighter_alive(&p->heroes[i]) && ++p->down[i] >= (boss_fighting(&v->boss) ? 600 : 180))
             equip(p, i, true);
     }
     int leader=0;
@@ -556,6 +563,14 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             spawn(p);
         }
     }
+    if (v->zone == 1)
+        v->mobs[BOSS] = (ArenaMob){0};
+    else
+    {
+        if (change || !v->mobs[BOSS].kind)
+            boss_spawn(p);
+        boss_tick(p);
+    }
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
         if (request[i])
             act(p,i);
@@ -570,7 +585,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         m->hp = p->enemy[j].hp;
         if (!m->hp)
             reward_party(p, m->kind,m->level);
-        else
+        else if(j!=BOSS)
         {
             ++alive;
             hunt(p,j);

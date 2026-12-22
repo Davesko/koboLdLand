@@ -4,6 +4,7 @@
 #include "lobby.h"
 #include "menu_style.h"
 #include <string.h>
+#include "creature.h"
 #include "effects.h"
 #include "gfx.h"
 #include "panel.h"
@@ -160,6 +161,8 @@ static void update(Input input)
     net_pose(h->yaw,h->y>>6,h->pose.moving);
     net_controls(action,pet,false);
     mask=net_exchange(positions);
+    const char *signal=creature_events(v,local);
+    panel_signal(v->rewards[local].hp?signal:NULL);
     for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         if(!(mask&BIT(i))) continue;
@@ -218,47 +221,28 @@ static void update(Input input)
     }
 }
 
-static void beast(const ArenaMob *m,bool target)
+static void dungeon_boss(const ArenaMob *m,bool target)
 {
     if(!m->hp) return;
     int x=m->x*256,z=m->y*256;
     Hero *h=&heroes[local];
     if(fx_length(x-h->x,z-h->z)>FX(11)) return;
     int y=world_height(x,z);
-    bool boss=m->kind>=MOB_MOTHER || m->kind==MOB_MINE_BRUTE || m->kind==MOB_LAVA_GIANT || m->kind==MOB_WARDEN_ICE;
-    bool wolf=m->kind==MOB_WOLF || m->kind==MOB_LYNX;
-    int size=boss?16:wolf?9:10;
-    int top=boss?38:wolf?19:13;
-    rgb color=m->warning?RGB15(31,8,2):boss?RGB15(25,14,9):wolf?RGB15(17,19,23):RGB15(12,28,12);
-    if(!m->warning)
-    {
-        if(m->kind==MOB_LYNX || m->kind==MOB_WARDEN_ICE || m->kind==MOB_CANTOR) color=RGB15(10,25,31);
-        if(m->kind==MOB_LAVA_GIANT || m->kind==MOB_EMBER || m->kind==MOB_ANVIL) color=RGB15(31,12,3);
-        if(m->kind==MOB_SPORE || m->kind==MOB_MOTHER) color=RGB15(24,9,29);
-        if(m->kind==MOB_REEF_CRAB) color=RGB15(30,8,13);
-    }
-    if(m->kind==MOB_SPORE || m->kind==MOB_EMBER)
-        y+=FX(0.4)+sinLerp(frame*320)/7;
+    int size=16, top=38;
+    rgb color=m->kind==MOB_MOTHER?RGB15(24,9,29):
+              m->kind==MOB_CANTOR?RGB15(10,25,31):RGB15(31,12,3);
+    if(m->warning) color=RGB15(31,8,2);
     glPushMatrix();
     gfx_translate(x,y,z);
     glRotateYi(fx_heading(h->x-x,h->z-z));
     gfx_box(&(Box){0,0,0,size,top,size,24,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
-    if(m->kind==MOB_REEF_CRAB)
-        for(int side=-1;side<=1;side+=2)
-            gfx_box(&(Box){side*13,5,7,5,10,5,17,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
-    if(m->kind==MOB_SPORE)
-        gfx_box(&(Box){0,top,0,15,11,15,9,TILE_CAP,TILE_CAP,TILE_CAP},WHITE);
-    if(m->kind==MOB_EMBER)
-        gfx_box(&(Box){0,top,0,8,18,8,0,TILE_LAVA,TILE_LAVA,TILE_LAVA},WHITE);
     if(m->kind==MOB_MOTHER)
         gfx_box(&(Box){0,top,0,24,14,24,12,TILE_CAP,TILE_CAP,TILE_CAP},color);
     if(m->kind==MOB_ANVIL || m->kind==MOB_CANTOR)
         for(int s=-1;s<=1;s+=2)
             gfx_box(&(Box){s*20,13,0,7,m->kind==MOB_ANVIL?18:32,8,7,TILE_GEM,TILE_GEM,TILE_GEM},color);
-    if(boss)
-        gfx_box(&(Box){0,6,size,7,12,2,16,TILE_GEM,TILE_GEM,TILE_GEM},WHITE);
-    if(boss || wolf)
-        for(int i=-1;i<=1;i+=2)
+    gfx_box(&(Box){0,6,size,7,12,2,16,TILE_GEM,TILE_GEM,TILE_GEM},WHITE);
+    for(int i=-1;i<=1;i+=2)
             gfx_box(&(Box){i*(size-2),top-2,0,4,10,5,0,TILE_BLADE,TILE_BLADE,TILE_BLADE},WHITE);
     gfx_glow(true);
     for(int i=-1;i<=1;i+=2)
@@ -298,7 +282,20 @@ static void draw(void)
                 gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM);
         }
     if(scene==PLAY)
-        for(int j=0;j<MOB_COUNT;j++) beast(&net_party()->mobs[j],locked==j);
+    {
+        const HostPacket *v=net_party();
+        for(int j=0;j<MOB_COUNT;j++)
+        {
+            // A főellenség a célpontjára néz, a többi a helyi játékosra.
+            const Hero *face=j==BOSS && v->boss.target<NET_MAX_PLAYERS?&heroes[v->boss.target]:h;
+            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=FX(11))
+            {
+                if(v->mobs[j].kind>=MOB_MOTHER) dungeon_boss(&v->mobs[j],locked==j);
+                else creature_draw(v,j,face->x,face->z,&camera,locked==j,frame);
+            }
+        }
+        creature_ground(&v->boss,frame);
+    }
     world_draw_water(&camera,frame);
     effects_draw();
     glFlush(0);

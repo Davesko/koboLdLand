@@ -7,7 +7,7 @@ static const Quest quests[LINES][STAGES]={
     {
         {"A kurva nagy számla","Bögre Mama két zongorát is felszámolt.","Menj a tábor tüzéhez.",0,1,120,52,44},
         {"A hányás vámot szed","A tegnapi vacsora ma visszaüt.","Győzz le 3 Nyálkát.",MOB_SLIME,3,420,52,52},
-        {"Kilenc nap","A szilánkot egy bányász nyelte le.","Győzd le a Bányarémet.",MOB_MINE_BRUTE,1,900,220,146},
+        {"Kilenc nap","A szilánkot egy bányász nyelte le.","Győzd le a Bányarémet.",MOB_MINE_BRUTE,1,900,68,10},
         {"A második zongora","Mama a pad alá rejtett egy térképet.","Lépj be Alsókorty fogadójába.",0,1,500,28,149},
         {"Vasba zárt láng","A hamu alatt még lélegzik a kohó.","Keresd fel az üstvárosi kohót.",0,1,850,92,149},
         {"Az északi lencse","A lencse megmutatja a következő jelet.","Lépj be Dértorony csillagdájába.",0,1,1300,156,149},
@@ -22,7 +22,7 @@ static const Quest quests[LINES][STAGES]={
         {"A vak kertész","A gombák egyetlen agyból nőnek.","Öld meg a Spóraanyát.",MOB_MOTHER,1,1800,84,28}
     },{
         {"Forog az erdő","Vazul szerint a farkasok csendet kérnek.","Győzz le 2 Farkast.",MOB_WOLF,2,300,52,52},
-        {"Nehéz műszak","A műszakvezető nem enged haza.","Győzz le 2 Bányarémet.",MOB_MINE_BRUTE,2,600,220,146},
+        {"Nehéz műszak","A műszakvezető nem enged haza.","Győzz le 2 Bányarémet.",MOB_MINE_BRUTE,2,600,68,10},
         {"Hazatérés","Vazul a tűznél várja a jelentést.","Térj vissza a tábor tüzéhez.",0,1,500,52,44},
         {"Ollótörés","A rákok feltörték a ládákat.","Győzz le 2 Zátonyollót.",MOB_REEF_CRAB,2,600,108,44},
         {"Hamu és vas","A kohó füstjét ő fújja.","Teríts le egy Kohótitánt.",MOB_LAVA_GIANT,1,950,172,44},

@@ -79,6 +79,25 @@ Valós idejű, mert a közös játék is az. A képességeknek töltési ideje �
 manaköltsége van. A karakter sok képességet tanul, de egyszerre négyet visz
 magával: ettől egyszerű kezelni, és ettől lesz mély.
 
+**Főellenségek [KIPRÓBÁLÁS ALATT]** Az első a Bányarém a bánya előtt
+(`source/boss.c`). Minden nagy ütését szín jelzi előre a talajon:
+
+| Jel | Teendő |
+| --- | --- |
+| Sárga kör | Gurulj el. Az utolsó pillanatban indított gurulás füstöt ad vissza |
+| Piros kör | Gurulni nem elég: képességgel kell félbeszakítani. Csapatban két játékos kell hozzá, vagy egy kábítás |
+| Lila kör | Álljatok össze, a sebzés megoszlik. Csak csapatban jön |
+
+Az élete mellett **tartása** is van (kék csík). Amíg tart, kevés sebzést kap.
+Ha elfogy, 5 másodpercig kiütve fekszik, és sokkal többet sebződik. Az ütése
+utáni szünetben a tartása duplán fogy. 60% élet alatt csille indul a síneken: aki
+ott áll, azt elüti, a Bányarémet is, és ez nagyot visz a tartásából. 25%
+alatt gyorsabb, és hármat csap egymás után. Aki legyőzi, annak a fegyvere egy
+fokozatot fejlődik.
+
+Még nincs kész: egymásra épülő képességek, fegyvertípusok előnyei, társak
+felélesztése, a denevérek és az éneklés a harmadik szakaszban.
+
 ### Kasztok [JAVASLAT]
 
 | Kaszt | Szerep | Fegyver | Páncél |

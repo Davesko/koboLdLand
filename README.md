@@ -40,7 +40,7 @@ v2.0.2-t, majd futtasd a `make` parancsot.
 
 Mindenkinél **ugyanabból a buildből** származó `.nds` legyen.
 
-1. Indítsátok el mindhárom gépen. Az indítómenü jobb felső sarkában `DSi` látszik.
+1. Indítsátok el mindhárom gépen. Válasszátok a Multiplayer menüt, majd készítsetek karaktert. A csapatkereső jobb felső sarkában `DSi` látszik.
    Ha `DS` van ott, a konzol nem DSi módban futtatja a játékot.
 2. Az egyik gépen **X** (közös játék indítása), a másik kettőn **Y**, majd ha
    megjelent a gazda neve, **A**.
@@ -68,11 +68,11 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
-## Közös 3D próba, 5-ös protokoll
+## Közös 3D próba, 7-es protokoll
 
 A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
 választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
-A csapat minden tagja azonos ROM-ot használjon. Egyedül A, gazda X, keresés Y.
+A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal indulhatsz. A Multiplayer menüben X a gazda, Y a keresés.
 
 - D-pad mozgás, A támadás, B ugrás, Y gurulás, X kamerarögzítés, L/R kamera,
   SELECT napszak. A kamera követheti az ellenfelet, a támadás a legközelebbit éri.
@@ -87,8 +87,8 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül A, gazda X, keresés Y
   A menet a 10. szintről indul. A próba nem ment, a gazda kiesésekor új helyi menet indul.
 
 A tömörített nyitány és a három szál a világterv próbaváltozata. A teljes történet
-a vilag/DEMO.md-ben található. A táska 20 férőhelyes. A próba két Bányarémenként
-automatikusan fejleszti a fegyvert. A gazda környezetében legfeljebb három ellenfél aktív.
+a vilag/DEMO.md-ben található. A táska 20 férőhelyes. Minden legyőzött Bányarém
+egy fokozattal fejleszti a fegyvert. A gazda környezetében legfeljebb három ellenfél aktív.
 A csoport együtt utazzon. A távoli csapattagoknak nincs külön ellenségszimulációjuk.
 
 ## Útikalauz
@@ -103,3 +103,27 @@ Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
 Az atlaszon arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
 A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
 vedd át a kész feladat jutalmát. A próbaállapot a program bezárásával elvész.
+
+## Bányarém
+
+A bánya az első keleti kereszteződéstől északra van. A Bányarém a bejárat előtt
+alszik, közelről felébred. Sárga körből gurulj ki (Y), piros körnél süss el rá
+egy képességet, lilánál álljatok össze. Ha a kék csíkja elfogy, kiütve fekszik:
+ilyenkor üssétek. A sínről menj le, ha felizzik, vagy csald rá őt.
+A nehézség mérése: `./build/boss_test 0` … `8` (a csapatok a teszt végén).
+
+## A három mélység
+
+A főmenüben a Beállítások alatt a menüzene hangereje és a kamera forgásiránya állítható.
+A naplóban érintsd meg a küldetést, majd a Követés gombot. Az arany pontsor a
+következő rév, bejárat, kijárat vagy közeli cél felé mutat. A tereptárgyakat
+kerüld meg. Az atlaszon a lila kapukhoz érve koppints a hely nevére.
+
+| Hely | Főellenfél | Védekezés | Felszerelhető jutalom |
+|---|---|---|---|
+| Spórakert (84, 28) | Spóraanya | Gurulj el a méreg elől | Gyökér, rövidebb italvárakozás |
+| Salakverem (172, 44) | Üllőkirály | Menekülj három mezőn kívülre | Parázs, hosszabb kitérés |
+| Dérkripta (276, 44) | Dérkántor | Tartalékolj manát, gurulj a jelzésre | Esthajnal, guruláskor mana |
+
+A második hullám után érkezik a főellenfél. Legyen üres hely a táskában.
+Kilépés és új belépés után újra megküzdhettek vele. A csapat maradjon a gazdával.
