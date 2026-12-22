@@ -1,4 +1,5 @@
 #include "panel.h"
+#include "regions.h"
 #include "menu_style.h"
 
 #include <nds.h>
@@ -40,6 +41,7 @@ static struct
 static int ring_count;
 
 static bool bag_shown;
+static bool atlas_open;
 static int active_tab=-1, tracked, detail=-1;
 static bool changed;
 static const char *notice, *signal_text;
@@ -106,6 +108,7 @@ void panel_notice(const char *text)
 
 bool panel_close(void)
 {
+    if (atlas_open) { atlas_open=false; changed=true; return true; }
     if (active_tab<0) return false;
     active_tab=detail=-1;
     bag_shown = false;
@@ -115,6 +118,7 @@ bool panel_close(void)
 
 static PanelAction touch_tab(int tab)
 {
+    atlas_open=false;
     if(tab==active_tab) panel_close();
     else
     {
@@ -132,6 +136,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     if (y >= TAB_Y)
         return touch_tab(fx_clamp((x - 3) / 50, 0, TAB_COUNT - 1));
 
+    if(atlas_open) { panel_close(); return PANEL_NONE; }
     if (bag_shown)
     {
         BagAction action = bag_touch(hero, x, y);
@@ -165,7 +170,9 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     bool left = x < 3 + BUTTON_W;
     if (!left && x < 199)
     {
-        touch_tab(TAB_QUESTS);
+        if(y>=132 && near_gate(hero->x>>12,hero->z>>12)) return PANEL_PASSAGE;
+        if(y>=132) touch_tab(TAB_QUESTS);
+        else { atlas_open=true; changed=true; }
         return PANEL_NONE;
     }
     if (y >= QUICK_Y)
@@ -409,7 +416,14 @@ static void draw_map(const Hero heroes[], int count, int local)
     const Quest *q=journal_current(&v->rewards[local].journal,tracked);
     if(q && q->x)
     {
-        int x=q->x*4-px,z=q->z*4-pz;
+        int tx=q->x,tz=q->z;
+        if(tz>128 && pz<512)
+        {
+            int room=tx/64;
+            tx=gates[room*2].x;
+            tz=gates[room*2].z;
+        }
+        int x=tx*4-px,z=tz*4-pz;
         int d=fx_length(x,z);
         if(d>47) { x=x*47/d; z=z*47/d; }
         draw_dot(x,z,GOLD);
@@ -474,7 +488,9 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     const Journal *journal=&net_party()->rewards[local].journal;
     const Quest *goal=journal_current(journal,tracked);
     if(!notice_left && goal && journal->count[tracked]>=goal->count) text="Napló: jutalom vár";
+    const Passage *gate=near_gate(hero->x>>12,hero->z>>12);
     if(signal_text) text=signal_text;
+    else if(gate) text=gate->label;
     if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (all || text != drawn_text)
         draw_ribbon(text, notice_left || text == signal_text);
@@ -566,6 +582,62 @@ static void book(int local)
     }
 }
 
+static uint8_t chart[80][240];
+static bool chart_ready;
+static void draw_atlas(const Hero *h,int local)
+{
+    static const int tint[]={MINT,DEEP,EDGE,ROSE,PAPER,GOLD,UI_GROUND+12,ROSE,INK,UI_GROUND+12};
+    if(!chart_ready)
+    {
+        for(int y=0;y<80;y++)
+            for(int x=0;x<240;x++)
+            {
+                int a=x*6/5,b=y*6/5;
+                GroundId g=world_ground(a,b);
+                int c=g==GROUND_WATER?INK:g==GROUND_GRASS?UI_GROUND+((x^y)&1):tint[g];
+                if(g==GROUND_ASH) c=UI_GROUND+6;
+                if(g==GROUND_SNOW && ((x+2*y)%7==0)) c=BLUE;
+                if(g==GROUND_WATER && ((x*13+y*3)%71==0)) c=SLATE;
+                if(world_prop(a,b)==PROP_TREE) c=DEEP;
+                chart[y][x]=c;
+            }
+        chart_ready=true;
+    }
+    ui_fill(0,0,256,156,NIGHT);
+    label(10,9,MINT,"Zöldhon");
+    label(110,9,GOLD,"Hamuföld");
+    label(191,9,BLUE,"Fagyperem");
+    for(int y=0;y<80;y++) memcpy(ui_row(y+24)+8,chart[y],240);
+    for(int i=8;i<gate_count;i+=2)
+        for(int a=gates[i].x+3;a<gates[i+1].x;a+=4)
+            ui_fill(8+a*5/6,60,1,1,BLUE);
+    for(int i=0;i<gate_count;i++)
+    {
+        const Passage *g=&gates[i];
+        if(g->z>128) continue;
+        int x=8+g->x*5/6,y=24+g->z*5/6;
+        ui_fill(x-2,y-2,5,5,NIGHT);
+        ui_fill(x-1,y-1,3,3,i<8?GOLD:BLUE);
+    }
+    int x=h->x>>12,z=h->z>>12;
+    if(z>128) { int i=x/64*2; x=gates[i].x; z=gates[i].z; }
+    const Quest *q=journal_current(&net_party()->rewards[local].journal,tracked);
+    if(q && q->x)
+    {
+        int a=q->x,b=q->z;
+        if(b>128) { int i=a/64*2; a=gates[i].x; b=gates[i].z; }
+        ui_outline(8+a*5/6-3,24+b*5/6-3,7,7,ROSE);
+    }
+    ui_fill(8+x*5/6-1,24+z*5/6-1,3,3,PAPER);
+    label(8,112,PAPER,"Te");
+    label(42,112,GOLD,"Bejárat");
+    label(112,112,BLUE,"Rév");
+    label(160,112,ROSE,"Küldetés");
+    const char *place=world_place_name(h->x>>12,h->z>>12);
+    label(8,136,MINT,place);
+    label(160,136,MUTE,"Érintés: vissza");
+}
+
 void panel_draw(const Hero heroes[], int count, int local)
 {
     bool all = changed;
@@ -576,7 +648,11 @@ void panel_draw(const Hero heroes[], int count, int local)
 
     if (all)
         draw_tabs();
-    if (bag_shown)
+    if(atlas_open)
+    {
+        if(all || clock_frames%10==0) draw_atlas(&heroes[local],local);
+    }
+    else if (bag_shown)
         bag_draw(&heroes[local]);
     else if(active_tab>=0)
     {

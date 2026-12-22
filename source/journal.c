@@ -7,15 +7,24 @@ static const Quest quests[LINES][STAGES]={
     {
         {"A kurva nagy számla","Bögre Mama két zongorát is felszámolt.","Menj a tábor tüzéhez.",0,1,120,52,44},
         {"A hányás vámot szed","A tegnapi vacsora ma visszaüt.","Győzz le 3 Nyálkát.",MOB_SLIME,3,420,0,0},
-        {"Kilenc nap","A szilánkot egy bányász nyelte le.","Győzd le a Bányarémet.",MOB_MINE_BRUTE,1,900,68,6}
+        {"Kilenc nap","A szilánkot egy bányász nyelte le.","Győzd le a Bányarémet.",MOB_MINE_BRUTE,1,900,68,10},
+        {"A második zongora","Mama a pad alá rejtett egy térképet.","Lépj be Alsókorty fogadójába.",0,1,500,28,149},
+        {"Vasba zárt láng","A hamu alatt még lélegzik a kohó.","Keresd fel az üstvárosi kohót.",0,1,850,92,149},
+        {"Az északi lencse","A lencse megmutatja a következő jelet.","Lépj be Dértorony csillagdájába.",0,1,1300,156,149}
     },{
         {"Elágazás","A keréknyomok keletre vezetnek.","Keresd a keleti keresztutat.",0,1,250,68,44},
         {"Füstös falu","Délre füst száll a háztetők fölé.","Érd el a délkeleti falut.",0,1,400,76,68},
-        {"Az elhagyott bánya","Az ércszállító innen indult.","Keresd meg északon a bányát.",0,1,800,68,4}
+        {"Az elhagyott bánya","Az ércszállító innen indult.","Keresd meg északon a bányát.",0,1,800,68,4},
+        {"A negyedik tárna","Fény pislákol a bánya mélyén.","Lépj be a Harmadik Műszakba.",0,1,450,220,149},
+        {"Gyöngyvám","A révész elvesztette az iránytűjét.","Ússz ki a Gyöngyzátony tüzéhez.",0,1,720,108,44},
+        {"A kapu emléke","A kőoszlopok éjjel is világítanak.","Járd be a keleti romokat.",0,1,1050,276,44}
     },{
         {"Forog az erdő","Vazul szerint a farkasok csendet kérnek.","Győzz le 2 Farkast.",MOB_WOLF,2,300,0,0},
-        {"Nehéz műszak","A műszakvezető nem enged haza.","Győzz le 2 Bányarémet.",MOB_MINE_BRUTE,2,600,68,6},
-        {"Hazatérés","Vazul a tűznél várja a jelentést.","Térj vissza a tábor tüzéhez.",0,1,500,52,44}
+        {"Nehéz műszak","A műszakvezető nem enged haza.","Győzz le 2 Bányarémet.",MOB_MINE_BRUTE,2,600,68,10},
+        {"Hazatérés","Vazul a tűznél várja a jelentést.","Térj vissza a tábor tüzéhez.",0,1,500,52,44},
+        {"Ollótörés","A rákok feltörték a ládákat.","Győzz le 2 Zátonyollót.",MOB_REEF_CRAB,2,600,108,44},
+        {"Hamu és vas","A kohó füstjét ő fújja.","Teríts le egy Kohótitánt.",MOB_LAVA_GIANT,1,950,172,44},
+        {"A fagy őre","A kapu őrének jégből van a szíve.","Teríts le egy Jégőrt.",MOB_WARDEN_ICE,1,1300,260,44}
     }
 };
 const Quest *journal_current(const Journal *j,int line)

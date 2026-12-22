@@ -7,7 +7,7 @@
 #include "loot.h"
 #include "skills.h"
 
-#define WAVE_COUNT 3          // Egy falka
+#define WAVE_COUNT 3          // A játékosok körül élő hullám
 #define BOSS       WAVE_COUNT // A Bányarém helye a mobs tömbben
 #define MOB_COUNT  (WAVE_COUNT + 1)
 enum { BASIC, X_SKILL, Y_SKILL, L_SKILL, R_SKILL, EVADE, DRINK, CLAIM };
@@ -58,6 +58,7 @@ _Static_assert(sizeof(HostPacket) == 480, "HostPacket");
 
 typedef struct NetParty {
     HostPacket view;
+    int area, spawn_x, spawn_z;
     Fighter enemy[MOB_COUNT], heroes[NET_MAX_PLAYERS];
     SkillBar bars[NET_MAX_PLAYERS];
     uint16_t swing[MOB_COUNT], dodge[NET_MAX_PLAYERS], down[NET_MAX_PLAYERS];
@@ -66,7 +67,6 @@ typedef struct NetParty {
     Rng rng;
     uint16_t cooldown[NET_MAX_PLAYERS];
     BossBrain brain;
-    int8_t den; // Az élő falka búvóhelye, -1: még nincs
 } NetParty;
 
 bool party_newer(uint16_t next, uint16_t old);

@@ -12,6 +12,7 @@
 #include "world.h"
 #include "world_draw.h"
 #include "hero.h"
+#include "regions.h"
 
 enum Screen { CREATE, INTRO, LOBBY, PLAY };
 static enum Screen scene;
@@ -119,6 +120,25 @@ static void update(Input input)
         int index=0;
         switch(panel_touch(h,x,y,&index))
         {
+            case PANEL_PASSAGE:
+            {
+                const Passage *gate=near_gate(h->x>>12,h->z>>12);
+                if(!gate) break;
+                h->x=gate->tx*FX_ONE+FX_ONE/2;
+                h->z=gate->tz*FX_ONE+FX_ONE/2;
+                world_stream(h->x,h->z,25);
+                world_push_out(&h->x,&h->z,FX(0.25));
+                h->y=world_height(h->x,h->z);
+                h->vy=0;
+                h->pose=(KoboldPose){0};
+                h->yaw=16384;
+                camera_init(&camera,h->x,h->y,h->z,h->yaw);
+                locked=-1;
+                effects_init();
+                panel_changed();
+                action=-1;
+                break;
+            }
             case PANEL_CLAIM: action=CLAIM+index; break;
             case PANEL_SKILL: action=X_SKILL+index; break;
             case PANEL_PET: pet=true; panel_changed(); break;

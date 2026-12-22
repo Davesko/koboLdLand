@@ -1,5 +1,6 @@
 // A Bányarém szabályainak próbája és a nehézség mérése gépi játékosokkal.
 #include "net_party.h"
+#include "world.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,7 +38,7 @@ static void begin(int players, const int *classes, int seed)
     memset(in, 0, sizeof(in));
     party_init(&party, seed);
     for (int i = 0; i < players; i++)
-        join(i, classes[i], BOSS_HOME_X - 24 + 24 * i, BOSS_HOME_Y + 80);
+        join(i, classes[i], BOSS_HOME_X - 24 + 24 * i, BOSS_HOME_Y + 70);
 }
 
 static void tick(void)
@@ -128,11 +129,11 @@ static void test_rules(void)
     }
     assert(b->phase == 2 && b->cart);
     in[0].x = BOSS_HOME_X + 60;
-    in[0].y = 150;
+    in[0].y = 200;
     while (b->cart > CART_RUN)
         tick();
     v->mobs[BOSS].x = BOSS_HOME_X;
-    v->mobs[BOSS].y = 150;
+    v->mobs[BOSS].y = 200;
     poise = b->state == BOSS_DOWN ? BOSS_POISE + 1 : b->poise;
     int broken = b->broken;
     while (b->cart)
@@ -312,6 +313,7 @@ static void measure(int players, const int *classes, const char *name)
 // Paraméter nélkül a szabályokat próbálja, számmal az annyiadik csapatot méri.
 int main(int argc, char **argv)
 {
+    world_init();
     static const struct { int count, classes[3]; const char *name; } teams[] = {
         { 1, { CLASS_WARRIOR }, "Harcos" },
         { 1, { CLASS_HUNTER }, "Vadász" },

@@ -9,16 +9,16 @@
 
 // Hely és távolság: 16 egység egy mező.
 #define BOSS_HOME_X   1088 // Az út közepe a bánya szája előtt
-#define BOSS_HOME_Y   104
+#define BOSS_HOME_Y   160
 #define BOSS_POISE    1000
 #define BOSS_BROKEN   300  // Képkocka: ennyi ideig fekszik kiütve
 #define BOSS_HIT_R    26   // Sárga: a csákány köre
 #define BOSS_SHARE_R  40   // Lila: ebben a körben oszlik meg a sebzés
 
 #define CART_WARNING  90   // Remegő sínek
-#define CART_RUN      60
+#define CART_RUN      72
 #define CART_TOP      48   // A csille útja a bányából délre
-#define CART_BOTTOM   228
+#define CART_BOTTOM   272
 #define CART_HALF     14   // A sáv fél szélessége
 
 typedef enum

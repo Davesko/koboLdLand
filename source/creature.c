@@ -41,10 +41,10 @@ static void slime(bool warning, int frame)
     eyes(5, 6 - flat / 2, 13 + flat, 2, warning ? RED : RGB15(3, 5, 3));
 }
 
-static void wolf(bool warning, int frame)
+static void wolf(rgb coat, bool warning, int frame)
 {
     int step = sinLerp((frame * 1600) & 32767) * 4 / FX_ONE;
-    rgb fur = warning ? RGB15(28, 20, 8) : RGB15(17, 18, 22);
+    rgb fur = warning ? RGB15(28, 20, 8) : coat;
     rgb dark = gfx_mix(fur, 0, 11);
     for (int i = -1; i <= 1; i += 2)
     {
@@ -57,6 +57,60 @@ static void wolf(bool warning, int frame)
     plain(0, 14, 22, 3, 5, 4, 26, dark);
     plain(0, 14, -16, 2, 4, 6, 20, dark);
     eyes(3, 20, 20, 1, warning ? RED : YELLOW);
+}
+
+static void crab(rgb color)
+{
+    plain(0, 3, 0, 14, 9, 11, 22, color);
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 15, 5, 10, 5, 9, 6, 17, color);
+        plain(i * 12, 0, -5, 3, 5, 3, 32, gfx_mix(color, 0, 10));
+    }
+    eyes(4, 11, 9, 2, RGB15(4, 3, 4));
+}
+
+static void spore(rgb color)
+{
+    plain(0, 0, 0, 8, 12, 8, 26, color);
+    gfx_box(&(Box){ 0, 12, 0, 15, 11, 15, 9, TILE_CAP, TILE_CAP, TILE_CAP }, WHITE);
+    eyes(4, 5, 8, 2, WHITE);
+}
+
+static void ember(rgb color)
+{
+    gfx_glow(true);
+    plain(0, 0, 0, 10, 13, 10, 24, color);
+    gfx_box(&(Box){ 0, 13, 0, 8, 18, 8, 0, TILE_LAVA, TILE_LAVA, TILE_LAVA }, WHITE);
+    gfx_glow(false);
+    eyes(4, 6, 10, 2, RGB15(5, 2, 1));
+}
+
+// Kohótitán és Jégőr, amíg nem kapnak saját harcot.
+static void giant(rgb color)
+{
+    plain(0, 0, 0, 16, 38, 16, 24, color);
+    gfx_box(&(Box){ 0, 6, 16, 7, 12, 2, 16, TILE_GEM, TILE_GEM, TILE_GEM }, WHITE);
+    for (int i = -1; i <= 1; i += 2)
+        gfx_box(&(Box){ i * 14, 36, 0, 4, 10, 5, 0, TILE_BLADE, TILE_BLADE, TILE_BLADE }, WHITE);
+    eyes(5, 29, 15, 2, WHITE);
+}
+
+// Az élete magasságát adja vissza.
+static int resident_draw(int kind, bool warning, int frame)
+{
+    rgb alert = RGB15(31, 20, 4);
+    switch (kind)
+    {
+        case MOB_WOLF:       wolf(RGB15(17, 18, 22), warning, frame); return 37;
+        case MOB_LYNX:       wolf(RGB15(12, 24, 30), warning, frame); return 37;
+        case MOB_REEF_CRAB:  crab(warning ? alert : RGB15(30, 8, 13)); return 24;
+        case MOB_SPORE:      spore(warning ? alert : RGB15(24, 9, 29)); return 32;
+        case MOB_EMBER:      ember(warning ? WHITE : RGB15(31, 12, 3)); return 38;
+        case MOB_LAVA_GIANT: giant(warning ? alert : RGB15(31, 12, 3)); return 54;
+        case MOB_WARDEN_ICE: giant(warning ? alert : RGB15(10, 25, 31)); return 54;
+        default:             slime(warning, frame); return 24;
+    }
 }
 
 static void brute(const BossView *b, int frame)
@@ -133,6 +187,9 @@ void creature_draw(const HostPacket *view, int index, int32_t face_x, int32_t fa
     const BossView *b = &view->boss;
     int32_t x = m->x * 256, z = m->y * 256, y = world_height(x, z);
     bool boss = index == BOSS;
+    int top = 0;
+    if (m->kind == MOB_SPORE || m->kind == MOB_EMBER)
+        y += FX(0.4) + sinLerp((frame * 320) & 32767) / 7; // Lebeg
     if (boss && b->state == BOSS_SLEEP)
     {
         face_x = x; // Alszik, délnek fordulva
@@ -152,10 +209,8 @@ void creature_draw(const HostPacket *view, int index, int32_t face_x, int32_t fa
     glRotateYi(fx_heading(face_x - x, face_z - z));
     if (boss)
         brute(b, frame);
-    else if (m->kind == MOB_WOLF)
-        wolf(m->warning, frame + index * 7);
     else
-        slime(m->warning, frame + index * 19);
+        top = resident_draw(m->kind, m->warning, frame + index * 19);
     glPopMatrix(1);
 
     glPolyFmt(SOLID);
@@ -165,7 +220,7 @@ void creature_draw(const HostPacket *view, int index, int32_t face_x, int32_t fa
     gfx_glow(true);
     rgb life = target ? RGB15(31, 26, 6) : RGB15(30, 6, 6);
     if (!boss)
-        bar(m->kind == MOB_WOLF ? 37 : 24, 12, 3, m->hp, m->max_hp, life);
+        bar(top, 12, 3, m->hp, m->max_hp, life);
     else if (b->state != BOSS_SLEEP)
     {
         bar(76, 30, 4, m->hp, m->max_hp, life);

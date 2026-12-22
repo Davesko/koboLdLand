@@ -41,7 +41,7 @@ typedef enum
     PROP_TENT,
     PROP_CAMPFIRE,
     PROP_DUMMY,
-    PROP_MINE,
+    PROP_MINE, PROP_BEACON, PROP_TABLE, PROP_SHELF,
 } PropId;
 
 typedef struct

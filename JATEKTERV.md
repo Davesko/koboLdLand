@@ -79,6 +79,25 @@ Valós idejű, mert a közös játék is az. A képességeknek töltési ideje �
 manaköltsége van. A karakter sok képességet tanul, de egyszerre négyet visz
 magával: ettől egyszerű kezelni, és ettől lesz mély.
 
+**Főellenségek [KIPRÓBÁLÁS ALATT]** Az első a Bányarém a bánya előtt
+(`source/boss.c`). Minden nagy ütését szín jelzi előre a talajon:
+
+| Jel | Teendő |
+| --- | --- |
+| Sárga kör | Gurulj el. Az utolsó pillanatban indított gurulás füstöt ad vissza |
+| Piros kör | Gurulni nem elég: képességgel kell félbeszakítani. Csapatban két játékos kell hozzá, vagy egy kábítás |
+| Lila kör | Álljatok össze, a sebzés megoszlik. Csak csapatban jön |
+
+Az élete mellett **tartása** is van (kék csík). Amíg tart, kevés sebzést kap.
+Ha elfogy, 5 másodpercig kiütve fekszik, és sokkal többet sebződik. Az ütése
+utáni szünetben a tartása duplán fogy. 60% élet alatt csille indul a síneken: aki
+ott áll, azt elüti, a Bányarémet is, és ez nagyot visz a tartásából. 25%
+alatt gyorsabb, és hármat csap egymás után. Aki legyőzi, annak a fegyvere egy
+fokozatot fejlődik.
+
+Még nincs kész: egymásra épülő képességek, fegyvertípusok előnyei, társak
+felélesztése, a denevérek és az éneklés a harmadik szakaszban.
+
 ### Kasztok [JAVASLAT]
 
 | Kaszt | Szerep | Fegyver | Páncél |
@@ -259,3 +278,11 @@ A [tesztaréna](README.md#koboldkészítő-és-aréna-3-as-protokoll) a négy al
 mellett Árnyékpengével és Rúnavárral is játszható. A fegyverválasztást a kaszt
 határozza meg. A harmadik támadás fegyverenként eltérő területi hatást indít.
 A 10-es kezdőszint és a garantált fegyverfejlődés csak az aréna tesztbeállítása.
+
+## Közös 3D világpróba [JAVASLAT]
+
+A három táj korai térképrészletei most a játékmenet próbájához együtt érhetők el.
+A 288×96 mező kültérhez négy külön belső tér, két révút és hat kisebb sziget
+kapcsolódik. A régi kezdőpont és a három szál első
+három célja után további három-három cél próbálható ki. A végleges kontinensek
+történeti kapui és a mentés még hátravannak. A tartalmi terv marad a vilag/ alatt.

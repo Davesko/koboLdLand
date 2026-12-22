@@ -8,7 +8,7 @@
 #define HP_PER_FRIEND 70   // Társanként ennyi százalékkal több
 #define ARMOR_PCT     60   // Álló tartásnál ennyivel kevesebb sebzést kap
 #define OPEN_PCT      50   // Kiütve ennyivel többet
-#define WAKE          96
+#define WAKE          80   // A bánya ajtaja ezen kívül esik
 #define LEASH         256
 #define MELEE         40
 #define THROW         176  // Eddig dob követ, ha nem éri el a célpontot

@@ -1,4 +1,5 @@
 #include "world.h"
+#include "regions.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -35,6 +36,8 @@ static const char *const map_rows[] = {
 static Chunk cache[CACHE_SIZE][CACHE_SIZE];
 static const Piece *by_letter[128];
 static int map_columns;
+// 3456 bájt, indításkor készül. A part széle nem követi a betöltési rácsot.
+static uint8_t coast[OUTDOOR_DEPTH][REGION_WIDTH/8];
 
 static uint32_t hash(int x, int z)
 {
@@ -65,6 +68,8 @@ static char letter_at(int x, int z, const Piece **piece)
     int cx = floor_div(x, CHUNK_CELLS);
     int cz = floor_div(z, CHUNK_CELLS);
     *piece = piece_at(cx, cz);
+    if((unsigned)x<REGION_WIDTH && (unsigned)z<OUTDOOR_DEPTH &&
+       (coast[z][x/8] & (1u<<(x&7)))) return 'w';
     return (*piece)->rows[z - cz * CHUNK_CELLS][x - cx * CHUNK_CELLS];
 }
 
@@ -101,6 +106,9 @@ PropId world_prop(int x, int z)
         case 'F': return PROP_CAMPFIRE;
         case 'D': return PROP_DUMMY;
         case 'E': return PROP_MINE;
+        case 'O': return PROP_BEACON;
+        case 'U': return PROP_TABLE;
+        case 'S': return PROP_SHELF;
         default:  return PROP_NONE;
     }
 }
@@ -208,6 +216,21 @@ void world_init(void)
     for (int i = 0; i < PIECE_COUNT; i++)
         by_letter[pieces[i].letter & 127] = &pieces[i];
     map_columns = (int)strlen(map_rows[0]);
+    memset(coast,0,sizeof(coast));
+    for(int z=0;z<OUTDOOR_DEPTH;z++)
+        for(int x=0;x<REGION_WIDTH;x++)
+        {
+            int a=x/8,b=z/8;
+            char c=piece_at(a,b)->letter;
+            if(!strchr("nsfrdagh.",c)) continue;
+            int edge=1+(hash(x/3,z/3)%3);
+            int dx=x%8, dz=z%8;
+            if((dx<edge && piece_at(a-1,b)->letter=='l') ||
+               (7-dx<edge && piece_at(a+1,b)->letter=='l') ||
+               (dz<edge && piece_at(a,b-1)->letter=='l') ||
+               (7-dz<edge && piece_at(a,b+1)->letter=='l'))
+                coast[z][a]|=1u<<dx;
+        }
 }
 
 void world_start(int32_t *x, int32_t *z)
@@ -292,6 +315,9 @@ static int32_t prop_radius(PropId prop)
         case PROP_CAMPFIRE:     return FX(0.35);
         case PROP_DUMMY:        return FX(0.3);
         case PROP_MINE:         return FX(1.3);
+        case PROP_BEACON:       return FX(0.35);
+        case PROP_TABLE:        return FX(0.58);
+        case PROP_SHELF:        return FX(0.48);
         default:                return 0;
     }
 }
@@ -323,7 +349,13 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
         }
     }
     *x = fx_clamp(*x, FX_ONE, (world_width() - 1) * FX_ONE);
-    *z = fx_clamp(*z, FX_ONE, (world_depth() - 1) * FX_ONE);
+    if(*z>FX(128))
+    {
+        int center=room_center(*x>>12)*FX_ONE;
+        *x=fx_clamp(*x,center-FX(3.35),center+FX(3.35));
+        *z=fx_clamp(*z,FX(144.65),FX(151.35));
+    }
+    else *z=fx_clamp(*z,FX_ONE,FX(95));
 }
 
 bool world_find_target(int32_t x, int32_t z, int32_t range, int32_t *tx, int32_t *tz)
