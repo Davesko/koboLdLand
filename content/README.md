@@ -11,6 +11,8 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `rarities.def` | Ritkaságok és esélyeik |
 | `mobs.def` | Mobok |
 | `skills.def` | Képességek |
+| `pieces.def` | A világ 8x8 mezős darabjai, betűkkel kirajzolva |
+| `world.def` | A világ térképe a darabokból |
 
 ## Szabályok
 

@@ -1,0 +1,16 @@
+// Napszakok: fény, köd, ég és a távoli hegyek.
+
+#ifndef SKY_H
+#define SKY_H
+
+#include "camera.h"
+
+#define DAY_FRAMES (60 * 60 * 6) // Egy játékbeli nap 6 perc
+
+void sky_init(void);
+void sky_update(void);
+void sky_skip(void); // Ugrás a következő napszakra
+void sky_draw(const Camera *camera);
+const char *sky_name(void);
+
+#endif

@@ -3,6 +3,7 @@
 #include <nds.h>
 #include <gl2d.h>
 
+#include "explore.h"
 #include "hud.h"
 #include "input.h"
 #include "player.h"
@@ -24,6 +25,8 @@ int main(int argc, char **argv)
         swiWaitForVBlank();
 
         input_update(&input);
+        if (input.pressed & KEY_SELECT)
+            explore_run(); // 3D világ, START-ra jön vissza
         player_update(&player, &input);
 
         hud_draw(&player);
