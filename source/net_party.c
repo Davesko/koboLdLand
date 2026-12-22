@@ -1,4 +1,6 @@
 #include "net_party.h"
+#include "atlas.h"
+#include "world.h"
 #include <string.h>
 
 bool party_newer(uint16_t next, uint16_t old)
@@ -70,22 +72,37 @@ static void spawn(NetParty *p)
         count += v->players[i].id != 0;
     int anchor=0;
     while (anchor < NET_MAX_PLAYERS-1 && !v->players[anchor].id) ++anchor;
+    p->spawn_x=v->players[anchor].x;
+    p->spawn_z=v->players[anchor].y;
+    p->area=habitat(p->spawn_x/16,p->spawn_z/16);
     memset(v->mobs, 0, sizeof(v->mobs));
     memset(p->enemy, 0, sizeof(p->enemy));
+    if(sanctuary(p->area))
+    {
+        v->hp=0;
+        v->respawn=0;
+        return;
+    }
     for (int m = 0; m < (v->zone == 1 ? 1 : MOB_COUNT); ++m)
     {
-        int kind = m == 0 ? MOB_SLIME : m == 1 ? MOB_WOLF : MOB_MINE_BRUTE;
+        int kind = resident(p->area,m);
         Stats stats;
-        stats_for_mob(content_mob(kind), 10, &stats);
+        int level=kind>=MOB_REEF_CRAB?content_mob(kind)->min_level:10;
+        stats_for_mob(content_mob(kind), level, &stats);
         if (count > 1)
             stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
-        fighter_init(&p->enemy[m], &stats, 10);
+        fighter_init(&p->enemy[m], &stats, level);
         int hp = p->enemy[m].hp;
         v->mobs[m] = (ArenaMob){hp, hp, 40 + 85*m, 28, kind, 0};
         // A világban egy mező 16 hálózati egység.
         int x=v->players[anchor].x+48*(m-1);
         int z=v->players[anchor].y-64;
-        v->mobs[m].x=x<8?8:x>1528?1528:x;
+        if(p->spawn_z>=128*16)
+        {
+            x=room_center(p->spawn_x/16)*16+28*(m-1);
+            z=146*16;
+        }
+        v->mobs[m].x=x<8?8:x>REGION_WIDTH*16-8?REGION_WIDTH*16-8:x;
         v->mobs[m].y=z<8?8:z;
         p->swing[m] = 45;
         p->combo[m] = 0;
@@ -106,12 +123,14 @@ static bool active(const HostPacket *v, int i)
     return v->players[i].id && v->players[i].zone == v->zone;
 }
 
+static int dist(int x,int y,int a,int b);
+
 static void reward_party(NetParty *p, int kind)
 {
     const MobDef *mob = content_mob(kind);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
-        if (!active(&p->view, i))
+        if (!active(&p->view, i) || dist(p->view.players[i].x,p->view.players[i].y,p->spawn_x,p->spawn_z)>400*400)
             continue;
         NetReward *r = &p->view.rewards[i];
         Item item;
@@ -355,9 +374,9 @@ static void hunt(NetParty *p, int j)
         PlayerPacket *a = &v->players[i];
         if (--m->warning == 0)
         {
-            if (active(v,i) && !v->rewards[i].evade && dist(a->x,a->y,m->x,m->y) <= 27*27)
+            if (active(v,i) && !v->rewards[i].evade && dist(a->x,a->y,m->x,m->y) <= (m->kind==MOB_EMBER || m->kind==MOB_SPORE?68*68:27*27))
                 fighter_hit(&p->rng, enemy, &p->heroes[i], 100);
-            p->swing[j] = 60;
+            p->swing[j] = m->kind==MOB_LYNX?36:60;
         }
         return;
     }
@@ -376,7 +395,8 @@ static void hunt(NetParty *p, int j)
     }
     if (target < 0)
         return;
-    if (best <= 20*20)
+    int reach=m->kind==MOB_EMBER || m->kind==MOB_SPORE?62:20;
+    if (best <= reach*reach)
     {
         if (!p->swing[j])
         {
@@ -409,7 +429,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         const ItemDef *weapon = content_item(a.weapon);
         if (!a.id || !c || !weapon || weapon->slot != SLOT_WEAPON ||
             weapon->min_level > 10 || !class_can_use(c, weapon) ||
-            a.x < 0 || a.x > 1536 || a.y < 0 || a.y > 1536)
+            a.x < 0 || a.x > REGION_WIDTH*16 || a.y < 0 || a.y > 152*16)
         {
             *old = (PlayerPacket){0};
             *r = (NetReward){0};
@@ -459,8 +479,13 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (!fighter_alive(&p->heroes[i]) && ++p->down[i] >= 180)
             equip(p, i, true);
     }
-    if (change || !v->mobs[0].kind || (v->respawn && --v->respawn == 0))
-        spawn(p);
+    int leader=0;
+    while(leader<NET_MAX_PLAYERS-1 && !v->players[leader].id) ++leader;
+    const PlayerPacket *guide=&v->players[leader];
+    int area=habitat(guide->x/16,guide->y/16);
+    if(change || area!=p->area || (!sanctuary(area) &&
+       (!v->mobs[0].kind || dist(guide->x,guide->y,p->spawn_x,p->spawn_z)>224*224 ||
+        (v->respawn && --v->respawn==0)))) spawn(p);
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
         if (request[i])
             act(p,i);
@@ -481,7 +506,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             hunt(p,j);
         }
     }
-    if (!alive && !v->respawn)
+    if (!alive && !v->respawn && !sanctuary(p->area))
         v->respawn = COMBAT_FPS;
     v->hp = v->mobs[0].hp;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)

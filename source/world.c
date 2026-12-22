@@ -1,4 +1,5 @@
 #include "world.h"
+#include "atlas.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -101,6 +102,9 @@ PropId world_prop(int x, int z)
         case 'F': return PROP_CAMPFIRE;
         case 'D': return PROP_DUMMY;
         case 'E': return PROP_MINE;
+        case 'O': return PROP_BEACON;
+        case 'U': return PROP_TABLE;
+        case 'S': return PROP_SHELF;
         default:  return PROP_NONE;
     }
 }
@@ -292,6 +296,9 @@ static int32_t prop_radius(PropId prop)
         case PROP_CAMPFIRE:     return FX(0.35);
         case PROP_DUMMY:        return FX(0.3);
         case PROP_MINE:         return FX(1.3);
+        case PROP_BEACON:       return FX(0.35);
+        case PROP_TABLE:        return FX(0.58);
+        case PROP_SHELF:        return FX(0.48);
         default:                return 0;
     }
 }
@@ -323,7 +330,13 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
         }
     }
     *x = fx_clamp(*x, FX_ONE, (world_width() - 1) * FX_ONE);
-    *z = fx_clamp(*z, FX_ONE, (world_depth() - 1) * FX_ONE);
+    if(*z>FX(128))
+    {
+        int center=room_center(*x>>12)*FX_ONE;
+        *x=fx_clamp(*x,center-FX(3.35),center+FX(3.35));
+        *z=fx_clamp(*z,FX(144.65),FX(151.35));
+    }
+    else *z=fx_clamp(*z,FX_ONE,FX(95));
 }
 
 bool world_find_target(int32_t x, int32_t z, int32_t range, int32_t *tx, int32_t *tz)

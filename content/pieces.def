@@ -39,3 +39,35 @@ PIECE('a', ASH, "Hamumező", ASH, 1,
       "R....LL.", "....LLL.", "........", ".LL.....", ".LLL..R.", "..L.....", "......R.", "R.......")
 PIECE('s', SNOW, "Fagyott fennsík", SNOW, 3,
       ".T....T.", "....R...", "T.......", "......T.", "..T.....", "........", ".R...T..", "T.......")
+
+// A városok központi épületei a déli ajtón át járhatók be.
+PIECE('A', OLD_TOWN, "Alsókorty", GRASS, 0,
+      "...pp...", ".H..H..T", "...pp...", "pppppppp", "pppppppp", "...pp...", ".H.pp.H.", "...pp...")
+PIECE('B', BASALT, "Üstváros", ASH, 0,
+      "R..pp..R", ".H..H...", "...pp..F", "pppppppp", "pppppppp", "...pp...", ".K.pp.H.", "...pp...")
+PIECE('I', ICE_TOWN, "Dértorony", SNOW, 0,
+      "T..pp..T", ".H..H...", "...pp...", "pppppppp", "pppppppp", "...pp...", ".T.pp.H.", "...pp...")
+PIECE('P', PORT, "Rév", SAND, 0,
+      ".H.pp.ww", "...pp.ww", "...pp.ww", "ppppppbb", "ppppppbb", ".K.pp.ww", "...pp.ww", "...pp.ww")
+PIECE('q', REEF, "Gyöngyzátony", SAND, 0,
+      "wwwwwwww", "ww....ww", "w..M..Rw", "w......w", "w...F..w", "ww....mw", "www..www", "wwwwwwww")
+PIECE('t', LIGHTHOUSE, "Őrtűz-sziget", MOSS, 0,
+      "www..www", "w.T...ww", "w....R.w", "w...O..w", "w..pp..w", "ww..p..w", "www...ww", "wwwwwwww")
+PIECE('u', RUINS, "Törött kapuk", ROCK, 0,
+      "R..pp...", "...pp..R", ".O.pp.O.", "pppppppp", "pppppppp", ".O.pp.O.", "...pp...", ".R.pp..R")
+PIECE('v', RIFT, "Parázshasadék", ASH, 1,
+      "...pp.LL", "LL.pp..L", ".LLpp.O.", "pppppppp", "pppppppp", "O..ppLL.", "R.Lpp.LL", ".LLpp..L")
+PIECE('d', DUNES, "Üvegdűnék", SAND, 3,
+      "........", "..R.....", "........", "......O.", "........", ".m......", "....R...", "........")
+PIECE('i', ICE, "Tükörjég", SNOW, 0,
+      "..wpp..R", ".wwpp.O.", "..wpp...", "ppbppppp", "ppbppppp", ".wwpp..T", "..wpp...", "...pp.R.")
+PIECE('h', HOLLOWS, "Jégcsipke", SNOW, 2,
+      "T.......", "...O...T", ".R......", ".....M..", "........", ".O....T.", "....R...", "........")
+PIECE('1', INN, "A Részeg Vakond", PATH, 0,
+      "........", ".F...S..", "........", "..U..U..", "........", ".U....S.", "........", "........")
+PIECE('2', FORGE, "Lángkohó", ROCK, 0,
+      "........", ".S.FF.S.", "........", ".U....U.", "........", "..R..R..", "........", "........")
+PIECE('3', LIBRARY, "Csillagvizsgáló", SNOW, 0,
+      "........", ".S.OO.S.", "........", ".M....M.", "........", ".S....S.", "........", "........")
+PIECE('4', GALLERY, "Harmadik Műszak", ROCK, 0,
+      "........", ".R..O.R.", "........", ".R....R.", "........", ".S....S.", "........", "........")

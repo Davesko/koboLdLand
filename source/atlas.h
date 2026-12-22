@@ -1,0 +1,17 @@
+#ifndef ATLAS_H
+#define ATLAS_H
+#include <stdbool.h>
+#include <stdint.h>
+enum { OUTDOOR_DEPTH=96, REGION_WIDTH=288, ROOM_Z=148 };
+typedef struct {
+    int x,z,tx,tz;
+    const char *label;
+} Passage;
+extern const Passage gates[];
+extern const int gate_count;
+const Passage *near_gate(int x,int z);
+int room_center(int x);
+int habitat(int x,int z);
+int resident(int area,int slot);
+bool sanctuary(int area);
+#endif

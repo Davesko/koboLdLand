@@ -1,9 +1,12 @@
 #include "net_party.h"
+#include "world.h"
+#include "atlas.h"
 #include <assert.h>
 #include <stdio.h>
 
 int main(void)
 {
+    world_init();
     assert(party_newer(0, 65535) && !party_newer(65535, 0));
     assert(!party_newer(7, 7) && party_newer(10, 7));
     assert(party_smooth(10, 11) == 11 && party_smooth(10, 9) == 9);
@@ -25,6 +28,14 @@ int main(void)
     assert(journal_claim(&journal,2)==600);
     journal_update(&journal,832,704,0);
     assert(journal_claim(&journal,0)==900 && journal_claim(&journal,1)==800 && journal_claim(&journal,2)==500);
+    for(int i=0;i<LINES;i++)
+        for(int step=3;step<STAGES;step++)
+        {
+            const Quest *q=journal_current(&journal,i);
+            assert(q && q->title && q->count);
+            for(int j=0;j<q->count;j++) journal_update(&journal,q->x*16,q->z*16,q->mob);
+            assert(journal_claim(&journal,i)==q->xp);
+        }
     for(int i=0;i<LINES;i++) assert(!journal_current(&journal,i) && !journal_claim(&journal,i));
     NetParty party;
     party_init(&party, 42);
@@ -110,7 +121,7 @@ int main(void)
     assert(!v->players[0].id);
     solo[0].weapon = ITEM_STAFF;
     party_tick(&party,solo);
-    solo[0].x=832;
+    solo[0].x=195; solo[0].y=40;
     solo[0].action = X_SKILL;
     solo[0].attack++;
     int mana = v->rewards[0].mana;

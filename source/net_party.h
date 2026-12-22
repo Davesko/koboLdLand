@@ -54,6 +54,7 @@ _Static_assert(sizeof(HostPacket) == 448, "HostPacket");
 
 typedef struct {
     HostPacket view;
+    int area, spawn_x, spawn_z;
     Fighter enemy[MOB_COUNT], heroes[NET_MAX_PLAYERS];
     SkillBar bars[NET_MAX_PLAYERS];
     uint16_t swing[MOB_COUNT], dodge[NET_MAX_PLAYERS], down[NET_MAX_PLAYERS];

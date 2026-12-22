@@ -11,6 +11,7 @@
 #include "world.h"
 #include "world_draw.h"
 #include "hero.h"
+#include "atlas.h"
 
 enum Screen { CREATE, INTRO, LOBBY, PLAY };
 static enum Screen scene;
@@ -118,6 +119,25 @@ static void update(Input input)
         int index=0;
         switch(panel_touch(h,x,y,&index))
         {
+            case PANEL_PASSAGE:
+            {
+                const Passage *gate=near_gate(h->x>>12,h->z>>12);
+                if(!gate) break;
+                h->x=gate->tx*FX_ONE+FX_ONE/2;
+                h->z=gate->tz*FX_ONE+FX_ONE/2;
+                world_stream(h->x,h->z,25);
+                world_push_out(&h->x,&h->z,FX(0.25));
+                h->y=world_height(h->x,h->z);
+                h->vy=0;
+                h->pose=(KoboldPose){0};
+                h->yaw=16384;
+                camera_init(&camera,h->x,h->y,h->z,h->yaw);
+                locked=-1;
+                effects_init();
+                panel_changed();
+                action=-1;
+                break;
+            }
             case PANEL_CLAIM: action=CLAIM+index; break;
             case PANEL_SKILL: action=X_SKILL+index; break;
             case PANEL_PET: pet=true; panel_changed(); break;
@@ -204,14 +224,33 @@ static void beast(const ArenaMob *m,bool target)
     Hero *h=&heroes[local];
     if(fx_length(x-h->x,z-h->z)>FX(11)) return;
     int y=world_height(x,z);
-    bool boss=m->kind==MOB_MINE_BRUTE,wolf=m->kind==MOB_WOLF;
+    bool boss=m->kind==MOB_MINE_BRUTE || m->kind==MOB_LAVA_GIANT || m->kind==MOB_WARDEN_ICE;
+    bool wolf=m->kind==MOB_WOLF || m->kind==MOB_LYNX;
     int size=boss?16:wolf?9:10;
     int top=boss?38:wolf?19:13;
     rgb color=m->warning?RGB15(31,8,2):boss?RGB15(25,14,9):wolf?RGB15(17,19,23):RGB15(12,28,12);
+    if(!m->warning)
+    {
+        if(m->kind==MOB_LYNX || m->kind==MOB_WARDEN_ICE) color=RGB15(10,25,31);
+        if(m->kind==MOB_LAVA_GIANT || m->kind==MOB_EMBER) color=RGB15(31,12,3);
+        if(m->kind==MOB_SPORE) color=RGB15(24,9,29);
+        if(m->kind==MOB_REEF_CRAB) color=RGB15(30,8,13);
+    }
+    if(m->kind==MOB_SPORE || m->kind==MOB_EMBER)
+        y+=FX(0.4)+sinLerp(frame*320)/7;
     glPushMatrix();
     gfx_translate(x,y,z);
     glRotateYi(fx_heading(h->x-x,h->z-z));
     gfx_box(&(Box){0,0,0,size,top,size,24,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
+    if(m->kind==MOB_REEF_CRAB)
+        for(int side=-1;side<=1;side+=2)
+            gfx_box(&(Box){side*13,5,7,5,10,5,17,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
+    if(m->kind==MOB_SPORE)
+        gfx_box(&(Box){0,top,0,15,11,15,9,TILE_CAP,TILE_CAP,TILE_CAP},WHITE);
+    if(m->kind==MOB_EMBER)
+        gfx_box(&(Box){0,top,0,8,18,8,0,TILE_LAVA,TILE_LAVA,TILE_LAVA},WHITE);
+    if(boss)
+        gfx_box(&(Box){0,6,size,7,12,2,16,TILE_GEM,TILE_GEM,TILE_GEM},WHITE);
     if(boss || wolf)
         for(int i=-1;i<=1;i+=2)
             gfx_box(&(Box){i*(size-2),top-2,0,4,10,5,0,TILE_BLADE,TILE_BLADE,TILE_BLADE},WHITE);
