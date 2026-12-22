@@ -112,11 +112,17 @@ Végső cél 3 kontinens. Egyik a másik után készül el, nem párhuzamosan.
 Felépítés: a kontinens összekapcsolt **zónákból** áll, zónánként egy
 betöltéssel. Nem egyetlen folytonos világ, mert az nem fér a memóriába.
 
+**[ELDÖNTVE]** Fantáziadús és nagyon vicces világ: a koboldok cigiznek, isznak,
+bordélyba járnak és tavernákban buliznak.
+
 **Történetvázlat:** a koboldok a föld alatt őrizték a Lángmagot, ami életben
-tartja a világot. Valaki darabokra törte, a darabok mindhárom kontinensen
-szétszóródtak, és ahol földet értek, ott elszabadultak a szörnyek. A játékosok
-koboldok, akik összegyűjtik a darabokat, és közben rájönnek, hogy a Lángmagot
-belülről, a saját népük egyik vezetője törte szét.
+tartja a világot. A Nagy Buli éjszakáján valaki darabokra törte, és másnap senki
+nem emlékszik semmire. A játékosok az őrök voltak, akik csak egy italra ugrottak
+el. Minden megtalált szilánk egy emlék az éjszakából, és a nyomok a saját népük
+egyik vezetőjéhez vezetnek.
+
+Részletek: [vilag/VILAG.md](vilag/VILAG.md) (hangulat, helyek, szereplők,
+látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 
 ## Közös játék
 

@@ -5,7 +5,8 @@ egyszerre, mindenki a saját Claude-jával. A `main` ág a közös, mindig
 lefordítható állapot. A felhasználóval az ő nyelvén beszélj.
 
 **Mit építünk:** a `JATEKTERV.md`-ben van. Új funkció előtt olvasd el, és ha a
-csapat eltér tőle, a tervet is frissítsd ugyanabban a pull requestben.
+csapat eltér tőle, a tervet is frissítsd ugyanabban a pull requestben. Szöveg,
+szereplő, helyszín vagy grafika előtt olvasd el a `vilag/VILAG.md`-t is.
 
 ## Munkamenet
 
