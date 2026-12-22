@@ -11,9 +11,9 @@ bool lobby_update(const Input *in)
     NetState state=net_state();
     if(state==NET_OFF)
     {
-        if((k&KEY_TOUCH) && y>=33 && y<153)
-            k |= (unsigned[]){KEY_A,KEY_X,KEY_Y}[(y-33)/40];
-        if(k&KEY_A) return true;
+        if((k&KEY_TOUCH) && y>=33 && y<113)
+            k |= (unsigned[]){KEY_X,KEY_Y}[(y-33)/40];
+        if(k&KEY_A) k|=KEY_X;
         if(k&KEY_X) net_host();
         else if(k&KEY_Y) { selected=0; net_scan(); }
     }
@@ -35,17 +35,17 @@ bool lobby_update(const Input *in)
 
 void lobby_draw(void)
 {
-    panel_begin("Kaland indítása",isDSiMode()?"DSi":"DS");
+    panel_begin("Multiplayer",isDSiMode()?"DSi":"DS");
     NetState state=net_state();
     if(state==NET_OFF)
     {
-        static const char *names[]={"Egyedül","Csapat létrehozása","Csatlakozás"};
-        for(int i=0;i<3;i++)
+        static const char *names[]={"Csapat létrehozása","Csatlakozás"};
+        for(int i=0;i<2;i++)
         {
             int y=33+i*40;
             card(7,y,242,35,i?INK:MINT);
             card(15,y+7,21,21,i?SLATE:DEEP);
-            label(23,y+14,i?GOLD:MINT,(const char*[]){"A","X","Y"}[i]);
+            label(23,y+14,i?GOLD:MINT,(const char*[]){"X","Y"}[i]);
             label(47,y+14,i?PAPER:NIGHT,names[i]);
             for(int j=-4;j<=4;j++) ui_fill(233-(j<0?-j:j),y+17+j,2,1,i?MUTE:DEEP);
         }
@@ -62,5 +62,5 @@ void lobby_draw(void)
         }
     }
     else label(12,84,GOLD,state==NET_ERROR?net_error():state==NET_SCANNING?"Csapatok keresése...":"Kapcsolódás...");
-    label(12,171,MUTE,state==NET_OFF?"B   Karakter szerkesztése":"B   Vissza");
+    label(12,171,MUTE,state==NET_OFF?"B   Főmenü":"B   Vissza");
 }

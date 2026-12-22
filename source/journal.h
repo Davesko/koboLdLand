@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #define LINES 3
-#define STAGES 6
+#define STAGES 7
 typedef struct {
     uint8_t stage[LINES], count[LINES];
 } Journal;

@@ -414,18 +414,26 @@ static void draw_map(const Hero heroes[], int count, int local)
         if(v->mobs[i].hp && x*x+z*z<47*47) draw_dot(x,z,ROSE);
     }
     const Quest *q=journal_current(&v->rewards[local].journal,tracked);
-    if(q && q->x)
+    if(q && q->x && net_party()->rewards[local].journal.count[tracked]<q->count)
     {
         int tx=q->x,tz=q->z;
-        if(tz>128 && pz<512)
-        {
-            int room=tx/64;
-            tx=gates[room*2].x;
-            tz=gates[room*2].z;
+        waypoint(px/4,pz/4,&tx,&tz);
+        for(int i=0;i<MOB_COUNT;i++) {
+            const ArenaMob *m=&v->mobs[i];
+            if(m->hp && m->kind==q->mob && fx_length(m->x/4-px,m->y/4-pz)<64) {
+                tx=m->x/16;
+                tz=m->y/16;
+                break;
+            }
         }
         int x=tx*4-px,z=tz*4-pz;
         int d=fx_length(x,z);
         if(d>47) { x=x*47/d; z=z*47/d; }
+        if(d>0) {
+            int length=fx_length(x,z);
+            for(int step=10;step<length-3;step+=5)
+                draw_dot(x*step/length,z*step/length,GOLD);
+        }
         draw_dot(x,z,GOLD);
     }
     draw_arrow(heroes[local].yaw);
@@ -489,11 +497,31 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     const Quest *goal=journal_current(journal,tracked);
     if(!notice_left && goal && journal->count[tracked]>=goal->count) text="Napló: jutalom vár";
     const Passage *gate=near_gate(hero->x>>12,hero->z>>12);
+    static char enemy[64];
+    const HostPacket *party=net_party();
+    bool inside=dungeon(habitat(hero->x>>12,hero->z>>12));
+    if(!notice_left) {
+        int best=150*150;
+        const ArenaMob *near=NULL;
+        for(int i=0;i<MOB_COUNT;i++) {
+            const ArenaMob *m=&party->mobs[i];
+            int x=m->x-(hero->x>>8),z=m->y-(hero->z>>8);
+            if(m->hp && x*x+z*z<best) { best=x*x+z*z; near=m; }
+        }
+        if(near && inside && party->wave==2 && near->warning)
+            text=near->kind==MOB_MOTHER?"Méreg! Kitérés":near->kind==MOB_ANVIL?"Csapás! Távolodj":"Manarablás!";
+        else if(near && (!goal || journal->count[tracked]<goal->count)) {
+            snprintf(enemy,sizeof(enemy),"%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",
+                     content_mob(near->kind)->name,near->level);
+            text=enemy;
+        }
+        else if(inside && party->wave==3) text="Megtisztítva";
+    }
     if(signal_text) text=signal_text;
     else if(gate) text=gate->label;
-    if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
-    if (all || text != drawn_text)
-        draw_ribbon(text, notice_left || text == signal_text);
+    else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
+    if (all || text != drawn_text || (text==enemy && clock_frames%10==0))
+        draw_ribbon(text, notice_left || text==signal_text);
     drawn_text = text;
 
     if (all || clock_frames % MAP_FRAMES == 0)
@@ -538,7 +566,18 @@ static void book(int local)
                 label(10,53,MUTE,q->story);
                 label(10,75,MINT,q->goal);
                 snprintf(buf,sizeof(buf),"%d / %d      +%d XP",j->count[detail],q->count,q->xp);
-                label(10,96,GOLD,buf);
+                label(10,91,GOLD,buf);
+                if(j->count[detail]<q->count) {
+                    int x=v->players[local].x/16,z=v->players[local].y/16;
+                    int a=q->x,b=q->z;
+                    const char *step=waypoint(x,z,&a,&b);
+                    int dx=a-x,dz=b-z;
+                    int d=fx_sqrt_int(dx*dx+dz*dz);
+                    if(d<=2) snprintf(buf,sizeof(buf),"%s  -  Itt vagy",step);
+                    else snprintf(buf,sizeof(buf),"%s   %s%s   %d mező",step,
+                        dz<-1?"É":dz>1?"D":"",dx<-1?"Ny":dx>1?"K":"",d);
+                    label(10,106,MINT,buf);
+                }
             }
             else label(10,43,MINT,"A szál lezárult.");
             card(7,119,72,31,SLATE);
@@ -608,7 +647,7 @@ static void draw_atlas(const Hero *h,int local)
     label(110,9,GOLD,"Hamuföld");
     label(191,9,BLUE,"Fagyperem");
     for(int y=0;y<80;y++) memcpy(ui_row(y+24)+8,chart[y],240);
-    for(int i=8;i<gate_count;i+=2)
+    for(int i=8;i<12;i+=2)
         for(int a=gates[i].x+3;a<gates[i+1].x;a+=4)
             ui_fill(8+a*5/6,60,1,1,BLUE);
     for(int i=0;i<gate_count;i++)
@@ -617,15 +656,15 @@ static void draw_atlas(const Hero *h,int local)
         if(g->z>128) continue;
         int x=8+g->x*5/6,y=24+g->z*5/6;
         ui_fill(x-2,y-2,5,5,NIGHT);
-        ui_fill(x-1,y-1,3,3,i<8?GOLD:BLUE);
+        ui_fill(x-1,y-1,3,3,i<8?GOLD:i>=12?PLUM:BLUE);
     }
     int x=h->x>>12,z=h->z>>12;
-    if(z>128) { int i=x/64*2; x=gates[i].x; z=gates[i].z; }
+    if(z>128) { int i=room_gate(x); x=gates[i].x; z=gates[i].z; }
     const Quest *q=journal_current(&net_party()->rewards[local].journal,tracked);
-    if(q && q->x)
+    if(q && q->x && net_party()->rewards[local].journal.count[tracked]<q->count)
     {
         int a=q->x,b=q->z;
-        if(b>128) { int i=a/64*2; a=gates[i].x; b=gates[i].z; }
+        if(b>128) { int i=room_gate(a); a=gates[i].x; b=gates[i].z; }
         ui_outline(8+a*5/6-3,24+b*5/6-3,7,7,ROSE);
     }
     ui_fill(8+x*5/6-1,24+z*5/6-1,3,3,PAPER);

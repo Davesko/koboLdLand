@@ -24,6 +24,7 @@ typedef struct {
     int16_t gear[STAT_COUNT];
     uint8_t quality, revision;
     Item hand;
+    uint8_t ring, amulet;
 } PlayerPacket;
 
 typedef struct {
@@ -42,7 +43,7 @@ typedef struct {
 typedef struct {
     uint16_t hp, max_hp;
     uint16_t x, y;
-    uint8_t kind, warning;
+    uint8_t kind, warning, level;
 } ArenaMob;
 
 typedef struct {
@@ -51,10 +52,11 @@ typedef struct {
     uint16_t zone, hp, respawn, sequence;
     ArenaMob mobs[MOB_COUNT];
     BossView boss;
+    uint8_t wave;
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 72, "PlayerPacket");
-_Static_assert(sizeof(HostPacket) == 480, "HostPacket");
+_Static_assert(sizeof(PlayerPacket) == 76, "PlayerPacket");
+_Static_assert(sizeof(HostPacket) == 500, "HostPacket");
 
 typedef struct NetParty {
     HostPacket view;
