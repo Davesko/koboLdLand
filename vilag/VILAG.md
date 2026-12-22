@@ -23,11 +23,14 @@ a három kontinensen. Ahol földet értek, ott minden megbolondult.
 
 A játékosok aznap éjjel **a Lángmag őrei** voltak. Csak egy italra ugrottak el.
 
-**A Láng nélkül semmi nem gyullad meg.** A koboldok hideg cigit rágnak, és
-világító gombákkal világítanak. Minden visszaszerzett szilánk visszaad valamennyit
-a tűzből, ezért a demo végén az első rendes rágyújtás ünnep. A Mágus tűzgolyója
-azért működik, mert az nem tűz, csak nagyon dühös levegő. Kipróbálták, nem lehet
-róla rágyújtani.
+**A tűz megmaradt, csak rágyújtani nem lehet róla.** A tábortűz melegít, a kohó
+olvaszt, a parázsördög megéget, de a cigi egyiktől sem gyullad meg. A tűz megsértődött.
+A koboldok ezért hideg cigit rágnak, és naponta tízszer újra megpróbálják. A demo
+végén az első rendes rágyújtás ünnep.
+
+> **Kobold:** Miért nem gyújtod meg a cigimet?!
+>
+> **Tábortűz:** Kérdezd meg a Lángmagot! Ja nem, bocs, AZT ELTÖRTÉTEK!
 
 ### Mi hajtja a történetet
 
@@ -107,7 +110,12 @@ szava az első. Ha máshol is trágár, elveszik a nyom és a poén is.
 
 ## A koboldok
 
-Kb. egy méter magasak, nagy fülük, hosszú farkuk és rossz ötleteik vannak.
+Kb. egy méter magasak, nagy fejük, álmos szemük és rossz ötleteik vannak. Három
+fajtájuk van, és mindegyik biztos benne, hogy a másik kettő bűzlik:
+
+- **Szarvas** – a szarva beakad az ajtókba. Szerinte az ajtók tehetnek róla.
+- **Bozontos** – mindenhová hullik a szőre. Abba a levesbe is, amit nem is ő eszik.
+- **Nagyfülű** – mindent hall, és mindent félreért.
 
 **Három dologban hisznek:** a füstben, a piában és a hitelben.
 
@@ -144,8 +152,16 @@ Kb. egy méter magasak, nagy fülük, hosszú farkuk és rossz ötleteik vannak.
 | Kontinens | Mi történt vele a szilánktól | Mitől vicces |
 | --- | --- | --- |
 | **Zöldhon** (1–20) | Az élet túlburjánzott, a bulimaradék is életre kelt | Vidéki káosz, mindenki rokon és mindenki tartozik |
-| **Hamuföld** (18–35) | Soha nem megy le a nap, így soha nincs este | Kaszinóváros, ahol tilos megkérdezni, hány óra |
-| **Fagyperem** (33–50) | Megfagyott az idő, a Nagy Buli ott még tart | Mindenki ugyanazt a táncot járja, és könyörögnek, hogy hagyja abba a zenekar |
+| **Hamuföld** (18–35) | A Láng munkakedve szállt mindenkibe, senki nem bír leállni | Lemegy a nap, de senki nem ismeri el. Aki ásít, azt hazaküldik szégyenében |
+| **Fagyperem** (33–50) | Az idő telik, csak a Nagy Buli nem ér véget | Mindenki ugyanazt a táncot járja, és könyörögnek, hogy hagyja abba a zenekar |
+
+A világ folyamatos, a kontinensek közt **révek** járnak. A jelenlegi próbában mindhárom
+bejárható 10. szinten. A szintek a végleges játékra szólnak.
+
+### Koboldtábor, ahol a játék indul
+
+Mama ide dobja ki a vendégeket, akik már ébren vannak, de még nem használhatók.
+Sátrak, egy sértődött tábortűz és egy gyakorlóbábu, akit mindenki Ferinek hív.
 
 ### Alsókorty, az első város
 
@@ -166,14 +182,88 @@ hordókból, csizmákból és egy felborult hajóból. Tenger nincs a közelben.
 - **Főtér** – közepén a Lángoszlop, ahol régen mindenki rágyújtott. Most hideg.
   A városlakók reggelente még mindig odaállnak a cigijükkel, és várnak.
 
-### Vadászterületek és az első dungeon
+### Zöldhon többi része
 
-- **Kocsonyarét (1–4)** – ide öntötték ki a Nagy Buli hányását. Azóta
-  vámot szed.
-- **Farkasfejfájás-erdő (4–8)** – a farkasok is ott voltak a bulin.
-  Csendet kérnek. Aki nem adja, azt megeszik, aztán bocsánatot kérnek.
-- **Harmadik Műszak (8–10)** – bánya, ahol kilenc napja nem ért véget a
-  műszak, és azóta senki nem mehetett ki vécére.
+- **Füstös falu** – a füst a házakból jön, nem a cigikből, és ezt mindenki fájlalja.
+- **Kocsonyarét (1–4)** – a tábor körüli Zöld domb alja. Ide öntötték ki a Nagy
+  Buli hányását. Azóta vámot szed.
+- **Suttogó erdő (4–8)** – azért suttognak benne, mert a farkasok is ott voltak a
+  bulin, és csendet kérnek. Aki nem adja, azt megeszik, aztán bocsánatot kérnek.
+- **Harmadik Műszak (8–10)** – bánya, ahol kilenc napja nem ért véget a műszak, és
+  azóta senki nem mehetett ki vécére. A budi tizenöt lépésre van a bejárattól.
+- **Gyöngyzátony** – sziget. A rákok a buliban elhagyott poggyászt nyitogatják, és
+  mindent felpróbálnak.
+
+### Hamuföld és Fagyperem városai
+
+- **Üstváros** – kohóváros és kaszinó egy épületben. A műszak végén a bért rögtön
+  felteszik a pirosra. A pirosat a **Lángkohó** adja.
+- **Dértorony** – a **Csillagvizsgáló** tudósai a buli végét próbálják kiszámolni.
+  Eddig annyi biztos, hogy nem ma.
+
+## Főellenségek
+
+Mindegyik lenyelt, felvett vagy elrakott egy szilánkot, és attól lett ilyen.
+A szörny mindig egy kicsi, emberi baj, óriásira nőve.
+
+### Bányarém (Harmadik Műszak)
+
+**Bódog egyszer győzhető le, a Bányarém akárhányszor.** Amikor Bódogot elengeded,
+a bánya másnap helyettest küld. Az is megnő, az is lekési a budit.
+
+> **Bányarém:** BÓDOG BETEGSZABIN VAN! ÉN HELYETTESÍTEM!
+>
+> **Játékos:** És te mióta nem voltál vécén?!
+>
+> **Bányarém:** A BETANÍTÁSON AZT MONDTÁK, EZ A MUNKAKÖR RÉSZE!
+
+### Spóraanya (Spórakert)
+
+Egyetlen gomba, négyezer felnőtt gyerekkel. Egyik sem ír neki.
+
+> **Spóraanya:** VÉGRE! VALAKI RÁNÉZETT ANYÁDRA!
+>
+> **Játékos:** Te nem vagy az anyám!
+>
+> **Spóraanya:** BELÉLEGEZTÉL HÁROM TESTVÉREDET! MOST MÁR CSALÁD VAGYUNK!
+>
+> **Játékos:** Akkor kiköhögöm őket, bazmeg!
+>
+> **Spóraanya:** A PISTÁT IS?!
+
+### Üllőkirály (Salakverem)
+
+Hat kalapácsa volt, mind elhagyta. A hetediket keresi.
+
+> **Játékos:** Bocs, nem ütöttem túl nagyot?
+>
+> **Üllőkirály:** MIÉRT, EZ MÁR AZ VOLT?!
+>
+> **Játékos:** Te ezt élvezed?!
+>
+> **Üllőkirály:** ÜLLŐ VAGYOK, BASZD MEG, EZ A MUNKÁM!
+>
+> **Játékos:** Akkor miért vagy vörös?
+>
+> **Üllőkirály:** FŰTENEK! NE NÉZZ ÍGY RÁM!
+
+### Dérkántor (Dérkripta)
+
+A Nagy Buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki nem tapsolt.
+
+> **Dérkántor:** ÉS MÉG EGYSZER A REFRÉNT!
+>
+> **Játékos:** Könyörgöm, hagyd abba, mindenki haza akar menni!
+>
+> **Dérkántor:** ADDIG NEM, AMÍG VALAKI MEG NEM TAPSOL!
+
+*A játékos tapsol.*
+
+> **Dérkántor:** EZ GÚNY VOLT?
+>
+> **Játékos:** Nem!
+>
+> **Dérkántor:** AKKOR JÖN A RÁADÁS!
 
 ## Szereplők
 
@@ -194,7 +284,7 @@ józanul is ilyen.
 
 | Pet | Milyen | Passzív | Aktív |
 | --- | --- | --- | --- |
-| **Hamutartó béka** | Megeszi a csikket, füstkarikát fingik | Gyorsabb manatöltés | Füstfelhő: lassít |
+| **Hamutartó béka** | Megeszi a csikket, füstkarikát fingik | Gyorsabban töltődő füst | Füstfelhő: lassít |
 | **Részeges mosómedve** | Mindent megmos, a pénztárcádat is, a harmonikát nem | Kicsit több drop | Belopózik és rúg egyet |
 | **Felmondott csille** | Kis bányakocsi, saját akarata van | Több páncél | Leszarja a féket, és nekimegy az ellenségnek |
 
@@ -205,31 +295,33 @@ Ne csak díszlet legyen. Az első kettő a már kész harci hatásokra épülhet
 | Tevékenység | Előny | Ára |
 | --- | --- | --- |
 | **Sör, pálinka** | Nagyobb támadás egy ideig | A harmadiknál imbolyog a kamera, az ötödiknél hányás: csúszós folt, a mobok is elesnek rajta |
-| **Cigiszünet** | Állva gyorsan tölti a manát (hideg cigivel is, a szünet az szünet) | Köhögőroham: a közeli mobok meghallják |
+| **Cigiszünet** | Állva gyorsan tölti a füstöt, vagyis a manát (hideg cigivel is, a szünet az szünet) | Köhögőroham: a közeli mobok meghallják |
 | **Tánc a tavernában** | Ritmusjáték az érintőképernyőn, hárman együtt is | Ha rontasz, az egész kocsma látja |
 | **A Bársony Vakondtúrás** | „Kipihent”: kicsit több XP egy ideig, és egy hír | Garas, és hogy a többiek látják, ahogy kijössz |
 | **Kocsmai verekedés** | Küzdőtér, ahol egymás ellen is lehet menni | A törött bútor a számlára megy |
 
 ## Látvány
 
-Ferde felülnézet, 3D terep, pixeles karakterek (lásd a játéktervet).
+Kamera a karakter mögött, 3D terep és karakterek, pixeles textúrával (lásd a
+játéktervet). A színek élénkek, a világ mesés. A mocsok a szövegben van.
 
-- **A sziluett a lényeg:** két nagy fül, farok, és **egy izzó fénypont**: a
-  demóban az őrkulcs a nyakban, a demo végétől a cigi parazsa. A figura kicsi, ezért ennyiből kell felismerni.
+- **A sziluett a lényeg:** nagy fej, szarv vagy fül, és **egy izzó fénypont**: a
+  demóban az őrkulcs a nyakban, a demo végétől a cigi parazsa. A fénypont még
+  nincs a modellen.
 - **A fénypont színe a játékos színe.** Kevés élettel halványul, halálkor kialszik
   és füstöl. Így a fény egyszerre dísz, játékosjelzés és életcsík.
 - **Tétlenül** a kobold rágyújtana (a demo után sikerül is), vakarózik,
   és megszagolja.
 - **Házak:** semmi nem függőleges. Kevés háromszög, erős, görbe formák.
-- **Fény:** kint hideg és kékes, mert a Láng nincs meg. A taverna ablaka meleg
-  narancs. A játékos mindig lássa, hol várja valaki.
+- **Fény:** váltakozó napszakok. Éjjel a taverna ablaka meleg narancs, hogy a
+  játékos mindig lássa, hol várja valaki, és mennyivel tartozik neki.
 
 | Hely | Fő színek |
 | --- | --- |
 | Alsókorty | Barna, borostyán, füstszürke |
 | Bársony Vakondtúrás | Bordó, arany, mélylila |
 | Kocsonyarét | Mérgeszöld, sárga, gyanús rózsaszín |
-| Farkasfejfájás-erdő | Sötétkék, ezüst, tompa lila |
+| Suttogó erdő | Sötétkék, ezüst, tompa lila |
 | Harmadik Műszak | Fekete, rozsda, parázsnarancs |
 
 **Hang:** nedves harmonika (valaki belehányt), tuba, bögrék ütemre. Minden téma ugyanannak a
@@ -241,3 +333,5 @@ szól először tisztán.
 
 - Tetszik a csattanó, vagy legyen más a tettes?
 - Vazult a végén le kell győzni, vagy meg lehet egyezni vele?
+- Hol legyen a bordély, az elöljáróság és a trafik? Alsókortyban most csak a
+  taverna járható be.

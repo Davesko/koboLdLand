@@ -270,6 +270,8 @@ Külön modulokban vannak, így nem ütköznek.
 ## Nyitott kérdések
 
 - Mindhárman tudtok DSi módban homebrew-t indítani?
+- Stoner vagy cigi-pia hangulat? A „Stílus” rész stoner koboldokat és mohafüvet ír,
+  a `vilag/VILAG.md` cigit, piát és másnaposságot. Gergő az utóbbit tartaná meg.
 - Ki csinál zenét? (A grafika egyelőre ideiglenes, a Claude készíti.)
 - Jó-e a történetvázlat és a négy kaszt?
 

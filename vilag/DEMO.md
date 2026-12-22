@@ -39,9 +39,10 @@ nyugodtan eszik. A játékos feláll, az arcáról lassan leválik a padló.*
 >
 > **Bögre Mama:** Olyan szépen kérted!
 
-*A játékos rá akar gyújtani. A gyufa nem ég. A második sem. Az egész kocsma nézi.*
+*A játékos rá akar gyújtani. A gyufa ég. A cigi nem. A kandallónál sem. Az egész
+kocsma nézi, ahogy a fejét is bedugja.*
 
-> **Játékos:** Miért nem ég ez a szar?
+> **Játékos:** Miért nem gyullad meg ez a szar?
 >
 > **Bögre Mama:** Mert eltört a Lángmag! Az őrök meg otthagyták egy sörért!
 >
@@ -52,6 +53,8 @@ nyugodtan eszik. A játékos feláll, az arcáról lassan leválik a padló.*
 > **Játékos:** ...Az akasztást vissza lehet vonni?
 >
 > **Bögre Mama:** Nem. Már megszavaztuk, és te is feltetted a kezed.
+
+*Mama kidobja a táborba, a tűz mellé, hogy szedje össze magát. Innen indul a játék.*
 
 **Hárman:** mindenki más asztal alól mászik elő, és egyszerre mutat a másik
 kettőre.
@@ -67,8 +70,8 @@ hajlandó kimosni.
 | 2 | A hányás vámot szed | Ölj meg: 8 Nyálka | Kocsonyarét | 1–2 | Bögre Mama |
 | 3 | Férfi a gatyában | Gyűjts: 1 gatya | Kocsonyarét | 2–3 | Madame Puszedli |
 | 4 | Tea az elöljárónál | Beszélj | Alsókorty | 3 | Tiszta Vazul |
-| 5 | Forog az erdő | Ölj meg: 10 Farkas | Farkasfejfájás-erdő | 4–5 | Tiszta Vazul |
-| 6 | Az utolsó gyufa | Kísérj | Farkasfejfájás-erdő | 5–6 | Öreg Csikk |
+| 5 | Forog az erdő | Ölj meg: 10 Farkas | Suttogó erdő | 4–5 | Tiszta Vazul |
+| 6 | Az utolsó gyufa | Kísérj | Suttogó erdő | 5–6 | Öreg Csikk |
 | 7 | Gá | Ölj meg: 6 Behajtó liba | Alsókorty széle | 5–6 | Bögre Mama |
 | 8 | Kész a csónak | Beszélj, majd fizess | Bársony Vakondtúrás | 7 | Madame Puszedli |
 | 9 | Nagy, sima felület | Gyűjts: 5 festékpárna | Harmadik Műszak | 7–8 | Porta |
@@ -269,7 +272,8 @@ valami.*
 
 ### 6. Az utolsó gyufa *(mellék)*
 
-*Öreg Csikknél van az utolsó gyufa, amit még a Lángról gyújtottak. Ég. Át kell
+*Öreg Csikknél van az utolsó gyufa, amit még a Lángról gyújtottak. Az egyetlen láng
+a világon, amiről rá lehetne gyújtani. Át kell
 kísérni az erdőn a régi szentélyhez. Ha sebzik, a láng kisebb lesz.*
 
 > **Öreg Csikk:** Fiam, ha ez elalszik, vége a hitünknek! Úgyhogy ne fújj!
@@ -302,7 +306,8 @@ kísérni az erdőn a régi szentélyhez. Ha sebzik, a láng kisebb lesz.*
 >
 > **Öreg Csikk:** A „hatvan évnél”. De nem akartam megtörni a pillanatot.
 
-*Innentől itt mindig van fény: ez az erdő pihenőhelye.*
+*Innentől itt mindig van fény: ez az erdő pihenőhelye. A mécsesről rágyújtani nem
+szabad. Csikk megesketett rá, és a kecske valahogy idáig is ellát.*
 
 ### 7. Gá *(mellék)*
 
@@ -419,7 +424,8 @@ Pernye Bódog. Vissza a portához:*
 >
 > **Porta:** DE VAN!
 
-*PUFF. Innentől minden ajtónál **A – Pecsét felmutatása**.*
+*PUFF. Ezzel lehet továbbmenni a rakodóra, Bódoghoz. Innentől minden ajtónál
+**A – Pecsét felmutatása**.*
 
 > **Denevér:** Állj! Mutasd a pecsétet!
 >
@@ -437,8 +443,9 @@ Pernye Bódog. Vissza a portához:*
 
 ### 10. Kilenc nap
 
-*A legmélyebb tárna. Bódog hatalmasra nőtt, a **hasában** izzik a szilánk. Még
-mindig csákányozik. Keresztbe tett lábbal.*
+*A bánya előtti rakodó, sínekkel. Bódog hatalmasra nőtt, a **hasában** izzik a
+szilánk. Még mindig csákányozik. Keresztbe tett lábbal. A budi ott áll mögötte,
+tizenöt lépésre.*
 
 > **Bányarém:** KILENC NAPJA NEM VOLTAM VÉCÉN!
 >
@@ -464,15 +471,20 @@ mindig csákányozik. Keresztbe tett lábbal.*
 
 **A harc három szakasza**
 
-| Élet | Mi történik | Mit tanít |
-| --- | --- | --- |
-| 100–60% | Nagy, lassú csákányütések, előre látszanak. Minden találatért bocsánatot kér | Kitérés |
-| 60–25% | Megfújja a sípot: denevérek és csillék jönnek | Területi képességek |
-| 25–0% | „ÉNEKELJ, MERT BAJ LESZ!” Gyorsabb, de ütés után össze kell szorítania | Időzítés, kábítás |
+A harc alapja már kész, a jelek leírása a [JATEKTERV.md](../JATEKTERV.md) „Harc”
+részében van. Ez kerül rá:
 
-**Éneklés:** a harmadik szakaszban az érintőképernyőn ütemre kell koppintani.
-Amíg jól énekelsz, lassabb. Ha elrontod, elszégyelli magát és megvadul. Hárman
-elég, ha egyvalaki énekel, a másik kettő addig üti.
+| Élet | Mi történik | Mit mond |
+| --- | --- | --- |
+| 100–60% | Színes jelek a talajon: guruljatok ki, vagy szakítsátok félbe | „BOCSÁNAT!”, minden találat után |
+| 60–25% | Csille indul a síneken, és őt is elüti | „AZ OTT AZ ÉN CSILLÉM VOLT, BAZMEG!” |
+| 25–0% | Gyorsabb, és hármat csap egymás után | „ÉNEKELJ, MERT BAJ LESZ!” |
+
+Amikor elfogy a tartása és kiütve fekszik, összeszorítja magát: *„NE A HASAMAT!”*
+
+**Éneklés (még nincs kész):** a harmadik szakaszban az érintőképernyőn ütemre kell
+koppintani. Amíg jól énekelsz, lassabb. Ha elrontod, elszégyelli magát és megvadul.
+Hárman elég, ha egyvalaki énekel, a másik kettő addig üti.
 
 *Legyőzve remegni kezd. A denevérek kirepülnek. A csillék is.*
 
@@ -482,8 +494,8 @@ elég, ha egyvalaki énekel, a másik kettő addig üti.
 >
 > **Bányarém:** ANÉLKÜL IGAZOLATLAN!
 
-*Valódi gombnyomás: **A – Aláírás**. Vágás a bánya bejáratára, kívülről. Három
-másodperc madárcsicsergés. A hegy arrébb megy.*
+*Valódi gombnyomás: **A – Aláírás**. Vágás a budira, kívülről. Három másodperc
+madárcsicsergés. A hegy arrébb megy.*
 
 *Vissza: egy fáradt, egyméteres kobold ül a földön, sisakban, az élete legszebb
 mosolyával. Mellette ott izzik a Lángmag első szent szilánkja.*
@@ -714,14 +726,31 @@ fájlban. Új: Behajtó liba, Bányadenevér, Elszabadult csille.
 kobold-alapfigura 2 kaszttal, 6 névvel rendelkező szereplő, 6 mob, 3 pet, és a
 kecske. A kecske fontos.
 
+**Már megvan:** ékezetes betűtípus, napló három szállal, közös ölésszámlálás, a
+Bányarém harca, bejárható taverna és bánya.
+
 **Kód, ami még nincs:**
 
-- Párbeszédablak **ékezetes betűtípussal** (a mostani csak ASCII).
-- Küldetések: állapot, számlálók, választás. A csoport közös ölései számítanak.
+- **Párbeszédablak**, és lakók, akiket meg lehet szólítani. Enélkül a történet
+  csak felirat, ezért ezt érdemes elsőnek.
+- Választás a küldetésekben, gyűjtögetés és kísérés (egy követő szereplő).
 - Garas és a Számla.
-- Kísérés: egy követő szereplő, akit lehet sebezni.
-- Főellenség szakaszokkal és énekléssel.
+- Éneklés a Bányarémnél.
 - Átvezető képek az emlékhez.
+- Mentés.
+
+**Hol tart a tíz küldetés a naplóban** (`source/journal.c`)
+
+| # | Név | Most a játékban |
+| --- | --- | --- |
+| 1 | A kurva nagy számla | Benne van: menj a tábortűzhöz |
+| 2 | A hányás vámot szed | Benne van, 3 Nyálkával |
+| 5 | Forog az erdő | Benne van, 2 Farkassal |
+| 10 | Kilenc nap | Benne van |
+| 3, 4, 6, 7, 8, 9 | A többi | Még nincs |
+
+A próba 10. szintről indul, ezért kevesebb ölést kér. A „Nehéz műszak” két
+Bányarémje két helyettes, nem Bódog.
 
 **Ha szűkíteni kell:** az 1, 2, 4, 5, 9 és 10 küldetés magában is kerek
 történet, ha a Bódogról szóló hírt a 8. helyett Bögre Mama mondja el. A 6.
