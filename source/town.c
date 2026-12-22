@@ -44,7 +44,7 @@ const Npc npcs[] = {
       { { "Gá.", "" }, { "Gá, gá.", "" }, { "Gá?", "" } } },
 
     // A városlakók a kihűlt oszlopnál várják, hogy valaki végre rágyújtson.
-    { "Rekedt Tódor", 68, 43, KOBOLD(SHAGGY, BEANIE, 3, 1, ITEM_LEATHER_BODY, 0), TOWNSFOLK,
+    { "Rekedt Tódor", 71, 44, KOBOLD(SHAGGY, BEANIE, 3, 1, ITEM_LEATHER_BODY, 0), TOWNSFOLK,
       { { "Mindjárt begyullad. Érzem.", "Kilenc napja érzem." },
         { "Kétszer rálőttem egy tűzgolyót.", "Csak megsértődött." },
         { "Ne állj a szélbe.", "Milyen szél? Hát az enyém." } } },
@@ -384,7 +384,8 @@ void town_draw(int32_t x, int32_t z, int frame)
             && (!journal_taken(journal, next->line) || journal_ready(journal, next->line)))
         {
             gfx_glow(true);
-            gfx_color(WHITE, 31); // Különben az utolsó testrész színét örökölné
+            // Arany: új feladat, zöld: jutalom vár.
+            gfx_color(journal_ready(journal, next->line) ? RGB15(10, 31, 10) : RGB15(31, 25, 5), 31);
             gfx_glow(false);
             gfx_billboard(nx, world_height(nx, nz) + FX(1.75) + sinLerp(frame * 240 & 32767) / 10, nz,
                           FX(0.2), TILE_GEM);
