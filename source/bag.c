@@ -172,6 +172,7 @@ static int item_ramp(const Item *item)
 // Az azonosítóból a lap ikonja: 9-ig egy az egyben, utána fajta és hely szerint.
 static int item_icon(const ItemDef *def)
 {
+    if (def->slot == SLOT_WEAPON) return weapon_family(def->id)-1;
     if (def->id <= ITEM_TALISMAN)
         return def->id - 1;
     switch (def->slot)
@@ -322,6 +323,11 @@ static void draw_info(const Hero *hero)
         ui_text(9, 124, notice, UI_LIFE_DARK, false);
     else if (item && !hero_can_wear(hero, item))
         ui_text(9, 124, "Ezt a kasztod nem viselheti.", UI_LIFE_DARK, false);
+    else if(item && item->base_id>=ITEM_RUNE_SWORD && item->base_id<=ITEM_STAR)
+    {
+        static const char *effects[]={"Lassító vágás","Kivégzés fél HP alatt","Méregnyíl","Életlopás","Mana ütésenként","Több kombótöltés","Rövid kábítás","Gyorsabb italozás","Hosszabb kitérés","Mana kitéréskor"};
+        ui_text(9,124,effects[item->base_id-ITEM_RUNE_SWORD],UI_LIFE_DARK,false);
+    }
     else
         draw_stats(hero, item);
 }

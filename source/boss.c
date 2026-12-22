@@ -79,7 +79,7 @@ void boss_spawn(NetParty *p)
     p->combo[BOSS] = 0;
     p->brain = (BossBrain){ .red_wait = 500, .purple_wait = 800, .cart_wait = 120 };
     p->view.mobs[BOSS] = (ArenaMob){ stats.value[STAT_HP], stats.value[STAT_HP],
-                                     BOSS_HOME_X, BOSS_HOME_Y, MOB_MINE_BRUTE, 0 };
+                                     BOSS_HOME_X, BOSS_HOME_Y, MOB_MINE_BRUTE, 0, 10 };
     enter(p, BOSS_SLEEP, SLEEP_FRAMES);
 }
 

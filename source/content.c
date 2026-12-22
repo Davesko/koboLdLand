@@ -169,3 +169,8 @@ bool class_can_use(const ClassDef *cls, const ItemDef *item)
 {
     return item->kind == KIND_ANY || (cls->kinds & (1u << item->kind)) != 0;
 }
+
+int weapon_family(int id)
+{
+    return id>=ITEM_RUNE_SWORD && id<=ITEM_RUNE_MACE ? ITEM_SWORD+id-ITEM_RUNE_SWORD : id;
+}
