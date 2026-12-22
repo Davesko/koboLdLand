@@ -1,0 +1,28 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: skylyrac/blocksds:slim-v2.0.2
+    steps:
+      - uses: actions/checkout@v7
+      - run: make
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ds-jatek
+          path: ds-jatek.nds
+          if-no-files-found: error

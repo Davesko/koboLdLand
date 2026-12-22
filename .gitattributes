@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.wav binary
+*.mod binary
+*.xm binary
+*.s3m binary
+*.it binary
+*.bin binary

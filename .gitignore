@@ -1,0 +1,15 @@
+# Build kimenet
+build/
+*.nds
+*.elf
+*.sav
+compile_commands.json
+
+# Gépfüggő fájlok
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
