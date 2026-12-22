@@ -3,8 +3,8 @@
 Közösen fejlesztett Nintendo DS játék. Mindenki a saját gépén, a saját
 Claude-jával dolgozik, a közös munka itt, a GitHubon találkozik.
 
-Most a hálózati próba van benne: legfeljebb három konzolon három négyzet mozog,
-és mindenki látja a többieket. Egyedül is elindul.
+A tesztarénában egyedül vagy három konzolon próbálható ki a hat kaszt.
+Induláskor állítsd be a koboldot, majd A-val lépj a főmenübe.
 
 Hogy mit építünk, és milyen sorrendben: [JATEKTERV.md](JATEKTERV.md).
 
@@ -44,7 +44,7 @@ Mindenkinél **ugyanabból a buildből** származó `.nds` legyen.
    Ha `DS mod` van ott, a konzol nem DSi módban futtatja a játékot.
 2. Az egyik gépen **X** (közös játék indítása), a másik kettőn **Y**, majd ha
    megjelent a gazda neve, **A**.
-3. Mozogjatok mindhárman. Mindenkinél mindhárom négyzetnek mozognia kell.
+3. Mozogjatok mindhárman. Mindenkinél mindhárom koboldnak mozognia kell.
 4. Hagyjátok futni 10 percig, és írjátok fel a gazda képernyőjéről az időt, a
    kieséseket, a `/mp` értékeket (jó esetben 60 körül) és a leghosszabb szünetet.
 5. Kapcsoljátok ki az egyik csatlakozót, várjatok 5 másodpercet, majd
@@ -68,16 +68,34 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
-### Közös szabálypróba (2-es protokoll)
+### Koboldkészítő és aréna (3-as protokoll)
 
-A hálózati próba mindhárom gépén azonos új ROM kell. A menü kezelése változatlan.
-A játékban A üti a közös Nyálkát távolságtól függetlenül, Y kapcsolja a sárga
-petjelzőt. A gazda X gombja két tesztzóna között vált és új ellenfelet indít.
-A számok a felső képernyőn látszanak. Ellenőrizzétek, hogy mindhárom gépen
-azonos a HP, három ölésnél megáll a küldetésszámláló, a loot különbözhet.
-A loot utolsó tárgyának alapazonosítója a # után jelenik meg.
+Fel/le léptet a sorok között, bal/jobb vált. A főmenüben B-vel újra
+szerkeszthető a karakter. A választás a program bezárásáig marad meg.
+A három fajta, hat bőrszín, három haj és négy köpeny 216 külsőt ad.
+Az aréna saját pixelrajzot használ, a külön 3D világ integrációja még hátravan.
 
-A név a konzolból képzett tesztnév, a kaszt Harcos. A zónák ugyanazt a
-képernyőteret használják. A jutalom csak a kapcsolat idejére szól, kiesés
-után a menüből lehet visszalépni, a számlálók újraindulnak. Nincs SD-mentés.
-A make test a gazda szabályait vizsgálja, a rádiót külön kell mérni.
+| Kaszt | Fegyver | Kombóötlet |
+| --- | --- | --- |
+| Harcos | Kard, balta | Y kábítás után X erős csapás |
+| Vadász | Íj, tőr | L csapda után R nyílzápor |
+| Mágus | Bot, pálca | Y lassítását az R meteor többletsebzéssé alakítja |
+| Sámán | Bot, buzogány | L csapatvédelem, Y a közelben legrosszabb állapotú társat gyógyítja |
+| Árnyékpenge | Kard, tőr | X mérgezés, Y kábítás, R kivégzés a maradék méregidőből |
+| Rúnavár | Balta, buzogány | Y védelem után L rengés, R közös gyógyítás és védelem |
+
+A próba 10. szintről indul. Mozgás iránygombokkal vagy érintéssel, A nyomva
+tartva alaptámadás, B rövid sebezhetetlenség. A sárga keret közelgő ütést jelez.
+A legközelebbi ellenfél a célpont. Halál után három másodperc múlva újraéledsz.
+SELECT+Y petjelző, SELECT+X a gazdánál vagy egyedül vált a gyakorló Nyálka és
+az aréna között. START vissza a menübe. Az XP és a tárgyak csak az adott
+menetben élnek. A gazda kiesésekor új helyi próba indul.
+
+Minden harmadik sikeres támadás késleltetett hatást hagy a célpont helyén.
+A kard kábult célon, a tőr mérgezett célon duplázza ezt. A balta fél élet
+alatt erősödik, az íj nagy területet fed le. A bot összehúzza a csoportot,
+a pálca lassít, a buzogány kábít. A ritkaság növeli az alaptámadást, a
+tulajdonságok számát és a harmadik találat erejét. Legendásan a nyom
+másodszor is kisül. Az azonos típusú ritkább fegyver automatikusan felszerelődik.
+A próba gyorsítása miatt két Bányarémenként garantált egy fokozat.
+Más tárgyakból csak az utolsó zsákmányt és a darabszámot tartjuk meg.

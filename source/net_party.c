@@ -152,10 +152,12 @@ static void echo_tick(NetParty *p, int i)
 {
     NetReward *r = &p->view.rewards[i];
     if (r->pulse) --r->pulse;
-    if (!r->echo || --r->echo) return;
+    // A legendás fegyver ugyanott még egyszer felrobbantja a nyomot.
+    bool repeat = r->rarity == RARITY_LEGENDARY && r->pulse == 1;
+    if (!repeat && (!r->echo || --r->echo)) return;
     int weapon = p->view.players[i].weapon;
     int radius = 42 + 7*r->rarity;
-    r->pulse = 10;
+    r->pulse = repeat ? 0 : 10;
     for (int j = 0; j < MOB_COUNT; j++)
     {
         Fighter *f = &p->enemy[j];
@@ -168,6 +170,7 @@ static void echo_tick(NetParty *p, int i)
         }
         else if (d > radius*radius) continue;
         int power = 35 + 20*r->rarity;
+        if (repeat) power /= 2;
         switch (weapon)
         {
             case ITEM_STAFF:
@@ -211,7 +214,7 @@ static void act(NetParty *p, int i)
         }
         return;
     }
-    if (p->cooldown[i])
+    if (p->cooldown[i] && a->action == BASIC)
         return;
     int slot = (int)a->action - 1;
     const SkillDef *s = slot < 0 ? NULL : content_skill(p->bars[i].id[slot]);
@@ -283,6 +286,18 @@ static void act(NetParty *p, int i)
             else
             {
                 SkillDef cast = *s;
+                // A fagyba zárt célponton a meteor széttöri a lassítást.
+                if (s->id == SKILL_METEOR && enemy->statuses[STATUS_SLOW].frames_left)
+                {
+                    cast.damage_pct += 100;
+                    enemy->statuses[STATUS_SLOW] = (StatusEffect){0};
+                }
+                // A kivégzés a még hátralévő méregidőt azonnali sebzéssé alakítja.
+                if (s->id == SKILL_FINISH && enemy->statuses[STATUS_POISON].frames_left)
+                {
+                    cast.damage_pct += enemy->statuses[STATUS_POISON].frames_left / 3;
+                    enemy->statuses[STATUS_POISON] = (StatusEffect){0};
+                }
                 if (p->combo[j] && (s->id == SKILL_HEAVY_STRIKE || s->id == SKILL_FINISH))
                 {
                     cast.damage_pct = cast.damage_pct * 5 / 4;
@@ -295,7 +310,8 @@ static void act(NetParty *p, int i)
         }
     }
     r->flash = 8;
-    p->cooldown[i] = slot < 0 ? 20 : 10;
+    if (p->cooldown[i] < 10 || slot < 0)
+        p->cooldown[i] = slot < 0 ? 20 : 10;
 }
 
 static void hunt(NetParty *p, int j)
@@ -391,7 +407,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             a.look = old->look;
             *old = a;
         }
-        if (change || !active(v,i))
+        if (change || !active(v,i) || !fighter_alive(&p->heroes[i]))
             r->echo = r->pulse = r->charge = 0;
         else
             echo_tick(p,i);

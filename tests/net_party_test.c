@@ -93,5 +93,33 @@ int main(void)
     int mana = v->rewards[0].mana;
     party_tick(&party,solo);
     assert(v->rewards[0].mana==mana && !v->rewards[0].cooldown[0]);
+    // Nyolc teljes hullám. A karakter mindig a legközelebbi élő célpontra lép.
+    for (int w=ITEM_SWORD;w<=ITEM_MACE;w++)
+    {
+        int cls = w<=ITEM_AXE ? CLASS_WARRIOR : w<=ITEM_DAGGER ? CLASS_HUNTER :
+                  w<=ITEM_WAND ? CLASS_MAGE : CLASS_WARDEN;
+        party_init(&party,123+w);
+        solo[0] = (PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=40,.y=30};
+        party_tick(&party,solo);
+        int pulses=0, waves=0, prev=0;
+        for (int frame=0;frame<60000 && waves<8;frame++)
+        {
+            for (int m=0;m<MOB_COUNT;m++)
+                if (v->mobs[m].hp)
+                {
+                    solo[0].x=v->mobs[m].x;
+                    solo[0].y=v->mobs[m].y;
+                    break;
+                }
+            ++solo[0].attack;
+            party_tick(&party,solo);
+            if (v->respawn==60) waves++;
+            if (v->rewards[0].pulse==10) pulses++;
+            assert(v->rewards[0].rarity>=prev);
+            prev=v->rewards[0].rarity;
+        }
+        assert(waves==8 && pulses>0 && prev==RARITY_LEGENDARY);
+        assert(item_valid(&party.weapons[0]) && party.weapons[0].base_id==w);
+    }
     puts("A három játékos hálózati szabálypróbája sikerült.");
 }

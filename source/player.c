@@ -1,5 +1,5 @@
 #include "player.h"
-#include "kobold.h"
+#include "arena_creator.h"
 
 #include <nds.h>
 #include <gl2d.h>
@@ -61,7 +61,7 @@ void player_draw(const Player *player, int slot)
     const NetReward *r = &net_party()->rewards[slot];
     int color = r->evade ? RGB15(31,31,31) : slot_colors[slot];
     if (r->hp)
-        kobold_draw(x,y,1,a->look,a->weapon,r->flash);
+        arena_avatar(x,y,1,a->look,a->weapon,r->flash);
     else
         glBoxFilled(x-2,y-5,x+2,y+3,color);
     glBoxFilled(x-6,y+7,x+6,y+8,color);

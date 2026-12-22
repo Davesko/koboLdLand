@@ -4,7 +4,7 @@
 #include <gl2d.h>
 
 #include "hud.h"
-#include "kobold.h"
+#include "arena_creator.h"
 #include "input.h"
 #include "lobby.h"
 #include "net_party.h"
@@ -81,7 +81,7 @@ int main(int argc, char **argv)
 
         if (creator)
         {
-            if (kobold_update(&input)) creator = false;
+            if (arena_creator_update(&input)) creator = false;
         }
         else if (!in_game && net_state() == NET_OFF && (input.pressed & KEY_B))
             creator = true;
@@ -107,7 +107,7 @@ int main(int argc, char **argv)
         glBegin2D();
         glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(0));
         if (creator)
-            kobold_preview();
+            arena_preview();
         else if (in_game)
             game_draw();
         glEnd2D();

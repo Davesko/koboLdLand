@@ -203,3 +203,10 @@ Külön modulokban vannak, így nem ütköznek.
 - Mindhárman tudtok DSi módban homebrew-t indítani?
 - Ki rajzol, és ki csinál zenét?
 - Jó-e a történetvázlat és a négy kaszt?
+
+## Külön harci próba [JAVASLAT]
+
+A [tesztaréna](README.md#koboldkészítő-és-aréna-3-as-protokoll) a négy alapkaszt
+mellett Árnyékpengével és Rúnavárral is játszható. A fegyverválasztást a kaszt
+határozza meg. A harmadik támadás fegyverenként eltérő területi hatást indít.
+A 10-es kezdőszint és a garantált fegyverfejlődés csak az aréna tesztbeállítása.

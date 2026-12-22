@@ -63,6 +63,7 @@ void net_character(int class_id, int weapon, int look)
     me.zone = 2;
     if (state == NET_OFF)
     {
+        me.pet = 0;
         me.id = 1;
         strcpy(me.name, "Kobold");
         party_init(&party, 1);
