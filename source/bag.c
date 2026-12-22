@@ -234,7 +234,7 @@ static void draw_doll(const Hero *hero)
     else
         doll_layer(DOLL_HAIR + hero->look.hair, skin);
     doll_layer(DOLL_BREED + hero->look.breed, skin);
-    doll_item(&worn[SLOT_WEAPON], DOLL_WEAPON + worn[SLOT_WEAPON].base_id - ITEM_SWORD);
+    doll_item(&worn[SLOT_WEAPON], DOLL_WEAPON + weapon_family(worn[SLOT_WEAPON].base_id) - ITEM_SWORD);
     doll_item(&worn[SLOT_OFFHAND],
               worn[SLOT_OFFHAND].base_id == ITEM_SHIELD ? DOLL_SHIELD : DOLL_TALISMAN);
     doll_item(&worn[SLOT_HANDS], DOLL_HANDS);
@@ -323,9 +323,10 @@ static void draw_info(const Hero *hero)
         ui_text(9, 124, notice, UI_LIFE_DARK, false);
     else if (item && !hero_can_wear(hero, item))
         ui_text(9, 124, "Ezt a kasztod nem viselheti.", UI_LIFE_DARK, false);
-    else if(item && item->base_id>=ITEM_RUNE_SWORD && item->base_id<=ITEM_STAR)
+    else if(item && item->base_id>=ITEM_RUNE_SWORD && item->base_id<=ITEM_HAMMER)
     {
-        static const char *effects[]={"Lassító vágás","Kivégzés fél HP alatt","Méregnyíl","Életlopás","Mana ütésenként","Több kombótöltés","Rövid kábítás","Gyorsabb italozás","Hosszabb kitérés","Mana kitéréskor"};
+        static const char *effects[]={"Lassító vágás","Kivégzés fél HP alatt","Méregnyíl","Életlopás","Mana ütésenként","Több kombótöltés","Rövid kábítás","Gyorsabb italozás","Hosszabb kitérés","Mana kitéréskor",
+            "Távoli szúrás +55%","3. lövés dupla","Mana 3. ütésre","Csapatgyógyítás","Dobás és méreg","Ütés után pajzs"};
         ui_text(9,124,effects[item->base_id-ITEM_RUNE_SWORD],UI_LIFE_DARK,false);
     }
     else

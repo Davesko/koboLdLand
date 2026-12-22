@@ -187,8 +187,10 @@ int main(void)
     tx=156; tz=149;
     waypoint(230,44,&tx,&tz);
     assert(tx==244 && tz==43);
-    for(int d=0;d<3;d++) {
-        int cx=60+d*64;
+    for(int d=0;d<6;d++) {
+        static const int rooms[]={60,124,188,12,44,76};
+        static const int top[]={18,23,28,21,25,30};
+        int cx=rooms[d];
         assert(room_gate(cx)==12+d*2);
         party_init(&party,111+d);
         solo[0]=(PlayerPacket){.id=1,.class_id=CLASS_MAGE,.zone=2,
@@ -203,18 +205,70 @@ int main(void)
             assert(v->wave==w && v->mobs[0].hp);
             if(w==2) {
                 assert(v->mobs[0].kind==MOB_MOTHER+d && !v->mobs[1].hp);
-                assert(v->mobs[0].level>=12+d*2);
+                assert(v->mobs[0].level>=content_mob(MOB_MOTHER+d)->min_level && v->mobs[0].level<=top[d]);
             }
             for(int m=0;m<3;m++) party.enemy[m].hp=0;
             party_tick(&party,solo);
             for(int t=0;t<90;t++) party_tick(&party,solo);
         }
         assert(v->wave==3 && !v->respawn && !v->hp);
-        assert(v->rewards[0].last_drop.base_id==ITEM_ROOT+d);
+        // Az ékszerek után a mágus saját fegyvere jön, nem más kaszté.
+        assert(v->rewards[0].last_drop.base_id==(d<3?ITEM_ROOT+d:ITEM_ORB));
         assert(item_valid(&v->rewards[0].last_drop));
         solo[0].x=52*16; solo[0].y=44*16;
         party_tick(&party,solo);
         assert(!v->wave);
     }
+    // Új fegyverek: hatótáv, harmadik ütés és mellékhatás.
+    for(int w=ITEM_SPEAR;w<=ITEM_HAMMER;w++) {
+        int cls=CLASS_WARRIOR+w-ITEM_SPEAR;
+        int range=w==ITEM_SPEAR?40:w==ITEM_HAMMER?20:70;
+        party_init(&party,77+w);
+        solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=3520,.y=2400};
+        party_tick(&party,solo);
+        assert(v->players[0].id && weapon_family(w)<=ITEM_MACE);
+        party.enemy[1].hp=party.enemy[2].hp=0;
+        party.enemy[0].stats.value[STAT_HP]=party.enemy[0].hp=v->mobs[0].max_hp=30000;
+        party.heroes[0].hp=party.heroes[0].stats.value[STAT_HP]/2;
+        party.heroes[0].mana=0;
+        int half=party.heroes[0].hp;
+        for(int hit=0;hit<3;hit++) {
+            solo[0].x=v->mobs[0].x;
+            solo[0].y=v->mobs[0].y+range;
+            ++solo[0].attack;
+            int before=party.enemy[0].hp;
+            party_tick(&party,solo);
+            assert(party.enemy[0].hp<before);
+            for(int t=0;t<20;t++) { party.enemy[0].statuses[STATUS_STUN]=(StatusEffect){0,2}; party_tick(&party,solo); }
+        }
+        if(w==ITEM_ORB) assert(party.heroes[0].mana>=14);
+        if(w==ITEM_TOTEM) assert(party.heroes[0].hp>half);
+        if(w==ITEM_CHAKRAM) assert(party.enemy[0].statuses[STATUS_POISON].frames_left);
+        if(w==ITEM_HAMMER) assert(party.heroes[0].statuses[STATUS_GUARD].frames_left);
+    }
+    // A romvárak urai: van biztos hely, és aki rossz helyen áll, azt eltalálják.
+    for(int d=3;d<6;d++)
+        for(int safe=0;safe<2;safe++) {
+            static const int rooms[]={12,44,76};
+            int cx=rooms[d-3]*16, cz=ROOM_Z*16;
+            party_init(&party,9+d);
+            solo[0]=(PlayerPacket){.id=1,.class_id=CLASS_WARRIOR,.zone=2,.weapon=ITEM_SWORD,.x=cx,.y=cz+30};
+            party_tick(&party,solo);
+            for(int w=0;w<2;w++) {
+                for(int m=0;m<3;m++) party.enemy[m].hp=0;
+                for(int t=0;t<92;t++) party_tick(&party,solo);
+            }
+            assert(v->mobs[0].kind==MOB_TIDE+d-3);
+            v->mobs[0].x=cx+20; v->mobs[0].y=cz-20;
+            solo[0].x=cx+(d==5?(safe?-40:20):d==4?(safe?32:0):safe?20:-30);
+            solo[0].y=cz+(d==5?(safe?40:0):d==4?32:safe?0:40);
+            party_tick(&party,solo);
+            party.target[0]=0;
+            v->mobs[0].warning=1;
+            v->mobs[0].x=cx+20; v->mobs[0].y=cz-20;
+            int before=party.heroes[0].hp;
+            party_tick(&party,solo);
+            assert(safe ? party.heroes[0].hp>=before : party.heroes[0].hp<before);
+        }
     puts("A három játékos hálózati szabálypróbája sikerült.");
 }

@@ -14,7 +14,10 @@ const Passage gates[]={
     BOAT(198,230,"Hamuföld","Fagyperem"),
     ROOM(84,28,60,"Spórakert"),
     ROOM(172,44,124,"Salakverem"),
-    ROOM(276,44,188,"Dérkripta")
+    ROOM(276,44,188,"Dérkripta"),
+    ROOM(116,68,12,"Mélyharang"),
+    ROOM(180,60,44,"Tűzkereszt"),
+    ROOM(268,60,76,"Holdtorony")
 };
 const int gate_count=sizeof(gates)/sizeof(gates[0]);
 
@@ -27,7 +30,7 @@ const Passage *near_gate(int x,int z)
     }
     return NULL;
 }
-int room_center(int x) { return (x-12)/32*32+28; }
+int room_center(int x) { return (x-4)/16*16+12; }
 int room_gate(int x)
 {
     for(int i=0;i<gate_count;i+=2)
@@ -35,12 +38,15 @@ int room_gate(int x)
     return 0;
  }
 
-enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, NEST_AREA, KILN_AREA, VAULT_AREA };
+enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, NEST_AREA, KILN_AREA, VAULT_AREA, TIDE_AREA, CINDER_AREA, MOON_AREA };
 int dungeon(int area) { return area>=NEST_AREA ? area-NEST_AREA+1 : 0; }
 int habitat(int x,int z)
 {
     if(z>=OUTDOOR_DEPTH) {
         switch(room_center(x)) {
+            case 12: return TIDE_AREA;
+            case 44: return CINDER_AREA;
+            case 76: return MOON_AREA;
             case 60: return NEST_AREA;
             case 124: return KILN_AREA;
             case 188: return VAULT_AREA;
@@ -75,7 +81,10 @@ int resident(int area,int slot)
         {0,0,0},
         {MOB_WOLF,MOB_SPORE,MOB_WOLF},
         {MOB_EMBER,MOB_REEF_CRAB,MOB_EMBER},
-        {MOB_LYNX,MOB_SPORE,MOB_LYNX}
+        {MOB_LYNX,MOB_SPORE,MOB_LYNX},
+        {MOB_REEF_CRAB,MOB_SPORE,MOB_REEF_CRAB},
+        {MOB_EMBER,MOB_LAVA_GIANT,MOB_EMBER},
+        {MOB_LYNX,MOB_WARDEN_ICE,MOB_LYNX}
     };
     return groups[area][slot];
 }
