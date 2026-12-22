@@ -45,6 +45,16 @@ const MobDef content_mobs[] = {
 };
 const int content_mob_count = COUNT(content_mobs);
 
+const SkillDef content_skills[] = {
+#define SKILL(id, key, name, cls, level, target, range, radius, cooldown, mana, \
+              damage, heal, status, value, time) \
+    { id, name, cls, level, TARGET_##target, range, radius, cooldown, mana, \
+      damage, heal, STATUS_##status, value, time },
+#include "skills.def"
+#undef SKILL
+};
+const int content_skill_count = COUNT(content_skills);
+
 // Sorszámok a táblákban. A keresés ezért switch: a kétszer kiosztott
 // azonosító így fordítási hiba, nem rejtett hiba.
 enum
@@ -80,6 +90,13 @@ enum
 #define MOB(id, key, ...) INDEX_MOB_##key,
 #include "mobs.def"
 #undef MOB
+};
+
+enum
+{
+#define SKILL(id, key, ...) INDEX_SKILL_##key,
+#include "skills.def"
+#undef SKILL
 };
 
 const ClassDef *content_class(int id)
@@ -133,6 +150,17 @@ const MobDef *content_mob(int id)
 #define MOB(id, key, ...) case id: return &content_mobs[INDEX_MOB_##key];
 #include "mobs.def"
 #undef MOB
+    }
+    return NULL;
+}
+
+const SkillDef *content_skill(int id)
+{
+    switch (id)
+    {
+#define SKILL(id, key, ...) case id: return &content_skills[INDEX_SKILL_##key];
+#include "skills.def"
+#undef SKILL
     }
     return NULL;
 }

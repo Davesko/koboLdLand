@@ -51,6 +51,29 @@ typedef enum
     KIND_CLOTH
 } KindId;
 
+// Ideiglenes harci hatások.
+typedef enum
+{
+    STATUS_NONE,
+    STATUS_STUN,      // Nem mozog és nem támad
+    STATUS_SLOW,      // Lassabb mozgás
+    STATUS_POISON,    // Sebzés másodpercenként
+    STATUS_REGEN,     // Gyógyulás másodpercenként
+    STATUS_ATTACK_UP, // Nagyobb támadás
+    STATUS_GUARD,     // Kevesebb kapott sebzés
+    STATUS_COUNT
+} StatusId;
+
+typedef enum
+{
+    TARGET_ENEMY,
+    TARGET_ENEMY_AREA,
+    TARGET_AROUND,
+    TARGET_SELF,
+    TARGET_ALLY,
+    TARGET_PARTY
+} TargetId;
+
 // Állandó azonosítók, például CLASS_WARRIOR, ITEM_SWORD, MOB_SLIME.
 enum
 {
@@ -69,6 +92,9 @@ enum
 #define MOB(id, key, ...) MOB_##key = id,
 #include "mobs.def"
 #undef MOB
+#define SKILL(id, key, ...) SKILL_##key = id,
+#include "skills.def"
+#undef SKILL
 };
 
 typedef struct
@@ -125,17 +151,37 @@ typedef struct
     int min_rarity;
 } MobDef;
 
+typedef struct
+{
+    int id;
+    const char *name;
+    int class_id;
+    int level;        // Ezen a szinten nyílik meg
+    TargetId target;
+    int range;        // 16 egység = egy karakter szélessége
+    int radius;
+    int cooldown;     // Tizedmásodperc
+    int mana_pct;
+    int damage_pct;
+    int heal_pct;
+    StatusId status;
+    int status_value;
+    int status_time;  // Tizedmásodperc
+} SkillDef;
+
 extern const ClassDef content_classes[];
 extern const ItemDef content_items[];
 extern const AffixDef content_affixes[];
 extern const RarityDef content_rarities[];
 extern const MobDef content_mobs[];
+extern const SkillDef content_skills[];
 
 extern const int content_class_count;
 extern const int content_item_count;
 extern const int content_affix_count;
 extern const int content_rarity_count;
 extern const int content_mob_count;
+extern const int content_skill_count;
 
 // Ismeretlen azonosítóra NULL (például más verzióból jövő mentésnél).
 const ClassDef *content_class(int id);
@@ -143,6 +189,7 @@ const ItemDef *content_item(int id);
 const AffixDef *content_affix(int id);
 const RarityDef *content_rarity(int id);
 const MobDef *content_mob(int id);
+const SkillDef *content_skill(int id);
 
 bool class_can_use(const ClassDef *cls, const ItemDef *item);
 

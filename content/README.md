@@ -10,6 +10,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `affixes.def` | Véletlen tulajdonságok |
 | `rarities.def` | Ritkaságok és esélyeik |
 | `mobs.def` | Mobok |
+| `skills.def` | Képességek |
 
 ## Szabályok
 

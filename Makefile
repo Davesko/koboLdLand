@@ -224,7 +224,8 @@ dump: $(DUMP)
 
 # A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
 HOSTCC		?= cc
-RULES_C		:= source/content.c source/loot.c source/rng.c source/stats.c
+RULES_C		:= source/combat.c source/content.c source/loot.c source/rng.c \
+		   source/skills.c source/stats.c
 
 test:
 	@$(MKDIR) -p build
