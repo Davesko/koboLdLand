@@ -47,6 +47,10 @@ törlése kérés nélkül.
 - `source/main.c`: csak inicializálás és fő ciklus. Új funkció új
   `modul.c` + `modul.h` párba kerül, így kevesebb a konfliktus.
 - Modulonként `modul_init`, `modul_update`, `modul_draw` függvények.
+- A fő ciklusban `cothread_yield_irq(IRQ_VBLANK)` kell, nem
+  `swiWaitForVBlank()`, mert a wifi saját szálon fut.
+- Hálózathoz csak a `net` modul nyúl. Ha egy csomag felépítése változik, növeld
+  a `NET_PROTOCOL_VERSION` értékét.
 - Gombokat csak az `input` modul olvas (`scanKeys` képkockánként egyszer).
 - A Makefile a `source/` alatti `.c` fájlokat magától megtalálja.
 - Grafika: `graphics/nev.png` + `graphics/nev.grit`. Hang: `audio/`.

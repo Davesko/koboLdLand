@@ -34,3 +34,15 @@ SKILL(13, LIGHTNING,     "Villamcsapas",   CLASS_SHAMAN,  1,  ENEMY,      112, 0
 SKILL(14, HEAL,          "Gyogyitas",      CLASS_SHAMAN,  3,  ALLY,       112, 0,  60,  25, 0,   200, NONE,      0,  0)
 SKILL(15, STONE_SKIN,    "Kobor",          CLASS_SHAMAN,  6,  PARTY,      0,   96, 250, 25, 0,   0,   GUARD,     20, 80)
 SKILL(16, HEALING_RAIN,  "Gyogyito eso",   CLASS_SHAMAN,  10, PARTY,      0,   96, 300, 40, 0,   0,   REGEN,     40, 60)
+
+// Árnyékpenge
+SKILL(17, VENOM_EDGE, "Meregpenge", CLASS_ROGUE, 1, ENEMY, 26, 0, 50, 15, 110, 0, POISON, 25, 40)
+SKILL(18, SAP, "Leutes", CLASS_ROGUE, 3, ENEMY, 26, 0, 80, 15, 75, 0, STUN, 0, 12)
+SKILL(19, FAN, "Pengetanc", CLASS_ROGUE, 6, AROUND, 0, 36, 90, 20, 130, 0, SLOW, 35, 20)
+SKILL(20, FINISH, "Kivegzes", CLASS_ROGUE, 10, ENEMY, 26, 0, 120, 25, 265, 0, NONE, 0, 0)
+
+// Rúnavár
+SKILL(21, RUNE_BLOW, "Runautes", CLASS_WARDEN, 1, ENEMY, 28, 0, 40, 15, 155, 0, SLOW, 30, 20)
+SKILL(22, BASTION, "Bastya", CLASS_WARDEN, 3, SELF, 0, 0, 150, 15, 0, 0, GUARD, 55, 50)
+SKILL(23, QUAKE, "Foldrenges", CLASS_WARDEN, 6, AROUND, 0, 38, 120, 25, 95, 0, STUN, 0, 15)
+SKILL(24, OATH, "Oresku", CLASS_WARDEN, 10, PARTY, 0, 96, 240, 30, 0, 100, GUARD, 20, 50)

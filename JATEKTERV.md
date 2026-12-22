@@ -175,6 +175,9 @@ Három konzolon három mozgó figura, valós időben. **Akkor kész, ha igazi
 DSi-ken, DSi módban, 10 percig szakadás nélkül megy.** Ha nem megy, a
 többi terv előtt ezt kell megoldani.
 
+Állapot: a kód kész (`source/net.*`, `source/lobby.*`), **igazi gépeken még
+nincs kipróbálva.** A teszt lépései a README-ben vannak.
+
 ### 2. Alapjáték
 Egy zóna 3D tereppel, egy kaszt (Harcos), egy mobfajta, harc, XP, loot, táska, mentés.
 
@@ -206,3 +209,10 @@ Külön modulokban vannak, így nem ütköznek.
 - Mindhárman tudtok DSi módban homebrew-t indítani?
 - Ki rajzol, és ki csinál zenét?
 - Jó-e a történetvázlat és a négy kaszt?
+
+## Külön harci próba [JAVASLAT]
+
+A [tesztaréna](README.md#koboldkészítő-és-aréna-3-as-protokoll) a négy alapkaszt
+mellett Árnyékpengével és Rúnavárral is játszható. A fegyverválasztást a kaszt
+határozza meg. A harmadik támadás fegyverenként eltérő területi hatást indít.
+A 10-es kezdőszint és a garantált fegyverfejlődés csak az aréna tesztbeállítása.
