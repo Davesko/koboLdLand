@@ -307,6 +307,9 @@ void world_draw(const Camera *camera)
     {
         int cx=room_center(gfx_origin[0]>>12);
         rgb tint=cx<64?RGB15(31,20,12):cx<128?RGB15(31,14,9):cx<192?RGB15(16,25,31):RGB15(18,16,24);
+        if(cx==12) tint=RGB15(8,26,26);
+        if(cx==44) tint=RGB15(30,10,5);
+        if(cx==76) tint=RGB15(19,15,31);
         for(int i=0;i<4;i++)
         {
             int dx=i==1?1:i==3?-1:0,dz=i==2?1:i==0?-1:0;
@@ -322,6 +325,11 @@ void world_draw(const Camera *camera)
                 gfx_box(&(Box){-30,0,3,3,85,3,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
                 glPopMatrix(1);
             }
+            if(cx==12 || cx==44 || cx==76) {
+                gfx_glow(true);
+                gfx_box(&(Box){0,63,-121,7,14,3,14,TILE_GEM,TILE_GEM,TILE_GEM},tint);
+                gfx_glow(false);
+            }
             if(i==2)
                 gfx_box(&(Box){0,0,-120,18,53,2,32,TILE_DOOR,TILE_DOOR,TILE_LOG},WHITE);
             glPopMatrix(1);
@@ -333,7 +341,7 @@ void world_draw_water(const Camera *camera, int frame)
 {
     if(gfx_origin[2]>FX(128)) return;
     glPolyFmt(SOLID);
-    for(int i=8;i<gate_count;i++)
+    for(int i=8;i<12;i++)
     {
         int32_t x=gates[i].x*FX_ONE+FX(0.5),z=FX(42.35);
         if(fx_length(x-gfx_origin[0],z-gfx_origin[2])>FX(10)) continue;

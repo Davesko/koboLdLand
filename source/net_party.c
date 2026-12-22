@@ -68,7 +68,9 @@ void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
     if (level > def->max_level) level = def->max_level;
     stats_for_mob(def, level, &stats);
     // Hogy legyen idő jelezni, kitérni és egymásra építeni.
-    stats.value[STAT_HP] = stats.value[STAT_HP] * TOUGH_PCT / 100;
+    bool giant = kind == MOB_LAVA_GIANT || kind == MOB_WARDEN_ICE;
+    int tough = kind >= MOB_MOTHER ? TOUGH_PCT * 3/4 : giant ? TOUGH_PCT / 2 : TOUGH_PCT;
+    stats.value[STAT_HP] = stats.value[STAT_HP] * tough / 100;
     stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * (kind >= MOB_MOTHER ? 130 : MOB_ATTACK_PCT) / 100;
     if (count > 1)
         stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
@@ -98,15 +100,19 @@ void party_remove_mob(NetParty *p, int slot)
 }
 
 // Kazamatában három hullám, a harmadik a főellenség.
-static void spawn_wave(NetParty *p, int level)
+static void spawn_wave(NetParty *p, int guide)
 {
     static const int guards[][3]={
         {MOB_SPORE,MOB_REEF_CRAB,MOB_SPORE},
         {MOB_REEF_CRAB,MOB_LAVA_GIANT,MOB_EMBER},
-        {MOB_LYNX,MOB_WARDEN_ICE,MOB_EMBER}
+        {MOB_LYNX,MOB_WARDEN_ICE,MOB_EMBER},
+        {MOB_REEF_CRAB,MOB_REEF_CRAB,MOB_SPORE},
+        {MOB_EMBER,MOB_LAVA_GIANT,MOB_EMBER},
+        {MOB_LYNX,MOB_WARDEN_ICE,MOB_LYNX}
     };
     HostPacket *v = &p->view;
-    int depth = dungeon(p->area);
+    int depth = dungeon(p->area), level = v->rewards[guide].progress.level;
+    int center = room_center(v->players[guide].x/16)*16;
     for (int m = 0; m < WAVE_COUNT; ++m)
         party_remove_mob(p, m);
     for (int m = 0; m < (v->wave==2 ? 1 : WAVE_COUNT); ++m)
@@ -114,7 +120,7 @@ static void spawn_wave(NetParty *p, int level)
         int kind = v->wave==0 ? resident(p->area,m) : v->wave==1 ? guards[depth-1][m]
                    : MOB_MOTHER+depth-1;
         party_add_mob(p, m, kind, level+2*(depth-1)+v->wave,
-                      (60+64*(depth-1))*16+28*(v->wave==2?0:m-1), 146*16);
+                      center+28*(v->wave==2?0:m-1), 146*16);
     }
     v->respawn = 0;
 }
@@ -161,7 +167,10 @@ static void reward_party(NetParty *p, int j)
         NetReward *r = &p->view.rewards[i];
         Item item;
         bool relic=kind>=MOB_MOTHER;
-        if(relic) item_make(&p->rng,ITEM_ROOT+kind-MOB_MOTHER,RARITY_HEROIC,level,&item);
+        // Az első három ékszert ad, a romvárak urai a kaszt saját fegyverét.
+        if(relic) item_make(&p->rng,kind<=MOB_CANTOR?ITEM_ROOT+kind-MOB_MOTHER:
+                            ITEM_SPEAR+r->progress.class_id-CLASS_WARRIOR,
+                            kind<=MOB_CANTOR?RARITY_HEROIC:mob->min_rarity,level,&item);
         if (relic || loot_roll(&p->rng, mob, level, r->progress.class_id, &item))
         {
             r->last_drop = item;
@@ -195,6 +204,8 @@ static int dist(int x, int y, int a, int b)
 
 static int reach(int weapon)
 {
+    if (weapon == ITEM_SPEAR) return 44;
+    if (weapon == ITEM_CHAKRAM) return 72;
     switch (weapon_family(weapon))
     {
         case ITEM_BOW: return 128;
@@ -262,6 +273,18 @@ static void restore_mana(Fighter *hero,int amount)
     if(hero->mana>hero->stats.value[STAT_MANA]) hero->mana=hero->stats.value[STAT_MANA];
 }
 
+// A közeli társak életének pct százalékát adja vissza.
+static void heal_party(NetParty *p,int i,int pct)
+{
+    const PlayerPacket *a=&p->view.players[i];
+    for(int k=0;k<NET_MAX_PLAYERS;k++)
+    {
+        const PlayerPacket *b=&p->view.players[k];
+        if(active(&p->view,k) && fighter_alive(&p->heroes[k]) && dist(a->x,a->y,b->x,b->y)<=96*96)
+            fighter_heal(&p->heroes[k],p->heroes[k].stats.value[STAT_HP]*pct/100);
+    }
+}
+
 // --- Támadások ---------------------------------------------------------------
 
 bool mob_has(const ArenaMob *mob, StatusId status)
@@ -323,7 +346,8 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     Fighter *hero = &p->heroes[i], *enemy = &p->enemy[j];
     ArenaMob *m = &v->mobs[j];
     int weapon = v->players[i].weapon;
-    bool stuns = s && s->status == STATUS_STUN;
+    bool stuns = s && s->status == STATUS_STUN, mighty = power >= PERFECT_POWER;
+    bool third = !v->rewards[i].charge; // Minden harmadik ütés
     Hit hit;
     if (s)
     {
@@ -336,13 +360,19 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     else
     {
         if (weapon == ITEM_RUNE_AXE && enemy->hp < m->max_hp/2) power = power * 145 / 100;
+        if (weapon == ITEM_SPEAR && dist(v->players[i].x,v->players[i].y,m->x,m->y) > 26*26) power = power * 155 / 100;
+        if (weapon == ITEM_CROSSBOW && third) power *= 2;
         hit = fighter_hit(&p->rng, hero, enemy, power);
         switch (weapon) {
             case ITEM_RUNE_SWORD: fighter_add_status(enemy,STATUS_SLOW,40,75); lay_status(p,i,j,STATUS_SLOW,75); break;
             case ITEM_RUNE_BOW: fighter_add_status(enemy,STATUS_POISON,6,150); lay_status(p,i,j,STATUS_POISON,150); break;
             case ITEM_RUNE_DAGGER: fighter_heal(hero,3); break;
             case ITEM_RUNE_STAFF: restore_mana(hero,4); break;
-            case ITEM_RUNE_MACE: if(!v->rewards[i].charge) { fighter_add_status(enemy,STATUS_STUN,0,12); lay_status(p,i,j,STATUS_STUN,12); } break;
+            case ITEM_RUNE_MACE: if(third) { fighter_add_status(enemy,STATUS_STUN,0,12); lay_status(p,i,j,STATUS_STUN,12); } break;
+            case ITEM_ORB: if(third) restore_mana(hero,14); break;
+            case ITEM_TOTEM: if(third) heal_party(p,i,5); break;
+            case ITEM_CHAKRAM: fighter_add_status(enemy,STATUS_POISON,8,180); lay_status(p,i,j,STATUS_POISON,180); break;
+            case ITEM_HAMMER: fighter_add_status(hero,STATUS_GUARD,20,75); break;
         }
     }
     m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
@@ -353,7 +383,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     }
     camps_alert(p, j, i);
     // Kábítás vagy jól időzített nagy ütés megszakítja a támadását.
-    if (m->warning && fighter_alive(enemy) && (stuns || power >= PERFECT_POWER))
+    if (m->warning && fighter_alive(enemy) && (stuns || mighty))
     {
         m->warning = 0;
         p->swing[j] = 80;
@@ -483,7 +513,7 @@ static void strike(NetParty *p, int i, int action)
     if (target < 0)
         return;
     int x = v->mobs[target].x, y = v->mobs[target].y;
-    int fly = range > 40 ? root(dist(a->x,a->y,x,y)) / 9 : 0;
+    int fly = range > 50 ? root(dist(a->x,a->y,x,y)) / 9 : 0;
     p->since[i] = 0;
     p->cooldown[i] = heavy ? 26 : 22;
     charge_up(p, i, x, y);
@@ -755,11 +785,11 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         p->area=area;
         v->wave=v->respawn=0;
         camps_tick(p,area>=0);
-        if(area>=0) spawn_wave(p,v->rewards[guide].progress.level);
+        if(area>=0) spawn_wave(p,guide);
     }
     else if(v->respawn && --v->respawn==0) {
         ++v->wave;
-        spawn_wave(p,v->rewards[guide].progress.level);
+        spawn_wave(p,guide);
     }
     camps_tick(p,p->area>=0);
     if (v->zone == 1)

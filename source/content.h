@@ -48,7 +48,8 @@ typedef enum
     KIND_PLATE,
     KIND_MAIL,
     KIND_LEATHER,
-    KIND_CLOTH
+    KIND_CLOTH,
+    KIND_SPEAR, KIND_CROSSBOW, KIND_ORB, KIND_TOTEM, KIND_CHAKRAM, KIND_HAMMER
 } KindId;
 
 // Ideiglenes harci hatások.

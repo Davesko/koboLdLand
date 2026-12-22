@@ -3,6 +3,7 @@
 #include "effects.h"
 #include "gfx.h"
 #include "ground.h"
+#include "regions.h"
 #include "spells.h"
 #include "world.h"
 
@@ -104,12 +105,15 @@ static void giant(rgb color)
     eyes(5, 29, 15, 2, WHITE);
 }
 
-// A három kazamata főellensége.
+// A hat kazamata főellensége.
 static void relic(int kind, rgb color)
 {
     plain(0, 0, 0, 16, 38, 16, 24, color);
     if (kind == MOB_MOTHER)
         gfx_box(&(Box){ 0, 38, 0, 24, 14, 24, 12, TILE_CAP, TILE_CAP, TILE_CAP }, color);
+    else if (kind == MOB_MOON || kind == MOB_TIDE)
+        gfx_box(&(Box){ 0, 38, 0, kind == MOB_MOON ? 9 : 21, 18, 9, kind == MOB_MOON ? 4 : 20, TILE_GEM,
+                        TILE_GEM, TILE_GEM }, color);
     else
         for (int i = -1; i <= 1; i += 2)
             gfx_box(&(Box){ i * 20, 13, 0, 7, kind == MOB_ANVIL ? 18 : 32, 8, 7, TILE_GEM, TILE_GEM,
@@ -129,7 +133,8 @@ static int bar_height(int kind)
         case MOB_SPORE: return 32;
         case MOB_EMBER: return 38;
         case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: return 54;
-        case MOB_MOTHER: case MOB_ANVIL: case MOB_CANTOR: return 56;
+        case MOB_MOTHER: case MOB_ANVIL: case MOB_CANTOR:
+        case MOB_TIDE: case MOB_CINDER: case MOB_MOON: return 60;
         case MOB_MINE_BRUTE: return 76;
         default: return 24;
     }
@@ -150,6 +155,9 @@ static void resident_draw(int kind, bool warning, int frame)
         case MOB_MOTHER:     relic(kind, warning ? alert : RGB15(24, 9, 29)); break;
         case MOB_ANVIL:      relic(kind, warning ? alert : RGB15(31, 12, 3)); break;
         case MOB_CANTOR:     relic(kind, warning ? alert : RGB15(10, 25, 31)); break;
+        case MOB_TIDE:       relic(kind, warning ? alert : RGB15(6, 22, 24)); break;
+        case MOB_CINDER:     relic(kind, warning ? alert : RGB15(31, 12, 3)); break;
+        case MOB_MOON:       relic(kind, warning ? alert : RGB15(20, 16, 31)); break;
         default:             slime(warning, frame); break;
     }
 }
@@ -299,6 +307,37 @@ static void badges(const ArenaMob *m, int32_t x, int32_t y, int32_t z, int frame
     gfx_glow(false);
 }
 
+static void warn(const ArenaMob *m, int32_t x, int32_t z)
+{
+    int done = (m->span - m->warning) * 256 / (m->span ? m->span : 1);
+    if (m->kind != MOB_TIDE && m->kind != MOB_CINDER)
+    {
+        ground_warning(x, z, mob_reach(m->kind) * 256, done, YELLOW);
+        return;
+    }
+    gfx_glow(true);
+    if (m->kind == MOB_TIDE)
+    {
+        // Csak mellette nem ér a hullám: a zöld körben biztonságos.
+        int32_t safe = TIDE_SAFE * 256;
+        glPolyFmt(POLY_ALPHA(12) | POLY_CULL_NONE | POLY_ID(62) | POLY_FOG);
+        ground_ring(x, z, safe, safe + FX(6) * done / 256, 260, RGB15(6, 17, 31));
+        glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(7) | POLY_FOG);
+        ground_ring(x, z, safe - FX(0.12), safe, 340, RGB15(8, 31, 10));
+    }
+    else
+    {
+        int cx = room_center(m->x / 16) * 16, cz = ROOM_Z * 16, reach = 100 * done / 256;
+        glPolyFmt(POLY_ALPHA(12) | POLY_CULL_NONE | POLY_ID(62) | POLY_FOG);
+        ground_strip(cx - CINDER_ROAD, cx + CINDER_ROAD, cz - 100, cz + 100, 260, RGB15(31, 10, 2));
+        ground_strip(cx - 100, cx + 100, cz - CINDER_ROAD, cz + CINDER_ROAD, 270, RGB15(31, 10, 2));
+        glPolyFmt(POLY_ALPHA(18) | POLY_CULL_NONE | POLY_ID(63) | POLY_FOG);
+        ground_strip(cx - CINDER_ROAD, cx + CINDER_ROAD, cz - reach, cz + reach, 300, YELLOW);
+        ground_strip(cx - reach, cx + reach, cz - CINDER_ROAD, cz + CINDER_ROAD, 310, YELLOW);
+    }
+    gfx_glow(false);
+}
+
 void creature_draw(const HostPacket *view, int index, const Camera *camera, bool target, int frame)
 {
     const ArenaMob *m = &view->mobs[index];
@@ -311,8 +350,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
 
     // Az előjel: mekkora körben üt, és mikor.
     if (m->warning && !boss)
-        ground_warning(x, z, mob_reach(m->kind) * 256,
-                       (m->span - m->warning) * 256 / (m->span ? m->span : 1), YELLOW);
+        warn(m, x, z);
     if (target)
     {
         gfx_glow(true);

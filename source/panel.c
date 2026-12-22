@@ -666,7 +666,9 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
             if(m->hp && x*x+z*z<best) { best=x*x+z*z; near=m; }
         }
         if(near && inside && party->wave==2 && near->warning)
-            text=near->kind==MOB_MOTHER?"Méreg! Kitérés":near->kind==MOB_ANVIL?"Csapás! Távolodj":"Manarablás!";
+            text=near->kind==MOB_MOTHER?"Méreg! Kitérés":near->kind==MOB_ANVIL?"Csapás! Távolodj":
+                 near->kind==MOB_TIDE?"Hullám! Bújj hozzá":near->kind==MOB_CINDER?"Tűz! Le az utakról":
+                 near->kind==MOB_MOON?"Életrablás! Távolodj":"Manarablás!";
         else if(near && (!goal || journal->count[tracked]<goal->count)) {
             snprintf(enemy,sizeof(enemy),"%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",
                      content_mob(near->kind)->name,near->level);

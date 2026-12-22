@@ -248,6 +248,8 @@ static Look weapon_look(int weapon, int rarity)
     rgb shine = rarity ? rarity_color(rarity) : WHITE;
     switch (weapon_family(weapon))
     {
+        case ITEM_DAGGER: if (weapon == ITEM_CHAKRAM) return (Look){ SHARD, FUMES, VENOM, WHITE };
+                         return (Look){ SLASH, SPARKS, shine, GOLDEN };
         case ITEM_BOW:   return (Look){ ARROW, SPARKS, GOLDEN, shine };
         case ITEM_STAFF: return (Look){ ORB, SPARKS, rarity ? shine : ICE, WHITE };
         case ITEM_WAND:  return (Look){ ORB, SPARKS, rarity ? shine : ARCANE, WHITE };

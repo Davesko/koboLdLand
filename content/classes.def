@@ -2,9 +2,9 @@
 //       erő, ügyesség, értelem, állóképesség,      <- 1. szinten
 //       erő+, ügyesség+, értelem+, állóképesség+,  <- szintenként
 //       használható tárgyfajták)
-CLASS(1, WARRIOR, "Harcos", STAT_STR, 10, 5, 3, 12,  2, 1, 0, 2, KIND(SWORD) | KIND(AXE) | KIND(SHIELD) | KIND(PLATE))
-CLASS(2, HUNTER,  "Vadasz", STAT_AGI, 5, 10, 4, 10,  1, 2, 0, 2, KIND(BOW) | KIND(DAGGER) | KIND(LEATHER))
-CLASS(3, MAGE,    "Magus",  STAT_INT, 3, 5, 12, 8,   0, 1, 2, 2, KIND(STAFF) | KIND(WAND) | KIND(CLOTH))
-CLASS(4, SHAMAN,  "Saman",  STAT_INT, 5, 4, 10, 10,  1, 0, 2, 2, KIND(MACE) | KIND(STAFF) | KIND(MAIL))
-CLASS(5, ROGUE, "Arnyekpenge", STAT_AGI, 6, 11, 3, 10, 1, 2, 0, 2, KIND(DAGGER) | KIND(SWORD) | KIND(LEATHER))
-CLASS(6, WARDEN, "Runavar", STAT_STR, 9, 4, 5, 13, 2, 0, 1, 2, KIND(MACE) | KIND(AXE) | KIND(SHIELD) | KIND(PLATE))
+CLASS(1, WARRIOR, "Harcos", STAT_STR, 10, 5, 3, 12,  2, 1, 0, 2, KIND(SWORD) | KIND(AXE) | KIND(SHIELD) | KIND(PLATE) | KIND(SPEAR))
+CLASS(2, HUNTER,  "Vadasz", STAT_AGI, 5, 10, 4, 10,  1, 2, 0, 2, KIND(BOW) | KIND(DAGGER) | KIND(LEATHER) | KIND(CROSSBOW))
+CLASS(3, MAGE,    "Magus",  STAT_INT, 3, 5, 12, 8,   0, 1, 2, 2, KIND(STAFF) | KIND(WAND) | KIND(CLOTH) | KIND(ORB))
+CLASS(4, SHAMAN,  "Saman",  STAT_INT, 5, 4, 10, 10,  1, 0, 2, 2, KIND(MACE) | KIND(STAFF) | KIND(MAIL) | KIND(TOTEM))
+CLASS(5, ROGUE, "Arnyekpenge", STAT_AGI, 6, 11, 3, 10, 1, 2, 0, 2, KIND(DAGGER) | KIND(SWORD) | KIND(LEATHER) | KIND(CHAKRAM))
+CLASS(6, WARDEN, "Runavar", STAT_STR, 9, 4, 5, 13, 2, 0, 1, 2, KIND(MACE) | KIND(AXE) | KIND(SHIELD) | KIND(PLATE) | KIND(HAMMER))

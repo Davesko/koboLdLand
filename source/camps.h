@@ -49,6 +49,9 @@ typedef struct
 
 struct NetParty;
 
+#define TIDE_SAFE   36 // Zúgó hulláma ennél közelebb nem ér el
+#define CINDER_ROAD 16 // Az Izzóőr tüze az utak közepétől eddig csap fel
+
 int camp_count(void);
 const Camp *camp_at(int index);
 

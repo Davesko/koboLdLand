@@ -77,3 +77,20 @@ PIECE('6', KILN, "Salakverem", ROCK, 0,
       "........", ".F.FF.F.", "........", ".R....R.", "........", ".F....F.", "........", "........")
 PIECE('7', VAULT, "Dérkripta", SNOW, 0,
       "........", ".O.OO.O.", "........", ".S....S.", "........", ".O....O.", "........", "........")
+
+PIECE('j', TIDAL_PATH, "Apályösvény", SAND, 0,
+      "wwwwwwww", "w..wwwww", "..O.wwww", "ppppbbbb", "ppppbbbb", "..R.wwww", "w..wwwww", "wwwwwwww")
+PIECE('k', WRECK, "Roncszátony", SAND, 0,
+      "wwwwwwww", "www..www", "ww.S..ww", "bbppppbb", "bbppppbb", "ww..F.ww", "www..www", "wwwwwwww")
+PIECE('D', TIDE_GATE, "Harangsziget", SAND, 0,
+      "ww....ww", "w..OO..w", ".R.pp.R.", "pppppppp", "pppppppp", ".O.pp.O.", "w..pp..w", "ww....ww")
+PIECE('G', CINDER_GATE, "Kormos bástya", ROCK, 0,
+      "LL.pp.LL", "LO.pp.OL", ".F.pp.F.", "pppppppp", "pppppppp", "..RppR..", "L..pp..L", "LL.pp.LL")
+PIECE('J', MOON_GATE, "Holdőrség", SNOW, 0,
+      "T..pp..T", ".O.pp.O.", "..mppm..", "pppppppp", "pppppppp", ".R.pp.R.", ".O.pp.O.", "T..pp..T")
+PIECE('8', DROWNED, "Mélyharang", SAND, 0,
+      "R..OO..R", ".O....O.", "...pp...", "..pppp..", "..pppp..", ".O.pp.O.", "...pp...", "R..pp..R")
+PIECE('9', FOUNDRY, "Tűzkereszt", ROCK, 0,
+      "FF.pp.FF", ".R.pp.R.", "...pp...", "pppppppp", "pppppppp", "...pp...", ".R.pp.R.", "FF.pp.FF")
+PIECE('0', SPIRE, "Holdtorony", SNOW, 0,
+      ".O....O.", "..M..M..", "........", "O......O", "O......O", "..m..m..", ".O....O.", "...pp...")

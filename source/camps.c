@@ -1,5 +1,6 @@
 #include "camps.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "net_party.h"
@@ -207,6 +208,9 @@ static void choose(NetParty *p, int first)
 void camps_tick(NetParty *p, bool dungeon)
 {
     CampState *s = &p->camps;
+    // Az első csoport helye azonnal kell a kazamata hullámának, később már azt törölné.
+    if (dungeon && s->active[0] >= 0)
+        put_to_sleep(p, 0);
     if (++s->clock >= 60)
     {
         s->clock = 0;
@@ -228,8 +232,6 @@ void camps_tick(NetParty *p, bool dungeon)
     for (int g = dungeon; g < GROUP_COUNT; g++)
         if (s->active[g] >= 0 && camp_distance(p, s->active[g], NULL) > SLEEP * SLEEP)
             put_to_sleep(p, g);
-    if (dungeon && s->active[0] >= 0)
-        put_to_sleep(p, 0);
     for (int i = 0; i < GROUP_COUNT; i++)
         choose(p, dungeon);
 }
@@ -350,24 +352,38 @@ int mob_reach(int kind)
     {
         case MOB_EMBER: case MOB_SPORE: return 68;
         case MOB_MOTHER: case MOB_CANTOR: return 68;
-        case MOB_ANVIL: return 48;
+        case MOB_ANVIL: case MOB_TIDE: case MOB_CINDER: return 48;
+        case MOB_MOON: return 56;
         case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: return 36;
         default: return 27;
     }
+}
+
+// Eléri-e az ütés az (x, y) helyen állót. A romvárak urai az egész termet
+// ütik, náluk a biztos helyet kell megtalálni.
+static bool struck(const ArenaMob *m, int x, int y)
+{
+    int d = distance2(x, y, m->x, m->y), range = mob_reach(m->kind);
+    if (m->kind == MOB_TIDE)
+        return d > TIDE_SAFE * TIDE_SAFE && d <= 160 * 160;
+    if (m->kind == MOB_CINDER)
+        return d <= 160 * 160 && (abs(x - room_center(m->x / 16) * 16) < CINDER_ROAD
+                                  || abs(y - ROOM_Z * 16) < CINDER_ROAD);
+    return d <= range * range;
 }
 
 static void land(NetParty *p, int j)
 {
     HostPacket *v = &p->view;
     ArenaMob *m = &v->mobs[j];
-    int range = mob_reach(m->kind);
     // A nagyok körbe csapnak, a többi csak a célpontját üti.
-    bool sweep = m->kind == MOB_ANVIL || m->kind == MOB_LAVA_GIANT || m->kind == MOB_WARDEN_ICE;
+    bool sweep = m->kind == MOB_ANVIL || m->kind == MOB_LAVA_GIANT || m->kind == MOB_WARDEN_ICE
+                 || m->kind >= MOB_TIDE;
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         Fighter *hero = &p->heroes[i];
         if ((!sweep && i != p->target[j]) || !playing(p, i) || !fighter_alive(hero)
-            || distance2(v->players[i].x, v->players[i].y, m->x, m->y) > range * range)
+            || !struck(m, v->players[i].x, v->players[i].y))
             continue;
         if (v->rewards[i].evade)
         {
@@ -377,7 +393,9 @@ static void land(NetParty *p, int j)
             fighter_add_status(&p->enemy[j], STATUS_STUN, 0, 40);
             continue;
         }
-        fighter_hit(&p->rng, &p->enemy[j], hero, m->kind == MOB_ANVIL ? 135 : 100);
+        fighter_hit(&p->rng, &p->enemy[j], hero, m->kind == MOB_ANVIL ? 135 : m->kind >= MOB_TIDE ? 125 : 100);
+        if (m->kind == MOB_MOON)
+            fighter_heal(&p->enemy[j], m->max_hp / 16);
         if (m->kind == MOB_MOTHER)
             fighter_add_status(hero, STATUS_POISON, 4, 180);
         if (m->kind == MOB_CANTOR)
@@ -432,7 +450,7 @@ static void hunt(NetParty *p, int j)
     {
         mind->blocked = 0;
         if (!p->swing[j])
-            m->warning = m->span = m->kind >= MOB_MOTHER ? 48 : mob_reach(m->kind) > 27 ? 42 : 32;
+            m->warning = m->span = m->kind >= MOB_TIDE ? 66 : m->kind >= MOB_MOTHER ? 48 : mob_reach(m->kind) > 27 ? 42 : 32;
         return;
     }
     // A vadak gyorsak, a nagyok lassúak. A lassított minden második lépést kihagyja.
