@@ -1,203 +1,377 @@
 #include "explore.h"
-
 #include <nds.h>
-#include <gl2d.h>
-
+#include "arena_creator.h"
+#include "lobby.h"
+#include "menu_style.h"
+#include <string.h>
 #include "effects.h"
 #include "gfx.h"
 #include "panel.h"
 #include "sky.h"
 #include "world.h"
 #include "world_draw.h"
+#include "hero.h"
+#include "regions.h"
 
-#define HEROES    3
-#define LOCK_FIND FX(9)
-#define LOCK_KEEP FX(11)
-
-static Hero heroes[HEROES];
-static const int local = 0; // A hálózat bekötésekor net_local_slot() lesz
+enum Screen { CREATE, INTRO, LOBBY, PLAY };
+static enum Screen scene;
+static Hero heroes[NET_MAX_PLAYERS];
 static Camera camera;
 static Rng rng;
-static int frame;
+static int frame,local,locked=-1;
+static uint32_t mask;
+static NetPosition positions[NET_MAX_PLAYERS];
+static int32_t home_x,home_z;
+
+static KoboldLook decode(int look)
+{
+    return (KoboldLook){(look/72)%3,(look/6)%3,look%6,(look/18)%4};
+}
+
+static void outfit(Hero *h,PlayerPacket a,int rarity)
+{
+    if (!content_class(a.class_id) || !content_item(a.weapon)) return;
+    h->look=decode(a.look);
+    if (!h->progress.level || h->progress.class_id!=a.class_id)
+    {
+        hero_equip_class(h,a.class_id,&rng);
+        h->equipment[SLOT_HEAD]=(Item){0};
+    }
+    Item *item=&h->equipment[SLOT_WEAPON];
+    if(item->base_id!=a.weapon || item->rarity!=rarity)
+        item_make(&rng,a.weapon,rarity,10,item);
+}
 
 static void start(void)
 {
-    int32_t x, z;
-    world_init();
-    world_start(&x, &z);
-    world_stream(x, z, 25);
-    sky_init();
+    PlayerPacket a=selection();
+    local=scene==PLAY?net_local_slot():0;
+    mask=1u<<local;
+    locked=-1;
+    panel_close();
+    panel_changed();
+    world_stream(home_x,home_z,25);
     effects_init();
-    rng_init(&rng, 1977);
-    frame = 0;
-
-    // Két társ a tűznél, amíg nincs bekötve a hálózat.
-    hero_init(&heroes[0], x, z, 16384, CLASS_WARRIOR, (KoboldLook){ BREED_HORNED, HAIR_BEANIE, 0 });
-    hero_init(&heroes[1], x - FX(2.2), z - FX(3.1), 7000, CLASS_MAGE,
-              (KoboldLook){ BREED_EARED, HAIR_MOHAWK, 4 });
-    hero_init(&heroes[2], x + FX(1.7), z - FX(3.3), -6000, CLASS_SHAMAN,
-              (KoboldLook){ BREED_SHAGGY, HAIR_DREADS, 2 });
-    for (int i = 0; i < HEROES; i++)
-        hero_equip_class(&heroes[i], heroes[i].progress.class_id, &rng);
-    hero_fill_bag(&heroes[local], &rng);
-    // Két kobold kezdetben sisak nélkül látszik.
-    hero_take_off(&heroes[local], SLOT_HEAD);
-    hero_take_off(&heroes[2], SLOT_HEAD);
-
-    camera_init(&camera, heroes[local].x, heroes[local].y, heroes[local].z, 16384);
-}
-
-static void next_look(KoboldLook *look)
-{
-    look->skin = (look->skin + 1) % SKIN_COUNT;
-    look->breed = (look->breed + 1) % BREED_COUNT;
-    if (look->breed == 0)
-        look->hair = (look->hair + 1) % HAIR_COUNT;
-}
-
-// A magunkra és a csapatra ható képesség már működik. A sebzés az
-// ellenfelekkel együtt jön, azt majd a gazda számolja.
-static void cast(int index)
-{
-    static const rgb colors[4] = { RGB15(31, 20, 6), RGB15(10, 24, 31), RGB15(28, 12, 31),
-                                   RGB15(12, 31, 12) };
-    Hero *hero = &heroes[local];
-    if (hero->pose.attack || hero->pose.roll || hero->pose.swimming)
-        return;
-    SkillResult result = skill_start(&hero->skills, index, &hero->fighter);
-    if (result == SKILL_NO_MANA)
-        panel_notice("Nincs elég füstöd");
-    if (result != SKILL_OK)
-        return;
-
-    const SkillDef *skill = content_skill(hero->skills.id[index]);
-    for (int i = 0; i < HEROES; i++)
-        if (skill->target == TARGET_PARTY
-            || (i == local && (skill->target == TARGET_SELF || skill->target == TARGET_ALLY)))
-            skill_apply(&rng, skill, 1, &hero->fighter, &heroes[i].fighter);
-
-    hero->pose.attack = ATTACK_FRAMES;
-    effects_puff(hero->x, hero->y + FX(0.9), hero->z);
-    effects_burst(hero->x + sinLerp(hero->yaw), hero->y + FX(0.6),
-                  hero->z + cosLerp(hero->yaw), colors[index]);
-}
-
-static void drink(Hero *hero)
-{
-    if (!hero->potions)
-        panel_notice("Elfogyott az ital");
-    else if (hero_drink(hero))
-        effects_burst(hero->x, hero->y + FX(0.8), hero->z, RGB15(31, 8, 8));
-}
-
-static void touch(int x, int y)
-{
-    Hero *hero = &heroes[local];
-    int index = 0;
-    switch (panel_touch(hero, x, y, &index))
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
-        case PANEL_CLASS:
-            hero_equip_class(hero, hero->progress.class_id % content_class_count + 1, &rng);
-            panel_changed();
-            break;
-        case PANEL_LOOK:
-            next_look(&hero->look);
-            panel_changed();
-            break;
-        case PANEL_SKILL:
-            cast(index);
-            break;
-        case PANEL_POTION:
-            drink(hero);
-            break;
-        default:
-            break;
+        int32_t x=home_x+(scene==PLAY?i*FX(0.65):0);
+        hero_init(&heroes[i],x,home_z,scene==PLAY?16384:0,a.class_id,decode(a.look));
+        positions[i]=(NetPosition){x>>8,home_z>>8};
+    }
+    Hero *h=&heroes[local];
+    outfit(h,a,0);
+    if(scene==PLAY)
+    {
+        hero_fill_bag(h,&rng);
+        for(int i=5;i<BAG_SIZE;i++) h->bag[i]=(Item){0};
+        net_gear(h->equipment,false);
+    }
+    camera_init(&camera,h->x,h->y,h->z,16384);
+}
+
+static void lock_target(Hero *h,bool toggle)
+{
+    const HostPacket *v=net_party();
+    if(toggle && camera.locked)
+    {
+        camera.locked=false;
+        locked=-1;
+        return;
+    }
+    if(toggle)
+    {
+        int best=FX(9);
+        for(int j=0;j<MOB_COUNT;j++)
+        {
+            const ArenaMob *m=&v->mobs[j];
+            int d=fx_length(m->x*256-h->x,m->y*256-h->z);
+            if(m->hp && d<best) { best=d; locked=j; }
+        }
+        camera.locked=locked>=0 || world_find_target(h->x,h->z,FX(9),&camera.target_x,&camera.target_z);
+    }
+    if(locked>=0)
+    {
+        const ArenaMob *m=&v->mobs[locked];
+        camera.target_x=m->x*256;
+        camera.target_z=m->y*256;
+        if(!m->hp) camera.locked=false;
+    }
+    if(camera.locked && fx_length(camera.target_x-h->x,camera.target_z-h->z)>FX(11))
+        camera.locked=false;
+    if(!camera.locked) locked=-1;
+}
+
+static void update(Input input)
+{
+    Hero *h=&heroes[local];
+    const HostPacket *v=net_party();
+    if(v->players[local].id && !v->rewards[local].hp)
+    {
+        input=(Input){0};
+        panel_notice("Újjáéledés...");
+    }
+    int action=(input.held&KEY_A)?BASIC:-1;
+    bool pet=false;
+    if(input.pressed&KEY_TOUCH)
+    {
+        int x=input.touch_x,y=input.touch_y;
+        Item before=h->equipment[SLOT_WEAPON];
+        int index=0;
+        switch(panel_touch(h,x,y,&index))
+        {
+            case PANEL_PASSAGE:
+            {
+                const Passage *gate=near_gate(h->x>>12,h->z>>12);
+                if(!gate) break;
+                h->x=gate->tx*FX_ONE+FX_ONE/2;
+                h->z=gate->tz*FX_ONE+FX_ONE/2;
+                world_stream(h->x,h->z,25);
+                world_push_out(&h->x,&h->z,FX(0.25));
+                h->y=world_height(h->x,h->z);
+                h->vy=0;
+                h->pose=(KoboldPose){0};
+                h->yaw=16384;
+                camera_init(&camera,h->x,h->y,h->z,h->yaw);
+                locked=-1;
+                effects_init();
+                panel_changed();
+                action=-1;
+                break;
+            }
+            case PANEL_CLAIM: action=CLAIM+index; break;
+            case PANEL_SKILL: action=X_SKILL+index; break;
+            case PANEL_PET: pet=true; panel_changed(); break;
+            case PANEL_POTION: action=DRINK; break;
+            case PANEL_LOOK: case PANEL_CLASS:
+                panel_close(); panel_notice("Külső a főmenüben"); break;
+            default: break;
+        }
+        net_gear(h->equipment,memcmp(&before,&h->equipment[0],sizeof(Item))!=0);
+    }
+    if(input.pressed&KEY_SELECT) sky_skip();
+    lock_target(h,input.pressed&KEY_X);
+    hero_update(h,&input,&camera);
+    if(h->pose.roll==ROLL_FRAMES-1) action=EVADE;
+    else if(action<CLAIM && (h->pose.roll || h->pose.swimming)) action=-1;
+    world_stream(h->x,h->z,1);
+    camera_update(&camera,h->x,h->y,h->z,!!(input.held&KEY_L)-!!(input.held&KEY_R));
+    positions[local]=(NetPosition){h->x>>8,h->z>>8};
+    net_pose(h->yaw,h->y>>6,h->pose.moving);
+    net_controls(action,pet,false);
+    mask=net_exchange(positions);
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
+    {
+        if(!(mask&BIT(i))) continue;
+        Hero *other=&heroes[i];
+        const PlayerPacket *a=&v->players[i];
+        const NetReward *r=&v->rewards[i];
+        if(i!=local) outfit(other,*a,r->rarity);
+        if(i==local && a->id)
+        {
+            static uint16_t last;
+            if(r->drops!=last && r->drops)
+            {
+                int k=0;
+                while(k<BAG_SIZE && h->bag[k].base_id) ++k;
+                if(k<BAG_SIZE) h->bag[k]=r->last_drop;
+                panel_notice(k<BAG_SIZE?"Új zsákmány":"Tele a táska");
+                panel_changed();
+            }
+            last=r->drops;
+            Item *w=&h->equipment[0];
+            if(w->base_id==a->weapon && w->rarity<r->rarity)
+            {
+                if(item_valid(&a->hand)) *w=a->hand;
+                panel_changed();
+            }
+            h->progress=r->progress;
+            h->fighter.hp=r->hp;
+            h->fighter.mana=r->mana;
+            h->fighter.stats.value[STAT_HP]=r->max_hp;
+            h->fighter.stats.value[STAT_MANA]=r->max_mana;
+            h->potions=r->potions;
+            h->potion_wait=r->potion_wait;
+            for(int j=0;j<4;j++) h->skills.cooldown[j]=r->cooldown[j]*60;
+        }
+        if(i!=local)
+        {
+            other->x=positions[i].x*256;
+            other->z=positions[i].y*256;
+            other->y=a->height*64;
+            other->yaw=a->yaw;
+            other->pose.moving=a->pose;
+            other->pose.stride+=a->pose*40;
+            other->pose.attack=r->flash;
+        }
+        if(r->flash==8)
+        {
+            other->pose.attack=ATTACK_FRAMES;
+            effects_burst(other->x+sinLerp(other->yaw),other->y+FX(0.7),
+                          other->z+cosLerp(other->yaw),rarity_color(r->rarity));
+        }
+        if(r->pulse==10)
+        {
+            int x=r->mark_x*256,z=r->mark_y*256;
+            effects_burst(x,world_height(x,z)+FX(0.6),z,RGB15(31,20,7));
+        }
     }
 }
 
-static void update_lock(const Hero *hero, bool toggle)
+static void beast(const ArenaMob *m,bool target)
 {
-    if (toggle && camera.locked)
-        camera.locked = false;
-    else if (toggle)
-        camera.locked = world_find_target(hero->x, hero->z, LOCK_FIND,
-                                          &camera.target_x, &camera.target_z);
-    if (camera.locked && fx_length(camera.target_x - hero->x, camera.target_z - hero->z) > LOCK_KEEP)
-        camera.locked = false;
-}
-
-static void update(const Input *input)
-{
-    Hero *hero = &heroes[local];
-
-    if (input->pressed & KEY_TOUCH)
-        touch(input->touch_x, input->touch_y);
-    if (input->pressed & KEY_SELECT)
-        sky_skip();
-
-    update_lock(hero, input->pressed & KEY_X);
-    hero_update(hero, input, &camera);
-    for (int i = 0; i < HEROES; i++)
-        hero_update_body(&heroes[i], frame);
-    world_stream(hero->x, hero->z, 1);
-    camera_update(&camera, hero->x, hero->y, hero->z,
-                  !!(input->held & KEY_L) - !!(input->held & KEY_R));
-
-    // Amikor a csapás odaér, szikrázik a célpont.
-    int32_t tx, tz;
-    if (hero->pose.attack == ATTACK_FRAMES - 10
-        && world_find_target(hero->x, hero->z, FX(1.9), &tx, &tz))
-        effects_burst(tx, world_height(tx, tz) + FX(0.6), tz, RGB15(31, 28, 12));
-
-    effects_update(hero->x, hero->z, frame);
-    sky_update();
+    if(!m->hp) return;
+    int x=m->x*256,z=m->y*256;
+    Hero *h=&heroes[local];
+    if(fx_length(x-h->x,z-h->z)>FX(11)) return;
+    int y=world_height(x,z);
+    bool boss=m->kind==MOB_MINE_BRUTE || m->kind==MOB_LAVA_GIANT || m->kind==MOB_WARDEN_ICE;
+    bool wolf=m->kind==MOB_WOLF || m->kind==MOB_LYNX;
+    int size=boss?16:wolf?9:10;
+    int top=boss?38:wolf?19:13;
+    rgb color=m->warning?RGB15(31,8,2):boss?RGB15(25,14,9):wolf?RGB15(17,19,23):RGB15(12,28,12);
+    if(!m->warning)
+    {
+        if(m->kind==MOB_LYNX || m->kind==MOB_WARDEN_ICE) color=RGB15(10,25,31);
+        if(m->kind==MOB_LAVA_GIANT || m->kind==MOB_EMBER) color=RGB15(31,12,3);
+        if(m->kind==MOB_SPORE) color=RGB15(24,9,29);
+        if(m->kind==MOB_REEF_CRAB) color=RGB15(30,8,13);
+    }
+    if(m->kind==MOB_SPORE || m->kind==MOB_EMBER)
+        y+=FX(0.4)+sinLerp(frame*320)/7;
+    glPushMatrix();
+    gfx_translate(x,y,z);
+    glRotateYi(fx_heading(h->x-x,h->z-z));
+    gfx_box(&(Box){0,0,0,size,top,size,24,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
+    if(m->kind==MOB_REEF_CRAB)
+        for(int side=-1;side<=1;side+=2)
+            gfx_box(&(Box){side*13,5,7,5,10,5,17,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},color);
+    if(m->kind==MOB_SPORE)
+        gfx_box(&(Box){0,top,0,15,11,15,9,TILE_CAP,TILE_CAP,TILE_CAP},WHITE);
+    if(m->kind==MOB_EMBER)
+        gfx_box(&(Box){0,top,0,8,18,8,0,TILE_LAVA,TILE_LAVA,TILE_LAVA},WHITE);
+    if(boss)
+        gfx_box(&(Box){0,6,size,7,12,2,16,TILE_GEM,TILE_GEM,TILE_GEM},WHITE);
+    if(boss || wolf)
+        for(int i=-1;i<=1;i+=2)
+            gfx_box(&(Box){i*(size-2),top-2,0,4,10,5,0,TILE_BLADE,TILE_BLADE,TILE_BLADE},WHITE);
+    gfx_glow(true);
+    for(int i=-1;i<=1;i+=2)
+        gfx_box(&(Box){i*4,top-6,size,2,3,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},m->warning?WHITE:RGB15(4,3,4));
+    glPopMatrix(1);
+    glPushMatrix();
+    gfx_translate(x,y,z);
+    glRotateYi(camera.yaw);
+    int w=12*m->hp/m->max_hp;
+    if(w<1) w=1;
+    gfx_box(&(Box){w-12,top+10,0,w,2,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},
+            target?RGB15(31,26,6):RGB15(30,6,6));
+    glPopMatrix(1);
+    gfx_glow(false);
 }
 
 static void draw(void)
 {
-    const Hero *hero = &heroes[local];
-
+    Hero *h=&heroes[local];
     gfx_begin_frame();
-    gfx_set_origin(hero->x, hero->y, hero->z);
-    camera_apply(&camera, hero->x, hero->y, hero->z);
+    gfx_set_origin(h->x,h->y,h->z);
+    camera_apply(&camera,h->x,h->y,h->z);
     sky_draw(&camera);
     world_draw(&camera);
-    for (int i = 0; i < HEROES; i++)
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
-        int32_t distance = fx_length(heroes[i].x - hero->x, heroes[i].z - hero->z);
-        if (distance < FX(12))
-            hero_draw(&heroes[i], frame);
+        Hero *other=&heroes[i];
+        if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(11)) continue;
+        hero_draw(other,frame);
+        if(scene==PLAY && net_party()->players[i].pet)
+            gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM);
     }
-    world_draw_water(&camera, frame);
+    if(scene==PLAY)
+        for(int j=0;j<MOB_COUNT;j++) beast(&net_party()->mobs[j],locked==j);
+    world_draw_water(&camera,frame);
     effects_draw();
     glFlush(0);
 }
 
 void explore_run(void)
 {
-    lcdMainOnTop();
-    panel_init();
-    bool loaded = gfx_init();
+    world_init();
+    world_start(&home_x,&home_z);
+    rng_init(&rng,1977);
+    sky_init();
     start();
-    if (!loaded)
-        panel_notice("Nem fért be a textúralap");
-
-    Input input = { 0 };
-    do
+    Input input={0};
+    for(;;)
     {
-        // A wifi saját szálon fut, ezért nem swiWaitForVBlank.
         cothread_yield_irq(IRQ_VBLANK);
         input_update(&input);
-        update(&input);
-        panel_draw(heroes, HEROES, local);
+        net_update();
+        bool back=(input.pressed&KEY_B) || ((input.pressed&KEY_TOUCH) && input.touch_y>=160);
+        if(scene==CREATE)
+        {
+            if(arena_creator_update(&input)) scene=INTRO;
+        }
+        else if(scene==INTRO)
+        {
+            if(input.pressed&KEY_B) scene=CREATE;
+            else if(input.pressed&(KEY_A|KEY_TOUCH)) scene=LOBBY;
+        }
+        else if(scene==LOBBY)
+        {
+            if(net_state()==NET_OFF && back) scene=CREATE;
+            else
+            {
+                if(net_state()==NET_OFF)
+                {
+                    PlayerPacket a=selection();
+                    net_character(a.class_id,a.weapon,a.look);
+                }
+                if(lobby_update(&input))
+                {
+                    scene=PLAY;
+                    start();
+                    input=(Input){0};
+                }
+            }
+        }
+        else if((input.pressed&KEY_START) && !panel_close())
+        {
+            net_leave();
+            scene=LOBBY;
+            start();
+        }
+        if(scene==PLAY)
+        {
+            update(input);
+            panel_draw(heroes,NET_MAX_PLAYERS,local);
+            sky_update();
+        }
+        else
+        {
+            Hero *h=&heroes[0];
+            outfit(h,selection(),0);
+            if(scene==CREATE)
+                h->yaw+=!!(input.held&KEY_R)*180-!!(input.held&KEY_L)*180;
+            camera.z=h->z+FX(2.15);
+            camera.y=h->y+FX(1.05);
+            if(scene==CREATE) arena_preview();
+            else if(scene==INTRO)
+            {
+                panel_begin("A Részeg Vakond","01 / 01");
+                card(7,31,242,121,INK);
+                label(16,42,GOLD,"Bögre Mama");
+                label(16,62,PAPER,"Kilenc napja alszol az asztalom alatt.");
+                label(16,77,PAPER,"A Lángmag darabokban. Az ablak is.");
+                label(16,92,PAPER,"A két zongorával 3412 garas lesz.");
+                label(16,115,MINT,"Első nyom");
+                label(16,131,PAPER,"Menj a tűzhöz. A napló a középső fül.");
+                card(8,161,240,26,GOLD);
+                ui_text_center(128,168,"A   Indulás a táborba",NIGHT,false);
+            }
+            else lobby_draw();
+            ui_flush();
+        }
+        effects_update(heroes[local].x,heroes[local].z,frame);
         draw();
         frame++;
-        // A START előbb a táskát zárja be, csak utána lép ki.
-    } while (!(input.pressed & KEY_START) || panel_close());
-
-    // Vissza a hívó képernyőihez.
-    gfx_exit();
-    lcdMainOnBottom();
-    consoleDemoInit();
-    glScreen2D();
+    }
 }

@@ -3,8 +3,8 @@
 Közösen fejlesztett Nintendo DS játék. Mindenki a saját gépén, a saját
 Claude-jával dolgozik, a közös munka itt, a GitHubon találkozik.
 
-A tesztarénában egyedül vagy három konzolon próbálható ki a hat kaszt.
-Induláskor állítsd be a koboldot, majd A-val lépj a főmenübe.
+A közös 3D világban egyedül vagy három konzolon próbálható ki a hat kaszt.
+Válassz kasztot, fegyvert és külsőt, majd olvasd el Bögre Mama üzenetét.
 
 Hogy mit építünk, és milyen sorrendben: [JATEKTERV.md](JATEKTERV.md).
 
@@ -40,13 +40,12 @@ v2.0.2-t, majd futtasd a `make` parancsot.
 
 Mindenkinél **ugyanabból a buildből** származó `.nds` legyen.
 
-1. Indítsátok el mindhárom gépen. Fent a `DSi mod` feliratnak kell látszania.
-   Ha `DS mod` van ott, a konzol nem DSi módban futtatja a játékot.
+1. Indítsátok el mindhárom gépen. Az indítómenü jobb felső sarkában `DSi` látszik.
+   Ha `DS` van ott, a konzol nem DSi módban futtatja a játékot.
 2. Az egyik gépen **X** (közös játék indítása), a másik kettőn **Y**, majd ha
    megjelent a gazda neve, **A**.
 3. Mozogjatok mindhárman. Mindenkinél mindhárom koboldnak mozognia kell.
-4. Hagyjátok futni 10 percig, és írjátok fel a gazda képernyőjéről az időt, a
-   kieséseket, a `/mp` értékeket (jó esetben 60 körül) és a leghosszabb szünetet.
+4. Teszteljétek tíz percig a közös harcot, a Csapat fülön az életet és a Naplóban a közös öléseket.
 5. Kapcsoljátok ki az egyik csatlakozót, várjatok 5 másodpercet, majd
    csatlakozzatok vissza. A többieknek közben zavartalanul kell játszaniuk.
 6. Kapcsoljátok ki a gazdát. A többiek kb. 3 másodperc múlva a „megszakadt”
@@ -60,6 +59,7 @@ rádióval vagy a kóddal van-e a baj.
 | Mappa | Tartalom |
 | --- | --- |
 | `source/` | C kód |
+| `vilag/` | A világ és a demo története |
 | `content/` | Játékadatok: kasztok, tárgyak, mobok ([leírás](content/README.md)) |
 | `tests/` | A játékszabályok tesztje (`make test`) |
 | `graphics/` | PNG képek és `.grit` beállításaik |
@@ -68,35 +68,38 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
-### Koboldkészítő és aréna (3-as protokoll)
+## Közös 3D próba, 5-ös protokoll
 
-Fel/le léptet a sorok között, bal/jobb vált. A főmenüben B-vel újra
-szerkeszthető a karakter. A választás a program bezárásáig marad meg.
-A három fajta, hat bőrszín, három haj és négy köpeny 216 külsőt ad.
-Az aréna saját pixelrajzot használ. A 3D világ külön próba, egyedül: a főmenüből
-SELECT indítja, START lép vissza.
+A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
+választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
+A csapat minden tagja azonos ROM-ot használjon. Egyedül A, gazda X, keresés Y.
 
-| Kaszt | Fegyver | Kombóötlet |
-| --- | --- | --- |
-| Harcos | Kard, balta | Y kábítás után X erős csapás |
-| Vadász | Íj, tőr | L csapda után R nyílzápor |
-| Mágus | Bot, pálca | Y lassítását az R meteor többletsebzéssé alakítja |
-| Sámán | Bot, buzogány | L csapatvédelem, Y a közelben legrosszabb állapotú társat gyógyítja |
-| Árnyékpenge | Kard, tőr | X mérgezés, Y kábítás, R kivégzés a maradék méregidőből |
-| Rúnavár | Balta, buzogány | Y védelem után L rengés, R közös gyógyítás és védelem |
+- D-pad mozgás, A támadás, B ugrás, Y gurulás, X kamerarögzítés, L/R kamera,
+  SELECT napszak. A kamera követheti az ellenfelet, a támadás a legközelebbit éri.
+- A négy képesség a térkép mellett érinthető. A szám a költség, töltéskor a
+  hátralévő idő is látszik. Balra lent ital, jobbra a társ jelzője.
+- A térkép az atlaszt nyitja. A Napló fülön három küldetésszál van. Nyiss meg egyet,
+  jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
+  a piros az ellenfél. A harc a napló és a táska böngészése alatt is folytatódik.
+- A táskában koppints a tárgyra az összehasonlításhoz. Újabb koppintás megszünteti
+  a kijelölést. Ekkor a Rendezés ritkaság szerint sorba rakja a tárgyakat.
+- START bezárja a megnyitott fület. A harci nézetből START kilép a menübe.
+  A menet a 10. szintről indul. A próba nem ment, a gazda kiesésekor új helyi menet indul.
 
-A próba 10. szintről indul. Mozgás iránygombokkal vagy érintéssel, A nyomva
-tartva alaptámadás, B rövid sebezhetetlenség. A sárga keret közelgő ütést jelez.
-A legközelebbi ellenfél a célpont. Halál után három másodperc múlva újraéledsz.
-SELECT+Y petjelző, SELECT+X a gazdánál vagy egyedül vált a gyakorló Nyálka és
-az aréna között. START vissza a menübe. Az XP és a tárgyak csak az adott
-menetben élnek. A gazda kiesésekor új helyi próba indul.
+A tömörített nyitány és a három szál a világterv próbaváltozata. A teljes történet
+a vilag/DEMO.md-ben található. A táska 20 férőhelyes. A próba két Bányarémenként
+automatikusan fejleszti a fegyvert. A gazda környezetében legfeljebb három ellenfél aktív.
+A csoport együtt utazzon. A távoli csapattagoknak nincs külön ellenségszimulációjuk.
 
-Minden harmadik sikeres támadás késleltetett hatást hagy a célpont helyén.
-A kard kábult célon, a tőr mérgezett célon duplázza ezt. A balta fél élet
-alatt erősödik, az íj nagy területet fed le. A bot összehúzza a csoportot,
-a pálca lassít, a buzogány kábít. A ritkaság növeli az alaptámadást, a
-tulajdonságok számát és a harmadik találat erejét. Legendásan a nyom
-másodszor is kisül. Az azonos típusú ritkább fegyver automatikusan felszerelődik.
-A próba gyorsítása miatt két Bányarémenként garantált egy fokozat.
-Más tárgyakból csak az utolsó zsákmányt és a darabszámot tartjuk meg.
+## Útikalauz
+
+A táborból keletre indulva az első keresztút után Alsókorty jön. A központi
+ház előtt érintsd meg a helyszín nevét a kör alakú térkép alatt. A fogadó
+déli falánál ugyanezzel a mozdulattal jössz ki. Északra a régi bánya
+bejárata nyílik a Harmadik Műszakba.
+
+A keleti rév áthajóz Hamuföldre. Üstvárosban a Lángkohó, a második rév után
+Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
+Az atlaszon arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
+A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
+vedd át a kész feladat jutalmát. A próbaállapot a program bezárásával elvész.

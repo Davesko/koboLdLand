@@ -35,6 +35,15 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 - **[JAVASLAT]** Választható külső: szarvas, bozontos vagy nagyfülű kobold, hat
   bőrszín, háromféle haj.
 
+### Harc és felfedezés [ELDÖNTVE]
+
+- A játék legyen kihívás. A győzelemhez számítson a kombók időzítése, a helyezkedés és az ellenfélhez választott felszerelés.
+- A történet és a szintlépések során új útvonalak és egyre összetettebb harci helyzetek nyíljanak meg.
+- A települések és állomások között különböző lények éljenek. A játékos találjon felfedeznivalót a kijelölt úton kívül is, és lássa a világ lakóit a saját dolguk után járni.
+- Legyen meglovagolható pet, amellyel gyorsabban járhatjuk be a világot.
+
+Az első játszható útvonal és az egyensúlyozás részletei a [harc és felfedezés tervében](FELFEDEZES.md) szerepelnek javaslatként.
+
 ## Játékmenet
 
 A kör: **küldetés vagy farmolás → XP és loot → erősebb karakter → nehezebb
@@ -116,7 +125,7 @@ számok: `content/skills.def`):
 ### Petek [JAVASLAT]
 
 A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
-aktív képességük van. Egyszerre egy lehet kint. Később hátasok is.
+aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
 
 ### Küldetések [JAVASLAT]
 
@@ -141,11 +150,17 @@ játékos környéke van kibontva. A dungeonök külön terek lehetnek.
 Dungeonök **[ELDÖNTVE]**: elhagyott koboldbánya, izzó gombabarlang, sötét
 kripta, lávás mélység.
 
+**[ELDÖNTVE]** Fantáziadús, nagyon durva és abszurd humorú, felnőtteknek szóló
+világ: a koboldok cigiznek, isznak, bordélyba járnak és tavernákban buliznak.
+
 **Történetvázlat:** a koboldok a föld alatt őrizték a Lángmagot, ami életben
-tartja a világot. Valaki darabokra törte, a darabok mindhárom kontinensen
-szétszóródtak, és ahol földet értek, ott elszabadultak a szörnyek. A játékosok
-koboldok, akik összegyűjtik a darabokat, és közben rájönnek, hogy a Lángmagot
-belülről, a saját népük egyik vezetője törte szét.
+tartja a világot. A Nagy Buli éjszakáján valaki darabokra törte, és másnap senki
+nem emlékszik semmire. A játékosok az őrök voltak, akik csak egy italra ugrottak
+el. Minden megtalált szilánk egy emlék az éjszakából, és a nyomok a saját népük
+egyik vezetőjéhez vezetnek.
+
+Részletek: [vilag/VILAG.md](vilag/VILAG.md) (hangulat, helyek, szereplők,
+látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 
 ## Közös játék
 
@@ -244,3 +259,11 @@ A [tesztaréna](README.md#koboldkészítő-és-aréna-3-as-protokoll) a négy al
 mellett Árnyékpengével és Rúnavárral is játszható. A fegyverválasztást a kaszt
 határozza meg. A harmadik támadás fegyverenként eltérő területi hatást indít.
 A 10-es kezdőszint és a garantált fegyverfejlődés csak az aréna tesztbeállítása.
+
+## Közös 3D világpróba [JAVASLAT]
+
+A három táj korai térképrészletei most a játékmenet próbájához együtt érhetők el.
+A 288×96 mező kültérhez négy külön belső tér, két révút és hat kisebb sziget
+kapcsolódik. A régi kezdőpont és a három szál első
+három célja után további három-három cél próbálható ki. A végleges kontinensek
+történeti kapui és a mentés még hátravannak. A tartalmi terv marad a vilag/ alatt.

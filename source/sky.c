@@ -84,6 +84,22 @@ void sky_draw(const Camera *camera)
     rgb horizon = gfx_mix(now->horizon, next->horizon, t);
     rgb light = gfx_mix(now->light, next->light, t);
 
+    if(gfx_origin[2]>FX(128))
+    {
+        horizon=RGB15(3,3,6);
+        zenith=RGB15(6,5,9);
+        light=RGB15(31,26,21);
+    }
+    else if(gfx_origin[0]>=FX(224))
+    {
+        zenith=gfx_mix(zenith,RGB15(8,24,27),9);
+        horizon=gfx_mix(horizon,RGB15(19,23,31),10);
+    }
+    else if(gfx_origin[0]>=FX(128) && gfx_origin[0]<FX(200))
+    {
+        zenith=gfx_mix(zenith,RGB15(22,5,9),10);
+        horizon=gfx_mix(horizon,RGB15(31,13,4),13);
+    }
     gfx_set_light(light & 31, (light >> 5) & 31, (light >> 10) & 31);
     glClearColor(horizon & 31, (horizon >> 5) & 31, (horizon >> 10) & 31, 31);
     glFogColor(horizon & 31, (horizon >> 5) & 31, (horizon >> 10) & 31, 31);

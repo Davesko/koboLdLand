@@ -1,4 +1,6 @@
 #include "net_party.h"
+#include "regions.h"
+#include "world.h"
 #include <string.h>
 
 bool party_newer(uint16_t next, uint16_t old)
@@ -42,6 +44,8 @@ static void equip(NetParty *p, int i, bool reset)
 {
     Progress *progress = &p->view.rewards[i].progress;
     Stats gear = {0}, stats;
+    for(int k=0;k<STAT_COUNT;k++)
+        gear.value[k]=p->view.players[i].gear[k];
     item_add_stats(&p->weapons[i], &gear);
     stats_for_player(progress, &gear, &stats);
     if (!reset)
@@ -66,18 +70,49 @@ static void spawn(NetParty *p)
     int count = 0;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         count += v->players[i].id != 0;
+    int anchor=0;
+    while (anchor < NET_MAX_PLAYERS-1 && !v->players[anchor].id) ++anchor;
+    p->spawn_x=v->players[anchor].x;
+    p->spawn_z=v->players[anchor].y;
+    p->area=habitat(p->spawn_x/16,p->spawn_z/16);
     memset(v->mobs, 0, sizeof(v->mobs));
     memset(p->enemy, 0, sizeof(p->enemy));
+    if(sanctuary(p->area))
+    {
+        v->hp=0;
+        v->respawn=0;
+        return;
+    }
     for (int m = 0; m < (v->zone == 1 ? 1 : MOB_COUNT); ++m)
     {
-        int kind = m == 0 ? MOB_SLIME : m == 1 ? MOB_WOLF : MOB_MINE_BRUTE;
+        int kind = resident(p->area,m);
         Stats stats;
-        stats_for_mob(content_mob(kind), 10, &stats);
+        int level=kind>=MOB_REEF_CRAB?content_mob(kind)->min_level:10;
+        stats_for_mob(content_mob(kind), level, &stats);
         if (count > 1)
             stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
-        fighter_init(&p->enemy[m], &stats, 10);
+        fighter_init(&p->enemy[m], &stats, level);
         int hp = p->enemy[m].hp;
         v->mobs[m] = (ArenaMob){hp, hp, 40 + 85*m, 28, kind, 0};
+        // A világban egy mező 16 hálózati egység.
+        int x=v->players[anchor].x+48*(m-1);
+        int z=v->players[anchor].y-64;
+        if(p->spawn_z>=128*16)
+        {
+            x=room_center(p->spawn_x/16)*16+28*(m-1);
+            z=146*16;
+        }
+        if((kind==MOB_REEF_CRAB || kind==MOB_SPORE) && p->spawn_z<128*16)
+        {
+            x=p->spawn_x+16*(m-1);
+            z=p->spawn_z-16;
+        }
+        v->mobs[m].x=x<8?8:x>REGION_WIDTH*16-8?REGION_WIDTH*16-8:x;
+        v->mobs[m].y=z<8?8:z;
+        int32_t mx=v->mobs[m].x*256,mz=v->mobs[m].y*256;
+        world_push_out(&mx,&mz,FX(0.25));
+        v->mobs[m].x=mx>>8;
+        v->mobs[m].y=mz>>8;
         p->swing[m] = 45;
         p->combo[m] = 0;
     }
@@ -97,12 +132,14 @@ static bool active(const HostPacket *v, int i)
     return v->players[i].id && v->players[i].zone == v->zone;
 }
 
+static int dist(int x,int y,int a,int b);
+
 static void reward_party(NetParty *p, int kind)
 {
     const MobDef *mob = content_mob(kind);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
-        if (!active(&p->view, i))
+        if (!active(&p->view, i) || dist(p->view.players[i].x,p->view.players[i].y,p->spawn_x,p->spawn_z)>400*400)
             continue;
         NetReward *r = &p->view.rewards[i];
         Item item;
@@ -127,6 +164,7 @@ static void reward_party(NetParty *p, int kind)
         }
         if (progress_add_xp(&r->progress, xp_for_kill(mob, 10, r->progress.level)))
             equip(p, i, false);
+        journal_update(&r->journal,0,0,kind);
         if (r->kills < 3)
             ++r->kills;
     }
@@ -203,6 +241,21 @@ static void act(NetParty *p, int i)
     PlayerPacket *a = &v->players[i];
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
+    if(a->action>=CLAIM)
+    {
+        int xp=journal_claim(&r->journal,a->action-CLAIM);
+        if(xp && progress_add_xp(&r->progress,xp)) equip(p,i,false);
+        return;
+    }
+    if(a->action==DRINK && fighter_alive(hero) && r->potions && !r->potion_wait)
+    {
+        if(fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
+        {
+            --r->potions;
+            r->potion_wait=600;
+        }
+        return;
+    }
     if (!fighter_can_act(hero) || a->action > EVADE)
         return;
     if (a->action == EVADE)
@@ -330,15 +383,15 @@ static void hunt(NetParty *p, int j)
         PlayerPacket *a = &v->players[i];
         if (--m->warning == 0)
         {
-            if (active(v,i) && !v->rewards[i].evade && dist(a->x,a->y,m->x,m->y) <= 27*27)
+            if (active(v,i) && !v->rewards[i].evade && dist(a->x,a->y,m->x,m->y) <= (m->kind==MOB_EMBER || m->kind==MOB_SPORE?68*68:27*27))
                 fighter_hit(&p->rng, enemy, &p->heroes[i], 100);
-            p->swing[j] = 60;
+            p->swing[j] = m->kind==MOB_LYNX?36:60;
         }
         return;
     }
     if (p->swing[j])
         --p->swing[j];
-    int best = 100000, target = -1;
+    int best = 160*160, target = -1;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
         PlayerPacket *a = &v->players[i];
@@ -351,7 +404,8 @@ static void hunt(NetParty *p, int j)
     }
     if (target < 0)
         return;
-    if (best <= 20*20)
+    int reach=m->kind==MOB_EMBER || m->kind==MOB_SPORE?62:20;
+    if (best <= reach*reach)
     {
         if (!p->swing[j])
         {
@@ -365,6 +419,13 @@ static void hunt(NetParty *p, int j)
         PlayerPacket *a = &v->players[target];
         m->x += (a->x > m->x) - (a->x < m->x);
         m->y += (a->y > m->y) - (a->y < m->y);
+        if(v->sequence%4==0)
+        {
+            int32_t x=m->x*256,z=m->y*256;
+            world_push_out(&x,&z,FX(0.25));
+            m->x=x>>8;
+            m->y=z>>8;
+        }
     }
 }
 
@@ -384,7 +445,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         const ItemDef *weapon = content_item(a.weapon);
         if (!a.id || !c || !weapon || weapon->slot != SLOT_WEAPON ||
             weapon->min_level > 10 || !class_can_use(c, weapon) ||
-            a.x < 0 || a.x > 255 || a.y < 0 || a.y > 191)
+            a.x < 0 || a.x > REGION_WIDTH*16 || a.y < 0 || a.y > 152*16)
         {
             *old = (PlayerPacket){0};
             *r = (NetReward){0};
@@ -396,6 +457,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             *r = (NetReward){0};
             progress_init(&r->progress, a.class_id);
             r->progress.level = 10;
+            r->potions=5;
             item_make(&p->rng, a.weapon, RARITY_COMMON, 10, &p->weapons[i]);
             equip(p, i, true);
         }
@@ -403,14 +465,27 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             request[i] = party_newer(a.attack, old->attack) && a.zone == v->zone && !change;
             a.class_id = old->class_id;
-            a.weapon = old->weapon;
+            bool swap=a.revision!=old->revision && item_valid(&a.hand) &&
+                      a.hand.base_id==a.weapon && a.hand.rarity==a.quality &&
+                      class_can_use(content_class(old->class_id),weapon);
+            if(!swap) a.weapon=old->weapon;
+            else
+            {
+                r->rarity=a.quality;
+                p->weapons[i]=a.hand;
+                r->charge=r->echo=r->pulse=0;
+            }
+            bool refresh=swap || memcmp(a.gear,old->gear,sizeof(a.gear));
             a.look = old->look;
             *old = a;
+            if(refresh) equip(p,i,false);
         }
+        if(active(v,i)) journal_update(&r->journal,a.x,a.y,0);
         if (change || !active(v,i) || !fighter_alive(&p->heroes[i]))
             r->echo = r->pulse = r->charge = 0;
         else
             echo_tick(p,i);
+        if (r->potion_wait) --r->potion_wait;
         if (r->evade) --r->evade;
         if (r->flash) --r->flash;
         if (p->cooldown[i]) --p->cooldown[i];
@@ -420,8 +495,13 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (!fighter_alive(&p->heroes[i]) && ++p->down[i] >= 180)
             equip(p, i, true);
     }
-    if (change || !v->mobs[0].kind || (v->respawn && --v->respawn == 0))
-        spawn(p);
+    int leader=0;
+    while(leader<NET_MAX_PLAYERS-1 && !v->players[leader].id) ++leader;
+    const PlayerPacket *guide=&v->players[leader];
+    int area=habitat(guide->x/16,guide->y/16);
+    if(change || area!=p->area || (!sanctuary(area) &&
+       (!v->mobs[0].kind || dist(guide->x,guide->y,p->spawn_x,p->spawn_z)>224*224 ||
+        (v->respawn && --v->respawn==0)))) spawn(p);
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
         if (request[i])
             act(p,i);
@@ -442,14 +522,17 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             hunt(p,j);
         }
     }
-    if (!alive && !v->respawn)
+    if (!alive && !v->respawn && !sanctuary(p->area))
         v->respawn = COMBAT_FPS;
     v->hp = v->mobs[0].hp;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)
         {
+            v->players[i].hand=p->weapons[i];
             NetReward *r = &v->rewards[i];
             r->hp = p->heroes[i].hp;
+            r->max_hp = p->heroes[i].stats.value[STAT_HP];
+            r->max_mana = p->heroes[i].stats.value[STAT_MANA];
             r->mana = p->heroes[i].mana;
             for (int k = 0; k < SKILL_SLOTS; ++k)
                 r->cooldown[k] = (p->bars[i].cooldown[k]+59)/60;

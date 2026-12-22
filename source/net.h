@@ -13,7 +13,7 @@
 
 // Növeld, ha bármelyik csomag felépítése változik. Eltérő verziójú játékok nem
 // tudnak csatlakozni egymáshoz.
-#define NET_PROTOCOL_VERSION 3
+#define NET_PROTOCOL_VERSION 5
 
 typedef enum
 {

@@ -2,11 +2,12 @@
 #define NET_PARTY_H
 
 #include "net.h"
+#include "journal.h"
 #include "loot.h"
 #include "skills.h"
 
 #define MOB_COUNT 3
-enum { BASIC, X_SKILL, Y_SKILL, L_SKILL, R_SKILL, EVADE };
+enum { BASIC, X_SKILL, Y_SKILL, L_SKILL, R_SKILL, EVADE, DRINK, CLAIM };
 
 typedef struct {
     uint32_t id;
@@ -15,22 +16,30 @@ typedef struct {
     uint16_t attack, zone;
     uint8_t class_id, pet;
     uint16_t sequence;
-    uint8_t weapon, look, action, reserved;
+    uint8_t weapon, look, action, pose;
+    int16_t yaw, height;
+    int16_t gear[STAT_COUNT];
+    uint8_t quality, revision;
+    Item hand;
 } PlayerPacket;
 
 typedef struct {
     Progress progress;
     Item last_drop;
     uint16_t drops, kills;
-    uint16_t hp, mana;
+    uint16_t hp, mana, max_hp, max_mana;
     uint8_t cooldown[4], evade, flash;
     uint8_t rarity, charge, echo, waves;
-    uint8_t mark_x, mark_y, pulse, spare;
+    uint16_t mark_x, mark_y;
+    uint8_t pulse, potions;
+    uint16_t potion_wait;
+    Journal journal;
 } NetReward;
 
 typedef struct {
     uint16_t hp, max_hp;
-    uint8_t x, y, kind, warning;
+    uint16_t x, y;
+    uint8_t kind, warning;
 } ArenaMob;
 
 typedef struct {
@@ -40,11 +49,12 @@ typedef struct {
     ArenaMob mobs[MOB_COUNT];
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 28, "PlayerPacket");
-_Static_assert(sizeof(HostPacket) == 272, "HostPacket");
+_Static_assert(sizeof(PlayerPacket) == 72, "PlayerPacket");
+_Static_assert(sizeof(HostPacket) == 448, "HostPacket");
 
 typedef struct {
     HostPacket view;
+    int area, spawn_x, spawn_z;
     Fighter enemy[MOB_COUNT], heroes[NET_MAX_PLAYERS];
     SkillBar bars[NET_MAX_PLAYERS];
     uint16_t swing[MOB_COUNT], dodge[NET_MAX_PLAYERS], down[NET_MAX_PLAYERS];
@@ -61,6 +71,8 @@ int party_smooth(int current, int target);
 int arena_weapon(int class_id, int index);
 const SkillDef *arena_skill(int class_id, int slot);
 void net_character(int class_id, int weapon, int look);
+void net_gear(const Item *items, bool swapped);
+void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool toggle_pet, bool change_zone);
 const HostPacket *net_party(void);
 

@@ -4,14 +4,16 @@
 
 #include "gfx.h"
 #include "world.h"
+#include "regions.h"
 
 #define VIEW_CELLS 14
 
+static int32_t view_sin,view_cos;
 static bool visible(const Camera *camera, int x, int z, int margin)
 {
     int32_t dx = x * FX_ONE + FX_ONE / 2 - camera->x;
     int32_t dz = z * FX_ONE + FX_ONE / 2 - camera->z;
-    int32_t s = sinLerp(camera->yaw), c = cosLerp(camera->yaw);
+    int32_t s=view_sin,c=view_cos;
     int32_t forward = fx_mul(dx, s) + fx_mul(dz, c);
     int32_t side = fx_mul(dx, c) - fx_mul(dz, s);
     if (side < 0)
@@ -49,6 +51,7 @@ static void draw_ground(const Chunk *chunk, int x, int z)
     v16 z0 = VIEW_Z(z * FX_ONE), z1 = VIEW_Z((z + 1) * FX_ONE);
 
     gfx_glow(ground == GROUND_LAVA);
+    if(z>=144) tile=TILE_PLANKS;
     gfx_color(WHITE, chunk->shade[lz + 1][lx]);
     gfx_uv(tile, 0, 16);
     glVertex3v16(x0, VIEW_Y(chunk->height[lz + 1][lx]), z1);
@@ -99,14 +102,27 @@ static void draw_mushroom(bool big, int seed)
     gfx_glow(false);
 }
 
-static void draw_house(void)
+static void draw_house(int x,int seed)
 {
     static const Box walls = { 0, -8, 0, 36, 46, 32, 32, TILE_WALL, TILE_DOOR, TILE_WALL };
     static const Box roof = { 0, 36, 0, 46, 34, 42, 8, TILE_ROOF, TILE_ROOF, TILE_ROOF };
     static const Box chimney = { 20, 44, -12, 5, 32, 5, 32, TILE_ROCK, TILE_ROCK, TILE_DARK };
     gfx_box(&walls, WHITE);
-    gfx_box(&roof, WHITE);
+    rgb roof_color=x>=224?RGB15(14,24,31):x>=128?RGB15(31,13,6):
+        seed%2?RGB15(20,30,23):RGB15(31,23,15);
+    gfx_box(&roof, roof_color);
+    gfx_glow(true);
+    for(int s=-1;s<=1;s+=2)
+        gfx_box(&(Box){s*23,14,33,5,10,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},RGB15(31,21,6));
+    gfx_glow(false);
     gfx_box(&chimney, WHITE);
+    if((x==76 || x==148 || x==244) && seed)
+    {
+        gfx_box(&(Box){0,32,31,33,5,12,24,TILE_PLANKS,TILE_PLANKS,TILE_PLANKS},roof_color);
+        gfx_glow(true);
+        gfx_box(&(Box){0,38,33,6,12,5,6,TILE_GEM,TILE_GEM,TILE_GEM},RGB15(31,23,7));
+        gfx_glow(false);
+    }
 }
 
 static void draw_mine(void)
@@ -159,11 +175,29 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
         case PROP_MUSHROOM:     draw_mushroom(false, seed); break;
         case PROP_BIG_MUSHROOM: draw_mushroom(true, seed); break;
         case PROP_ROCK:         gfx_box(&rock, WHITE); break;
-        case PROP_HOUSE:        draw_house(); break;
+        case PROP_HOUSE:        draw_house(x,seed); break;
         case PROP_TENT:         gfx_box(&tent, WHITE); break;
         case PROP_CAMPFIRE:     DRAW(fire, WHITE); break;
         case PROP_DUMMY:        DRAW(dummy, WHITE); break;
         case PROP_MINE:         draw_mine(); break;
+        case PROP_BEACON:
+            gfx_box(&(Box){0,-5,0,10,46,10,20,TILE_ROCK,TILE_ORE,TILE_ROCK},WHITE);
+            gfx_glow(true);
+            gfx_box(&(Box){0,41,0,7,17,7,0,TILE_GEM,TILE_GEM,TILE_GEM},
+                    x>=224?RGB15(12,29,31):x>=128?RGB15(31,13,3):RGB15(20,31,16));
+            gfx_glow(false);
+            break;
+        case PROP_TABLE:
+            gfx_box(&(Box){0,0,0,6,12,6,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
+            gfx_box(&(Box){0,12,0,21,3,11,32,TILE_LOG,TILE_LOG,TILE_PLANKS},WHITE);
+            gfx_box(&(Box){5,15,0,3,6,3,32,TILE_ORE,TILE_ORE,TILE_DARK},WHITE);
+            break;
+        case PROP_SHELF:
+            gfx_box(&(Box){0,0,0,14,36,6,32,TILE_LOG,TILE_PLANKS,TILE_LOG},WHITE);
+            for(int j=0;j<3;j++)
+                gfx_box(&(Box){j*7-7,36,0,2,6+j*2,2,20,TILE_GEM,TILE_GEM,TILE_GEM},
+                        j?RGB15(12,27,24):RGB15(31,15,9));
+            break;
         default:                break;
     }
     glPopMatrix(1);
@@ -198,6 +232,7 @@ static void each_visible(const Camera *camera, int32_t margin, CellFn fn)
     {
         for (int x = cx - VIEW_CELLS; x <= cx + VIEW_CELLS; x++)
         {
+            if(gfx_origin[2]>FX(128) && (z<144 || z>=152 || x/8!=(gfx_origin[0]>>15))) continue;
             if (!visible(camera, x, z, margin))
                 continue;
             const Chunk *chunk = world_chunk(x >> 3, z >> 3);
@@ -258,6 +293,8 @@ static void water_cell(const Chunk *chunk, int x, int z)
 
 void world_draw(const Camera *camera)
 {
+    view_sin=sinLerp(camera->yaw);
+    view_cos=cosLerp(camera->yaw);
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
     glBegin(GL_QUADS);
     each_visible(camera, FX_ONE, draw_ground);
@@ -266,10 +303,48 @@ void world_draw(const Camera *camera)
     view = camera;
     glPolyFmt(SOLID);
     each_visible(camera, FX(1.5), prop_cell);
+    if(gfx_origin[2]>FX(128))
+    {
+        int cx=room_center(gfx_origin[0]>>12);
+        rgb tint=cx<64?RGB15(31,20,12):cx<128?RGB15(31,14,9):cx<192?RGB15(16,25,31):RGB15(18,16,24);
+        for(int i=0;i<4;i++)
+        {
+            int dx=i==1?1:i==3?-1:0,dz=i==2?1:i==0?-1:0;
+            if((camera->x-cx*FX_ONE)*dx+(camera->z-FX(148))*dz>FX(3.8)) continue;
+            glPushMatrix();
+            gfx_translate(cx*FX_ONE,0,FX(148));
+            glRotateYi(-i*8192);
+            for(int j=-3;j<=3;j+=2)
+            {
+                glPushMatrix();
+                glTranslatef32(j*32*UNIT,0,-126*UNIT);
+                gfx_box(&(Box){0,-4,0,32,89,2,32,TILE_WALL,TILE_WALL,TILE_PLANKS},tint);
+                gfx_box(&(Box){-30,0,3,3,85,3,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
+                glPopMatrix(1);
+            }
+            if(i==2)
+                gfx_box(&(Box){0,0,-120,18,53,2,32,TILE_DOOR,TILE_DOOR,TILE_LOG},WHITE);
+            glPopMatrix(1);
+        }
+    }
 }
 
 void world_draw_water(const Camera *camera, int frame)
 {
+    if(gfx_origin[2]>FX(128)) return;
+    glPolyFmt(SOLID);
+    for(int i=8;i<gate_count;i++)
+    {
+        int32_t x=gates[i].x*FX_ONE+FX(0.5),z=FX(42.35);
+        if(fx_length(x-gfx_origin[0],z-gfx_origin[2])>FX(10)) continue;
+        glPushMatrix();
+        gfx_translate(x,WATER_Y+sinLerp(frame*163)/18,z);
+        gfx_box(&(Box){0,-5,0,38,12,16,39,TILE_LOG,TILE_PLANKS,TILE_PLANKS},WHITE);
+        gfx_box(&(Box){0,6,0,2,57,2,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
+        gfx_box(&(Box){0,16,0,23,41,2,5,TILE_CANVAS,TILE_CANVAS,TILE_CANVAS},
+                i%2?RGB15(15,27,31):RGB15(31,20,8));
+        glPopMatrix(1);
+    }
     water_shift = (frame / 8) & 7;
     glPolyFmt(POLY_ALPHA(22) | POLY_CULL_NONE | POLY_ID(10) | POLY_FOG);
     glBegin(GL_QUADS);

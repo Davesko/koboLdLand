@@ -28,7 +28,7 @@ typedef enum
 // Ezt választja a játékos. A többit a felszerelés adja.
 typedef struct
 {
-    uint8_t breed, hair, skin;
+    uint8_t breed, hair, skin, coat;
 } KoboldLook;
 
 typedef struct

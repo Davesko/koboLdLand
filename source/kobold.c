@@ -281,6 +281,8 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     int bob = pose->moving ? (swing < 0 ? -swing : swing) / 40 : sway / 100;
     glTranslatef32(0, bob, 0);
 
+    static const rgb capes[]={RGB15(26,4,9),RGB15(4,17,28),RGB15(30,18,3),RGB15(19,8,27)};
+    box(0, 3, -6, 8, 14, 1, 21, TILE_CLOTH, capes[look->coat%4]);
     // Törzs, öv, és szövetnél köpeny
     box(0, 6, 0, 6, 10, 4, 28, armor_tile(worn_kind(body)), armor_tint(body));
     box(0, 6, 0, 7, 2, 5, 32, TILE_LEATHER, body->base_id ? rarity_color(body->rarity) : WHITE);

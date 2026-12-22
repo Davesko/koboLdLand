@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "ui.h"
+#include "menu_style.h"
 
 #define VIEW_H    156 // Alatta a fülek vannak
 #define SLOT_STEP 27
@@ -88,6 +89,8 @@ static void use_selected(Hero *hero)
         else
             notice = "Ezt a kasztod nem viselheti.";
     }
+    else if (selected == BAG_SIZE + SLOT_WEAPON)
+        notice = "Válassz másik fegyvert.";
     else if (!hero_take_off(hero, selected - BAG_SIZE))
         notice = "Tele a táska.";
     else
@@ -101,7 +104,22 @@ BagAction bag_touch(Hero *hero, int x, int y)
     confirm = false;
     notice = NULL;
 
-    if (inside(x, y, BUTTON_X, WEAR_Y, BUTTON_W, BUTTON_H) && selected_item(hero))
+    if (selected==NOTHING && inside(x,y,BUTTON_X,WEAR_Y,BUTTON_W,BUTTON_H))
+    {
+        for(int i=1;i<BAG_SIZE;i++)
+        {
+            Item entry=hero->bag[i];
+            if(!entry.base_id) continue;
+            int k=i;
+            while(k>0 && (!hero->bag[k-1].base_id || hero->bag[k-1].rarity<entry.rarity))
+            {
+                hero->bag[k]=hero->bag[k-1];
+                --k;
+            }
+            hero->bag[k]=entry;
+        }
+    }
+    else if (inside(x, y, BUTTON_X, WEAR_Y, BUTTON_W, BUTTON_H) && selected_item(hero))
         use_selected(hero);
     else if (inside(x, y, BUTTON_X, DROP_Y, BUTTON_W, BUTTON_H) && selected_item(hero))
     {
@@ -116,7 +134,10 @@ BagAction bag_touch(Hero *hero, int x, int y)
             confirm = true;
     }
     else if (inside(x, y, CELL_X, CELL_Y, COLUMNS * CELL, BAG_SIZE / COLUMNS * CELL))
-        selected = (y - CELL_Y) / CELL * COLUMNS + (x - CELL_X) / CELL;
+    {
+        int next=(y-CELL_Y)/CELL*COLUMNS+(x-CELL_X)/CELL;
+        selected=selected==next?NOTHING:next;
+    }
     else if (inside(x, y, 31, 3, 60, 18))
         return BAG_CLASS;
     else if (inside(x, y, 31, 21, 60, 88))
@@ -171,6 +192,7 @@ static void draw_icon(int icon, int x, int y, int ramp)
 
 static void draw_cell(const Item *item, int x, int y, bool is_selected)
 {
+    card(x,y,24,24,SLATE);
     if (item->base_id)
     {
         ui_outline(x, y, 24, 24, UI_RAMP(RAMP_RARITY + item->rarity, item->rarity ? 2 : 0));
@@ -268,15 +290,15 @@ static void draw_stats(const Hero *hero, const Item *item)
         if (item && value == 0)
             continue;
         int x = 9 + shown % 2 * 76, y = 124 + shown / 2 * 9;
-        int color = !item ? UI_INK : value > 0 ? UI_SMOKE_DARK : UI_LIFE_DARK;
+        int color = !item ? PAPER : value > 0 ? MINT : ROSE;
         format_stat(text, sizeof(text), stat, value < 0 ? -value : value,
                     !item ? "" : value > 0 ? "+" : "-");
         x += ui_text(x, y, text, color, false);
-        ui_text(x, y, shown_stats[i].name, UI_INK, false);
+        ui_text(x, y, shown_stats[i].name, PAPER, false);
         shown++;
     }
     if (!shown)
-        ui_text(9, 124, "Ugyanolyan jó, mint a mostani.", UI_INK, false);
+        ui_text(9, 124, "Ugyanolyan jó, mint a mostani.", PAPER, false);
 }
 
 static void draw_info(const Hero *hero)
@@ -285,25 +307,31 @@ static void draw_info(const Hero *hero)
     if (item)
     {
         const char *rarity = ui_name(content_rarity(item->rarity)->name);
-        ui_text(9, 113, ui_name(content_item(item->base_id)->name), UI_INK, false);
-        ui_text(152 - ui_text_width(rarity), 113, rarity, UI_RAMP(RAMP_RARITY + item->rarity, 0), false);
+        ui_text(9, 113, ui_name(content_item(item->base_id)->name), PAPER, false);
+        ui_text(152 - ui_text_width(rarity), 113, rarity, UI_RAMP(RAMP_RARITY + item->rarity, 3), false);
     }
     else
-        ui_text(9, 113, "Bökj egy tárgyra!", UI_INK, false);
+    {
+        int free=0;
+        for(int i=0;i<BAG_SIZE;i++) free+=!hero->bag[i].base_id;
+        char text[32];
+        snprintf(text,sizeof(text),"Táska   %d / %d",BAG_SIZE-free,BAG_SIZE);
+        ui_text(9,113,text,GOLD,false);
+    }
 
     if (notice)
-        ui_text(9, 124, notice, UI_LIFE_DARK, false);
+        ui_text(9, 124, notice, ROSE, false);
     else if (item && !hero_can_wear(hero, item))
-        ui_text(9, 124, "Ezt a kasztod nem viselheti.", UI_LIFE_DARK, false);
+        ui_text(9, 124, "Ezt a kasztod nem viselheti.", ROSE, false);
     else
         draw_stats(hero, item);
 }
 
 static void draw_button(int y, const char *text, bool enabled)
 {
+    card(BUTTON_X,y,BUTTON_W,BUTTON_H,enabled?(y==WEAR_Y?DEEP:SLATE):INK);
     ui_text_center(BUTTON_X + BUTTON_W / 2, y + 5, text, enabled ? UI_CREAM : UI_TAN, true);
-    if (!enabled)
-        ui_darken(BUTTON_X + 4, y + 4, BUTTON_W - 8, BUTTON_H - 8);
+
 }
 
 void bag_draw(const Hero *hero)
@@ -312,15 +340,17 @@ void bag_draw(const Hero *hero)
         return;
     changed = false;
 
-    ui_background(SHEET_BAG, 0, 0, UI_WIDTH, VIEW_H);
+    ui_fill(0,0,UI_WIDTH,VIEW_H,NIGHT);
+    card(31,3,60,106,INK);
+    card(4,111,154,44,INK);
     for (int i = 0; i < SLOT_COUNT; i++)
     {
         static const uint8_t empty_icon[SLOT_COUNT] = { 0, 7, 9, 12, 13, 14, 15, 16 };
         int slot = slot_order[i];
         int x = (i < 4 ? 2 : 93) + 1, y = 3 + i % 4 * SLOT_STEP + 1;
+        draw_cell(&hero->equipment[slot], x, y, selected == BAG_SIZE + slot);
         if (!hero->equipment[slot].base_id)
             draw_icon(empty_icon[slot], x, y, RAMP_GHOST);
-        draw_cell(&hero->equipment[slot], x, y, selected == BAG_SIZE + slot);
     }
     for (int i = 0; i < BAG_SIZE; i++)
         draw_cell(&hero->bag[i], CELL_X + i % COLUMNS * CELL, CELL_Y + i / COLUMNS * CELL,
@@ -329,7 +359,7 @@ void bag_draw(const Hero *hero)
     draw_info(hero);
 
     const Item *item = selected_item(hero);
-    draw_button(WEAR_Y, item && selected >= BAG_SIZE ? "Levesz" : "Felvesz",
-                item && (selected >= BAG_SIZE || hero_can_wear(hero, item)));
-    draw_button(DROP_Y, confirm ? "Biztosan eldobod?" : "Eldob", item && selected < BAG_SIZE);
+    draw_button(WEAR_Y,!item?"Rendezés":selected>=BAG_SIZE?"Levesz":"Felvesz",
+                !item || (selected>=BAG_SIZE?selected!=BAG_SIZE+SLOT_WEAPON:hero_can_wear(hero,item)));
+    draw_button(DROP_Y, confirm ? "Megerősít" : "Eldob", item && selected < BAG_SIZE);
 }

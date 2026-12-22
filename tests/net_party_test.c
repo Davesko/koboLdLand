@@ -1,13 +1,65 @@
 #include "net_party.h"
+#include "world.h"
+#include "regions.h"
 #include <assert.h>
 #include <stdio.h>
 
 int main(void)
 {
+    world_init();
+    assert(world_width()==REGION_WIDTH);
+    for(int i=0;i<gate_count;i++)
+    {
+        const Passage *gate=&gates[i];
+        int32_t x=gate->tx*FX_ONE+FX_ONE/2, z=gate->tz*FX_ONE+FX_ONE/2;
+        assert(world_stream(x,z,25)==0);
+        world_push_out(&x,&z,FX(0.25));
+        assert(near_gate(x>>12,z>>12)==&gates[i^1]);
+        assert(world_ground(x>>12,z>>12)!=GROUND_WATER);
+    }
+    assert(resident(habitat(108,44),0)==MOB_REEF_CRAB);
+    assert(resident(habitat(172,44),2)==MOB_LAVA_GIANT);
+    assert(resident(habitat(260,44),2)==MOB_WARDEN_ICE);
+    assert(sanctuary(habitat(148,43)) && sanctuary(habitat(28,150)));
+    for(int z=0;z<OUTDOOR_DEPTH;z+=8)
+        for(int x=0;x<REGION_WIDTH;x+=8)
+        {
+            assert(!world_stream(x*FX_ONE,z*FX_ONE,25));
+            assert(world_chunk(x/8,z/8));
+            for(int j=0;j<8;j++)
+                for(int k=0;k<8;k++)
+                    assert(world_ground(x+k,z+j)<=GROUND_BRIDGE);
+        }
     assert(party_newer(0, 65535) && !party_newer(65535, 0));
     assert(!party_newer(7, 7) && party_newer(10, 7));
     assert(party_smooth(10, 11) == 11 && party_smooth(10, 9) == 9);
     assert(party_smooth(0, 8) == 4 && party_smooth(0, 100) == 100);
+    Journal journal={0};
+    assert(!journal_claim(&journal,0));
+    journal_update(&journal,832,704,0);
+    assert(journal_claim(&journal,0)==120 && !journal_claim(&journal,0));
+    for(int i=0;i<3;i++) journal_update(&journal,0,0,MOB_SLIME);
+    for(int i=0;i<2;i++) journal_update(&journal,0,0,MOB_WOLF);
+    journal_update(&journal,68*16,44*16,0);
+    assert(journal_claim(&journal,0)==420);
+    assert(journal_claim(&journal,1)==250);
+    assert(journal_claim(&journal,2)==300);
+    journal_update(&journal,76*16,68*16,0);
+    assert(journal_claim(&journal,1)==400);
+    journal_update(&journal,68*16,4*16,0);
+    for(int i=0;i<2;i++) journal_update(&journal,0,0,MOB_MINE_BRUTE);
+    assert(journal_claim(&journal,2)==600);
+    journal_update(&journal,832,704,0);
+    assert(journal_claim(&journal,0)==900 && journal_claim(&journal,1)==800 && journal_claim(&journal,2)==500);
+    for(int i=0;i<LINES;i++)
+        for(int step=3;step<STAGES;step++)
+        {
+            const Quest *q=journal_current(&journal,i);
+            assert(q && q->title && q->count);
+            for(int j=0;j<q->count;j++) journal_update(&journal,q->x*16,q->z*16,q->mob);
+            assert(journal_claim(&journal,i)==q->xp);
+        }
+    for(int i=0;i<LINES;i++) assert(!journal_current(&journal,i) && !journal_claim(&journal,i));
     NetParty party;
     party_init(&party, 42);
     PlayerPacket in[3] = {0};
@@ -16,13 +68,15 @@ int main(void)
         in[i].id = i + 1;
         in[i].class_id = CLASS_WARRIOR;
         in[i].weapon = ITEM_SWORD;
-        in[i].x = 40;
-        in[i].y = 30;
+        in[i].x = 832;
+        in[i].y = 744;
         in[i].zone = 1;
     }
     HostPacket *v = &party.view;
     party_tick(&party, in);
     int hp = v->hp;
+    assert(v->mobs[0].x==784 && v->mobs[0].y==680);
+    in[1].x=784; in[1].y=680;
     in[1].attack = 3;
     in[1].pet = 1;
     party_tick(&party, in);
@@ -36,6 +90,7 @@ int main(void)
     party_tick(&party, in);
     assert(v->zone == 2 && v->hp == hp);
     in[0].zone = 1;
+    in[1].x=832; in[1].y=744;
     in[2].zone = 2;
     party_tick(&party, in);
     for (int kill = 1; kill <= 30; ++kill)
@@ -75,6 +130,7 @@ int main(void)
             PlayerPacket solo[3] = {{.id=1,.class_id=id,.zone=2,.weapon=arena_weapon(id,j%2),.x=40,.y=30}};
             party_tick(&party,solo);
             assert(v->mobs[2].hp && v->rewards[0].progress.level==10);
+            solo[0].x=v->mobs[0].x; solo[0].y=v->mobs[0].y;
             int mana = v->rewards[0].mana;
             solo[0].action = X_SKILL+j;
             ++solo[0].attack;
@@ -83,11 +139,12 @@ int main(void)
         }
     }
     party_init(&party,42);
-    PlayerPacket solo[3] = {{.id=1,.class_id=CLASS_MAGE,.zone=2,.weapon=ITEM_AXE,.x=8,.y=180}};
+    PlayerPacket solo[3] = {{.id=1,.class_id=CLASS_MAGE,.zone=2,.weapon=ITEM_AXE,.x=832,.y=744}};
     party_tick(&party,solo);
     assert(!v->players[0].id);
     solo[0].weapon = ITEM_STAFF;
     party_tick(&party,solo);
+    solo[0].x=832; solo[0].y=840;
     solo[0].action = X_SKILL;
     solo[0].attack++;
     int mana = v->rewards[0].mana;
@@ -99,7 +156,7 @@ int main(void)
         int cls = w<=ITEM_AXE ? CLASS_WARRIOR : w<=ITEM_DAGGER ? CLASS_HUNTER :
                   w<=ITEM_WAND ? CLASS_MAGE : CLASS_WARDEN;
         party_init(&party,123+w);
-        solo[0] = (PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=40,.y=30};
+        solo[0] = (PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=3520,.y=2400};
         party_tick(&party,solo);
         int pulses=0, waves=0, prev=0;
         for (int frame=0;frame<60000 && waves<8;frame++)
