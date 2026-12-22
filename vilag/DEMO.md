@@ -1,4 +1,4 @@
-# Demo: „Csak egy italra ugrottunk el, bazmeg”
+# Demo: „Csak egy italra ugrottunk el, bazmeg!”
 
 A 3. mérföldkő tartalma: egy város, két vadászterület, egy dungeon, 10 küldetés,
 az 1. szinttől kb. a 10.-ig. Egyedül és hárman is játszható. **[JAVASLAT]**
@@ -8,7 +8,7 @@ A világ, a szereplők és a hangnem: [VILAG.md](VILAG.md). **Durva, 18+.**
 ## Röviden
 
 A játékosok a taverna asztala alatt ébrednek. Kiderül, hogy ők őrizték a
-Lángmagot, hogy a Lángmagnak annyi, és hogy 3412 garassal lógnak. Elindulnak az
+Lángmagot, hogy a Lángmag eltört, és hogy 3412 garassal tartoznak. Elindulnak az
 első szilánkért, amit egy túlórázó bányamester véletlenül lenyelt.
 
 Igen, úgy kerül elő, ahogy gondolod.
@@ -16,27 +16,42 @@ Igen, úgy kerül elő, ahogy gondolod.
 ## Nyitójelenet
 
 *Fekete képernyő, fehér betűk: „Ez a játék felnőtteknek szól. A készítői nem
-azok.” Horkolás. Egy harmonika megszólal, és bugyog.*
+azok.” Egy harmonika megszólal, és bugyog.*
 
-> **Bögre Mama:** Ki a fasz hányt a harmonikába?
+> **Bögre Mama:** Ki hányt bele a harmonikába?!
 >
-> **Bögre Mama:** Él még valamelyik? Rugdosd meg. Nem ott. Jó, ott is.
+> **Harmonikás:** Én! De csak azután, hogy más már belehányt!
+>
+> **Bögre Mama:** És ez miért mentség?
+>
+> **Harmonikás:** Mert ha én kezdem, az bunkóság!
 
 *Kivilágosodik: a Részeg Vakond, reggel. Egy asztal a plafonon, rajta egy kecske,
-nyugodtan eszik. A játékos feláll, az arcáról lassan leválik a padló. Rá akar
-gyújtani. A gyufa nem ég. A második sem. Az egész kocsma őt nézi.*
+nyugodtan eszik. A játékos feláll, az arcáról lassan leválik a padló.*
 
-> **Bögre Mama:** Ne erőlködj. Kilenc napja nem ég semmi. Addig aludtál.
+> **Bögre Mama:** Na, felébredtél! Kilenc napja fekszel az asztalom alatt, bazmeg!
 >
-> **Bögre Mama:** Eltört a Lángmag. Tudod. Amire valami faszkalapok vigyáztak.
+> **Játékos:** Kilenc napja?! Miért nem keltettél fel?
 >
-> **Játékos:** Micsoda idióták.
+> **Bögre Mama:** Keltettelek! Azt mondtad, még öt perc!
 >
-> **Bögre Mama:** Az őrök kulcsa ott lóg a nyakadban, szívem.
+> **Játékos:** És te elhitted?!
+>
+> **Bögre Mama:** Olyan szépen kérted!
 
-*Hosszú csend. A kecske abbahagyja a rágást.*
+*A játékos rá akar gyújtani. A gyufa nem ég. A második sem. Az egész kocsma nézi.*
 
-> **Játékos:** A kurva életbe.
+> **Játékos:** Miért nem ég ez a szar?
+>
+> **Bögre Mama:** Mert eltört a Lángmag! Az őrök meg otthagyták egy sörért!
+>
+> **Játékos:** Micsoda barmok! Fel kéne akasztani őket!
+>
+> **Bögre Mama:** Az őrök kulcsa a te nyakadban lóg, szívem.
+>
+> **Játékos:** ...Az akasztást vissza lehet vonni?
+>
+> **Bögre Mama:** Nem. Már megszavaztuk, és te is feltetted a kezed.
 
 **Hárman:** mindenki más asztal alól mászik elő, és egyszerre mutat a másik
 kettőre.
@@ -49,15 +64,15 @@ hajlandó kimosni.
 | # | Név | Típus | Hol | Szint | Ad |
 | --- | --- | --- | --- | --- | --- |
 | 1 | A kurva nagy számla | Beszélj | Alsókorty | 1 | Bögre Mama |
-| 2 | A hányás alkotmánya | Ölj meg: 8 Nyálka | Kocsonyarét | 1–2 | Bögre Mama |
-| 3 | Isten gatyája | Gyűjts: 1 gatya | Kocsonyarét | 2–3 | Madame Puszedli |
+| 2 | A hányás vámot szed | Ölj meg: 8 Nyálka | Kocsonyarét | 1–2 | Bögre Mama |
+| 3 | Férfi a gatyában | Gyűjts: 1 gatya | Kocsonyarét | 2–3 | Madame Puszedli |
 | 4 | Tea az elöljárónál | Beszélj | Alsókorty | 3 | Tiszta Vazul |
-| 5 | Pofa be, madarak | Ölj meg: 10 Farkas | Farkasfejfájás-erdő | 4–5 | Tiszta Vazul |
+| 5 | Forog az erdő | Ölj meg: 10 Farkas | Farkasfejfájás-erdő | 4–5 | Tiszta Vazul |
 | 6 | Az utolsó gyufa | Kísérj | Farkasfejfájás-erdő | 5–6 | Öreg Csikk |
 | 7 | Gá | Ölj meg: 6 Behajtó liba | Alsókorty széle | 5–6 | Bögre Mama |
-| 8 | Két óra, ajtó csukva | Beszélj, majd fizess | Bársony Vakondtúrás | 7 | Madame Puszedli |
-| 9 | Pecsét a seggen | Gyűjts: 5 bélyegzőlap | Harmadik Műszak | 7–8 | Porta |
-| 10 | Kilenc nap | Főellenség: Bányarém | Harmadik Műszak | 9–10 | Pernye Bódog |
+| 8 | Kész a csónak | Beszélj, majd fizess | Bársony Vakondtúrás | 7 | Madame Puszedli |
+| 9 | Nagy, sima felület | Gyűjts: 5 festékpárna | Harmadik Műszak | 7–8 | Porta |
+| 10 | Kilenc nap | Főellenség: Bányarém | Harmadik Műszak | 9–10 | Bányarém |
 
 Fő szál: 1, 2, 4, 5, 8, 9, 10. Mellékküldetés: 3, 6, 7.
 
@@ -65,117 +80,211 @@ Fő szál: 1, 2, 4, 5, 8, 9, 10. Mellékküldetés: 3, 6, 7.
 
 > **Bögre Mama:** Háromezer-négyszáztizenkét garas.
 >
-> **Játékos:** Mennyi?! Mit ittunk mi, a tavat?
+> **Játékos:** Mennyi?! Mi a fasz kerül ennyibe?
 >
-> **Bögre Mama:** Azt is. Ott a halász, szólj hozzá. Sír.
+> **Bögre Mama:** Két zongora.
+>
+> **Játékos:** Minek nekem két zongora?!
+>
+> **Bögre Mama:** Az elsőt kidobtad az ablakon.
+>
+> **Játékos:** És a másodikat?
+>
+> **Bögre Mama:** Utánadobtad, hogy ne legyen egyedül!
+>
+> **Játékos:** ...Hát ez viszont kedves volt tőlem.
+>
+> **Bögre Mama:** Sírtunk is. Az ablakot ezért nem számoltam fel.
 
 *Megjelenik a **Számla**, tételesen, végiggörgethető:*
 
 | Tétel | Garas |
 | --- | --- |
 | Zongora | 2000 |
-| Zongora, a másik, amit bosszúból | 700 |
+| Zongora (társaságnak) | 700 |
 | Sör | 412 |
 | Harmonika, belülről | 150 |
-| Egy tó | 100 |
+| Egy tó, megivott | 100 |
 | Kecske, lelki károk | 49 |
-| Kenyér (ezt meg is köszöntétek, rendesek voltatok) | 1 |
+| Kenyér (ezt meg is köszönted) | 1 |
 
-*A demóban nem fizethető ki: valahányszor sokat törlesztesz, eszébe jut valami.*
+*A demóban nem fizethető ki: valahányszor sokat törlesztesz, Mamának eszébe jut
+valami.*
 
-### 2. A hányás alkotmánya
+### 2. A hányás vámot szed
 
-> **Bögre Mama:** A buli hányását kiöntöttük a rétre. Tegnap alkotmányt írt.
+> **Bögre Mama:** Kiöntöttük a buli hányását a rétre, és most nem enged át senkit!
 >
-> **Játékos:** Kinek a hányása?
+> **Játékos:** Hogyhogy nem enged át? Az egy hányás!
 >
-> **Bögre Mama:** Közös. Épp ez a baj. Demokrácia lett belőle.
-
-*A réten a Nyálkák pulpitus körül ülnek, és szavaznak. Mindegyikben úszik valami:
-egy répa, egy fogsor, egy fél szék.*
-
-> **Nyálka:** Tisztelt Ház! Napirenden: mitől van bennem répa?
+> **Bögre Mama:** Vámot szed!
 >
-> **Nyálka:** Senki nem evett répát. SENKI NEM EVETT RÉPÁT.
-
-*Haláluk pillanatában mind mást mond: „Szavaztam rád!”, „Van családom, az a folt
-ott!”, „Tartózkodom!”. Leadás:*
-
-> **Játékos:** Leöltem a parlamentet.
+> **Játékos:** És ti kifizetitek?!
 >
-> **Bögre Mama:** Igyál rá egyet. A házé. Vagyis a tiéd, felírom.
+> **Bögre Mama:** Egyenruhája van!
 
-### 3. Isten gatyája *(mellék)*
+*A réten egy sorompó. Mögötte egy Nyálka, tányérsapkában. Egy répa úszik benne.*
 
-> **Madame Puszedli:** Egy vendégünk gatya nélkül távozott. Az ablakon. Zárva volt.
+> **Nyálka:** Állj! Útlevelet!
 >
-> **Madame Puszedli:** Nevet nem mondok. A seggére van hímezve.
+> **Játékos:** Te egy tócsa vagy!
+>
+> **Nyálka:** Tócsa ÚR!
+>
+> **Játékos:** Félreállsz, vagy felmoslak?
+>
+> **Nyálka:** ANYÁM IS ÍGY HALT MEG, TE GECI!
 
-*A gatyát egy óriási Nyálka viseli. Sokkal jobban áll neki. A hímzés: „ÖREG CSIKK,
-HA MEGTALÁLOD, NE SZAGOLD MEG”.*
+*Leadás:*
 
-> **Óriás Nyálka:** Ebben a gatyában voltam először VALAKI, bazmeg!
+> **Játékos:** Kész. De az egyik apának szólított.
+>
+> **Bögre Mama:** Volt benne répa?
+>
+> **Játékos:** Volt.
+>
+> **Bögre Mama:** Akkor az tényleg a tied. Részvétem.
 
-Választás a leadásnál:
+### 3. Férfi a gatyában *(mellék)*
+
+> **Madame Puszedli:** Egy vendégünk gatya nélkül távozott. Az ablakon át.
+>
+> **Játékos:** Miért nem az ajtón?
+>
+> **Madame Puszedli:** Az ajtóban a felesége állt.
+>
+> **Játékos:** Utána jött?
+>
+> **Madame Puszedli:** Nem, ő a csütörtöki vendégünk.
+
+*A gatyát egy óriási Nyálka viseli. Öve is van hozzá.*
+
+> **Óriás Nyálka:** NEM ADOM! EBBEN VÉGRE FÉRFINAK NÉZNEK!
+>
+> **Játékos:** De hát nincs is lábad!
+>
+> **Óriás Nyálka:** EZÉRT KELL A GATYA!
+>
+> **Játékos:** Add ide, vagy levágom rólad!
+>
+> **Óriás Nyálka:** LEGALÁBB FORDULJ EL, AMÍG LEVESZEM!
+>
+> **Játékos:** Minek? Teljesen átlátszó vagy, bazmeg!
+>
+> **Óriás Nyálka:** ÉS SZERINTED EZ NEKEM JÓ?!
+
+*A gatyába nagy betűkkel bele van hímezve: ÖREG CSIKK. Leadás:*
 
 - **Puszedlinek adod:** jutalom garasban.
-  > **Madame Puszedli:** Megszagolta, ugye. Mindenki megszagolja.
 - **Csikknek adod:** jutalom egy amulett.
-  > **Öreg Csikk:** Lelkigondozáson voltam ott, te kis fasz. Hetente kétszer.
+
+> **Öreg Csikk:** Ez nem az enyém!
+>
+> **Játékos:** Bele van hímezve a neve!
+>
+> **Öreg Csikk:** Sok Öreg Csikk van a világon!
+>
+> **Játékos:** Jó, akkor kidobom.
+>
+> **Öreg Csikk:** NE! Ne. Majd... megőrzöm neki.
+>
+> **Játékos:** Kinek?
+>
+> **Öreg Csikk:** A másik Öreg Csikknek, fiam, figyelj már, a picsába!
 
 ### 4. Tea az elöljárónál
 
-*Az elöljáróság makulátlan. A játékos lábnyomokat hagy, és nem mind sár. Vazul
-közben feltöröl. A növényének neve van és nyugdíja.*
+*Az elöljáróság makulátlan. A játékos lábnyomokat hagy, és nem mind sár.*
 
-> **Tiszta Vazul:** Foglaljatok helyet. Arra. Azon van huzat, amit le lehet mosni.
+> **Tiszta Vazul:** Jó napot! Megkérném, hogy a cipőjét hagyja kint.
 >
+> **Játékos:** Nincs rajtam cipő.
+>
+> **Tiszta Vazul:** Értem. Akkor a lábát.
+>
+> **Játékos:** ...Azt hogy?
+>
+> **Tiszta Vazul:** Semmi baj. Majd felmosok. Mindig felmosok.
+
+*Felmos. Közben végig a játékos szemébe néz.*
+
 > **Tiszta Vazul:** Szörnyű éjszaka volt. Tizenegy óra negyvenkettőkor tört el.
 >
-> **Tiszta Vazul:** Hozzátok el nekem a szilánkokat. Nálam jó helyen lesznek.
+> **Játékos:** Honnan tudja ilyen pontosan?
 >
-> **Játékos:** Ez a legnormálisabb ember, akivel valaha találkoztam.
+> **Tiszta Vazul:** Kér teát?
 >
-> **Játékos:** Kiráz tőle a hideg.
-
-*Két nyom, amit a játék nem magyaráz meg: rajta kívül senki nem tudja, mikor
-történt. És **ő az egyetlen szereplő, aki soha nem káromkodik.***
-
-### 5. Pofa be, madarak
-
-> **Tiszta Vazul:** A farkasok panaszt tettek a madarakra. Írásban.
+> **Játékos:** Azt kérdeztem, honnan tudja.
 >
-> **Tiszta Vazul:** Az utolsó három oldal csak annyi: „fejem”.
-
-*A farkasok jeges borogatással a fejükön támadnak. Van, amelyik félúton leül,
-hány egyet, bocsánatot kér, és jön tovább.*
-
-> **Farkas:** Ne. Kiabálj. Bazmeg.
+> **Tiszta Vazul:** Kamillást vagy citromfüvet?
 >
-> **Játékos:** Meg se szólaltam!
+> **Játékos:** ...Citromfüvet.
 >
-> **Farkas:** De olyan kurva hangosan gondolod.
+> **Tiszta Vazul:** Remek választás. A szilánkokat pedig hozza ide, nekem.
 
-*Egy madár csiripel. Mindenki, farkas és kobold, egyszerre fordul felé.*
+*Kint:*
 
-> **Madár:** ...Csip?
+> **Játékos:** Ez a legnormálisabb ember, akivel valaha találkoztam. Kiráz a hideg.
 
-*Vágás. Később: a játékos és a farkas csendben ülnek a tűzhelynek szánt köveknél.
-A farkas szájából toll lóg ki.*
+*A játékosok azt fogják hinni, hogy a tea a poén. A másik nyomot nem említi senki:
+**ő az egyetlen szereplő, aki soha nem káromkodik.***
 
-> **Farkas:** Ez most jólesett. Na, folytassuk.
+### 5. Forog az erdő
+
+> **Tiszta Vazul:** A farkasok panaszt tettek a madarakra. Kérem, intézze el.
+>
+> **Játékos:** A madarakat vagy a farkasokat?
+>
+> **Tiszta Vazul:** Amelyik után kevesebbet kell takarítani.
+
+*A farkasok jeges borogatással a fejükön támadnak.*
+
+> **Farkas:** NE KIABÁLJ!
+>
+> **Játékos:** Te kiabálsz!
+>
+> **Farkas:** MERT ANNYIRA FÁJ A FEJEM, HOGY NEM HALLOM MAGAMAT!
+>
+> **Játékos:** Akkor feküdj le aludni!
+>
+> **Farkas:** NEM MEREK! HA LEHUNYOM A SZEMEM, FOROG AZ ERDŐ!
+>
+> **Játékos:** Tedd le az egyik lábad az ágyról!
+>
+> **Farkas:** FARKAS VAGYOK, BAZMEG! MIND A NÉGY LENT VAN!
+
+*Egy madár csiripel. Mindketten felnéznek.*
+
+> **Farkas:** Fegyverszünet?
+>
+> **Játékos:** Fegyverszünet.
+
+*Öt másodpercig együtt dobálják a madarat. Utána a farkas szájából toll lóg ki.*
+
+> **Farkas:** Köszi. Hol tartottunk?
+>
+> **Játékos:** Meg akartál ölni.
+>
+> **Farkas:** Ja, tényleg! Ne haragudj.
 
 ### 6. Az utolsó gyufa *(mellék)*
 
 *Öreg Csikknél van az utolsó gyufa, amit még a Lángról gyújtottak. Ég. Át kell
-kísérni az erdőn a régi szentélyhez. Ha sebzik, a láng kisebb lesz. Útközben
-végig beszél, és egyik mondata sem segít.*
+kísérni az erdőn a régi szentélyhez. Ha sebzik, a láng kisebb lesz.*
 
-> **Öreg Csikk:** Egyszer lehúgyoztam a Szent Lángot. Tizenkilenc voltam.
+> **Öreg Csikk:** Fiam, ha ez elalszik, vége a hitünknek! Úgyhogy ne fújj!
 >
-> **Öreg Csikk:** Visszahúgyozott. Azóta hiszek.
+> **Játékos:** Nem fújok!
 >
-> **Öreg Csikk:** Látod azt a fát? Anyám. Nem, várj. Az a fa. Az az anyám.
+> **Öreg Csikk:** Most is fújtál!
+>
+> **Játékos:** Az a szél volt!
+>
+> **Öreg Csikk:** Kinek a szele?
+>
+> **Játékos:** ...Az enyém.
+>
+> **Öreg Csikk:** A HITÜNK ELŐTT, BAZMEG?!
 
 *A szentélynél elhallgat. Meggyújt a gyufával egy mécsest. Nem gyújt rá.*
 
@@ -185,35 +294,70 @@ végig beszél, és egyik mondata sem segít.*
 
 *Csend. Ez a demo egyetlen jelenete, ahol a zene nem nedves. Négy másodperc.*
 
-> **Öreg Csikk:** Na, elég volt. Beszartam. Nem képletesen. Menjünk.
+> **Játékos:** Ez nagyon szép volt, Csikk atya.
+>
+> **Öreg Csikk:** Köszönöm, fiam. Közben beszartam.
+>
+> **Játékos:** ...Mikor?
+>
+> **Öreg Csikk:** A „hatvan évnél”. De nem akartam megtörni a pillanatot.
 
 *Innentől itt mindig van fény: ez az erdő pihenőhelye.*
 
 ### 7. Gá *(mellék)*
 
-> **Bögre Mama:** Eladtam az adósságod egy részét. Ne basszál le.
+> **Bögre Mama:** Eladtam a tartozásod felét a libáknak.
 >
-> **Játékos:** Kinek?
-
-*Kint gágogás. Az egész kocsma egyszerre bújik az asztal alá. A kecske is.*
-
-> **Kampó:** Gá. *[Eltöröm a térded, és elköltözöm bele.]*
+> **Játékos:** Miért pont a libáknak?!
 >
-> **Játékos:** A jövő hónapra ígértem!
+> **Bögre Mama:** Mert ők voltak a legkedvesebbek!
+
+*Az ablak előtt elrepül egy szekrény.*
+
+> **Játékos:** Milyenek voltak a többiek?
 >
-> **Kampó:** Gá. *[A jövő hónapot már megettem.]*
+> **Bögre Mama:** Hattyúk.
+
+*Kint:*
+
+> **Kampó:** Gá.
 >
-> **Kampó:** GÁ. *[Szép szemed van. Kettő. Egyelőre.]*
+> **Játékos:** Pénteken fizetek!
+>
+> **Kampó:** Gá.
+>
+> **Játékos:** Jó, csütörtökön! De anyámat hagyd ki ebből!
+>
+> **Kampó:** Gá.
+>
+> **Játékos:** Hogyhogy már nála vagytok?!
+>
+> **Kampó:** Gá.
+>
+> **Játékos:** ...És mit főzött?
 
-*A liba beszédét mindig felirat fordítja. A felirat egyre hosszabb, a gágogás
-ugyanaz.*
+*A liba beszédét soha nem fordítjuk le. Mindig a válaszból derül ki, mit mondott.*
 
-### 8. Két óra, ajtó csukva
+### 8. Kész a csónak
 
-*A Bársony Vakondtúrás. Vörös lámpás, nedves harmonika. Három vendég ugyanazt az
-étlapot emeli az arca elé. A negyedik talicskának van öltözve.*
+*A Bársony Vakondtúrás váróterme. Vörös lámpás. Három vendég ugyanazt az étlapot
+emeli az arca elé. Az egyik étlap mögül füst jön.*
 
-> **Talicska:** Ne kérdezz semmit. Három hete spóroltam erre.
+> **Játékos:** Csikk atya?! Maga mit keres itt?
+>
+> **Öreg Csikk:** Csak a vécére ugrottam be.
+>
+> **Játékos:** Ja, én is.
+>
+> **Madame Puszedli:** Csikk, drágám! Kész a csónak!
+>
+> **Játékos:** Milyen csónak?
+>
+> **Öreg Csikk:** Semmilyen.
+>
+> **Játékos:** Evezni szokott?
+>
+> **Öreg Csikk:** Engem eveznek, fiam. És most fordulj el, a picsába!
 
 *Az **árlap** végiggörgethető:*
 
@@ -223,100 +367,157 @@ ugyanaz.*
 | A szokásos, de közben senki nem néz a szemedbe | 45 |
 | Valaki azt mondja, büszke rád | 90 |
 | Megnézik azt a foltot, és nem nevetnek | 110 |
-| Megnézik azt a foltot, és nevetnek | 115 |
-| Talicska | Kérje a talicskalapot |
+| Csónak | 200 |
+| Csónak, két evezővel | Csak visszatérő vendégnek |
 
-> **Madame Puszedli:** Társaságra vágyik, vagy információra?
->
-> **Madame Puszedli:** Az információ drágább. Azt nem lehet lemosni.
-
-*Bármit választasz, az ajtó becsukódik. Kint eltelik két óra. Belülről egyetlen
-tompa mondat: „ÉS APÁM ERRE AZT MONDTA...” A játékos teával jön ki, kisírt
-szemmel, frissen fésülve.*
+*A játékos „a szokásosat” kéri. Az ajtó becsukódik. Kint eltelik két óra. Kijön,
+kisírt szemmel, teával, frissen fésülve.*
 
 > **Játékos:** Két órán át az anyámról bőgtem egy pokrócban.
 >
-> **Madame Puszedli:** Az „a szokásos”, drágám.
+> **Madame Puszedli:** Tudom, drágám. Itt volt.
 >
+> **Játékos:** KI VOLT ITT?!
+>
+> **Madame Puszedli:** Az édesanyja. A szekrényben ült.
+>
+> **Játékos:** ÉS MIT MONDOTT?!
+>
+> **Madame Puszedli:** Hogy egyen rendesen. És hogy libák vannak nála.
+
+*Ezután, fizetés közben, mellékesen:*
+
 > **Madame Puszedli:** Bódog, a bányamester kilenc napja nem jött sakkozni.
 >
-> **Madame Puszedli:** És láttuk, hogy a bulin lenyelt valamit. Világított tőle.
+> **Játékos:** Lehet, hogy beteg.
+>
+> **Madame Puszedli:** A bulin lenyelt valamit. Olvasni lehetett a hasánál.
 
-### 9. Pecsét a seggen
+### 9. Nagy, sima felület
 
 *A bánya kapujában egy porta. A portásból csak egy kéz látszik, meg egy bélyegző.*
 
-> **Porta:** Belépni csak lebélyegzett lappal.
+> **Porta:** Belépni csak pecséttel lehet!
 >
-> **Játékos:** Hol kapok lapot?
+> **Játékos:** Akkor pecsételj le!
 >
-> **Porta:** Bent.
->
-> **Játékos:** Te most szopatsz engem.
->
-> **Porta:** Arra külön űrlap van.
+> **Porta:** Elfogyott a festék! Megitták a denevérek!
 
-*Be kell lógni, és öt bélyegzőlapot szerezni a bányadenevérektől és az
-elszabadult csilléktől. A lapokon ugyanaz a név áll, kilenc napja, minden
-műszakban: Pernye Bódog. A portás átveszi mind az ötöt, és megeszi.*
+*Be kell lógni, és öt festékpárnát szerezni a bányadenevérektől és az elszabadult
+csilléktől. A falon a beosztás: kilenc napja minden műszakban ugyanaz a név áll,
+Pernye Bódog. Vissza a portához:*
 
-> **Porta:** Rendben. Forduljon meg, és gatyát le.
+> **Játékos:** Itt a festék. Hova kérjem a pecsétet, a kezemre?
+>
+> **Porta:** Az kicsi! Van valami nagy, sima felületed?
+>
+> **Játékos:** Nincs.
+>
+> **Porta:** Fordulj csak meg!
+>
+> **Játékos:** Mondom, hogy nincs!
+>
+> **Porta:** DE VAN!
 
-*PUFF. Innentől minden ajtónál **A – Seggmutatás**. A denevérek elismerően
-bólintanak. Hárman egyszerre is lehet, akkor van rá külön dallam.*
+*PUFF. Innentől minden ajtónál **A – Pecsét felmutatása**.*
+
+> **Denevér:** Állj! Mutasd a pecsétet!
+>
+> **Játékos:** Tessék.
+>
+> **Denevér:** Hű, de szép!
+>
+> **Játékos:** Köszi, sokat guggolok.
+>
+> **Denevér:** A pecsétre gondoltam.
+>
+> **Játékos:** ...Én is.
+
+*Hárman egyszerre is fel lehet mutatni, akkor van rá külön dallam.*
 
 ### 10. Kilenc nap
 
 *A legmélyebb tárna. Bódog hatalmasra nőtt, a **hasában** izzik a szilánk. Még
-mindig csákányozik. Keresztbe tett lábbal. A falon tábla: „0 napja nem volt
-baleset. Ez sem baleset, ez munka.”*
+mindig csákányozik. Keresztbe tett lábbal.*
 
-> **Bányarém:** KILENC. NAPJA. NEM ÉRT VÉGET. A MŰSZAK.
+> **Bányarém:** KILENC NAPJA NEM VOLTAM VÉCÉN!
 >
-> **Játékos:** Bódog, menj haza, baszd meg!
+> **Játékos:** Hát menj ki, baszd meg, senki nincs itt!
 >
-> **Bányarém:** NINCS. ALÁÍRVA.
+> **Bányarém:** TE ITT VAGY! HALLANÁD!
 >
-> **Bányarém:** ÉS MŰSZAK ALATT. NEM LEHET. KIMENNI.
+> **Játékos:** Befogom a fülem.
+>
+> **Bányarém:** AZ KEVÉS! ÉNEKELJ IS!
+>
+> **Játékos:** Most komolyan énekeljek, amíg te szarsz?
+>
+> **Bányarém:** DE NE SZOMORÚT!
 
-*A játékos lassan megérti. Mindenki lassan megérti.*
+*A játékos énekelni kezd. Bódog elindul, aztán megáll.*
+
+> **Bányarém:** NEM MEHETEK! AMÍG ÁLLOK, DOLGOZNOM KELL!
+>
+> **Játékos:** Akkor üsselek le?
+>
+> **Bányarém:** MEGTENNÉD?
 
 **A harc három szakasza**
 
 | Élet | Mi történik | Mit tanít |
 | --- | --- | --- |
-| 100–60% | Nagy, lassú csákányütések, előre látszanak | Kitérés |
+| 100–60% | Nagy, lassú csákányütések, előre látszanak. Minden találatért bocsánatot kér | Kitérés |
 | 60–25% | Megfújja a sípot: denevérek és csillék jönnek | Területi képességek |
-| 25–0% | „NEM BÍROM TOVÁBB!” Gyorsabb, de ütés után össze kell szorítania | Időzítés, kábítás |
+| 25–0% | „ÉNEKELJ, MERT BAJ LESZ!” Gyorsabb, de ütés után össze kell szorítania | Időzítés, kábítás |
 
-*Legyőzve remegni kezd. Csend. A denevérek kirepülnek. A csillék is.*
+**Éneklés:** a harmadik szakaszban az érintőképernyőn ütemre kell koppintani.
+Amíg jól énekelsz, lassabb. Ha elrontod, elszégyelli magát és megvadul. Hárman
+elég, ha egyvalaki énekel, a másik kettő addig üti.
 
-> **Bányarém:** ...Aláírod?
+*Legyőzve remegni kezd. A denevérek kirepülnek. A csillék is.*
 
-*Megjelenik a jelenléti ív. Ez egy valódi gombnyomás: **A – Aláírás**. Vágás a
-bánya bejáratára, kívülről. Három másodperc madárcsicsergés. A hegy arrébb megy.*
+> **Bányarém:** ALÁÍRNÁD A JELENLÉTIMET?
+>
+> **Játékos:** MOST?!
+>
+> **Bányarém:** ANÉLKÜL IGAZOLATLAN!
+
+*Valódi gombnyomás: **A – Aláírás**. Vágás a bánya bejáratára, kívülről. Három
+másodperc madárcsicsergés. A hegy arrébb megy.*
 
 *Vissza: egy fáradt, egyméteres kobold ül a földön, sisakban, az élete legszebb
 mosolyával. Mellette ott izzik a Lángmag első szent szilánkja.*
 
-> **Játékos:** Azt én nem fogom meg.
+> **Pernye Bódog:** Ugye nem néztél ide?
 >
-> **Pernye Bódog:** Senki nem szólt, hogy vége. Azt hittem, számítanak rám.
+> **Játékos:** Nem.
 >
-> **Pernye Bódog:** ...Milyen nap van?
+> **Pernye Bódog:** És hallottál valamit?
 >
-> **Játékos:** Kedd.
+> **Játékos:** Énekeltem.
 >
-> **Pernye Bódog:** Bassza meg, a sakk!
+> **Pernye Bódog:** Szép hangod van. A refrénnél megkönnyebbültem.
+>
+> **Játékos:** Bódog, ez itt izzik.
+>
+> **Pernye Bódog:** Vidd csak el, én már végeztem vele.
 
-*Hárman: kő-papír-olló, ki veszi fel. Valódi minijáték. Aki veszít, azt a
-többiek a játék végéig „Fogdmeg” néven látják.*
+*Rövid csend.*
+
+> **Pernye Bódog:** Senki nem szólt, hogy vége a műszaknak. Azt hittem, számítanak rám.
+>
+> **Játékos:** Számítanak. Kedd van, várnak sakkozni.
+>
+> **Pernye Bódog:** KEDD?! Bassza meg, és így nézek ki!
+
+*Hárman: kő-papír-olló, ki veszi fel a szilánkot. Aki veszít, azt a többiek a
+játék végéig „Fogdmeg” néven látják.*
 
 ## Az első emlék
 
 *A szilánk felizzik. Elmosódott kép: a Nagy Buli. Valaki egy zongorán megy lefelé
-a lépcsőn, valaki más szemből, egy másik zongorán. A kecske a pap. Az őrök
-egymást támogatva üvöltik: „CSAK EGY ITALRA, BAZMEG!”*
+a lépcsőn, valaki más szemből, egy másik zongorán. A kecske éppen összead két
+széket. Az őrök egymást támogatva üvöltik: „CSAK EGY ITALRA, BAZMEG!”*
 
 *A kép lejjebb csúszik, a padlóra. Csizmák, mind sáros, sörös, hányásos. Köztük
 egy pár **makulátlanul tiszta**. Mellette egy csésze tea. A csizma megfordul, és
@@ -327,44 +528,102 @@ elindul lefelé, a Lángmag felé.*
 ## Befejezés
 
 *A Részeg Vakond, este. Bódog Puszedlivel sakkozik. Kampó fizet egy kört a
-libáknak. A talicska rendes ruhában van, és nem köszön.*
+libáknak. A főtéren mindenki a Lángoszlop köré gyűlik. A játékos feltartja a
+szent szilánkot. Áhítatos csend.*
 
-*A főtéren mindenki a Lángoszlop köré gyűlik. A játékos feltartja a szent
-szilánkot. Áhítatos csend.*
+> **Öreg Csikk:** A szent szilánk! Honnan van, fiam?
+>
+> **Játékos:** Bódogból.
+>
+> **Öreg Csikk:** Úgy érted, Bódogtól.
+>
+> **Játékos:** Nem.
 
-> **Öreg Csikk:** Honnan van?
->
-> **Játékos:** Ne kérdezd.
->
-> **Öreg Csikk:** Meg van mosva?
->
-> **Játékos:** Meg van áldva.
+*Csend.*
 
-*Rövid csend. Aztán az egész város, sorban állva, rágyújt róla. A téren
-felizzik az összes parázs, a kulcs fénye átköltözik a cigibe. Valaki kiönti a
-harmonikát, és először szólal meg tisztán a kocsmadal. Egy pillanatra tényleg
-gyönyörű.*
+> **Öreg Csikk:** ...Melyik végéből?
+>
+> **Játékos:** Csikk atya, gyújtson már rá, a kurva életbe!
 
-> **Halász:** Kicsit szaros az íze.
+*Csikk rágyújt. Aztán sorban az egész város. A téren felizzik az összes parázs, a
+kulcs fénye átköltözik a cigibe. Valaki végre kiönti a harmonikát, és először
+szólal meg tisztán a kocsmadal. Egy pillanatra tényleg gyönyörű.*
+
+> **Halász:** Van egy kis íze.
 >
-> **Öreg Csikk:** Ilyen volt mindig, fiam. Mindig pont ilyen volt.
+> **Öreg Csikk:** Az a hagyomány, fiam.
+
+*Bögre Mama megáll a játékos mellett.*
+
+> **Bögre Mama:** Büszke vagyok rád. Háromezer-ötszáz.
 >
-> **Bögre Mama:** Szép volt. Tényleg. Háromezer-ötszáz.
+> **Játékos:** Háromezer-négyszáztizenkettő volt!
 >
-> **Játékos:** Háromezer-négyszáztizenkettő volt, te rabló!
+> **Bögre Mama:** Rágyújtottál a teraszomon!
 >
-> **Bögre Mama:** Az előbb seggel előre jöttél be a kocsmámba. Megszokásból.
+> **Játékos:** Mindenki rágyújtott a teraszodon!
+>
+> **Bögre Mama:** De csak te hoztál hozzá szart!
 
 *A tér szélén, a sötétben Vazul nézi őket. A kezében tea. A csizmája ragyog.
 A csésze megreped a szorításától.*
 
-> **Tiszta Vazul:** Harminc éve takarítom a szart utánatok...
+> **Tiszta Vazul:** Harminc éve takarítok utánatok...
 >
 > **Tiszta Vazul:** ...bazmeg.
 
 *Ez az első káromkodása. A zene elhallgat. A kecske ránéz. Tudja.*
 
 **VÉGE A DEMÓNAK**
+
+## Alsókorty lakói
+
+Nem küldetések, csak meg lehet szólítani őket.
+
+### A koldus
+
+> **Koldus:** Szervusz, mágusom! Varázsolj már egy ezrest a kezembe, mennék a kőbányára!
+>
+> **Játékos:** Bocs, nincs nálam pénz.
+>
+> **Koldus:** Semmi baj. Akkor megölelsz?
+>
+> **Játékos:** Inkább nem.
+>
+> **Koldus:** Akkor ezer.
+
+*Megöleli. Nagyon sokáig.*
+
+> **Játékos:** Most már elengedhetsz.
+>
+> **Koldus:** Én már rég elengedtelek. Te szorítasz, bazmeg.
+>
+> **Játékos:** ...Itt az ezres. Erről senkinek egy szót se.
+
+*A megszólítás a kaszthoz igazodik: mágusom, vitézem, sámánkám. Az ezres felkerül
+a Számlára.*
+
+### A kidobó
+
+> **Kidobó:** Te pisáltál bele a tubába.
+>
+> **Játékos:** Összekeversz valakivel.
+>
+> **Kidobó:** Én vagyok a tubás. Belefújtam.
+>
+> **Játékos:** Baszki. Ne haragudj.
+>
+> **Kidobó:** Végig kellett játszanom a számot. Esküvő volt.
+>
+> **Játékos:** Kinek az esküvője?
+>
+> **Kidobó:** Az enyém.
+
+### Járókelők
+
+- „Te vagy az, akivel tegnap álmodtam! Nem baj, ha most nem nézek a szemedbe?”
+- „Megfognád ezt egy percre? Köszi. Többet nem kérem vissza, és ne szagold meg.”
+- „Az a kecske nálunk lakik. Már mi kérdezzük meg tőle, hogy hazamehetünk-e.”
 
 ## Mi kell hozzá
 
@@ -381,9 +640,9 @@ kecske. A kecske fontos.
 - Küldetések: állapot, számlálók, választás. A csoport közös ölései számítanak.
 - Garas és a Számla.
 - Kísérés: egy követő szereplő, akit lehet sebezni.
-- Főellenség szakaszokkal.
+- Főellenség szakaszokkal és énekléssel.
 - Átvezető képek az emlékhez.
 
 **Ha szűkíteni kell:** az 1, 2, 4, 5, 9 és 10 küldetés magában is kerek
-történet, ha Puszedli két utolsó mondatát a 8.-ból Bögre Mama mondja el. A 6.
+történet, ha a Bódogról szóló hírt a 8. helyett Bögre Mama mondja el. A 6.
 (kísérés) a legdrágább, de az az egyetlen, amitől valaki sírni fog.

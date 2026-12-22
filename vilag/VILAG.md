@@ -54,18 +54,41 @@ hanem az, hogy ki mossa ki végre azt a kurva harmonikát.
 a South Park és a Movie 43 szellemében. A stílus a minta: szereplőt, jelenetet
 és poént nem veszünk át belőlük.
 
-1. **Káromkodás: igen.** De legyen ritmusa. Ha minden szó „bazmeg”, egyik sem az.
-2. **Abszurd alaphelyzet, halálos komolysággal.** A hányás alkotmányt ír, és az
-   egyetlen kérdés az, hogy átmegy-e a módosító indítvány.
-3. **Mindig egy lépéssel tovább, mint illene.** Ha a poén megvan, kérdezd meg:
-   és ha még *ezután* is történik valami? Aztán vágj el onnan.
-4. **Undorító és szent egyszerre.** A világot megmentő ereklye egy bányászból
-   jön ki. Mindenki tudja. Mindenki rágyújt róla.
-5. **A gagek visszatérnek és rosszabbodnak:** a nedves harmonika, a kecske, a
-   talicska, a számla, a pecsét.
-6. **Egyszer-kétszer legyen valami őszinte.** Négy másodpercig. Aztán valaki
-   beszarik. Enélkül csak zaj az egész.
-7. **Rövid mondatok.** Egy szövegbuborék legfeljebb 90 karakter.
+**Így épül fel egy párbeszéd.** Ez a jóváhagyott minta, ehhez mérjünk mindent:
+
+> **Bányarém:** KILENC NAPJA NEM VOLTAM VÉCÉN!
+>
+> **Játékos:** Hát menj ki, baszd meg, senki nincs itt!
+>
+> **Bányarém:** TE ITT VAGY! HALLANÁD!
+>
+> **Játékos:** Befogom a fülem.
+>
+> **Bányarém:** AZ KEVÉS! ÉNEKELJ IS!
+>
+> **Játékos:** Most komolyan énekeljek, amíg te szarsz?
+>
+> **Bányarém:** DE NE SZOMORÚT!
+
+1. **Egy szereplőnek képtelen vagy kínos baja van**, és halálosan komolyan veszi.
+2. **A játékos józan ésszel segíteni próbál.** Ő a néző: azt mondja, amit mi.
+3. **Minden megoldásra jön egy még kínosabb feltétel**, ami a maga módján logikus.
+4. **Az utolsó sor nem lezár, hanem rátesz még egyet.** Utána vágás.
+
+**Még néhány szabály**
+
+- **Természetes, élő magyar mondatok.** Minden sor az előzőre válaszoljon. Ha
+  hangosan felolvasva nem érthető elsőre, át kell írni.
+- **Káromkodás igen, de ott, ahol az ember tényleg káromkodna.**
+- **Kerülendő:** kiszámolt aranyköpés, félszavas chatstílus, divatszavak, és a
+  szereplő, aki tudja magáról, hogy vicces.
+- **Undorító és szent egyszerre.** A világot megmentő ereklye egy bányászból jön
+  ki. Mindenki tudja. Mindenki rágyújt róla.
+- **A gagek visszatérnek és rosszabbodnak:** a nedves harmonika, a kecske, a
+  csónak, a játékos anyja, a számla.
+- **Egyszer-kétszer legyen valami őszinte.** Négy másodpercig. Aztán valaki
+  beszarik.
+- Egy szövegbuborék legfeljebb 90 karakter.
 
 **Szabály a csattanó miatt: Tiszta Vazul soha nem káromkodik.** A demo utolsó
 szava az első. Ha máshol is trágár, elveszik a nyom és a poén is.
@@ -101,7 +124,7 @@ Kb. egy méter magasak, nagy fülük, hosszú farkuk és rossz ötleteik vannak.
   előléptetik, mert addig sem csinált kárt.
 - Temetésen a halott fizet.
 
-### A négy kaszt a koboldok szemével
+### A kasztok a koboldok szemével
 
 | Kaszt | Civilben | Mottó |
 | --- | --- | --- |
@@ -109,6 +132,8 @@ Kb. egy méter magasak, nagy fülük, hosszú farkuk és rossz ötleteik vannak.
 | Vadász | Orvvadász, a papírjai úton vannak | „Már így találtam. Mind a tizenkettőt.” |
 | Mágus | Autodidakta, a szemöldöke ideiglenesen nincs meg | „Ez szándékos volt. Kinek a lába ez?” |
 | Sámán | Pálinkafőző, a gyógyítás mellékhatás | „Idd meg vagy kend rá. Leszarom, hat.” |
+| Árnyékpenge | Zsebtolvaj, saját magát is meglopta már | „Ez a te pénztárcád? Akkor ez kié?” |
+| Rúnavár | Falnak vették fel, azóta előléptették | „Mögöttem biztonságban vagy. Előttem büdös van.” |
 
 ## Helyek
 
@@ -129,7 +154,7 @@ hordókból, csizmákból és egy felborult hajóból. Tenger nincs a közelben.
 - **A Bársony Vakondtúrás** – bordély, vörös lámpással és kifogástalan
   könyveléssel. Az ott dolgozók közös tulajdona, ők a város legokosabb lakói.
   A vendégek fele csak bőgni jár oda, és ezt mindenki letagadja: inkább
-  azt mondják, talicskának öltöztek. Itt
+  azt mondják, csak a vécére ugrottak be. Itt
   lehet **híreket** venni, mert itt mindenki mindent elmond.
 - **Elöljáróság** – az egyetlen tiszta épület. Van benne növény. Él, neve van, és
   nyugdíjra jogosult.
@@ -140,7 +165,7 @@ hordókból, csizmákból és egy felborult hajóból. Tenger nincs a közelben.
 ### Vadászterületek és az első dungeon
 
 - **Kocsonyarét (1–4)** – ide öntötték ki a Nagy Buli hányását. Azóta
-  parlamentje van.
+  vámot szed.
 - **Farkasfejfájás-erdő (4–8)** – a farkasok is ott voltak a bulin.
   Csendet kérnek. Aki nem adja, azt megeszik, aztán bocsánatot kérnek.
 - **Harmadik Műszak (8–10)** – bánya, ahol kilenc napja nem ért véget a
@@ -155,7 +180,7 @@ hordókból, csizmákból és egy felborult hajóból. Tenger nincs a közelben.
 | **Tiszta Vazul** | Elöljáró, titokban a tettes | Rendet, és hogy ne kelljen félnie a haragtól | Kedves, teát kínál, **soha nem káromkodik** |
 | **Pernye Bódog** | Bányamester, később a Bányarém | Hogy valaki aláírja a jelenléti ívét | Lelkiismeretes, összeszorított foggal és mással |
 | **Öreg Csikk** | Trafikos és pap | Még egyszer rágyújtani a Lángról | Prédikál, köhög, túl sokat árul el magáról |
-| **Kampó** | Behajtó liba | A pénzt | Gágog, a felirat fordítja: részletes fenyegetés |
+| **Kampó** | Behajtó liba | A pénzt | Gágog. Csak a játékos válaszából derül ki, mit mondott |
 | **A kecske** | Törzsvendég, a buliban ő volt a pap | Semmit. Mindent látott | Nem szól. Néz |
 
 **Miért libák a behajtók?** Mert a verőlegényeket le lehetett itatni. A liba
