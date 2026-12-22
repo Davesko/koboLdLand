@@ -1,0 +1,500 @@
+#include "net.h"
+
+#include <string.h>
+
+#include <nds.h>
+#include <dswifi9.h>
+
+// A jeladó azonosítója: felső fele a játék, alsó fele a protokoll verziója.
+#define GAME_ID_BASE 0x4B4F0000u
+#define GAME_ID      (GAME_ID_BASE | NET_PROTOCOL_VERSION)
+#define GAME_ID_MASK 0xFFFF0000u
+
+#define CHANNEL       7
+#define MAX_HOSTS     4
+#define SETTLE_FRAMES 10        // Várakozás módváltás után
+#define START_TIMEOUT (5 * 60)
+#define JOIN_TIMEOUT  (10 * 60)
+#define PEER_TIMEOUT  (3 * 60)  // Ennyi csend után a másik fél kiesett
+
+// Csomagok. Csak állandó méretű típusok, mert két gép értelmezi őket.
+typedef struct
+{
+    uint32_t id; // A konzol egyedi azonosítója, 0 = üres hely
+    int16_t x;
+    int16_t y;
+} PlayerPacket;
+
+typedef struct
+{
+    PlayerPacket players[NET_MAX_PLAYERS];
+} HostPacket;
+
+_Static_assert(sizeof(PlayerPacket) == 8, "A PlayerPacket merete valtozott");
+_Static_assert(sizeof(HostPacket) == 24, "A HostPacket merete valtozott");
+
+typedef struct
+{
+    bool present;
+    bool seen;    // Jött már tőle csomag
+    int silence;  // Képkockák az utolsó csomag óta
+    int received; // Csomagok a mostani másodpercben
+} Peer;
+
+static NetState state = NET_OFF;
+static const char *error_text = "";
+static bool wifi_ready;
+static bool want_host;
+static int state_frames;
+static int session_frames;
+static int local_slot;
+static PlayerPacket me;
+static PlayerPacket known[NET_MAX_PLAYERS];
+static Peer peers[NET_MAX_PLAYERS];
+static NetStats stats;
+
+static Wifi_AccessPoint access_points[MAX_HOSTS];
+static NetHost hosts[MAX_HOSTS];
+static int host_count;
+
+// Ezeket a csomagkezelők írják, amelyek megszakításból is futhatnak. A fő
+// program csak kritikus szakaszban nyúlhat hozzájuk.
+static volatile bool rx_enabled;
+static PlayerPacket rx_players[NET_MAX_PLAYERS];
+static int rx_count[NET_MAX_PLAYERS];
+
+// Csomagkezelők: itt tilos a printf, a malloc és minden lassú művelet.
+
+static void on_client_packet(Wifi_MPPacketType type, int aid, int base, int len)
+{
+    if (!rx_enabled || type != WIFI_MPTYPE_REPLY)
+        return;
+    if (aid < 1 || aid >= NET_MAX_PLAYERS || len < (int)sizeof(PlayerPacket))
+        return;
+
+    Wifi_RxRawReadPacket(base, sizeof(PlayerPacket), &rx_players[aid]);
+    rx_count[aid]++;
+}
+
+static void on_host_packet(Wifi_MPPacketType type, int base, int len)
+{
+    if (!rx_enabled || type != WIFI_MPTYPE_CMD || len < (int)sizeof(HostPacket))
+        return;
+
+    Wifi_RxRawReadPacket(base, sizeof(HostPacket), rx_players);
+    rx_count[0]++;
+}
+
+static void set_state(NetState new_state)
+{
+    state = new_state;
+    state_frames = 0;
+}
+
+static void reset_session(void)
+{
+    int old_ime = enterCriticalSection();
+    memset(rx_players, 0, sizeof(rx_players));
+    memset(rx_count, 0, sizeof(rx_count));
+    leaveCriticalSection(old_ime);
+
+    memset(known, 0, sizeof(known));
+    memset(peers, 0, sizeof(peers));
+    memset(&stats, 0, sizeof(stats));
+    session_frames = 0;
+    local_slot = 0;
+}
+
+static void radio_off(void)
+{
+    rx_enabled = false;
+    if (wifi_ready)
+        Wifi_DisconnectAP(); // Gazdaként is üres módba tesz, és elküldi a többieket
+}
+
+static void fail(const char *text)
+{
+    radio_off();
+    error_text = text;
+    set_state(NET_ERROR);
+}
+
+static bool start_wifi(void)
+{
+    if (wifi_ready)
+        return true;
+
+    if (!Wifi_InitDefault(INIT_ONLY | WIFI_LOCAL_ONLY))
+        return false;
+
+    Wifi_MultiplayerFromClientSetPacketHandler(on_client_packet);
+    Wifi_MultiplayerFromHostSetPacketHandler(on_host_packet);
+    wifi_ready = true;
+    return true;
+}
+
+static void start(bool as_host)
+{
+    if (!start_wifi())
+    {
+        fail("A wifi nem indul el");
+        return;
+    }
+
+    reset_session();
+    host_count = 0;
+    want_host = as_host;
+
+    int result = as_host
+        ? Wifi_MultiplayerHostMode(NET_MAX_PLAYERS - 1, sizeof(HostPacket),
+                                   sizeof(PlayerPacket))
+        : Wifi_MultiplayerClientMode(sizeof(PlayerPacket));
+
+    if (result != 0)
+        fail("Hibas csomagmeret");
+    else
+        set_state(NET_STARTING);
+}
+
+void net_host(void)
+{
+    start(true);
+}
+
+void net_scan(void)
+{
+    start(false);
+}
+
+void net_join(int host_index)
+{
+    if (state != NET_SCANNING || host_index < 0 || host_index >= host_count)
+        return;
+    if (!hosts[host_index].joinable)
+        return;
+
+    reset_session();
+    rx_enabled = true;
+    Wifi_ConnectOpenAP(&access_points[host_index]);
+    set_state(NET_JOINING);
+}
+
+void net_leave(void)
+{
+    radio_off();
+    reset_session();
+    set_state(NET_OFF);
+}
+
+static void read_local_id(void)
+{
+    // A MAC-cím utolsó négy bájtja minden konzolon más.
+    uint8_t mac[6] = { 0 };
+    Wifi_GetData(WIFIGETDATA_MACADDRESS, sizeof(mac), mac);
+    me.id = ((uint32_t)mac[2] << 24) | (mac[3] << 16) | (mac[4] << 8) | mac[5];
+    if (me.id == 0)
+        me.id = 1;
+}
+
+static void update_starting(void)
+{
+    if (state_frames > START_TIMEOUT)
+    {
+        fail("A wifi nem valaszol");
+        return;
+    }
+    if (!Wifi_LibraryModeReady() || state_frames < SETTLE_FRAMES)
+        return;
+
+    read_local_id();
+
+    if (!want_host)
+    {
+        Wifi_ScanMode();
+        set_state(NET_SCANNING);
+        return;
+    }
+
+    Wifi_SetChannel(CHANNEL);
+    Wifi_MultiplayerAllowNewClients(true);
+    if (Wifi_BeaconStart("koboLdLand", GAME_ID) != 0)
+    {
+        fail("A jatek nem hirdetheto meg");
+        return;
+    }
+
+    rx_enabled = true;
+    set_state(NET_HOSTING);
+}
+
+static void copy_name(char *out, int out_size, const Wifi_NintendoVendorInfo *info)
+{
+    // A konzol betűtípusa csak ASCII, minden más karakter helyére ? kerül.
+    int max = sizeof(info->name) / sizeof(info->name[0]);
+    int len = info->name_len < max ? info->name_len : max;
+    if (len > out_size - 1)
+        len = out_size - 1;
+
+    for (int i = 0; i < len; i++)
+    {
+        uint16_t c = info->name[i];
+        out[i] = (c >= 32 && c < 127) ? (char)c : '?';
+    }
+    out[len] = '\0';
+}
+
+static void update_scanning(void)
+{
+    int found = Wifi_GetNumAP();
+    host_count = 0;
+
+    for (int i = 0; i < found && host_count < MAX_HOSTS; i++)
+    {
+        Wifi_AccessPoint *ap = &access_points[host_count];
+        if (Wifi_GetAPData(i, ap) != WIFI_RETURN_OK)
+            continue;
+        if ((ap->nintendo.game_id & GAME_ID_MASK) != GAME_ID_BASE)
+            continue;
+
+        NetHost *host = &hosts[host_count];
+        copy_name(host->name, sizeof(host->name), &ap->nintendo);
+        host->players = ap->nintendo.players_current;
+        host->same_version = ap->nintendo.game_id == GAME_ID;
+        host->joinable = host->same_version && ap->nintendo.allows_connections
+                         && host->players < NET_MAX_PLAYERS;
+        host_count++;
+    }
+}
+
+// Átveszi a csomagkezelőktől az új adatokat.
+static void take_received(PlayerPacket packets[NET_MAX_PLAYERS],
+                          int counts[NET_MAX_PLAYERS])
+{
+    int old_ime = enterCriticalSection();
+    memcpy(packets, rx_players, sizeof(rx_players));
+    memcpy(counts, rx_count, sizeof(rx_count));
+    memset(rx_count, 0, sizeof(rx_count));
+    leaveCriticalSection(old_ime);
+}
+
+static void count_packets(int slot, int received)
+{
+    Peer *peer = &peers[slot];
+
+    if (received > 0)
+        peer->seen = true;
+
+    peer->received += received;
+    peer->silence = received > 0 ? 0 : peer->silence + 1;
+    if (peer->seen && peer->silence > stats.max_gap[slot])
+        stats.max_gap[slot] = peer->silence;
+}
+
+static void update_hosting(void)
+{
+    PlayerPacket packets[NET_MAX_PLAYERS];
+    int counts[NET_MAX_PLAYERS];
+    take_received(packets, counts);
+
+    uint32_t mask = Wifi_MultiplayerGetClientMask();
+
+    for (int slot = 1; slot < NET_MAX_PLAYERS; slot++)
+    {
+        Peer *peer = &peers[slot];
+        bool associated = (mask & BIT(slot)) != 0;
+
+        if (associated && !peer->present)
+        {
+            // Új csatlakozó: a hely előző gazdájának adatai már nem érvényesek.
+            memset(peer, 0, sizeof(*peer));
+            peer->present = true;
+            stats.max_gap[slot] = 0;
+            stats.rate[slot] = 0;
+        }
+        else if (!associated)
+        {
+            if (peer->present)
+                stats.drops++;
+            peer->present = false;
+            stats.rate[slot] = 0;
+            known[slot].id = 0;
+            continue;
+        }
+
+        count_packets(slot, counts[slot]);
+        if (counts[slot] > 0)
+            known[slot] = packets[slot];
+
+        // A könyvtár nem veszi észre, ha egy konzolt kikapcsolnak. Felszabadítjuk
+        // a helyét, hogy vissza tudjon jönni.
+        if (peer->silence > PEER_TIMEOUT)
+        {
+            Wifi_MultiplayerKickClientByAID(slot);
+            known[slot].id = 0;
+            peer->silence = 0;
+        }
+    }
+}
+
+static void update_client(void)
+{
+    PlayerPacket packets[NET_MAX_PLAYERS];
+    int counts[NET_MAX_PLAYERS];
+    take_received(packets, counts);
+
+    if (state == NET_JOINING)
+    {
+        if (Wifi_AssocStatus() == ASSOCSTATUS_CANNOTCONNECT)
+        {
+            fail("Nem sikerult csatlakozni");
+            return;
+        }
+        if (state_frames > JOIN_TIMEOUT)
+        {
+            fail("A gazda nem valaszol");
+            return;
+        }
+    }
+
+    // Csak az a csomag számít, amelyben a gazda minket is felsorol. Ebből tudjuk
+    // meg a helyünket, és azt is, ha a gazda már kiesettnek tekint.
+    int my_slot = -1;
+    if (counts[0] > 0)
+    {
+        for (int slot = 1; slot < NET_MAX_PLAYERS; slot++)
+        {
+            if (packets[slot].id == me.id)
+                my_slot = slot;
+        }
+    }
+
+    if (my_slot > 0)
+    {
+        memcpy(known, packets, sizeof(known));
+        local_slot = my_slot;
+        if (state == NET_JOINING)
+            set_state(NET_CONNECTED);
+    }
+
+    if (state != NET_CONNECTED)
+        return;
+
+    count_packets(0, my_slot > 0 ? counts[0] : 0);
+    if (peers[0].silence > PEER_TIMEOUT)
+    {
+        radio_off();
+        set_state(NET_LOST);
+    }
+}
+
+static void update_stats(void)
+{
+    session_frames++;
+    if (session_frames % 60 != 0)
+        return;
+
+    stats.seconds++;
+    for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
+    {
+        stats.rate[slot] = peers[slot].received;
+        peers[slot].received = 0;
+    }
+}
+
+void net_update(void)
+{
+    state_frames++;
+
+    switch (state)
+    {
+        case NET_STARTING:
+            update_starting();
+            break;
+        case NET_SCANNING:
+            update_scanning();
+            break;
+        case NET_HOSTING:
+            update_hosting();
+            break;
+        case NET_JOINING:
+            update_client();
+            // A gazda csak a válaszunkból ismer meg minket.
+            if (state == NET_JOINING
+                && Wifi_AssocStatus() == ASSOCSTATUS_ASSOCIATED)
+                Wifi_MultiplayerClientReplyTxFrame(&me, sizeof(me));
+            break;
+        case NET_CONNECTED:
+            update_client();
+            break;
+        default:
+            break;
+    }
+
+    if (state == NET_HOSTING || state == NET_CONNECTED)
+        update_stats();
+}
+
+uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
+{
+    uint32_t mask = BIT(local_slot);
+
+    if (state != NET_HOSTING && state != NET_CONNECTED)
+        return mask;
+
+    me.x = positions[local_slot].x;
+    me.y = positions[local_slot].y;
+    known[local_slot] = me;
+
+    for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
+    {
+        if (slot == local_slot || known[slot].id == 0)
+            continue;
+        positions[slot].x = known[slot].x;
+        positions[slot].y = known[slot].y;
+        mask |= BIT(slot);
+    }
+
+    if (state == NET_HOSTING)
+    {
+        HostPacket packet;
+        memcpy(packet.players, known, sizeof(packet.players));
+        Wifi_MultiplayerHostCmdTxFrame(&packet, sizeof(packet));
+    }
+    else
+    {
+        // Minden képkockában kell új válasz, különben a gazda kiesettnek hisz.
+        Wifi_MultiplayerClientReplyTxFrame(&me, sizeof(me));
+    }
+
+    return mask;
+}
+
+NetState net_state(void)
+{
+    return state;
+}
+
+const char *net_error(void)
+{
+    return error_text;
+}
+
+int net_local_slot(void)
+{
+    return local_slot;
+}
+
+int net_host_count(void)
+{
+    return host_count;
+}
+
+const NetHost *net_get_host(int index)
+{
+    return &hosts[index];
+}
+
+const NetStats *net_stats(void)
+{
+    return &stats;
+}

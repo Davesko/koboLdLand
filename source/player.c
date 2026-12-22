@@ -15,37 +15,48 @@ static int clamp_to(int value, int min, int max)
     return value;
 }
 
-void player_init(Player *player)
+static const uint16_t slot_colors[NET_MAX_PLAYERS] = {
+    RGB15(31, 20, 4), // Narancs
+    RGB15(8, 24, 31), // Kék
+    RGB15(12, 31, 8), // Zöld
+};
+
+void player_init(Player *player, int slot)
 {
-    player->x = SCREEN_WIDTH / 2;
-    player->y = SCREEN_HEIGHT / 2;
+    player->position.x = SCREEN_WIDTH * (slot + 1) / (NET_MAX_PLAYERS + 1);
+    player->position.y = SCREEN_HEIGHT / 2;
 }
 
 void player_update(Player *player, const Input *input)
 {
+    int x = player->position.x;
+    int y = player->position.y;
+
     if (input->held & KEY_LEFT)
-        player->x -= PLAYER_SPEED;
+        x -= PLAYER_SPEED;
     if (input->held & KEY_RIGHT)
-        player->x += PLAYER_SPEED;
+        x += PLAYER_SPEED;
     if (input->held & KEY_UP)
-        player->y -= PLAYER_SPEED;
+        y -= PLAYER_SPEED;
     if (input->held & KEY_DOWN)
-        player->y += PLAYER_SPEED;
+        y += PLAYER_SPEED;
 
     if (input->touching)
     {
-        player->x = input->touch_x;
-        player->y = input->touch_y;
+        x = input->touch_x;
+        y = input->touch_y;
     }
 
-    player->x = clamp_to(player->x, PLAYER_RADIUS, SCREEN_WIDTH - 1 - PLAYER_RADIUS);
-    player->y = clamp_to(player->y, PLAYER_RADIUS, SCREEN_HEIGHT - 1 - PLAYER_RADIUS);
+    player->position.x = clamp_to(x, PLAYER_RADIUS, SCREEN_WIDTH - 1 - PLAYER_RADIUS);
+    player->position.y = clamp_to(y, PLAYER_RADIUS, SCREEN_HEIGHT - 1 - PLAYER_RADIUS);
 }
 
-void player_draw(const Player *player)
+void player_draw(const Player *player, int slot)
 {
+    int x = player->position.x;
+    int y = player->position.y;
+
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(0));
-    glBoxFilled(player->x - PLAYER_RADIUS, player->y - PLAYER_RADIUS,
-                player->x + PLAYER_RADIUS, player->y + PLAYER_RADIUS,
-                RGB15(31, 20, 4));
+    glBoxFilled(x - PLAYER_RADIUS, y - PLAYER_RADIUS,
+                x + PLAYER_RADIUS, y + PLAYER_RADIUS, slot_colors[slot]);
 }

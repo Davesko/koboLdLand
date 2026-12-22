@@ -5,7 +5,42 @@
 
 #include "hud.h"
 #include "input.h"
+#include "lobby.h"
+#include "net.h"
 #include "player.h"
+
+static Player players[NET_MAX_PLAYERS];
+static uint32_t player_mask; // Az n. bit jelzi, hogy az n. helyen van játékos
+
+static void game_start(void)
+{
+    for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
+        player_init(&players[slot], slot);
+    player_mask = BIT(net_local_slot());
+}
+
+static void game_update(const Input *input)
+{
+    player_update(&players[net_local_slot()], input);
+
+    NetPosition positions[NET_MAX_PLAYERS];
+    for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
+        positions[slot] = players[slot].position;
+
+    player_mask = net_exchange(positions);
+
+    for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
+        players[slot].position = positions[slot];
+}
+
+static void game_draw(void)
+{
+    for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
+    {
+        if (player_mask & BIT(slot))
+            player_draw(&players[slot], slot);
+    }
+}
 
 int main(int argc, char **argv)
 {
@@ -16,20 +51,38 @@ int main(int argc, char **argv)
     glScreen2D();
 
     Input input = { 0 };
-    Player player;
-    player_init(&player);
+    bool in_game = false;
 
     while (1)
     {
-        swiWaitForVBlank();
+        // Nem swiWaitForVBlank: a wifi saját szálon fut, annak is idő kell.
+        cothread_yield_irq(IRQ_VBLANK);
 
         input_update(&input);
-        player_update(&player, &input);
+        net_update();
 
-        hud_draw(&player);
+        if (!in_game && lobby_update(&input))
+        {
+            game_start();
+            in_game = true;
+        }
+        else if (in_game && (input.pressed & KEY_START))
+        {
+            net_leave();
+            in_game = false;
+        }
+
+        if (in_game)
+        {
+            game_update(&input);
+            hud_draw(player_mask);
+        }
+        else
+            lobby_draw();
 
         glBegin2D();
-        player_draw(&player);
+        if (in_game)
+            game_draw();
         glEnd2D();
         glFlush(0);
     }

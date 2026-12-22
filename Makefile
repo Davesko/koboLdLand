@@ -48,12 +48,13 @@ DEFINES		:=
 # Libraries
 # ---------
 
-# Remember to use an ARM7 core with dswifi if you use it on the ARM9
-#ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_dswifi_maxmod.elf
-ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_maxmod.elf
+# The network module needs an ARM7 core with dswifi. Wifi_InitDefault() hangs
+# without it.
+ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_dswifi_maxmod.elf
 
-LIBS		:= -lmm9 -lnds9
-LIBDIRS		:= $(BLOCKSDS)/libs/maxmod \
+LIBS		:= -ldswifi9_noip -lmm9 -lnds9
+LIBDIRS		:= $(BLOCKSDS)/libs/dswifi \
+		   $(BLOCKSDS)/libs/maxmod \
 		   $(BLOCKSDS)/libs/libnds
 
 # Build artifacts

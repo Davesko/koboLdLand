@@ -3,12 +3,64 @@
 #include <nds.h>
 #include <stdio.h>
 
-// A beépített konzolbetűtípus csak ASCII, ezért itt nincs ékezet.
-void hud_draw(const Player *player)
+#include "net.h"
+
+static const char *slot_names[NET_MAX_PLAYERS] = { "narancs", "kek", "zold" };
+
+static void draw_player(int slot, uint32_t player_mask)
 {
+    printf("%d %-8s", slot + 1, slot_names[slot]);
+
+    if (!(player_mask & BIT(slot)))
+        printf("-\n");
+    else if (slot == net_local_slot())
+        printf("te\n");
+    else if (net_state() == NET_CONNECTED && slot != 0)
+        printf("itt van\n"); // Az adatai a gazdán át jönnek
+    else
+    {
+        const NetStats *stats = net_stats();
+        printf("%3d/mp  max %d ms\n", stats->rate[slot],
+               stats->max_gap[slot] * 1000 / 60);
+    }
+}
+
+// A beépített konzolbetűtípus csak ASCII, ezért itt nincs ékezet.
+void hud_draw(uint32_t player_mask)
+{
+    const NetStats *stats = net_stats();
+
     consoleClear();
-    printf("KOBOLDLAND\n\n");
-    printf("Iranygombok: mozgas\n");
-    printf("Erintes: ugras oda\n\n");
-    printf("Pozicio: %d, %d\n", player->x, player->y);
+    printf("KOBOLDLAND\n");
+    printf("%s mod\n\n", isDSiMode() ? "DSi" : "DS");
+
+    switch (net_state())
+    {
+        case NET_HOSTING:
+            printf("Te vagy a gazda\n");
+            break;
+        case NET_CONNECTED:
+            printf("Csatlakozva\n");
+            break;
+        case NET_LOST:
+            printf("MEGSZAKADT A KAPCSOLAT\n");
+            printf("Egyedul folytatod.\n");
+            break;
+        default:
+            printf("Egyedul jatszol\n");
+            break;
+    }
+
+    if (net_state() != NET_OFF)
+    {
+        printf("Ido: %d:%02d\n", stats->seconds / 60, stats->seconds % 60);
+        if (net_state() == NET_HOSTING)
+            printf("Kiesesek: %d\n", stats->drops);
+        printf("\n");
+        for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
+            draw_player(slot, player_mask);
+    }
+
+    printf("\nIranygombok, erintes: mozgas\n");
+    printf("START: vissza a menube\n");
 }

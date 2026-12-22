@@ -150,6 +150,9 @@ Három konzolon három mozgó figura, valós időben. **Akkor kész, ha igazi
 DSi-ken, DSi módban, 10 percig szakadás nélkül megy.** Ha nem megy, a
 többi terv előtt ezt kell megoldani.
 
+Állapot: a kód kész (`source/net.*`, `source/lobby.*`), **igazi gépeken még
+nincs kipróbálva.** A teszt lépései a README-ben vannak.
+
 ### 2. Alapjáték
 Egy zóna 3D tereppel, egy kaszt (Harcos), egy mobfajta, harc, XP, loot, táska, mentés.
 
