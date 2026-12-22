@@ -323,11 +323,14 @@ static void draw_info(const Hero *hero)
         ui_text(9, 124, notice, UI_LIFE_DARK, false);
     else if (item && !hero_can_wear(hero, item))
         ui_text(9, 124, "Ezt a kasztod nem viselheti.", UI_LIFE_DARK, false);
-    else if(item && item->base_id>=ITEM_RUNE_SWORD && item->base_id<=ITEM_HAMMER)
+    else if(item && item->base_id>=ITEM_ROOT && item->base_id<=ITEM_STAR)
     {
-        static const char *effects[]={"Lassító vágás","Kivégzés fél HP alatt","Méregnyíl","Életlopás","Mana ütésenként","Több kombótöltés","Rövid kábítás","Gyorsabb italozás","Hosszabb kitérés","Mana kitéréskor",
-            "Távoli szúrás +55%","3. lövés dupla","Mana 3. ütésre","Csapatgyógyítás","Dobás és méreg","Ütés után pajzs"};
-        ui_text(9,124,effects[item->base_id-ITEM_RUNE_SWORD],UI_LIFE_DARK,false);
+        static const char *effects[]={"Gyorsabb italozás","Hosszabb kitérés","Mana kitéréskor"};
+        ui_text(9,124,effects[item->base_id-ITEM_ROOT],UI_LIFE_DARK,false);
+    }
+    else if(item && weapon_perk(item->base_id)->text)
+    {
+        ui_text(9,124,weapon_perk(item->base_id)->text,UI_LIFE_DARK,false);
     }
     else
         draw_stats(hero, item);

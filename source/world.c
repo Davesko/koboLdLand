@@ -20,6 +20,38 @@ static const Piece pieces[] = {
 #undef PIECE
 };
 
+// Több darabon átnyúló helyek egyetlen rajzból.
+typedef struct
+{
+    int16_t x, z, w, h;
+    Piece piece; // Név, talaj, sík terep. A sorai a rows mutatónál vannak.
+    const char *const *rows;
+} Place;
+
+#define PLACE(x, z, w, h, ...) PLACE_ROWS(x, z, __VA_ARGS__)
+#define PLACE_ROWS(x, z, ground, name, ...) \
+    static const char *const place_##x##_##z[] = { __VA_ARGS__ };
+#include "places.def"
+#undef PLACE
+#undef PLACE_ROWS
+
+static const Place places[] = {
+#define PLACE(x, z, w, h, ground, name, ...) \
+    { x, z, w, h, { 'c', name, GROUND_##ground, 0, { "" } }, place_##x##_##z },
+#include "places.def"
+#undef PLACE
+};
+#define PLACE_COUNT ((int)(sizeof(places) / sizeof(places[0])))
+
+static const Place *place_at(int x, int z)
+{
+    for (int i = 0; i < PLACE_COUNT; i++)
+        if ((unsigned)(x - places[i].x) < (unsigned)places[i].w
+            && (unsigned)(z - places[i].z) < (unsigned)places[i].h)
+            return &places[i];
+    return NULL;
+}
+
 static const char *const map_rows[] = {
 #define WORLD_ROW(row) row,
 #include "world.def"
@@ -36,7 +68,7 @@ static const char *const map_rows[] = {
 static Chunk cache[CACHE_SIZE][CACHE_SIZE];
 static const Piece *by_letter[128];
 static int map_columns;
-// 3456 bájt, indításkor készül. A part széle nem követi a betöltési rácsot.
+// Mezőnként egy bit, indításkor készül. A part széle nem követi a betöltési rácsot.
 static uint8_t coast[OUTDOOR_DEPTH][REGION_WIDTH/8];
 
 static uint32_t hash(int x, int z)
@@ -49,6 +81,9 @@ static uint32_t hash(int x, int z)
 // A térképen kívül tó van.
 static const Piece *piece_at(int cx, int cz)
 {
+    const Place *place = place_at(cx * CHUNK_CELLS, cz * CHUNK_CELLS);
+    if (place)
+        return &place->piece;
     if (cx >= 0 && cz >= 0 && cx < map_columns && cz < MAP_ROWS)
     {
         const Piece *piece = by_letter[map_rows[cz][cx] & 127];
@@ -65,6 +100,12 @@ static int floor_div(int a, int b)
 
 static char letter_at(int x, int z, const Piece **piece)
 {
+    const Place *place = place_at(x, z);
+    if (place)
+    {
+        *piece = &place->piece;
+        return place->rows[z - place->z][x - place->x];
+    }
     int cx = floor_div(x, CHUNK_CELLS);
     int cz = floor_div(z, CHUNK_CELLS);
     *piece = piece_at(cx, cz);
@@ -109,6 +150,22 @@ PropId world_prop(int x, int z)
         case 'O': return PROP_BEACON;
         case 'U': return PROP_TABLE;
         case 'S': return PROP_SHELF;
+        case 'B': return PROP_HALL;
+        case 'X': return PROP_BOAT;
+        case 'V': return PROP_TOWER;
+        case 'W': return PROP_WALL;
+        case 'Q': return PROP_LAMP;
+        case 'Z': return PROP_STALL;
+        case 'G': return PROP_WELL;
+        case 'I': return PROP_PILLAR;
+        case 'N': return PROP_BOARD;
+        case 'J': return PROP_BARREL;
+        case 'C': return PROP_CROP;
+        case 'Y': return PROP_FENCE;
+        case 'A': return PROP_GRAVE;
+        case '*': return PROP_CRYSTAL;
+        case 'P': return PROP_PRIVY;
+        case '&': return PROP_PIANO;
         default:  return PROP_NONE;
     }
 }
@@ -222,7 +279,7 @@ void world_init(void)
         {
             int a=x/8,b=z/8;
             char c=piece_at(a,b)->letter;
-            if(!strchr("nsfrdagh.",c)) continue;
+            if(!strchr("nsfrdagh.ceomxSOQKMFWXYZN",c)) continue;
             int edge=1+(hash(x/3,z/3)%3);
             int dx=x%8, dz=z%8;
             if((dx<edge && piece_at(a-1,b)->letter=='l') ||
@@ -235,17 +292,9 @@ void world_init(void)
 
 void world_start(int32_t *x, int32_t *z)
 {
-    *x = *z = 0;
-    for (int row = 0; row < MAP_ROWS; row++)
-    {
-        const char *found = strchr(map_rows[row], 'C');
-        if (found)
-        {
-            *x = (int32_t)(found - map_rows[row]) * CHUNK_CELLS * FX_ONE + FX(4);
-            *z = row * CHUNK_CELLS * FX_ONE + FX(6.5);
-            return;
-        }
-    }
+    // Alsókorty főtere, szemben a Lángoszloppal.
+    *x = FX(68);
+    *z = FX(48);
 }
 
 int world_width(void)
@@ -318,6 +367,21 @@ static int32_t prop_radius(PropId prop)
         case PROP_BEACON:       return FX(0.35);
         case PROP_TABLE:        return FX(0.58);
         case PROP_SHELF:        return FX(0.48);
+        case PROP_HALL:         return FX(2.1);
+        case PROP_BOAT:         return FX(1.4);
+        case PROP_TOWER:        return FX(0.75);
+        case PROP_WALL:         return FX(0.5);
+        case PROP_LAMP:         return FX(0.12);
+        case PROP_STALL:        return FX(0.6);
+        case PROP_WELL:         return FX(0.55);
+        case PROP_PILLAR:       return FX(0.6);
+        case PROP_BOARD:        return FX(0.4);
+        case PROP_BARREL:       return FX(0.3);
+        case PROP_FENCE:        return FX(0.4);
+        case PROP_GRAVE:        return FX(0.3);
+        case PROP_CRYSTAL:      return FX(0.35);
+        case PROP_PRIVY:        return FX(0.5);
+        case PROP_PIANO:        return FX(0.6);
         default:                return 0;
     }
 }
@@ -349,13 +413,14 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
         }
     }
     *x = fx_clamp(*x, FX_ONE, (world_width() - 1) * FX_ONE);
-    if(*z>FX(128))
+    if(indoor(*z>>12))
     {
-        int center=room_center(*x>>12)*FX_ONE;
-        *x=fx_clamp(*x,center-FX(3.35),center+FX(3.35));
-        *z=fx_clamp(*z,FX(144.65),FX(151.35));
+        int cx=inner_x(*x>>12,*z>>12)*FX_ONE,cz=inner_z(*z>>12)*FX_ONE;
+        int half=in_hall(*z>>12)?FX(11.35):FX(3.35);
+        *x=fx_clamp(*x,cx-half,cx+half);
+        *z=fx_clamp(*z,cz-half,cz+half);
     }
-    else *z=fx_clamp(*z,FX_ONE,FX(95));
+    else *z=fx_clamp(*z,FX_ONE,FX(OUTDOOR_DEPTH-1));
 }
 
 bool world_find_target(int32_t x, int32_t z, int32_t range, int32_t *tx, int32_t *tz)

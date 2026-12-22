@@ -42,6 +42,22 @@ typedef enum
     PROP_CAMPFIRE,
     PROP_DUMMY,
     PROP_MINE, PROP_BEACON, PROP_TABLE, PROP_SHELF,
+    PROP_HALL,    // Nagy csarnok, 5x5
+    PROP_BOAT,    // Felborult hajó, háznak
+    PROP_TOWER,
+    PROP_WALL,
+    PROP_LAMP,
+    PROP_STALL,
+    PROP_WELL,
+    PROP_PILLAR,  // A Lángoszlop
+    PROP_BOARD,
+    PROP_BARREL,
+    PROP_CROP,
+    PROP_FENCE,
+    PROP_GRAVE,
+    PROP_CRYSTAL,
+    PROP_PRIVY,
+    PROP_PIANO,
 } PropId;
 
 typedef struct

@@ -49,9 +49,10 @@ static volatile bool rx_enabled;
 static HostPacket rx_packet;
 static NetPart rx_part;
 static NetJoin rx_join;
-static HostPacket tx_state; // Amíg minden darabja elmegy, nem változhat
+static uint8_t tx_state[HOST_WIRE_SIZE]; // Amíg minden darabja elmegy, nem változhat
+static uint16_t tx_sequence;
 static int tx_part;
-_Static_assert(sizeof(HostPacket) <= NET_STATE_MAX, "Túl nagy játékállás");
+_Static_assert(HOST_WIRE_SIZE <= NET_STATE_MAX, "Túl nagy játékállás");
 static NetParty party;
 static uint32_t displayed[NET_MAX_PLAYERS];
 static uint16_t displayed_zone;
@@ -134,9 +135,9 @@ static void on_host_packet(Wifi_MPPacketType type, int base, int len)
         return;
 
     Wifi_RxRawReadPacket(base, sizeof(NetPart), &rx_part);
-    if (!net_join_part(&rx_join, &rx_part, sizeof(HostPacket)))
+    if (!net_join_part(&rx_join, &rx_part, HOST_WIRE_SIZE))
         return;
-    memcpy(&rx_packet, rx_join.data, sizeof(rx_packet));
+    party_unpack(rx_join.data, &rx_packet);
     rx_count[0]++;
 }
 
@@ -549,10 +550,13 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
         // Képkockánként egy darab: két darabnál másodpercenként 30 teljes állás.
         NetPart part;
         if (tx_part == 0)
-            tx_state = party.view;
-        net_split(&tx_state, sizeof(tx_state), tx_state.sequence, tx_part, &part);
+        {
+            party_pack(&party.view, tx_state);
+            tx_sequence = party.view.sequence;
+        }
+        net_split(tx_state, HOST_WIRE_SIZE, tx_sequence, tx_part, &part);
         Wifi_MultiplayerHostCmdTxFrame(&part, sizeof(part));
-        tx_part = (tx_part + 1) % net_split_count(sizeof(tx_state));
+        tx_part = (tx_part + 1) % net_split_count(HOST_WIRE_SIZE);
     }
     else
     {
