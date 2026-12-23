@@ -207,6 +207,10 @@ közelben. Azóta van, és senki nem meri megkérdezni, miből.
   A vendégek fele csak bőgni jár oda, és ezt mindenki letagadja: inkább
   azt mondják, csak a vécére ugrottak be. Itt
   lehet **híreket** venni, mert itt mindenki mindent elmond.
+- **Arany Csikk Kaszinó** – lila függöny, lekopott arany, a tizenkettedik körte évek
+  óta haldoklik. A személyzet kilenc napja nem aludt: Zseton Zita vált, Pörgő Pali
+  a kereket hajtja, Másnapos Manci halkan oszt, Blöff Bianka mindenkinek azt mondja,
+  hogy rossz lapja van. A gépeken kobold istenek, egy csatornabanda és egy harapós könyv lakik.
 - **Elöljáróság** – az egyetlen tiszta épület. Van benne növény. Él, neve van, és
   nyugdíjra jogosult.
 - **Trafik és Kegytárgybolt** – a kettő ugyanaz a pult.
@@ -254,8 +258,8 @@ utánoznak, a szövegükben se legyen ilyen.
   felteszik a pirosra. A pirosat a **Lángkohó** adja.
 - **Dértorony** – a **Csillagvizsgáló** tudósai a buli végét próbálják kiszámolni.
   Eddig annyi biztos, hogy nem ma.
-- **Piros Kaszinó** – a keréken nincs fekete. A ház mindig nyer, aztán az egészet
-  elissza.
+- **Piros Kaszinó** – a keréken sokáig nem volt fekete. Aztán valaki leltárt csinált, és
+  egy vödör fekete festék még aznap visszakerült. A ház azóta is nyer, aztán az egészet elissza.
 - **Dérfalva** – a **Táncteremben** a zenekar kilenc napja a ráadást játssza.
 
 ### A sötét tájak

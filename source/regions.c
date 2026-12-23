@@ -114,6 +114,7 @@ static const Passage drawn_gates[]={
     DIVE(299,365,120,150,"Gombaöböl"),
     SHIP(132,332,228,332,"Szomjas-sivatag","Pöfetegdzsungel",CH_JUNGLE),
     SHIP(228,468,228,84,"Pöfetegdzsungel","Fagyperem",CH_ICE),
+    ROOM(77,38,GOLDBUTT,"Arany Csikk Kaszinó"),
 };
 const int gate_count=sizeof(drawn_gates)/sizeof(drawn_gates[0]);
 static Passage real_gates[sizeof(drawn_gates)/sizeof(drawn_gates[0])];

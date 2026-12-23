@@ -132,8 +132,8 @@ static uint32_t plain_crc(uint32_t crc, const uint8_t *p, int size)
 
 static void test_old_version(void)
 {
-    // Az új jelenetek bitjei (24), a Carry 8 és a Craft 8 bájttal lett nagyobb.
-    enum { HEAD = 16, OLD = sizeof(SaveHero) - 24 - 8 - 8, CARRY = 40 };
+    // Az új jelenetek bitjei (24), a zseton 8, a Carry 8 és a Craft 8 bájttal lett nagyobb.
+    enum { HEAD = 16, OLD = sizeof(SaveHero) - 24 - 8 - 8 - 8, CARRY = 40 };
     static uint8_t file[HEAD + sizeof(SaveHero)];
     assert(save_open(folder));
     SaveHero h = kobold("Regi", CLASS_MAGE, 9);
@@ -175,6 +175,45 @@ static void test_old_version(void)
     assert(save_open(folder) && save_state(5) == SAVE_OK);
     assert(!memcmp(save_hero(5), &h, sizeof(h)) && !save_hero(5)->craft.mats[MAT_MEAT]);
     assert(save_delete(5));
+}
+
+// A kaszinó előtti 3-as és a hat fejezet előtti 2-es mentés: minden a helyén, zseton nélkül.
+static void test_before_casino(void)
+{
+    enum { HEAD = 16, FULL = sizeof(SaveHero), CARRY = 40 };
+    static uint8_t file[HEAD + FULL];
+    for (int version = 2; version <= 3; version++)
+    {
+        assert(save_open(folder));
+        SaveHero h = kobold("Regi", CLASS_MAGE, 9);
+        h.carry.garas = 4321;
+        h.found[0] = 0x55;
+        h.heard_more[2] = version == 3 ? 0x99 : 0;
+        assert(save_write(5, &h) && save_open(folder));
+        h = *save_hero(5);
+        FILE *f = fopen(path("kobold6a.sav"), "rb");
+        assert(f && fread(file, 1, sizeof(file), f) == sizeof(file));
+        fclose(f);
+        uint8_t *body = file + HEAD, *carry = body + offsetof(SaveHero, carry);
+        uint16_t size = offsetof(SaveHero, chips), tag = version;
+        if (version == 2)
+        {
+            memset(carry + offsetof(Carry, journal), 0, CARRY - offsetof(Carry, journal));
+            memmove(carry + CARRY, carry + sizeof(Carry), body + FULL - carry - sizeof(Carry));
+            size = offsetof(SaveHero, heard_more) - (sizeof(Carry) - CARRY);
+        }
+        memcpy(file + 4, &tag, 2);
+        memcpy(file + 6, &size, 2);
+        uint32_t sum = plain_crc(plain_crc(0, file, 12), body, size);
+        memcpy(file + 12, &sum, 4);
+        f = fopen(path("kobold6a.sav"), "wb");
+        assert(fwrite(file, 1, HEAD + size, f) == (size_t)HEAD + size);
+        fclose(f);
+        assert(save_open(folder) && save_state(5) == SAVE_OK);
+        const SaveHero *got = save_hero(5);
+        assert(!got->chips && !got->gift_day && got->carry.garas == 4321 && got->found[0] == 0x55);
+        assert(!memcmp(got, &h, sizeof(h)) && save_delete(5));
+    }
 }
 
 static void test_round(void)
@@ -411,6 +450,7 @@ static void test_before_den(void)
 static void test_pieces(void)
 {
     Carry c = carry_new(CLASS_ROGUE, 22), got;
+    uint32_t chips = 0;
     c.garas = 555;
     Outfit outfit = { .look = { .skin = 3, .nose = NOSE_PIG, .mark_color = 5 }, .faces = 0x1000401,
                       .den = { .place = { 1, 7, 21 }, .trophies = 0x1005 } }, seen;
@@ -428,12 +468,12 @@ static void test_pieces(void)
         bool done = false, looks = false;
         for (int k = 0; k < PIECES * 7 && !(done && looks); k += every)
         {
-            carry_pack(&c, &outfit, wire);
+            carry_pack(&c, 7654321, &outfit, wire);
             piece_add(&box, k % PIECES, wire + k % PIECES * PIECE);
-            done |= piece_carry(&box, &got);
+            done |= piece_carry(&box, &got, &chips);
             looks |= piece_outfit(&box, &seen);
         }
-        assert(done && looks && !memcmp(&got, &c, sizeof(c)));
+        assert(done && looks && chips == 7654321 && !memcmp(&got, &c, sizeof(c)));
         const Item *body = &seen.worn[SLOT_BODY];
         assert(body->base_id == ITEM_LEATHER_BODY && body->rarity == 3 && !seen.worn[SLOT_HEAD].base_id);
         assert(item_seed(body) == item_seed(&worn[SLOT_BODY]));
@@ -448,10 +488,10 @@ static void test_pieces(void)
     {
         c.garas = k < 1 ? 1 : 2;
         c.xp = k < 1 ? 5 : 900000;
-        carry_pack(&c, &outfit, wire);
+        carry_pack(&c, 7654321, &outfit, wire);
         piece_add(&box, k, wire + k * PIECE);
     }
-    assert(!piece_carry(&box, &got) && !box.have);
+    assert(!piece_carry(&box, &got, &chips) && !box.have);
 }
 
 int main(void)
@@ -468,6 +508,7 @@ int main(void)
     test_round();
     test_pocket();
     test_old_version();
+    test_before_casino();
     test_power();
     test_broken();
     test_clean();

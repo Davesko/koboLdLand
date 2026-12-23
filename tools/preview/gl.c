@@ -6,7 +6,7 @@
 #include "nds.h"
 
 typedef struct { double m[16]; } Mat; // Oszlopvektorokhoz, soronként
-typedef struct { double x, y, z, w, u, v; int r, g, b; } Vertex;
+typedef struct { double x, y, z, w, u, v, near; int r, g, b; } Vertex;
 typedef struct { int type, w, h, colors; uint8_t *data; uint16_t palette[256]; } Texture;
 
 int preview_polygons;
@@ -15,7 +15,8 @@ uint16_t preview_sub[256 * 256 / 2];
 
 static Mat view, projection, stack[32], unused;
 static int depth_of, mode = GL_MODELVIEW;
-static Texture textures[32];
+static Texture textures[64];
+static bool flat; // Vetítés mélység nélkül: a z dönt, nem a w
 static int texture_count = 1, bound;
 static uint32_t format;
 static Vertex quad[4], now;
@@ -99,6 +100,15 @@ void gluPerspectivef32(int fovy, int aspect, int near, int far)
     double f = 1 / tan(angle_of(fovy) / 2), n = near / 4096.0, z = far / 4096.0;
     Mat p = { { f / (aspect / 4096.0), 0, 0, 0, 0, f, 0, 0, 0, 0, (z + n) / (n - z), 2 * z * n / (n - z), 0, 0, -1, 0 } };
     projection = p;
+    flat = false;
+}
+
+void glOrthof32(int left, int right, int bottom, int top, int near, int far)
+{
+    double l = left / 4096.0, r = right / 4096.0, b = bottom / 4096.0, t = top / 4096.0, n = near / 4096.0, f = far / 4096.0;
+    Mat p = { { 2 / (r - l), 0, 0, -(r + l) / (r - l), 0, 2 / (t - b), 0, -(t + b) / (t - b), 0, 0, -2 / (f - n), -(f + n) / (f - n), 0, 0, 0, 1 } };
+    projection = p;
+    flat = true;
 }
 
 void gluLookAtf32(int ex, int ey, int ez, int x, int y, int z, int ux, int uy, int uz)
@@ -181,7 +191,8 @@ static void triangle(const Vertex *a, const Vertex *b, const Vertex *c)
                 continue;
             double w = p / a->w + q / b->w + r / c->w; // 1/w
             double *z = &depths[y * width + x];
-            if (w <= *z)
+            double deep = flat ? p * a->near + q * b->near + r * c->near : w;
+            if (deep <= *z)
                 continue;
             int u = (int)((p * a->u / a->w + q * b->u / b->w + r * c->u / c->w) / w);
             int v = (int)((p * a->v / a->w + q * b->v / b->w + r * c->v / c->w) / w);
@@ -200,7 +211,7 @@ static void triangle(const Vertex *a, const Vertex *b, const Vertex *c)
                 out[k] = alpha == 31 ? value : out[k] + (value - out[k]) * alpha / 31;
             }
             if (alpha == 31)
-                *z = w;
+                *z = deep;
         }
 }
 
@@ -268,6 +279,7 @@ void glVertex3v16(v16 x, v16 y, v16 z)
     Vertex *v = &quad[corners++];
     *v = now;
     v->w = out[3];
+    v->near = 2 - out[2];
     v->x = (out[0] / out[3] + 1) * width / 2;
     v->y = (1 - out[1] / out[3]) * height / 2;
     if (kind == GL_TRIANGLES && corners == 3)

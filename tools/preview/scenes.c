@@ -9,12 +9,18 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "casino_felt.h"
 #include "banner.h"
 #include "feed.h"
 #include "overlay.h"
 #include "target.h"
 #include "chart.h"
+#include "blackjack.h"
 #include "calling.h"
+#include "casino_draw.h"
+#include "casino_ui.h"
+#include "poker.h"
+#include "roulette.h"
 #include "camera.h"
 #include "chest.h"
 #include "choice.h"
@@ -73,11 +79,12 @@ void net_mate(int species, int hue, int level) { (void)species; (void)hue; (void
 const Passage *doors_here(int32_t x, int32_t z) { (void)x; (void)z; return NULL; }
 const char *drops_hint(void) { return NULL; }
 const char *quest_work_hint(const Hero *hero) { (void)hero; return NULL; }
-void name_text(const char name[NAME_LEN], char out[NAME_TEXT]) { snprintf(out, NAME_TEXT, "%.8s", *name ? name : "Morzsa"); }
 NetState net_state(void) { return NET_OFF; }
 bool net_give(const Item *item, int to) { (void)item; (void)to; return false; }
 bool autosave_now(const Hero *hero) { (void)hero; return true; }
 bool save_ready(void) { return true; }
+bool net_bid(int op, int a, int b, int sum) { (void)op; (void)a; (void)b; (void)sum; return true; }
+bool net_bid_busy(void) { return false; }
 Item *save_chest(void) { static Item chest[CHEST_SIZE]; return chest; }
 uint8_t *save_chest_art(int index) { static uint8_t art[4096]; (void)index; return art; }
 bool save_chest_ok(void) { return true; }
@@ -172,6 +179,183 @@ static void tavern(void)
     sub("kocsma_liba");
     *t = (TavernView){ 0 };
     tavern_update(&hero, &packet, 0);
+}
+
+// --- Kaszinó -------------------------------------------------------------------
+
+static Hero punters[NET_MAX_PLAYERS];
+static int most_quads;
+
+static void casino_run(int frames)
+{
+    while (frames-- > 0)
+    {
+        casino_update(&packet, 0);
+        preview_clear(256, 192, 0);
+        gfx_begin_frame();
+        casino_draw_stage(punters, &packet, 0, 0);
+    }
+    if (preview_polygons > most_quads)
+        most_quads = preview_polygons;
+}
+
+static void casino_shot(const char *name)
+{
+    char low[40];
+    save(name);
+    snprintf(low, sizeof(low), "%s_lent", name);
+    casino_draw();
+    sub(low);
+}
+
+static void casino_at(int spot)
+{
+    casino_close();
+    int left = ROOM_LEFT(ROOM_GOLDBUTT), top = ROOM_NORTH(ROOM_GOLDBUTT);
+    for (int z = 0; z < 24; z++)
+        for (int x = 0; x < 24; x++)
+            if (casino_spot(left + x, top + z) == spot)
+            {
+                stand(left + x, top + z);
+                casino_open(&hero);
+                casino_update(&packet, 0);
+                return;
+            }
+}
+
+static void casino(void)
+{
+    static const char *const names[] = { "Bogyó", "Morzsa", "Pamacs", "Bika" };
+    CasinoView *c = &packet.casino;
+    casino_draw_init();
+    for (int i = 0; i < 4; i++)
+    {
+        punters[i] = hero;
+        punters[i].look = look_folk(i, i + 1, i * 3, i * 7);
+        punters[i].equipment[SLOT_BODY] = (Item){ .base_id = i & 1 ? ITEM_PLATE_BODY : ITEM_CLOTH_BODY, .level = 5 };
+        packet.players[i].id = i + 1;
+        name_from(names[i], packet.players[i].name);
+        c->chips[i] = 12340 + i * 1000;
+    }
+    stand(ROOM_LEFT(ROOM_GOLDBUTT) + 12, ROOM_NORTH(ROOM_GOLDBUTT) + 12);
+    look_at(ROOM_LEFT(ROOM_GOLDBUTT) * FX_ONE + FX(12), ROOM_NORTH(ROOM_GOLDBUTT) * FX_ONE + FX(12), FX(9), FX(11));
+    town_draw(hero.x, hero.z, 40);
+    save("kaszino_terem");
+    packet.rewards[0].garas = 3400;
+    casino_at(SPOT_CASH);
+    casino_draw();
+    sub("kaszino_penztar");
+
+    c->seats[TABLE_ROULETTE] = 15;
+    c->roulette = (RouletteView){ .phase = RT_BET, .left = 90, .history = { 17, 0, 32, 5, 20, 36, 1, 22 }, .ready = 2,
+        .spot = { { 17, SPOT_RED, SPOT_CORNER + 7, SPOT_SPLIT_H + 4 }, { SPOT_RED, SPOT_STREET + 3, 17 }, { SPOT_DOZEN, 0 }, { SPOT_COLUMN + 1, SPOT_SIX + 8 } },
+        .sum = { { 5, 20, 2, 1 }, { 10, 5, 5 }, { 50, 2 }, { 25, 10 } } };
+    casino_at(TABLE_ROULETTE);
+    casino_touch(FELT_X + 5 * FELT_W + 8, FELT_Y + 27);
+    casino_run(60);
+    casino_shot("kaszino_rulett");
+    c->roulette.phase = RT_SPIN;
+    c->roulette.result = 17;
+    casino_run(340);
+    casino_shot("kaszino_rulett_porog");
+    casino_run(90);
+    c->roulette.phase = RT_PAY;
+    casino_run(60);
+    casino_shot("kaszino_rulett_fizet");
+
+    c->seats[TABLE_BLACKJACK] = 7;
+    c->blackjack = (BlackjackView){ .phase = BJ_BET, .turn = NO_CARD, .left = 100, .seats = { { .bet = { 10 } } } };
+    casino_at(TABLE_BLACKJACK);
+    casino_run(30);
+    casino_shot("kaszino_blackjack_tet");
+    c->blackjack = (BlackjackView){ .phase = BJ_PLAY, .turn = 0, .left = 100, .dealer = { 12, NO_CARD }, .n = 2, .seats = {
+        { .card = { { 6, 19, 2 }, { 32, 48 } }, .bet = { 10, 10 }, .n = { 3, 2 }, .state = { HAND_OPEN, HAND_OPEN } },
+        { .card = { { 25, 9 } }, .bet = { 100 }, .n = { 2 }, .state = { HAND_NATURAL } },
+        { .card = { { 9, 22, 35, 3 } }, .bet = { 5 }, .n = { 4 }, .state = { HAND_BUST } } } };
+    casino_run(60);
+    casino_shot("kaszino_blackjack");
+
+    c->seats[TABLE_POKER] = 0;
+    casino_at(TABLE_POKER);
+    casino_draw();
+    sub("kaszino_poker_vak");
+    casino_touch(60, 60);
+    c->seats[TABLE_POKER] = 3;
+    c->poker = (PokerView){ .phase = PK_TURN, .left = 200, .humans = 3, .bots = 1, .button = 2, .turn = 0, .board = { 3, 16, 41, 12, NO_CARD },
+        .hole = { { 25, 38 }, { 1, 2 }, { 3, 4 }, { 5, 6 } }, .state = { SEAT_LIVE, SEAT_LIVE, SEAT_FOLDED, SEAT_LIVE },
+        .did = { DID_CHECK, DID_CALL, DID_FOLD, DID_RAISE }, .stack = { 88, 120, 95, 60 }, .bet = { 0, 0, 0, 12 }, .total = { 8, 8, 4, 20 }, .raise = 12 };
+    casino_run(60);
+    casino_shot("kaszino_poker");
+    c->poker.phase = PK_SHOW;
+    c->poker.turn = NO_CARD;
+    c->poker.board[4] = 51;
+    c->poker.winners = 1;
+    c->poker.won[0] = 40;
+    c->poker.rank[0] = POKER_HOUSE;
+    c->poker.rank[1] = c->poker.rank[3] = POKER_PAIR;
+    casino_run(60);
+    casino_shot("kaszino_poker_terites");
+
+    static const char *const files[] = { "kaszino_olimposz", "kaszino_banda", "kaszino_konyv" };
+    for (int m = 0; m < SLOTS; m++)
+    {
+        char name[40];
+        c->slots[0] = (SlotView){ .seed = 77 + m, .stake = 5, .machine = m + 1, .count = 0 };
+        casino_at(SPOT_SLOT + m);
+        casino_run(3);
+        c->slots[0].count++;
+        c->slots[1] = (SlotView){ .watch = 1, .ride = 5 };
+        casino_run(16);
+        snprintf(name, sizeof(name), "%s_1", files[m]);
+        casino_shot(name);
+        casino_run(28);
+        snprintf(name, sizeof(name), "%s_2", files[m]);
+        casino_shot(name);
+        for (int k = 0; k < 4000; k++) // Az első segítő erőig
+        {
+            int t, frames, owner;
+            const SlotGame *g = casino_slot(&t, &frames, &owner);
+            if (g->event == EV_POWER && t == 20)
+                break;
+            if (g->event == EV_DONE)
+                c->slots[0].seed++, c->slots[0].count++;
+            casino_update(&packet, 0);
+        }
+        casino_run(1);
+        snprintf(name, sizeof(name), "%s_3", files[m]);
+        casino_shot(name);
+        // Bónusz: a hétszer hetes tábla és a választó is.
+        c->slots[0].mode = 1;
+        c->slots[0].count++;
+        for (int k = 0; k < 20000; k++)
+        {
+            int t, frames, owner;
+            const SlotGame *g = casino_slot(&t, &frames, &owner);
+            if (g->event == EV_DONE && g->win >= 1000 && k > 3)
+                break;
+            if (g->event == EV_DONE && k > 3)
+                c->slots[0].seed++, c->slots[0].count++;
+            casino_update(&packet, 0);
+        }
+        c->slots[0].pending = 1;
+        casino_run(4);
+        snprintf(name, sizeof(name), "%s_4", files[m]);
+        casino_shot(name);
+        c->slots[0] = (SlotView){ 0 };
+    }
+    c->slots[1] = (SlotView){ .seed = 9, .stake = 25, .machine = 2, .count = 3 };
+    casino_at(SPOT_SLOT);
+    casino_draw();
+    sub("kaszino_ki_jatszik");
+    casino_touch(60, 50);
+    c->slots[0] = (SlotView){ .watch = 2, .ride = 5 };
+    casino_run(3);
+    casino_shot("kaszino_nezo");
+    c->slots[0] = c->slots[1] = (SlotView){ 0 };
+    casino_run(1);
+    printf("Lapok a kaszinóban legfeljebb: %d\n", most_quads);
+    for (int i = 1; i < 4; i++)
+        packet.players[i] = (PlayerPacket){ 0 };
 }
 
 static void beasts(void)
@@ -797,6 +981,7 @@ void scenes(void)
     callings();
     dens();
     tavern();
+    casino();
     beasts();
     events();
     story();

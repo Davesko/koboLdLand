@@ -28,6 +28,8 @@ typedef struct
 bool gfx_init(void);
 void gfx_exit(void);
 void gfx_begin_frame(void);
+// Sík színpad a világ helyett: egy képpont 1/64, az y fölfelé nő, a nagyobb z van közelebb (-8..8).
+void gfx_stage(void);
 
 // A világ pontjai a gazdapont körül kerülnek a GPU-hoz, mert az csak -8..8-ig lát.
 void gfx_set_origin(int32_t x, int32_t y, int32_t z);

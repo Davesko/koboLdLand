@@ -273,6 +273,10 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
   nyomd meg az A gombot. A csordádat Nyihaha Ubulnál, a Szelídek fülön kezeled.
 - **Események:** a kerek térképen lila pont, a nagyon csillag mutatja, hol történik valami.
 - **Kobold-odú:** Alsókortyban van a kapuja. Bent egy bútorhelynél az A gomb nyitja a listát.
+- **Kaszinó:** Alsókortyban, az Arany Csikk Kaszinóban állj a pult, egy asztal vagy egy gép
+  mellé, és nyomd meg az A gombot. A pultnál zsetont váltasz. A rulettnél válassz zsetont, és
+  bökj a számokra: a vonalra bökve két szám, a sarokra négy közé teszel. Mindenhol a B a felállás.
+  A gépnél az A nyomva tartása gyorsít. A kifizetés mérése: `./build/slots_test 2000000`.
 - **Kocsmai játékok:** kocsmában egy asztal mellett nyomd meg az A gombot. A többiek
   20 másodpercig ülhetnek be, utána törzsvendégek töltik ki a négy helyet. Kockánál A dob,
   X megáll. Ivásnál a zöld sávban nyomd meg az A gombot. Libánál az A biztat, de fáraszt.

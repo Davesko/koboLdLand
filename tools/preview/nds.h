@@ -38,17 +38,22 @@ void preview_clear(int w, int h, uint32_t color);
 void preview_save(const char *path);
 void preview_save_sub(const char *path);
 
+#define isDSiMode() 1
 #define glInit() ((void)0)
 #define GL_WBUFFERING 0
+#define GL_ZBUFFERING 2
+#define glFlush(x) ((void)(x))
 #define glEnable(x) ((void)(x))
 #define glDisable(x) ((void)(x))
 #define glClearPolyID(x) ((void)0)
 #define glClearDepth(x) ((void)0)
-#define glFlush(x) ((void)0)
 #define glClearFogEnable(x) ((void)0)
 #define glViewport(a, b, c, d) ((void)0)
 #define vramSetBankA(x) ((void)0)
+#define vramSetBankB(x) ((void)0)
 #define vramSetBankC(x) ((void)0)
+#define glLockVRAMBank(x) ((void)0)
+#define glUnlockVRAMBank(x) ((void)0)
 #define vramSetBankF(x) ((void)0)
 void glPolyFmt(uint32_t format);
 void glMatrixMode(int mode);
@@ -60,6 +65,7 @@ void glScalef32(int x, int y, int z);
 void glRotateXi(int angle);
 void glRotateYi(int angle);
 void glRotateZi(int angle);
+void glOrthof32(int left, int right, int bottom, int top, int near, int far);
 void gluPerspectivef32(int fovy, int aspect, int near, int far);
 void gluLookAtf32(int ex, int ey, int ez, int x, int y, int z, int ux, int uy, int uz);
 void glGenTextures(int n, int *names);

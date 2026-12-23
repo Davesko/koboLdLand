@@ -64,6 +64,7 @@ static int gift_frames;    // Addig küldöm, hogy biztosan odaérjen
 static NetParty party;
 static uint32_t displayed[NET_MAX_PLAYERS];
 static uint16_t displayed_zone;
+static uint32_t chips;         // A zsetonom, ugyanígy
 static Carry mine;             // Az állásom, ahogy a gazda utoljára visszaigazolta
 static uint32_t seed;
 static Outfit outfit;          // Ahogy kinézek
@@ -85,6 +86,18 @@ const HostPacket *net_party(void)
 }
 
 const Carry *net_carry(void) { return &mine; }
+uint32_t net_chips(void) { return chips; }
+void net_purse(uint32_t sum) { chips = sum; }
+
+bool net_bid_busy(void) { return me.bid.seq != party.view.casino.ack[local_slot]; }
+
+bool net_bid(int op, int a, int b, int sum)
+{
+    if (net_bid_busy())
+        return false;
+    me.bid = (Bid){ me.bid.seq + 1, op, a, b, sum, sum >> 8 };
+    return true;
+}
 const Outfit *net_outfit(int slot) { return &looks[slot].outfit; }
 const uint8_t *net_paint(int slot, int place) { return looks[slot].art[place]; }
 
@@ -110,6 +123,8 @@ static void begin_party(uint32_t start)
     party_init(&party, start);
     grades_week(&party, time(NULL) / (7 * 24 * 60 * 60));
     party_welcome(&party, local_slot, &mine);
+    party.purse[local_slot] = chips;
+    party.view.casino.ack[local_slot] = me.bid.seq;
 }
 
 void net_character(const char name[8], const KoboldLook *look, const Item *weapon, const Carry *carry, uint32_t start)
@@ -166,12 +181,12 @@ static void next_paint(void)
 // utána a festésem egy része. Amíg csatlakozom, a gazdának csak az állásom kell.
 // A gazda állására viszont senki sem kíváncsi, ő a külsejével kezdi.
 // Amíg friss vonal vár a térképen, addig a karakter darabjai ritkábban mennek.
-enum { HOST_ROUND = 53, GUEST_ROUND = 67, INK_ROUND = 199 };
+enum { HOST_ROUND = 79, GUEST_ROUND = 67, INK_ROUND = 199 };
 static void next_piece(void)
 {
     static uint8_t pieces[PIECE * PIECES];
     int first = want_host ? PIECE_WORN : 0;
-    int round = ink_fresh() ? INK_ROUND : want_host ? HOST_ROUND : GUEST_ROUND; // Prímek, ahogy a PIECES is
+    int round = ink_fresh() ? INK_ROUND : want_host ? HOST_ROUND : GUEST_ROUND; // Prímek, ahogy a PIECES is, és a WIRE_ROUND körében is hamar minden darab sorra kerül
     if (next_part < first)
         next_part = first;
     if (next_part >= PIECES)
@@ -179,7 +194,7 @@ static void next_piece(void)
     else
     {
         if (next_part == first)
-            carry_pack(&mine, &outfit, pieces);
+            carry_pack(&mine, chips, &outfit, pieces);
         me.page = 0;
         me.part = next_part;
         memcpy(me.piece, pieces + PIECE * next_part, PIECE);
@@ -736,7 +751,10 @@ static void host_tick(void)
 {
     // Ha bármiért kiestem a saját játékomból, ugyanazzal az állással térek vissza.
     if (!party.view.players[local_slot].id)
+    {
         party_welcome(&party, local_slot, &mine);
+        party.purse[local_slot] = chips;
+    }
     party_tick(&party, known);
 }
 
@@ -745,7 +763,10 @@ static void remember(void)
     Carry now;
     if (party.view.players[local_slot].id == me.id && party_carry(&party.view, local_slot, &now)
         && now.class_id == mine.class_id)
+    {
         mine = now;
+        chips = casino_worth(&party.view.casino, local_slot);
+    }
 }
 
 static void see(int slot, const PlayerPacket *remote)
@@ -831,7 +852,7 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
     if (state == NET_HOSTING)
     {
         static WirePacket packet;
-        wire_pack(&party.view, wire_turn(next_turn), &packet);
+        wire_pack(&party.view, wire_turn(next_turn, wire_casino(&party.view)), &packet);
         next_turn = (next_turn + 1) % WIRE_ROUND;
         Wifi_MultiplayerHostCmdTxFrame(&packet, sizeof(packet));
     }

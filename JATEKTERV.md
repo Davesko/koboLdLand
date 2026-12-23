@@ -384,6 +384,30 @@ huszonegy kockával, ivóverseny és libafuttatás. **[ELDÖNTVE]** Mindegyik n�
 főre szól. Az üres helyekre törzsvendégek ülnek, ezért egyedül is játszható. A
 kassza a négy tét, a győztes viszi, holtversenyben osztoznak.
 
+### Kaszinó [KIPRÓBÁLÁS ALATT]
+
+- **Két helyen:** az alsókortyi Arany Csikk Kaszinóban az elejétől, és a hamuföldi Piros
+  Kaszinóban. Az asztalaik közösek, a másikban ülőkkel is együtt játszotok.
+- **Zseton:** a pénztárnál garasból váltható, oda-vissza egy az egyben. A karakterrel
+  mentődik, 99 999 999-ig nőhet, és annyi váltható vissza, amennyi garas elfér. Aki
+  100 alá fogy, naponta egyszer 200-at kap ingyen. A tét 10 és 5000 között van.
+- **Képernyők:** a látvány mindig fent van (kerék, asztal, tábla), lent a saját tét,
+  lap és gombok.
+- **Rulett:** európai, egy nullával, minden szokásos téttel. Mindenki ugyanarra a posztóra
+  rak, a társak zsetonja a saját színükben látszik. 25 másodperc, vagy ha mindenki kész.
+- **Blackjack:** hat pakli, duplázás, szétosztás, biztosítás, a blackjack 3:2-t fizet,
+  az osztó 17-nél megáll.
+- **Póker:** Texas Hold'em egymás ellen négy helyre, három vakszinttel. Az üres helyekre
+  eltérő természetű gépek ülnek, ez kikapcsolható. A ház a flop utáni kasszákból 5%-ot vesz el, felső határral.
+- **Három nyerőgép, mindegyik saját kobold figurákkal:** Kobolimposz (három őskobold segít,
+  az üres tábla bónuszt ad), Csatornabanda (egy járgány gyűjti a bandát), Csikkonomikon (a
+  nyerők töltik a könyvet). Mérve 96%-ot fizetnek vissza. A bónusz a tét százszorosáért meg is vehető.
+- **Együtt a gépnél:** a társ pörgetése nézhető, saját téttel be is lehet szállni, és egy
+  gombbal saját géphez lehet ülni.
+- A gazda sorsol és számol. A nyerőgépnél csak egy mag utazik, abból mindenki ugyanazt látja.
+- A kaszinó képernyői a DSi többletmemóriájában vannak (`source/casino_door.h`), mert a DS mód
+  3,5 MB-ja betelt. DS módban a kaszinó zárva tart, a játék többi része megy.
+
 ### Alsókorty és a küldetésadók [KIPRÓBÁLÁS ALATT]
 
 A főváros a kezdőhely (`content/places.def`). A lakók és a boltok:
