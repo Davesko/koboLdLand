@@ -44,6 +44,7 @@ void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 bool net_craft_busy(void) { return false; }
 void panel_notice(const char *text) { (void)text; }
 void panel_changed(void) { }
+int panel_tracked(void) { return 0; }
 bool panel_close(void) { return false; }
 void market_open(int kind) { (void)kind; }
 bool market_close(void) { return false; }
@@ -208,8 +209,8 @@ static void test_view(void)
         if (cell_at(80, 80, &a, &b))
         {
             slide(80, 80, 60, 70);
-            CHECK(!pin.set && !slide_x && !slide_y);
-            bool edge = origin_x == (full.x + full.w) * 256 - CHART_W * step || origin_z == (full.z + full.h) * 256 - CHART_H * step
+            CHECK(!pin.set);
+            bool edge = origin_x + step > (full.x + full.w) * 256 - CHART_W * step || origin_z + step > (full.z + full.h) * 256 - CHART_H * step
                         || origin_x == full.x * 256 || origin_z == full.z * 256;
             CHECK(edge || (cell_at(60, 70, &c, &d) && abs(a - c) <= 1 && abs(b - d) <= 1));
         }
@@ -232,12 +233,12 @@ static void test_switch(void)
     chart_touch(&heroes[0], 80, 80);
     chart_drag(&(Input){ .held = KEY_TOUCH, .touch_x = 40, .touch_y = 50 });
     draw();
-    CHECK(slide_x || slide_y);
+    CHECK(!follow);
     stand_drawn(0, REALM_X + 20, 20);
     draw();
     chart_drag(&(Input){ 0 });
     draw();
-    CHECK(follow && !slide_x && !slide_y && made.x == origin_x && made.z == origin_z);
+    CHECK(follow && made.x == origin_x && made.z == origin_z);
     CHECK(within(full, CELL_X(0), CELL_Z(0)) && on_chart(point_x(CELL_X(0)), point_y(CELL_Z(0))));
     chart_close();
 }
@@ -324,6 +325,65 @@ static void test_everywhere(void)
     chart_close();
 }
 
+static void settle_down(void) // Amíg minden mező éles nem lesz
+{
+    for (int i = 0; i < 4000 && lacking_from < lacking_to; i++)
+        chart_drag(&(Input){ 0 });
+    CHECK(lacking_from >= lacking_to);
+}
+
+// Mozgatva a kép képpontra ugyanaz, mintha az egész újra készülne.
+static void test_scroll(void)
+{
+    static uint8_t before[CHART_H][CHART_W];
+    stand_drawn(0, 68, 48);
+    chart_world();
+    draw();
+    for (int k = 0; k <= zoom_max(); k++)
+    {
+        static const int8_t moves[][2] = { { 30, 10 }, { -45, 25 }, { 7, -60 }, { -9, -8 }, { 50, 0 }, { 0, 41 } };
+        for (int m = 0; m < 6; m++)
+        {
+            chart_touch(&heroes[0], 70, 90);
+            for (int i = 1; i <= 5; i++)
+            {
+                chart_drag(&(Input){ .held = KEY_TOUCH, .touch_x = 70 + moves[m][0] * i / 5, .touch_y = 90 + moves[m][1] * i / 5 });
+                draw();
+            }
+            chart_drag(&(Input){ 0 });
+            draw();
+            settle_down();
+            memcpy(before, chart, sizeof(chart));
+            made.step = 0;
+            draw();
+            CHECK(!memcmp(before, chart, sizeof(chart)));
+        }
+        press(KEYS_X + 8, KEYS_Y + 8);
+    }
+    chart_close();
+}
+
+// Vissza gomb, a jel törlése, a cél megkeresése, reptetőmesterek.
+static void test_buttons(void)
+{
+    stand_drawn(0, 68, 48);
+    chart_world();
+    draw();
+    int birds = 0;
+    for (int i = 0; i < mark_count; i++)
+        birds += marks[i].icon == MARK_BIRD;
+    CHECK(birds >= 5);
+    CHECK(!chart_touch(&heroes[0], 10, 8)); // Vissza: a hívó bezárja
+    chart_mark(lands[6].x, lands[6].z);
+    draw();
+    press(KEYS_X + 8, KEYS_Y + 3 * KEY_STEP + 8);
+    CHECK(on_chart(point_x(lands[6].x), point_y(lands[6].z)) && zoom >= 2);
+    press(KEYS_X + 8, KEYS_Y + 4 * KEY_STEP + 8);
+    CHECK(!pin.set);
+    // Jel nélkül ott már a térkép van: új jelet tesz.
+    chart_close();
+}
+
 int main(void)
 {
     world_init();
@@ -334,6 +394,8 @@ int main(void)
     test_town();
     test_view();
     test_switch();
+    test_scroll();
+    test_buttons();
     test_overview();
     test_mates();
     test_everywhere();

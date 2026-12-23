@@ -37,6 +37,7 @@
 #include "menu_style.h"
 #include "regions.h"
 #include "ride.h"
+#include "route.h"
 #include "sing.h"
 #include "tavern_ui.h"
 #include "world.h"
@@ -378,6 +379,7 @@ static void panels(void)
     panel_close();
     ink_mine = (Ink){ 0 };
     // A térkép: helyi és világ, szűrve, nagyítva, társakkal.
+    route_init();
     static const struct { int x, z; } mates[] = { { 0, 0 }, { 58, 40 }, { ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5 }, { 172, 372 } };
     static const char *const names[] = { "", "Morzsa", "Pamacs", "Bika" };
     for (int i = 1; i < 4; i++)
@@ -411,7 +413,12 @@ static void panels(void)
     TAP(200, 37 + 5);
     TAP(143, 30);
     TAP(143, 30);
+    for (int i = 0; i < 3000; i++)
+        panel_drag(&(Input){ 0 }); // Kiélesedik
     SHOT("terkep_vilag_2");
+    TAP(60, 100);
+    SHOT("terkep_cel");
+    TAP(143, 24 + 4 * 18 + 8);
     touch(80, 80);
     panel_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = 50, .touch_y = 60 });
     panel_draw(heroes, 4, 0, 0);
@@ -480,7 +487,10 @@ void scenes(void)
     journal_init();
     town_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
-    flights();
+    if (!getenv("CSAK_TERKEP"))
+        flights();
+    if (getenv("CSAK_TERKEP"))
+        return panels();
     if (getenv("CSAK_REPULES"))
         return;
     plates();

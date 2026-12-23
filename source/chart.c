@@ -10,10 +10,12 @@
 #include "folk.h"
 #include "ink.h"
 #include "land.h"
+#include "load.h"
 #include "look.h"
 #include "menu_style.h"
 #include "minimap.h"
 #include "names.h"
+#include "panel.h"
 #include "nodes.h"
 #include "regions.h"
 #include "rests.h"
@@ -36,6 +38,7 @@
 #define KEYS_X  (CHART_X + CHART_W - 18) // +, -, Én
 #define KEYS_Y  (CHART_Y + 3)
 #define KEY_STEP 18
+#define BACK_W  40  // A Vissza gomb
 #define CLOSE   32  // Legnagyobb nagyítás: 8 képpont egy mező
 #define TAP     4   // Ennyi képpontnál többet mozdult toll már húz
 #define MERGE   7   // Ennél közelebbi házak jele összeolvad
@@ -58,7 +61,7 @@ static bool follow = true;      // A játékossal mozog, amíg el nem húzzák
 static int center_x, center_z;  // 256-od mező
 static Area full;               // A hely, amit a térkép mutat
 static int origin_x, origin_z, step = 256; // A rajz bal felső sarka
-static int slide_x, slide_y;    // Húzás közben ennyivel csúszott el a kész rajz
+static int grab_x, grab_z;      // Húzás kezdetén a közepe
 
 static enum { FREE, HELD, SLIDING, WRITING } stylus;
 static int from_x, from_y, last_x, last_y;
@@ -138,7 +141,10 @@ void chart_icon(int x, int y, int icon, int color, bool (*inside)(int x, int y))
         "...#..." "...#..." "#######" ".#####." "..###.." ".##.##." "#.....#",
         "......." "..###.." ".#####." ".#####." "..###.." "...#..." ".......",
         "..###.." ".#...#." ".#...#." "#######" "###.###" "###.###" "#######",
-        "###.###" "###.###" "###.###" "......." "###.###" "###.###" "###.###" };
+        "###.###" "###.###" "###.###" "......." "###.###" "###.###" "###.###",
+        "#.....#" "##...##" "###.###" "#######" ".#####." "..###.." "...#...",
+        "##....." "#####.." "#######" "#####.." "##....." "##....." "##.....",
+        "##...##" "###.###" ".#####." "..###.." ".#####." "###.###" "##...##" };
     const char *a = art[icon];
     #define INK_AT(i, j) ((unsigned)(i) < 7 && (unsigned)(j) < 7 && a[(j) * 7 + (i)] == '#')
     for (int j = -1; j < 8; j++)
@@ -232,8 +238,8 @@ static bool within(Area a, int x, int z)
 }
 
 static int floor_div(int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }
-static int point_x(int x) { return CHART_X + slide_x + floor_div(x * 256 + 128 - origin_x, step); }
-static int point_y(int z) { return CHART_Y + slide_y + floor_div(z * 256 + 128 - origin_z, step); }
+static int point_x(int x) { return CHART_X + floor_div(x * 256 + 128 - origin_x, step); }
+static int point_y(int z) { return CHART_Y + floor_div(z * 256 + 128 - origin_z, step); }
 static bool on_chart(int x, int y)
 {
     return (unsigned)(x - CHART_X) < CHART_W && (unsigned)(y - CHART_Y) < CHART_H;
@@ -269,8 +275,9 @@ static void aim_view(void)
     step = widest() >> zoom;
     if (step < CLOSE)
         step = CLOSE;
-    origin_x = axis(center_x, full.x, full.w, CHART_W);
-    origin_z = axis(center_z, full.z, full.h, CHART_H);
+    // A képpontok rácsa a világhoz kötött: így mozgatva minden képpont ugyanaz marad.
+    origin_x = floor_div(axis(center_x, full.x, full.w, CHART_W), step) * step;
+    origin_z = floor_div(axis(center_z, full.z, full.h, CHART_H), step) * step;
 }
 
 static void look_there(int x, int z)
@@ -284,8 +291,8 @@ static bool cell_at(int x, int y, int *a, int *b)
 {
     if (!on_chart(x, y))
         return false;
-    *a = (origin_x + (x - CHART_X - slide_x) * step) >> 8;
-    *b = (origin_z + (y - CHART_Y - slide_y) * step) >> 8;
+    *a = (origin_x + (x - CHART_X) * step) >> 8;
+    *b = (origin_z + (y - CHART_Y) * step) >> 8;
     return within(full, *a, *b);
 }
 
@@ -326,15 +333,13 @@ static void settle(const Hero *hero)
     {
         // Húzás közben is válthat a hely: SELECT vagy egy ajtó.
         stylus = FREE;
-        slide_x = slide_y = 0;
         follow = true;
         zoom = page = 0;
     }
     // Séta közben csak akkor igazodik, ha a szélhez közeledünk: az új rajz drága.
     if (follow && (moved || abs(x * 256 + 128 - center_x) > CHART_W / 4 * step || abs(z * 256 + 128 - center_z) > CHART_H / 4 * step))
         look_there(x, z);
-    if (stylus != SLIDING)
-        aim_view();
+    aim_view();
 }
 
 // --- A rajz -----------------------------------------------------------------
@@ -344,13 +349,16 @@ static const uint16_t sea_palette[] = {
     RGB15(5, 12, 15), RGB15(6, 15, 17), RGB15(11, 21, 21), RGB15(30, 27, 19),
     RGB15(4, 10, 7), RGB15(11, 18, 8), RGB15(11, 8, 7), RGB15(23, 18, 13) };
 
+// A kész rajznak csak ez a része készül most: mozgatáskor elég a frissen előbukkant sáv.
+static struct { int x0, y0, x1, y1; } patch;
+
 static void stamp(int x, int y, int w, const char *pattern)
 {
     static const uint8_t colors[] = { NIGHT, FOAM, FIR, LEAF, SHALE, CLIFF, GOLD, ROSE, PAPER };
     for (int i = 0; pattern[i]; i++)
     {
         int a = x + i % w, b = y + i / w;
-        if (pattern[i] != '.' && (unsigned)a < CHART_W && (unsigned)b < CHART_H)
+        if (pattern[i] != '.' && a >= patch.x0 && a < patch.x1 && b >= patch.y0 && b < patch.y1)
             chart[b][a] = colors[pattern[i] - '0'];
     }
 }
@@ -381,19 +389,24 @@ static void survey(void)
         }
 }
 
+// A nyers réteg: képpontonként a talaj színe, part és fák nélkül. A kép szélén túl is
+// kell belőle pár képpont, mert a part vonala és a fák rajza a szomszédokból adódik.
+#define RIM 8
+static uint8_t raw[CHART_H + 2 * RIM][CHART_W + 2 * RIM];
+#define RAW(x, y) raw[(y) + RIM][(x) + RIM]
+
 // Település, szoba, csarnok: a talaj és a tárgyak valódi alaprajza.
-static void make_plan(void)
+static void raw_plan(int x0, int y0, int x1, int y1)
 {
-    survey();
     bool inside = indoor(full.z);
-    for (int y = 0; y < CHART_H; y++)
-        for (int x = 0; x < CHART_W; x++)
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
         {
             int a = (origin_x + x * step) >> 8, b = (origin_z + y * step) >> 8, i = a - full.x, j = b - full.z;
             if (within(full, a, b) && i < PLAN_CELLS && j < PLAN_CELLS)
-                chart[y][x] = plan[j][i];
+                RAW(x, y) = plan[j][i];
             else // A település körül a vadon csak nagyjából látszik
-                chart[y][x] = inside ? NIGHT : minimap_ground_color(globe_at(a, b) & GLOBE_GROUND);
+                RAW(x, y) = inside ? NIGHT : minimap_ground_color(globe_at(a, b) & GLOBE_GROUND);
         }
 }
 
@@ -409,38 +422,60 @@ static int exact_cell(int a, int b)
     return world_prop_reach(prop, b) || prop == PROP_WALL || prop == PROP_CAVE_WALL ? cell | GLOBE_BLOCKED : cell;
 }
 
-static void make_world(void)
+// A már kiszámolt mezők. Egy mező drága, ezért sem mozgatáskor, sem nagyításkor nem
+// készül el kétszer. Ami még nincs meg, annak a helyén a durvább világkép látszik, és
+// a chart_drag képkockánként pótol belőle párat.
+#define KNOWN 128 // Kettő hatványa, a legnagyobb közeli kép elfér benne
+static struct { uint16_t tag[KNOWN]; uint8_t cell[KNOWN]; } known[KNOWN];
+static int lacking_from, lacking_to; // A rajz ezen sorai közt van még hiány
+
+static uint16_t tag_of(int a, int b) { return 1 + (a >> 7) + (b >> 7) * 64; }
+static bool is_known(int a, int b) { return known[b & (KNOWN - 1)].tag[a & (KNOWN - 1)] == tag_of(a, b); }
+
+static int near_cell(int a, int b, int y)
+{
+    if (is_known(a, b))
+        return known[b & (KNOWN - 1)].cell[a & (KNOWN - 1)];
+    if (y < lacking_from)
+        lacking_from = y;
+    if (y >= lacking_to)
+        lacking_to = y + 1;
+    return globe_at(a, b);
+}
+
+// A rajz szemcséi és fái a világhoz kötöttek, nem a képernyőhöz: mozgatva sem változnak.
+static int grid_x, grid_z; // A bal felső képpont sorszáma a világban
+
+static void raw_world(int x0, int y0, int x1, int y1)
 {
     // Hogy hova enged be a történet, azt négy képpontonként elég tudni.
     enum { OPEN = 4 };
-    static bool open[CHART_H / OPEN + 1][CHART_W / OPEN + 1];
-    for (int y = 0; y < CHART_H; y += OPEN)
-        for (int x = 0; x < CHART_W; x += OPEN)
-        {
-            int a = (origin_x + (x + OPEN / 2) * step) >> 8, b = (origin_z + (y + OPEN / 2) * step) >> 8;
-            open[y / OPEN][x / OPEN] = !within(full, a, b) || (globe_at(a, b) & GLOBE_GROUND) == GROUND_WATER || story_may_enter(a, b);
-        }
-    int wide = fx_clamp((step / 128 + 8) / 9, 1, 6), row = -4096;
-    static uint8_t cells[CHART_W]; // Közelről az előző sor mezői: egy mező több képpont
-    for (int y = 0; y < CHART_H; y++)
+    bool open[(CHART_W + 2 * RIM) / OPEN + 2];
+    int wide = fx_clamp((step / 128 + 8) / 9, 1, 6), opened = 1 << 30;
+    for (int y = y0; y < y1; y++)
     {
-        int b = (origin_z + y * step) >> 8;
-        bool again = b == row;
-        row = b;
-        for (int x = 0; x < CHART_W; x++)
+        int v = grid_z + y, b = (v * step) >> 8;
+        if (v >> 2 != opened)
         {
-            int a = (origin_x + x * step) >> 8;
-            int grain = (x * 31 + y * 73 + x * y * 7) % 101;
-            chart[y][x] = grain < 8 ? WAVE : OCEAN;
+            opened = v >> 2;
+            for (int k = (grid_x + x0) >> 2; k <= (grid_x + x1 - 1) >> 2; k++)
+            {
+                int a = ((k * OPEN + OPEN / 2) * step) >> 8, c = ((opened * OPEN + OPEN / 2) * step) >> 8;
+                open[k - ((grid_x + x0) >> 2)] = !within(full, a, c) || (globe_at(a, c) & GLOBE_GROUND) == GROUND_WATER || story_may_enter(a, c);
+            }
+        }
+        for (int x = x0; x < x1; x++)
+        {
+            int u = grid_x + x, a = (u * step) >> 8;
+            int grain = ((unsigned)u * 31 + v * 73 + (unsigned)u * v * 7) % 101;
+            RAW(x, y) = grain < 8 ? WAVE : OCEAN;
             if (!within(full, a, b))
                 continue;
             int cell;
             bool road = false;
             if (step <= EXACT)
             {
-                if (!again)
-                    cells[x] = x && (origin_x + (x - 1) * step) >> 8 == a && within(full, a, b) ? cells[x - 1] : exact_cell(a, b);
-                cell = cells[x];
+                cell = near_cell(a, b, y);
                 road = (cell & GLOBE_GROUND) == GROUND_PATH;
             }
             else
@@ -461,35 +496,53 @@ static void make_world(void)
                 color = cell & GLOBE_LIT ? CLIFF : SHALE;
             else if (cell & GLOBE_WOOD)
                 color = grain < 30 ? LEAF : FIR;
-            if (!open[y / OPEN][x / OPEN])
+            if (!open[(u >> 2) - ((grid_x + x0) >> 2)])
                 color = road ? EDGE : grain < 20 ? INK : SLATE;
-            chart[y][x] = color;
+            RAW(x, y) = color;
         }
     }
-    // A víz négy árnyalata egymás mellett marad a palettán.
-    for (int y = 1; y < CHART_H - 1; y++)
-        for (int x = 1; x < CHART_W - 1; x++)
-            if (chart[y][x] >= OCEAN && chart[y][x] <= WAVE)
-            {
-                if (chart[y - 1][x] < OCEAN)
-                    chart[y][x] = CLIFF;
-                else if (chart[y + 1][x] < OCEAN || chart[y][x - 1] < OCEAN || chart[y][x + 1] < OCEAN)
-                    chart[y][x] = FOAM;
-                else if ((x + 17 * y) % 47 < 3)
-                    chart[y][x] = WAVE;
-            }
-    for (int y = 1; y < CHART_H - 1; y++)
-        for (int x = 1; x < CHART_W - 1; x++)
+}
+
+// Part: a víz képpontja a szomszédai szerint. A víz négy árnyalata egymás mellett van a palettán.
+static int shore(int x, int y)
+{
+    int c = RAW(x, y);
+    if (c < OCEAN || c > WAVE)
+        return c;
+    if (RAW(x, y - 1) < OCEAN)
+        return CLIFF;
+    if (RAW(x, y + 1) < OCEAN || RAW(x - 1, y) < OCEAN || RAW(x + 1, y) < OCEAN)
+        return FOAM;
+    return c;
+}
+
+// A kész rajz a megadott képpontokon.
+static void finish(int x0, int y0, int x1, int y1)
+{
+    patch.x0 = x0, patch.y0 = y0, patch.x1 = x1, patch.y1 = y1;
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
         {
-            int c = chart[y][x];
-            if (c == OCEAN || c == WAVE)
+            int c = RAW(x, y);
+            if (state == WORLD && c >= OCEAN && c <= WAVE)
             {
-                if (chart[y - 1][x] >= FOAM || chart[y + 1][x] >= FOAM || chart[y][x - 1] >= FOAM || chart[y][x + 1] >= FOAM)
-                    chart[y][x] = SHOAL;
+                c = shore(x, y);
+                if (c <= WAVE && (shore(x, y - 1) >= FOAM || shore(x, y + 1) >= FOAM || shore(x - 1, y) >= FOAM || shore(x + 1, y) >= FOAM))
+                    c = SHOAL;
             }
-            else if (c == FIR && (x * 7 + y * 13) % 5 == 0)
+            chart[y][x] = c;
+        }
+    if (state != WORLD)
+        return;
+    // A fák és a hegyek rajza a sáv mellől is belóghat.
+    int rock = minimap_ground_color(GROUND_ROCK), snow = minimap_ground_color(GROUND_SNOW);
+    for (int y = y0 - 2; y < y1 + 5; y++)
+        for (int x = x0 - 4; x < x1 + 4; x++)
+        {
+            int c = RAW(x, y), u = grid_x + x, v = grid_z + y;
+            if (c == FIR && (unsigned)(u * 7 + v * 13) % 5 == 0)
                 stamp(x - 1, y - 2, 3, ".2." "232" "222" ".4.");
-            else if ((c == minimap_ground_color(GROUND_ROCK) || c == minimap_ground_color(GROUND_SNOW)) && (x * 3 + y * 17) % 37 == 0)
+            else if ((c == rock || c == snow) && (unsigned)(u * 3 + v * 17) % 37 == 0)
                 stamp(x - 3, y - 4, 7, "...4..." "..484.." ".48814." ".45444." "4554440");
         }
     for (int i = 0; i < settlement_count; i++)
@@ -509,23 +562,104 @@ static void make_world(void)
     }
 }
 
+static void raw_fill(int x0, int y0, int x1, int y1)
+{
+    if (state == LOCAL)
+        raw_plan(x0, y0, x1, y1);
+    else
+        raw_world(x0, y0, x1, y1);
+}
+
+// Elcsúsztatja a kész képet, és csak a sávokat számolja ki, amik most kerültek bele.
+static void scroll(int dx, int dy)
+{
+    int from = dy > 0 ? 0 : CHART_H + 2 * RIM - 1, way = dy > 0 ? 1 : -1;
+    for (int i = 0, y = from; i < CHART_H + 2 * RIM - abs(dy); i++, y += way)
+        memmove(raw[y] + (dx < 0 ? -dx : 0), raw[y + dy] + (dx > 0 ? dx : 0), CHART_W + 2 * RIM - abs(dx));
+    from = dy > 0 ? 0 : CHART_H - 1;
+    for (int i = 0, y = from; i < CHART_H - abs(dy); i++, y += way)
+        memmove(chart[y] + (dx < 0 ? -dx : 0), chart[y + dy] + (dx > 0 ? dx : 0), CHART_W - abs(dx));
+    lacking_from = fx_clamp(lacking_from - dy, -RIM, CHART_H + RIM);
+    lacking_to = fx_clamp(lacking_to - dy, -RIM, CHART_H + RIM);
+    if (lacking_from >= lacking_to)
+    {
+        lacking_from = CHART_H + RIM;
+        lacking_to = -RIM;
+    }
+    // A nyers rétegben a perem is mozdult: ott a sáv a peremen túlról jön.
+    if (dx)
+        raw_fill(dx > 0 ? CHART_W + RIM - dx : -RIM, -RIM, dx > 0 ? CHART_W + RIM : -RIM - dx, CHART_H + RIM);
+    if (dy)
+        raw_fill(-RIM, dy > 0 ? CHART_H + RIM - dy : -RIM, CHART_W + RIM, dy > 0 ? CHART_H + RIM : -RIM - dy);
+    if (dx)
+        finish(dx > 0 ? CHART_W - dx : 0, 0, dx > 0 ? CHART_W : -dx, CHART_H);
+    if (dy)
+        finish(0, dy > 0 ? CHART_H - dy : 0, CHART_W, dy > 0 ? CHART_H : -dy);
+}
+
 static void make_chart(void)
 {
     bool local = state == LOCAL;
     int stage = story_stage();
-    if (made.step == step && made.x == origin_x && made.z == origin_z && made.local == local && made.stage == stage
-        && made.area.x == full.x && made.area.z == full.z)
+    bool same = made.step == step && made.local == local && made.stage == stage && made.area.x == full.x && made.area.z == full.z
+                && made.area.w == full.w && made.area.h == full.h;
+    if (same && made.x == origin_x && made.z == origin_z)
         return;
+    int dx = same ? (origin_x - made.x) / step : 0, dy = same ? (origin_z - made.z) / step : 0;
     made.area = full;
     made.x = origin_x;
     made.z = origin_z;
     made.step = step;
     made.stage = stage;
     made.local = local;
+    grid_x = floor_div(origin_x, step);
+    grid_z = floor_div(origin_z, step);
     if (local)
-        make_plan();
-    else
-        make_world();
+        survey();
+    if (same && abs(dx) < CHART_W && abs(dy) < CHART_H)
+    {
+        scroll(dx, dy);
+        return;
+    }
+    lacking_from = CHART_H + RIM;
+    lacking_to = -RIM;
+    raw_fill(-RIM, -RIM, CHART_W + RIM, CHART_H + RIM);
+    finish(0, 0, CHART_W, CHART_H);
+}
+
+// Képkockánként pár hiányzó mező. Amint egy sáv megvan, az élesebb rajz a helyére kerül.
+static void refine(void)
+{
+    if (state != WORLD || made.local || made.step != step || step > EXACT || lacking_from >= lacking_to)
+        return;
+    enum { BAND = 12 };
+    int started = load_line(), done = 0;
+    int from = lacking_from, to = from + BAND < lacking_to ? from + BAND : lacking_to;
+    int a0 = (grid_x - RIM) * step >> 8, a1 = (grid_x + CHART_W + RIM - 1) * step >> 8;
+    int b0 = (grid_z + from) * step >> 8, b1 = (grid_z + to - 1) * step >> 8;
+    for (int b = b0; b <= b1; b++)
+        for (int a = a0; a <= a1; a++)
+        {
+            if (!within(full, a, b) || is_known(a, b))
+                continue;
+            if (done++ >= 8 && load_since(started) > 40)
+                return; // A többi a következő képkockáké
+            known[b & (KNOWN - 1)].cell[a & (KNOWN - 1)] = exact_cell(a, b);
+            known[b & (KNOWN - 1)].tag[a & (KNOWN - 1)] = tag_of(a, b);
+        }
+    lacking_from = to;
+    int keep = lacking_to;
+    raw_fill(-RIM, from, CHART_W + RIM, to);
+    lacking_from = to;
+    lacking_to = keep;
+    // A sáv szélén a szomszéd sorok fái és partja is változhat.
+    finish(0, fx_clamp(from - 5, 0, CHART_H), CHART_W, fx_clamp(to + 3, 0, CHART_H));
+    if (lacking_from >= lacking_to)
+    {
+        lacking_from = CHART_H + RIM;
+        lacking_to = -RIM;
+    }
+    dirty = true;
 }
 
 // --- Jelek a rajzon ---------------------------------------------------------
@@ -604,6 +738,23 @@ static void collect(const Hero *hero)
     for (int i = 0; i < SKY_COUNT && state == WORLD && chart_sees(SEE_GATE); i++)
         if (within(full, sky_isles[i].x, sky_isles[i].z))
             add_mark(sky_isles[i].x, sky_isles[i].z, MARK_GEM, MINT, "Égi sziget", NULL, false);
+    // A reptetőmesterek minden nagyításnál látszanak. Ahol még nem járt, ott halványabb.
+    for (int i = 0; i < rest_count() && chart_sees(SEE_GATE) && !inside; i++)
+    {
+        const Rest *r = rest_at(i);
+        if (r->town < 0 || !within(full, r->x, r->z))
+            continue;
+        bool found = rest_found >> r->town & 1;
+        Mark *m = add_mark(r->x, r->z, MARK_BIRD, found ? MINT : PAPER, found ? "Reptetőmester" : "Reptetőmester, még nem jártál itt", NULL, false);
+        if (!m)
+            continue;
+        m->place = settlements[r->town].name;
+        if (state != WORLD || step <= 64)
+            continue;
+        // Messziről a település többi jele mellé kerül, hogy ne takarja el semmi.
+        m->px = fx_clamp(m->px + 8, CHART_X + 4, CHART_X + CHART_W - 5);
+        m->py = fx_clamp(m->py - 6, CHART_Y + 4, CHART_Y + CHART_H - 5);
+    }
     // Az út menti fogadók, ha már nem érnének egymásra.
     for (int i = 0; i < rest_count() && state == WORLD && step <= 512 && chart_sees(SEE_SHOP); i++)
         if (rest_at(i)->town < 0 && within(full, rest_at(i)->x, rest_at(i)->z))
@@ -704,6 +855,14 @@ static void pen_bar(int x)
 
 bool chart_marked(void) { return pin.set; }
 
+void chart_unmark(void)
+{
+    if (pin.set)
+        caption[0] = 0;
+    pin.set = false;
+    dirty = true;
+}
+
 void chart_mark(int x, int z)
 {
     pin.x = x;
@@ -745,7 +904,7 @@ static void tap(int x, int y)
     else if (!land)
         return;
     caption[0] = 0;
-    if (pin.set && abs(point_x(pin.x) - point_x(a)) < 6 && abs(point_y(pin.z) - point_y(b)) < 6)
+    if (pin.set && abs(point_x(pin.x) - x) < 9 && abs(point_y(pin.z) - y) < 9)
     {
         pin.set = false;
         return;
@@ -764,6 +923,7 @@ void chart_drag(const Input *input)
         stylus = FREE;
         return;
     }
+    refine();
     if (stylus == FREE)
         return;
     if (!(input->held & KEY_TOUCH) || input->pressed & KEY_TOUCH)
@@ -772,12 +932,10 @@ void chart_drag(const Input *input)
             tap(from_x, from_y);
         else if (stylus == SLIDING)
         {
-            // A rajz csak elengedéskor készül el újra.
-            center_x = origin_x - slide_x * step + CHART_W * step / 2;
-            center_z = origin_z - slide_y * step + CHART_H * step / 2;
-            follow = false;
+            // Ahol megállt, onnan indul a következő húzás, akkor is, ha a szélnek feszült.
+            center_x = origin_x + CHART_W * step / 2;
+            center_z = origin_z + CHART_H * step / 2;
         }
-        slide_x = slide_y = 0;
         stylus = FREE;
         dirty = true;
         return;
@@ -791,14 +949,20 @@ void chart_drag(const Input *input)
     }
     if (stylus == HELD && abs(x - from_x) <= TAP && abs(y - from_y) <= TAP)
         return;
+    if (stylus == HELD)
+    {
+        grab_x = origin_x + CHART_W * step / 2;
+        grab_z = origin_z + CHART_H * step / 2;
+        follow = false;
+    }
     stylus = SLIDING;
     if (x == last_x && y == last_y)
         return;
     last_x = x;
     last_y = y;
-    // Csak addig csúszik, ameddig a hely tart.
-    slide_x = (origin_x - axis(origin_x - (x - from_x) * step + CHART_W * step / 2, full.x, full.w, CHART_W)) / step;
-    slide_y = (origin_z - axis(origin_z - (y - from_y) * step + CHART_H * step / 2, full.z, full.h, CHART_H)) / step;
+    // Pontosan a tollat követi. A szélén túl az aim_view nem engedi.
+    center_x = grab_x - (x - from_x) * step;
+    center_z = grab_z - (y - from_y) * step;
     dirty = true;
 }
 
@@ -891,9 +1055,32 @@ static void side_touch(const Hero *hero, int x, int y)
     }
 }
 
+// A célhoz ugrik: a jelhez vagy a követett küldetéshez.
+static void show_goal(const Hero *hero)
+{
+    int hx = hero->x >> 12, hz = hero->z >> 12, a, b;
+    if (!chart_goal(net_local_slot(), panel_tracked(), &a, &b))
+        return;
+    if (state == LOCAL && !within(full, a, b))
+        state = WORLD; // Ami nincs a helyen, azt a világtérkép mutatja
+    if (state == WORLD)
+    {
+        surface(&hx, &hz);
+        surface(&a, &b);
+        shown_realm = realm(a, b);
+        settle(hero);
+        if (zoom < 2)
+            zoom = 2;
+    }
+    look_there(a, b);
+    follow = false;
+}
+
 bool chart_touch(const Hero *hero, int x, int y)
 {
     dirty = true;
+    if (y < 19 && !pen && x < BACK_W + 4)
+        return false; // Vissza az alapképernyőre
     if (y < 19 && x >= 146)
     {
         // Itt | Világ. A Világ még egyszer: a következő világ térképe.
@@ -915,7 +1102,7 @@ bool chart_touch(const Hero *hero, int x, int y)
         pen_bar(x);
     else if (x >= SIDE_X - 4)
         side_touch(hero, x, y);
-    else if (x >= KEYS_X - 1 && on_chart(x, y) && y < KEYS_Y + 3 * KEY_STEP)
+    else if (x >= KEYS_X - 1 && on_chart(x, y) && y < KEYS_Y + (pin.set ? 5 : 4) * KEY_STEP)
     {
         int key = (y - KEYS_Y) / KEY_STEP;
         if (key == 0 && zoom < zoom_max())
@@ -931,6 +1118,10 @@ bool chart_touch(const Hero *hero, int x, int y)
                 surface(&hx, &hz);
             look_there(hx, hz);
         }
+        else if (key == 3)
+            show_goal(hero);
+        else if (key == 4)
+            chart_unmark();
     }
     else if (on_chart(x, y))
     {
@@ -983,7 +1174,6 @@ bool chart_close(void)
     bool was = state != CLOSED;
     state = CLOSED;
     stylus = FREE;
-    slide_x = slide_y = 0;
     pen = false;
     return was;
 }
@@ -1019,28 +1209,7 @@ bool chart_guide(const Hero *hero, int local, int tracked)
 static void draw_chart(void)
 {
     for (int y = 0; y < CHART_H; y++)
-    {
-        uint8_t *to = ui_row(y + CHART_Y) + CHART_X;
-        int from = y - slide_y;
-        if ((unsigned)from >= CHART_H)
-        {
-            memset(to, INK, CHART_W);
-            continue;
-        }
-        int skip = slide_x < 0 ? -slide_x : slide_x, keep = CHART_W - skip;
-        if (keep < 0)
-            keep = 0;
-        if (slide_x >= 0)
-        {
-            memset(to, INK, CHART_W - keep);
-            memcpy(to + CHART_W - keep, chart[from], keep);
-        }
-        else
-        {
-            memcpy(to, chart[from] + CHART_W - keep, keep);
-            memset(to + keep, INK, CHART_W - keep);
-        }
-    }
+        memcpy(ui_row(y + CHART_Y) + CHART_X, chart[y], CHART_W);
 }
 
 // Felirat a rajzon, a szélein belül tartva.
@@ -1063,19 +1232,29 @@ static void draw_goal(const Hero *h, int local, int tracked)
     int start_x = x, start_z = z;
     if (state == WORLD)
         surface(&start_x, &start_z);
-    int count = route_trace(start_x, start_z, trail, TRAIL);
-    for (int i = 0, was_x = -9, was_y = -9; i < count; i++)
-    {
-        if (!within(full, trail[i].x, trail[i].z))
-            continue;
-        int px = point_x(trail[i].x), py = point_y(trail[i].z);
-        if ((abs(px - was_x) < 4 && abs(py - was_y) < 4) || !on_chart(px - 1, py - 1) || !on_chart(px + 1, py + 1))
-            continue;
-        ui_fill(px - 1, py - 1, 3, 3, NIGHT);
-        ui_fill(px, py, 2, 2, UI_WHITE);
-        was_x = px;
-        was_y = py;
-    }
+    // Húzás közben az út nem változik, csak a helye a képen.
+    static int count;
+    if (stylus != SLIDING)
+        count = route_trace(start_x, start_z, trail, TRAIL);
+    // Vastag, sötét szélű szaggatott vonal: a sárga utaktól és a tájtól is elüt.
+    for (int layer = 0; layer < 2; layer++)
+        for (int i = 0, was_x = -99, was_y = -99, dash = 0; i < count; i++)
+        {
+            if (!within(full, trail[i].x, trail[i].z))
+                continue;
+            int px = point_x(trail[i].x), py = point_y(trail[i].z);
+            if (abs(px - was_x) < 3 && abs(py - was_y) < 3)
+                continue;
+            was_x = px;
+            was_y = py;
+            dash++;
+            if (!on_chart(px - 2, py - 2) || !on_chart(px + 2, py + 2))
+                continue;
+            if (!layer)
+                ui_fill(px - 2, py - 2, 5, 5, NIGHT);
+            else
+                ui_fill(px - 1, py - 1, 3, 3, dash % 4 < 3 ? UI_WHITE : ROSE);
+        }
     if (state == LOCAL)
         waypoint(x, z, &a, &b);
     else
@@ -1090,9 +1269,15 @@ static void draw_goal(const Hero *h, int local, int tracked)
         }
     }
     // Ami kívül esik, annak az iránya látszik a rajz szélén.
-    int px = fx_clamp(point_x(a), CHART_X + 6, CHART_X + CHART_W - 7), py = fx_clamp(point_y(b), CHART_Y + 6, CHART_Y + CHART_H - 7);
-    ui_outline(px - 6, py - 6, 13, 13, NIGHT);
-    ui_outline(px - 5, py - 5, 11, 11, ROSE);
+    int px = fx_clamp(point_x(a), CHART_X + 9, CHART_X + CHART_W - 10), py = fx_clamp(point_y(b), CHART_Y + 9, CHART_Y + CHART_H - 10);
+    // Lüktető céltábla, benne zászló vagy a küldetés jele.
+    static int beat;
+    int r = 7 + (++beat & 1);
+    ui_outline(px - r - 1, py - r - 1, 2 * r + 3, 2 * r + 3, NIGHT);
+    ui_outline(px - r, py - r, 2 * r + 1, 2 * r + 1, pin.set ? ROSE : GOLD);
+    ui_outline(px - r + 1, py - r + 1, 2 * r - 1, 2 * r - 1, pin.set ? ROSE : GOLD);
+    ui_outline(px - r + 2, py - r + 2, 2 * r - 3, 2 * r - 3, NIGHT);
+    chart_icon(px, py, pin.set ? MARK_FLAG : MARK_ASK, pin.set ? ROSE : GOLD, on_chart);
 }
 
 static void draw_marks(const Hero heroes[], int count, int local, int tracked)
@@ -1153,6 +1338,13 @@ static void draw_keys(void)
         card(KEYS_X, KEYS_Y + i * KEY_STEP, 16, 16, SLATE);
         ui_text_center(KEYS_X + 8, KEYS_Y + 3 + i * KEY_STEP, names[i], can ? PAPER : MUTE, false);
     }
+    // A célhoz ugrás, és alatta a saját jel törlése.
+    card(KEYS_X, KEYS_Y + 3 * KEY_STEP, 16, 16, SLATE);
+    chart_icon(KEYS_X + 8, KEYS_Y + 3 * KEY_STEP + 8, pin.set ? MARK_FLAG : MARK_ASK, pin.set ? ROSE : GOLD, NULL);
+    if (!pin.set)
+        return;
+    card(KEYS_X, KEYS_Y + 4 * KEY_STEP, 16, 16, SLATE);
+    chart_icon(KEYS_X + 8, KEYS_Y + 4 * KEY_STEP + 8, MARK_CROSS, UI_RED, NULL);
 }
 
 static void draw_header(const Hero *h)
@@ -1174,7 +1366,13 @@ static void draw_header(const Hero *h)
     else
     {
         const Settlement *town = settlement_at(x, z);
-        label(8, 4, MINT, state == WORLD ? realm_names[realm_shown(h)] : town ? town->name : world_place_name(x, z));
+        card(4, 2, BACK_W, 15, GOLD);
+        ui_text_center(4 + BACK_W / 2, 4, "Vissza", NIGHT, false);
+        char name[40];
+        snprintf(name, sizeof(name), "%s", state == WORLD ? realm_names[realm_shown(h)] : town ? town->name : world_place_name(x, z));
+        while (ui_text_width(name) > 116 - BACK_W - 8 && strrchr(name, ' '))
+            *strrchr(name, ' ') = 0;
+        label(BACK_W + 8, 4, MINT, name);
         card(118, 2, 25, 15, SLATE);
         ui_text_center(130, 4, "Toll", PAPER, false);
     }
@@ -1237,9 +1435,9 @@ void chart_draw(const Hero heroes[], int count, int local, int tracked)
     settle(h);
     for (int i = 0; i < 8; i++)
         ui_color(UI_FREE + i, sea_palette[i]);
+    make_chart();
     if (stylus != SLIDING) // Húzás közben csak a rajz változik
     {
-        make_chart();
         wood(0, 156);
         draw_header(h);
         draw_side(h);
@@ -1249,6 +1447,19 @@ void chart_draw(const Hero heroes[], int count, int local, int tracked)
     draw_chart();
     draw_marks(heroes, count, local, tracked);
     draw_keys();
+    // Ha semmi nincs megérintve, a cél neve áll alul.
+    if (!caption[0] && chart_marked())
+        snprintf(caption, sizeof(caption), "Saját cél. Törlés: piros X");
+    char line[sizeof(caption)];
+    const Quest *q = journal_current(&net_party()->rewards[local].journal, tracked);
+    if (!caption[0] && q)
+    {
+        snprintf(line, sizeof(line), "Cél: %s", q->title);
+        while (ui_text_width(line) > CHART_W - 8 && strrchr(line, ' '))
+            *strrchr(line, ' ') = 0;
+        ui_fill(CHART_X, CHART_Y + CHART_H - 14, CHART_W, 14, INK);
+        ui_text(CHART_X + 4, CHART_Y + CHART_H - 13, line, GOLD, false);
+    }
     if (caption[0])
     {
         while (ui_text_width(caption) > CHART_W - 8 && strrchr(caption, ' '))

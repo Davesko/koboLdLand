@@ -32,6 +32,7 @@
 #include "minimap.h"
 #include "pets.h"
 #include "quest_work.h"
+#include "rests.h"
 #include "route.h"
 #include "stable.h"
 #include "tavern_ui.h"
@@ -894,6 +895,13 @@ static void draw_map(const Hero heroes[], int count, int local)
                     if(a*a+b*b<=29 && a*a+b*b>10 && on_map(x+a,z+b)) ui_row(MAP_Y+z+b)[MAP_X+x+a]=UI_WHITE;
         if(rare) draw_spot(x,z,UI_WHITE);
         else draw_dot(x,z,v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
+    }
+    for(int i=0;i<rest_count() && chart_sees(SEE_GATE);i++)
+    {
+        const Rest *r=rest_at(i);
+        if(r->town<0 || abs(r->x-at_x)>13 || abs(r->z-at_z)>13) continue;
+        cell_point(r->x,r->z,&x,&z);
+        chart_icon(MAP_X+x,MAP_Y+z,MARK_BIRD,MINT,on_disc);
     }
     // Az élő világ eseménye. Ha kilóg, a korong szélén mutatja az irányt.
     const HappenView *happen=&v->live.happen;
