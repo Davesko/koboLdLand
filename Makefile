@@ -236,7 +236,7 @@ HOSTCC		?= cc
 # A gazda szabályai: minden, amire a net_party.c épít.
 PARTY_C		= source/net_party.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 
-RULES_C		:= source/bestiary.c source/maps.c source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
+RULES_C		:= source/bestiary.c source/ink.c source/maps.c source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
 
 test:
@@ -321,6 +321,15 @@ test-bestiary:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/bestiary_test tests/bestiary_test.c $(PARTY_C)
 	$(V)./build/bestiary_test
+
+test: test-ink
+.PHONY: test-ink
+test-ink:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/ink_test tests/ink_test.c $(PARTY_C)
+	$(V)./build/ink_test
 
 clean:
 	@echo "  CLEAN"

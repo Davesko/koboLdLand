@@ -212,6 +212,7 @@ static bool clean_hero(SaveHero *h)
     duty_clean(&h->duty, c);
     book_clean(&h->book);
     maps_clean(&h->maps);
+    ink_clean(&h->ink);
     calling_clean(&h->calling, cls->id);
     return true;
 }

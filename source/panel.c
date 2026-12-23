@@ -9,6 +9,7 @@
 
 #include "bag.h"
 #include "calling.h"
+#include "ink.h"
 #include "lug.h"
 #include "maps.h"
 #include "sing.h"
@@ -92,8 +93,15 @@ static void set_zoom(int x)
     if(next!=zoom) { zoom=next; changed=true; }
 }
 
+static bool pen, inking;  // Toll van a kezemben, és épp húzom
+static int pen_color;
+static void ink_drag(int x,int y);
+
 void panel_zoom_drag(const Input *input)
 {
+    if(!atlas_open) pen=false;
+    if(!(input->held&KEY_TOUCH) || !pen) inking=false;
+    if(inking && !(input->pressed&KEY_TOUCH)) ink_drag(input->touch_x,input->touch_y);
     if(!(input->held&KEY_TOUCH) || !atlas_open || (input->pressed&KEY_TOUCH))
         dragging=false;
     if(dragging) set_zoom(input->touch_x);
@@ -385,6 +393,17 @@ static void atlas_jump(int y)
 static int atlas_shown(const Hero *hero);
 static void atlas_pin(const Hero *hero,int x,int y);
 
+// A toll sávja a rajz fölött: Kész, három szín, Töröl. Toll nélkül csak a Toll gomb.
+static void pen_bar(int x)
+{
+    if(!pen) { if(x>=108) pen=true; }
+    else if(x<40) pen=false;
+    else if(x<100) pen_color=fx_clamp((x-40)/20,0,INK_COLORS-1);
+    else ink_undo();
+    changed=true;
+}
+static void ink_start(int x,int y);
+
 // Jelet tesz a térképre a küldetést adó mesterhez.
 static void show_master(int trade)
 {
@@ -497,7 +516,9 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         }
         else if(atlas_open==ATLAS_WORLD && !atlas_shown(hero) && x>=146 && y>=21 && y<114)
             atlas_jump(y);
-        else if(x<142 && y>=19) atlas_pin(hero,x,y);
+        else if(y<19) pen_bar(x);
+        else if(x<142 && pen) ink_start(x,y);
+        else if(x<142) atlas_pin(hero,x,y);
         else panel_close();
         return PANEL_NONE;
     }
@@ -1710,14 +1731,59 @@ static int atlas_shown(const Hero *hero)
     return realm(x,z);
 }
 
+// A rajz egy képpontja mezőben. Hamis: a rajzon kívül van.
+static bool chart_cell(int x,int y,int *a,int *b)
+{
+    if(!chart_scale || (unsigned)(x-CHART_X)>=CHART || (unsigned)(y-CHART_Y)>=CHART) return false;
+    if(x<CHART_X+chart_dx || y<CHART_Y+chart_dy) return false;
+    *a=chart_of.x+((x-CHART_X-chart_dx)<<8)/chart_scale;
+    *b=chart_of.z+((y-CHART_Y-chart_dy)<<8)/chart_scale;
+    return *a<chart_of.x+chart_of.w && *b<chart_of.z+chart_of.h;
+}
+
+static void ink_dot(int x,int y,int color)
+{
+    static const uint8_t colors[INK_COLORS]={UI_RED,UI_WHITE,BLUE};
+    for(int k=0;k<4;k++)
+    {
+        int a=x+(k&1),b=y+(k>>1);
+        if((unsigned)(a-CHART_X)<CHART && (unsigned)(b-CHART_Y)<CHART) ui_fill(a,b,1,1,colors[color]);
+    }
+}
+
+// Az i. szakasz. Ami kilóg a rajzból, azt a pontonkénti vágás hagyja el.
+static void ink_draw(int i)
+{
+    int from[2],to[2],color;
+    ink_line(i,from,to,&color);
+    if((from[0]<chart_of.x && to[0]<chart_of.x) || (from[1]<chart_of.z && to[1]<chart_of.z) ||
+       (from[0]>=chart_of.x+chart_of.w && to[0]>=chart_of.x+chart_of.w) ||
+       (from[1]>=chart_of.z+chart_of.h && to[1]>=chart_of.z+chart_of.h)) return;
+    int x=chart_x(from[0]),y=chart_y(from[1]),dx=chart_x(to[0])-x,dy=chart_y(to[1])-y;
+    int steps=abs(dx)>abs(dy)?abs(dx):abs(dy);
+    for(int k=0;k<=steps;k++) ink_dot(x+(steps?dx*k/steps:0),y+(steps?dy*k/steps:0),color);
+}
+
+static void ink_start(int x,int y)
+{
+    int a,b;
+    if(!chart_cell(x,y,&a,&b)) return;
+    ink_begin(pen_color,a,b);
+    inking=true;
+}
+
+// Húzás közben csak az új szakasz készül el, a teljes térkép ritkábban.
+static void ink_drag(int x,int y)
+{
+    int a,b;
+    if(chart_cell(x,y,&a,&b) && ink_to(a,b,1+2*256/chart_scale)) ink_draw(ink_mine.count-1);
+}
+
 static void atlas_pin(const Hero *hero,int x,int y)
 {
-    if(!chart_scale || (unsigned)(x-CHART_X)>=CHART || (unsigned)(y-CHART_Y)>=CHART) return;
-    if(x<CHART_X+chart_dx || y<CHART_Y+chart_dy) return;
-    int a=chart_of.x+((x-CHART_X-chart_dx)<<8)/chart_scale;
-    int b=chart_of.z+((y-CHART_Y-chart_dy)<<8)/chart_scale;
+    int a,b;
     (void)hero;
-    if(x<CHART_X || y<CHART_Y || a>=chart_of.x+chart_of.w || b>=chart_of.z+chart_of.h) return;
+    if(!chart_cell(x,y,&a,&b)) return;
     if(indoor(b)) return;
     // A helyi térképen a bejárat jelére bökve az ajtóhoz igazítjuk a célt.
     if(atlas_open==ATLAS_LOCAL)
@@ -1770,15 +1836,34 @@ static void draw_atlas(const Hero *h,int local)
 
     wood(0,156);
     const Settlement *town=settlement_at(x,z);
-    label(10,5,MINT,near && town?town->name:near?world_place_name(x,z):
+    if(pen)
+    {
+        static const uint8_t inks[INK_COLORS]={UI_RED,UI_WHITE,BLUE};
+        card(4,2,34,14,GOLD);
+        ui_text_center(21,3,"Kész",NIGHT,false);
+        for(int i=0;i<INK_COLORS;i++)
+        {
+            card(41+i*20,2,17,14,i==pen_color?DEEP:SLATE);
+            ui_fill(46+i*20,6,7,6,inks[i]);
+        }
+        card(103,2,39,14,SLATE);
+        ui_text_center(122,3,"Töröl",ink_mine.count?PAPER:MUTE,false);
+    }
+    else
+    {
+        label(10,5,MINT,near && town?town->name:near?world_place_name(x,z):
           realm(x,z)==REALM_SMOKE?"Túlfüst":realm(x,z)==REALM_EMBER?"Hamutál":realm(x,z)==REALM_DEEP?"Alvilág":
           realm(x,z)==REALM_ABYSS?"Tengerfenék":"A világ");
+        card(110,2,32,14,SLATE);
+        ui_text_center(126,3,"Toll",PAPER,false);
+    }
     for(int i=0;i<8;i++) ui_color(UI_FREE+i,sea_palette[i]);
     ui_outline(CHART_X-4,CHART_Y-4,CHART+8,CHART+8,EDGE);
     ui_outline(CHART_X-3,CHART_Y-3,CHART+6,CHART+6,GOLD);
     ui_outline(CHART_X-2,CHART_Y-2,CHART+4,CHART+4,MUTE);
     ui_outline(CHART_X-1,CHART_Y-1,CHART+2,CHART+2,NIGHT);
     for(int y=0;y<CHART;y++) memcpy(ui_row(y+CHART_Y)+CHART_X,chart[y],CHART);
+    for(int i=0;i<ink_mine.count;i++) ink_draw(i);
     for(int i=8;i<12 && !near && !realm(x,z);i+=2)
         for(a=gates[i].x+3;a<gates[i+1].x;a+=6)
             if((unsigned)(a-crop.x)<(unsigned)crop.w &&
