@@ -33,6 +33,7 @@ enum
     BUY,   // arg: bolt, arg2: hely a pulton
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
     GRADE, // arg: a kért csarnokfokozat
+    TAME,  // A közeli elfáradt ritka vadat
     ACTION_END,
 };
 
@@ -76,6 +77,8 @@ typedef struct {
     // A 0. lapon a karakter egy darabja, lásd carry.h. A többin a festése: a cím
     // (page - 1) * 256 + part, darabonként négy bájt a PAINT_ helyek oldalain.
     uint8_t part, piece[PIECE];
+    uint8_t mate, mate_hue, mate_level; // A szelíd társa, lásd tame.h. 0: nincs
+    uint8_t den;          // Kinek az odújában van: hely + 1, lásd den.h
     Item hand;
     // Innen csak a gazdának.
     uint16_t attack;
@@ -134,7 +137,7 @@ typedef struct {
     LiveView live;   // Utolsó rész
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 88, "PlayerPacket");
+_Static_assert(sizeof(PlayerPacket) == 92, "PlayerPacket");
 
 // Kilőtt, de még be nem csapódott támadás.
 typedef struct {
@@ -182,6 +185,8 @@ typedef struct NetParty {
     uint8_t wish, fresh; // Kért fokozat, és meddig kérhető még a belépés után
     bool regrade;
     uint16_t rain;
+    uint8_t rare_kind, tame_clock;
+    uint16_t mate_clock[NET_MAX_PLAYERS];
 } NetParty;
 
 int bond_level(int bond);
@@ -223,6 +228,7 @@ void net_gear(const Item *items, bool swapped);
 void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool change_zone);
 void net_pets(int mount, int pet); // Amin ül, és aki kíséri
+void net_mate(int species, int hue, int level); // A szelíd társam
 void net_aim(int x, int y); // A nagy varázslat helye
 void net_lock(int mob);     // -1: nincs befogva
 void net_craft(int prof, int rank, int work);

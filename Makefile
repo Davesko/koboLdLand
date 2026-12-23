@@ -234,7 +234,7 @@ dump: $(DUMP)
 # A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
 HOSTCC		?= cc
 # A gazda szabályai: minden, amire a net_party.c épít.
-PARTY_C		= source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/grades.c source/powers.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+PARTY_C		= source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 
 RULES_C		:= source/combat.c source/content.c source/craft.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
@@ -273,7 +273,7 @@ test:
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/save_test tests/save_test.c source/save.c source/names.c source/carry.c source/journal.c $(RULES_C)
+		-o build/save_test tests/save_test.c source/save.c source/names.c source/carry.c source/journal.c source/tame_data.c $(RULES_C)
 	$(V)./build/save_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \

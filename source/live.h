@@ -6,6 +6,7 @@
 
 #include "grades.h"
 #include "powers.h"
+#include "tame.h"
 #include "tricks.h"
 
 typedef struct
@@ -13,6 +14,7 @@ typedef struct
     Zone zones[ZONES];
     TrickView trick;
     GradeView grade;
+    TameView tame;
 } LiveView;
 
 #endif

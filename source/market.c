@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "bag.h"
+#include "flock.h"
 #include "menu_style.h"
 #include "paint.h"
 #include "panel.h"
@@ -114,6 +115,17 @@ static void press(Hero *hero)
     panel_changed();
 }
 
+// Hátasok, kísérők, és a harmadik lap: a szelídített társak listája.
+static void turn(int page)
+{
+    flock = page == 1;
+    if (page > 1)
+    {
+        market_close();
+        flock_open();
+    }
+}
+
 void market_touch(Hero *hero, int x, int y)
 {
     panel_changed();
@@ -141,7 +153,7 @@ void market_touch(Hero *hero, int x, int y)
     }
     if (y < LIST_Y)
     {
-        flock = x >= 128;
+        turn(x / 86);
         chosen = 0;
     }
     else if (y < LIST_Y + ROW_H * MOUNT_COUNT)
@@ -158,8 +170,9 @@ void market_key(Hero *hero, const Input *input)
         step += !!(input->pressed & KEY_RIGHT) - !!(input->pressed & KEY_LEFT);
     else if (input->pressed & (KEY_LEFT | KEY_RIGHT))
     {
-        flock = input->pressed & KEY_RIGHT;
+        turn(flock + (input->pressed & KEY_RIGHT ? 1 : -1));
         panel_changed();
+        return;
     }
     if (step)
     {
@@ -248,10 +261,11 @@ static void draw_paints(void)
 static void draw_stable(const Hero *hero)
 {
     char text[64];
-    for (int i = 0; i < 2; i++)
+    static const char *const tabs[] = { "Hátasok", "Kísérők", "Szelídek" };
+    for (int i = 0; i < 3; i++)
     {
-        card(5 + i * 124, 21, 122, 17, i == flock ? DEEP : SLATE);
-        ui_text_center(66 + i * 124, 24, i ? "Kísérők" : "Hátasok", i == flock ? MINT : PAPER, false);
+        card(5 + i * 82, 21, 82, 17, i == flock ? DEEP : SLATE);
+        ui_text_center(46 + i * 82, 24, tabs[i], i == flock ? MINT : PAPER, false);
     }
     int count = flock ? PET_COUNT : MOUNT_COUNT;
     for (int i = 0; i < count; i++)

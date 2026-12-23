@@ -1078,6 +1078,7 @@ static void act(NetParty *p, int i)
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
     if(craft_act(p,i)) return;
+    if(a->action==TAME) { tame_catch(p,i); return; }
     if(a->action==GRADE) { grades_ask(p,i,a->arg); return; }
     if(a->action>=ACCEPT)
     {
@@ -1306,6 +1307,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             act(p,i);
         shots_tick(p,i);
     }
+    tame_guard(p);
     for (int j = 0; j < MOB_COUNT; ++j)
     {
         ArenaMob *m = &v->mobs[j];
@@ -1322,6 +1324,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             m->warning = 0;
             powers_kill(p,j);
             grades_kill(p,j);
+            tame_killed(p,j);
             reward_party(p,j);
             camps_killed(p,j);
         }
@@ -1331,6 +1334,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     grades_tick(p);
     craft_tick(p);
     pets_tick(p);
+    tame_tick(p);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)
         {

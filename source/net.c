@@ -233,6 +233,13 @@ void net_pets(int mount, int pet)
     me.pet = PET_BYTE(mount, pet);
 }
 
+void net_mate(int species, int hue, int level)
+{
+    me.mate = species;
+    me.mate_hue = hue;
+    me.mate_level = level;
+}
+
 void net_controls(int action, bool change_zone)
 {
     // A művelet és az ajándék együtt utazik, addig más nem írhatja felül.

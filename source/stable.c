@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "beasts.h"
+#include "creature.h"
 #include "net_party.h"
 #include "panel.h"
 #include "pets.h"
@@ -14,7 +15,7 @@
 Stable stable_mine;
 
 // A kísérők helye a képernyőn. Nem utazik a hálózaton, mindenki magának számolja.
-static struct { int32_t x, y, z; int16_t yaw, stride; uint8_t moving, pet; } walkers[NET_MAX_PLAYERS];
+static struct { int32_t x, y, z; int16_t yaw, stride; uint8_t moving; int pet; } walkers[NET_MAX_PLAYERS];
 
 void stable_init(void)
 {
@@ -89,9 +90,19 @@ void stable_toggle(Hero *hero)
     }
 }
 
+static bool mate(int pet) { return pet >= 16; }
+
+static bool floats(int pet)
+{
+    int kind = (pet & 255) - 16;
+    return mate(pet) ? kind == MOB_BAT || kind == MOB_LANTERN || kind == MOB_THUNDERBIRD || kind == MOB_WISP
+                       || kind == MOB_FROST || kind == MOB_EMBER
+                     : beast_floats(pet);
+}
+
 void stable_follow(const Hero *hero, int slot, int pet)
 {
-    bool flier = beast_floats(pet);
+    bool flier = floats(pet);
     int32_t s = sinLerp(hero->yaw), c = cosLerp(hero->yaw);
     // Mögötte balra a helye.
     int32_t wide = hero->mount ? FX(1.3) : FX(0.8);
@@ -127,8 +138,19 @@ void stable_follow(const Hero *hero, int slot, int pet)
 
 void stable_draw(const Hero *hero, int slot, int pet, int frame)
 {
-    if (!pet || walkers[slot].pet != pet || (hero->aloft && !beast_floats(pet)))
+    if (!pet || walkers[slot].pet != pet || (hero->aloft && !floats(pet)))
         return;
+    if (mate(pet))
+    {
+        // Kicsiként kezdi, a 10. és a 20. szinten megnő.
+        static const uint16_t sizes[] = { 420, 560, 720 };
+        int32_t hop = walkers[slot].moving ? sinLerp(walkers[slot].stride * 2 & 16383) / 14 : 0;
+        if (floats(pet))
+            hop = FX(0.45) + sinLerp(frame * 320 & 32767) / 9;
+        creature_beast((pet & 255) - 16, beast_color(pet >> 8 & 255), sizes[beast_stage(pet >> 16)], walkers[slot].x,
+                       walkers[slot].y + hop, walkers[slot].z, walkers[slot].yaw, frame);
+        return;
+    }
     beast_draw(PET_BYTE(0, pet), walkers[slot].x, walkers[slot].y, walkers[slot].z, walkers[slot].yaw,
                walkers[slot].stride, walkers[slot].moving, false, frame);
 }

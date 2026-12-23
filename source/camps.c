@@ -164,6 +164,7 @@ static void wake_up(NetParty *p, int group, int camp)
         p->minds[slot].leashed = true;
         p->minds[slot].wait = rng_range(&p->rng, 20, 200);
     }
+    tame_wake(p, group);
 }
 
 static bool cleared(const NetParty *p, int group)

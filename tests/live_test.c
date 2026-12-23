@@ -461,11 +461,109 @@ static void test_grades(void)
     }
 }
 
+static void test_tame(void)
+{
+    // Minden faj él valahol a vadonban, és van neve meg képessége.
+    int species = 0;
+    for (int k = 0; k < content_mob_count; k++)
+    {
+        int kind = content_mobs[k].id;
+        if (!beast_skill(kind))
+            continue;
+        species++;
+        assert(*beast_name(kind) && *beast_text(kind) && !boss_kind(kind) && !giant_kind(kind) && kind < 240);
+        bool lives = false;
+        for (int c = 0; c < camp_count(); c++)
+            for (int m = 0; m < GROUP_SIZE; m++)
+                lives |= resident(camp_at(c)->area, m) == kind;
+        assert(lives);
+    }
+    assert(species >= 20);
+
+    // Fejlődés: a gazdája szintjéig, és a 30. szinten vége.
+    Beast b = { .species = MOB_WOLF, .hue = 1, .level = 1 };
+    assert(!beast_grow(&b, 500, 1) && b.level == 1);
+    for (int k = 0; k < 4000; k++)
+        beast_grow(&b, 1, 50);
+    assert(b.level == TAME_TOP && !b.xp && beast_stage(9) == 0 && beast_stage(10) == 1 && beast_stage(20) == 2);
+    Flock f = { .list = { b, { .species = MOB_CLOSING, .hue = 1, .level = 3 }, { .species = MOB_WOLF, .hue = 99, .level = 3 } }, .active = 2 };
+    flock_clean(&f);
+    assert(f.list[0].species && !f.list[1].species && !f.list[2].species && !f.active);
+
+    // Addig ébreszti a tábort, amíg ritka nem akad benne.
+    int camp = 3;
+    while (!beast_skill(resident(camp_at(camp)->area, 0)) || !beast_skill(resident(camp_at(camp)->area, 1))
+           || !beast_skill(resident(camp_at(camp)->area, 2)))
+        camp++;
+    team(4, CLASS_WARRIOR, ITEM_SWORD, 20, camp_at(camp)->x * 16, camp_at(camp)->z * 16);
+    TameView *t = &v->live.tame;
+    int tries = 0;
+    while (!t->slot && tries++ < 400)
+    {
+        camps_reset(&party);
+        for (int m = 0; m < BOSS; m++)
+            party_remove_mob(&party, m);
+        full();
+        tick(8);
+    }
+    assert(t->slot && tries > 1 && t->hue && !t->tired);
+    int j = t->slot - 1, kind = v->mobs[j].kind;
+    in[2].x = v->mobs[j].x;
+    in[2].y = v->mobs[j].y;
+    press(2, TAME); // Amíg erős, nem hagyja magát
+    assert(!t->caught);
+    uint8_t drops = v->rewards[2].drops, xp = v->rewards[2].progress.xp;
+    party.enemy[j].hp = 0; // Egyetlen hatalmas ütés sem öli meg
+    full();
+    tick(1);
+    assert(t->tired && v->mobs[j].hp && party.enemy[j].hp > 0);
+    party_blast(&party, 0, v->mobs[j].x, v->mobs[j].y, 10, 900, STATUS_NONE, 0, 0);
+    full();
+    tick(3);
+    assert(v->mobs[j].hp);
+    in[2].x = v->mobs[j].x + 200;
+    press(2, TAME); // Messziről nem megy
+    assert(!t->caught);
+    in[2].x = v->mobs[j].x + 10;
+    press(2, TAME);
+    assert(t->caught == 1 && t->who == 2 && t->species == kind && t->got && t->level >= 1 && !t->slot && !v->mobs[j].hp);
+    tick(5);
+    assert(v->rewards[2].drops == drops && (uint8_t)v->rewards[2].progress.xp == xp && t->caught == 1);
+
+    // Minden képesség hat: a támadó sebez, a védő véd, a gyógyító gyógyít.
+    for (int n = 0; n < content_mob_count; n++)
+    {
+        BeastSkill skill = beast_skill(content_mobs[n].id);
+        if (!skill)
+            continue;
+        setup(ITEM_SUNEDGE);
+        int m = camp_mobs();
+        camps_alert(&party, m, 0);
+        in[0].mate = content_mobs[n].id;
+        in[0].mate_level = 25;
+        in[0].mate_hue = 1;
+        party.heroes[0].hp = 20;
+        bool guard = false;
+        for (int k = 0; k < 420; k++)
+        {
+            tick(1);
+            guard |= party.heroes[0].statuses[STATUS_GUARD].frames_left > 0;
+        }
+        if (skill == BEAST_GUARD)
+            assert(guard);
+        else if (skill == BEAST_LIGHT)
+            assert(party.heroes[0].hp > 20);
+        else
+            assert(lost(m) + lost(m + 1) + lost(m + 2) > 0);
+    }
+}
+
 int main(void)
 {
     world_init();
     test_powers();
     test_tricks();
     test_grades();
+    test_tame();
     puts("Az élő világ próbája sikerült.");
 }

@@ -184,6 +184,7 @@ static bool clean_hero(SaveHero *h)
     h->pets &= 0xfe;
     if (h->mount > 7 || !(h->mounts >> h->mount & 1))
         h->mount = 0;
+    flock_clean(&h->flock);
     if (h->pet > 7 || !(h->pets >> h->pet & 1))
         h->pet = 0;
 

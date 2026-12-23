@@ -13,6 +13,7 @@
 #include "craft.h"
 #include "look.h"
 #include "paint.h"
+#include "tame.h"
 
 #define SAVE_VERSION 1
 #define SAVE_SLOTS   6
@@ -36,10 +37,11 @@ typedef struct
     uint8_t style, spare[3]; // LOOK_: a külsője eredete
     KoboldLook look;
     PaintBox paint;          // Tégelyek és a festett holmik rajza
+    Flock flock;             // Szelíd társak
 } SaveHero;
 
 _Static_assert(sizeof(Craft) == 104, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox), "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox) + sizeof(Flock), "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

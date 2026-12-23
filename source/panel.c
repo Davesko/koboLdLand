@@ -14,6 +14,7 @@
 #include "craft_work.h"
 #include "drops.h"
 #include "choice.h"
+#include "flock.h"
 #include "market.h"
 #include "pets.h"
 #include "route.h"
@@ -1239,6 +1240,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(inside && trick_text(&party->live.trick,local)) text=trick_text(&party->live.trick,local);
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
+        else if(flock_hint(hero,party)) text=flock_hint(hero,party);
         else if(near && !ready) {
             snprintf(line,sizeof(line),"%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",
                      ui_name(content_mob(near->kind)->name),near->level);

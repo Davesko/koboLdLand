@@ -24,6 +24,7 @@
 #include "hall_draw.h"
 #include "live_draw.h"
 #include "choice.h"
+#include "flock.h"
 #include "grades.h"
 #include "market.h"
 #include "paint.h"
@@ -174,6 +175,12 @@ static int talk(Hero *h,Input *input)
         input->pressed&=~(KEY_A|KEY_B);
         input->held&=~(KEY_A|KEY_B);
         return -1;
+    }
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && flock_offer(h,v))
+    {
+        flock_catch();
+        input->pressed&=~KEY_A;
+        quiet=true;
     }
     if(town_talking())
     {
@@ -403,6 +410,15 @@ static void show_paint(void)
     }
 }
 
+// Ki jár a hős mellett: bolti kísérő vagy szelídített társ.
+static int walking(int i)
+{
+    const PlayerPacket *a=&net_party()->players[i];
+    const Beast *b=flock_active();
+    if(i==local) return b?MATE_WALK(b->species,b->hue,b->level):stable_mine.pet;
+    return a->mate?MATE_WALK(a->mate,a->mate_hue,a->mate_level):a->pet&15;
+}
+
 static void update(Input input)
 {
     Hero *h=&heroes[local];
@@ -515,6 +531,7 @@ static void update(Input input)
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
     net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0));
+    flock_update(h,v,local);
     net_pets(h->mount,stable_mine.pet);
     net_controls(action,false);
     mask=net_exchange(positions);
@@ -584,7 +601,7 @@ static void update(Input input)
             if(other->pose.attack) other->pose.attack--;
         }
         other->trip=v->craft.seats[i].trip;
-        stable_follow(other,i,i==local?stable_mine.pet:a->pet&15);
+        stable_follow(other,i,walking(i));
         craft_draw_trip(other,frame);
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
@@ -634,7 +651,7 @@ static void draw(void)
                 if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
             }
         }
-        if(scene==PLAY) stable_draw(other,i,i==local?stable_mine.pet:net_party()->players[i].pet&15,frame);
+        if(scene==PLAY) stable_draw(other,i,walking(i),frame);
     }
     if(scene==PLAY)
         doors_draw(h->x,h->z,frame);
