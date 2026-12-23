@@ -137,8 +137,8 @@ void grades_reward(NetParty *p, int i, int j)
     NetReward *r = &p->view.rewards[i];
     if (!grade || p->area < 0 || map_live(&p->view.live.grade)) // A térképé: maps_loot
         return;
-    int hall = hall_index(p->view.mobs[j].kind) + 1;
-    r->garas = fx_clamp(r->garas + 50 * hall * grade * GRADE_GARAS / 100, 0, GARAS_MAX);
+    int coins = 12 * hall_level(hall_index(p->view.mobs[j].kind));
+    r->garas = fx_clamp(r->garas + coins * grade * GRADE_GARAS / 100, 0, GARAS_MAX);
     if (r->progress.level >= GRADE_LEVEL && r->grade < grade)
         r->grade = grade;
     // Egy ráadás tárgy: a fokozattal nő az esély a legendásra, és több

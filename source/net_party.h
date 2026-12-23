@@ -66,7 +66,7 @@ _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
 // NetReward.event: mi történt utoljára. Az events számláló jelzi az újat.
 enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE,
        EVENT_ROB, EVENT_SHELL, EVENT_BEHIND,
-       EVENT_FUSE }; // A liba lopott, a páncél fogott, hátba találta
+       EVENT_FUSE, EVENT_HELP }; // A liba lopott, a páncél fogott, hátba találta. HELP: segített egy küldetésben
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.
 enum { CAST_GOOD = 128, // + G_ azonosító: bomba

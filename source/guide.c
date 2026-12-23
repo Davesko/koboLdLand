@@ -275,14 +275,13 @@ static void draw_loot(const Hero *h, int kind)
 void guide_draw(const Hero *h)
 {
     uint8_t list[ENTRIES];
-    int n = residents(list), low, high;
+    int n = residents(list), low, high = 0;
     char text[64];
     wood(0, 156);
     const char *name = halls ? gates[HALL_GATE + 2 * hall].label : region_name(land);
     if (halls)
     {
-        low = content_mob(hall_boss(hall))->min_level;
-        high = content_mob(hall_boss(hall))->max_level;
+        low = hall_level(hall); // Végszinten a fokozatok nehezítik tovább
     }
     else
         region_levels(land, &low, &high);
@@ -290,7 +289,10 @@ void guide_draw(const Hero *h)
     ui_text_center(24, 7, "Előző", PAPER, false);
     card(212, 3, 40, 18, SLATE);
     ui_text_center(232, 7, "Másik", PAPER, false);
-    snprintf(text, sizeof(text), "%s   %d-%d. szint", name, low, high);
+    if (halls)
+        snprintf(text, sizeof(text), "%s   %d. szinttől", name, low);
+    else
+        snprintf(text, sizeof(text), "%s   %d-%d. szint", name, low, high);
     ui_text_center(128, 7, text, GOLD, true);
 
     card(4, 23, LIST_W, 91, INK);

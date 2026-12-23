@@ -194,7 +194,7 @@ int chart_npc_icon(int npc, int *color, See *kind)
     const Npc *n = &npcs[npc];
     if (n->shape == LOOK_NONE || !n->name[0] || !town_here(n))
         return -1;
-    if ((n->line >= 0 || n->trade == TRADE_CALLING) && chart_sees(SEE_QUEST))
+    if ((n->line >= 0 || n->trade == TRADE_CALLING || town_line(n, &net_party()->rewards[net_local_slot()].journal) >= 0) && chart_sees(SEE_QUEST))
     {
         char role = town_role(n, &net_party()->rewards[net_local_slot()].journal)[0];
         if (role == '!' || role == '?')

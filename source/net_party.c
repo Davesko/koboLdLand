@@ -7,6 +7,7 @@
 #include "sets.h"
 #include "search.h"
 #include "feats.h"
+#include "party_quest.h"
 #include "pets.h"
 #include "regions.h"
 #include "world.h"
@@ -179,18 +180,18 @@ static bool active(const HostPacket *v, int i)
 }
 
 static const uint8_t guards[HALL_COUNT][3]={
-    {MOB_SPORE,MOB_REEF_CRAB,MOB_SPORE},
+    {MOB_PUFFER,MOB_CROCODILE,MOB_SPORE},
     {MOB_REEF_CRAB,MOB_LAVA_GIANT,MOB_EMBER},
-    {MOB_LYNX,MOB_WARDEN_ICE,MOB_EMBER},
-    {MOB_REEF_CRAB,MOB_REEF_CRAB,MOB_SPORE},
-    {MOB_EMBER,MOB_LAVA_GIANT,MOB_EMBER},
-    {MOB_LYNX,MOB_WARDEN_ICE,MOB_LYNX},
+    {MOB_LYNX,MOB_WARDEN_ICE,MOB_FROST},
+    {MOB_SHADE,MOB_BEAR,MOB_OWL},
+    {MOB_EMBER,MOB_LAVA_GIANT,MOB_MAGMA},
+    {MOB_STUMP,MOB_BEAR,MOB_LANTERN},
     {MOB_SLIME,MOB_BONES,MOB_SLIME},
     {MOB_GOOSE,MOB_GOOSE,MOB_GOOSE},
-    {MOB_BONES,MOB_GOOSE,MOB_BONES},
-    {MOB_BAT,MOB_BONES,MOB_BAT},
-    {MOB_SCORPION,MOB_ANGLER,MOB_PUFFER},
-    {MOB_FROST,MOB_STUB,MOB_WISP}
+    {MOB_FROST,MOB_WARDEN_ICE,MOB_BONES},
+    {MOB_BAT,MOB_MUMMY,MOB_BAT},
+    {MOB_SCORPION,MOB_CACTUS,MOB_VULTURE},
+    {MOB_WISP,MOB_STUB,MOB_WISP}
 };
 
 int hall_guard(int hall, int i) { return guards[hall][i]; }
@@ -199,15 +200,16 @@ int hall_guard(int hall, int i) { return guards[hall][i]; }
 static void spawn_wave(NetParty *p, int guide)
 {
     HostPacket *v = &p->view;
-    int depth = dungeon(p->area), level = v->rewards[guide].progress.level;
+    int depth = dungeon(p->area), level = hall_level(depth-1), mine = v->rewards[guide].progress.level;
     int cx = inner_x(p->spawn_x/16)*16;
     for (int m = 0; m < WAVE_COUNT; ++m)
         party_remove_mob(p, m);
     v->respawn = 0;
     if (!p->open) return; // Nincs bent senki
     // A történet változatában egyedül is legyőzhető a főellenség.
-    bool easy = v->trial.mode!=TRIAL_GROUP, lone = easy && depth>=9 && hall_present(p)<2;
-    level += 2*(depth-1)+v->wave-(lone?10:0);
+    // Ott a csarnok szintje számít, a csapaté a vezetőjéhez is felnő.
+    if (v->trial.mode!=TRIAL_GROUP) level += v->wave-2;
+    else level = (mine>level?mine:level)+1+v->wave;
     if (map_live(&v->live.grade)) maps_place(p,v->wave,cx,HALL_Z*16);
     else if (v->wave == 2)
     {
@@ -455,6 +457,7 @@ static int unique_for(NetParty *p,int class_id,int level)
 void party_gain(NetParty *p,int i,int xp,int garas)
 {
     NetReward *r=&p->view.rewards[i];
+    if(quest_behind(p,i)) xp+=xp/4; // Aki lemaradt, az gyorsabban ér a társai nyomába
     r->garas=fx_clamp(r->garas+garas,0,GARAS_MAX);
     if(progress_add_xp(&r->progress,xp)) equip(p,i,false);
 }
@@ -519,7 +522,7 @@ static void reward_party(NetParty *p, int j)
         // Közös harcért több XP jár, a kötelékkel még több.
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0);
         party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?50*(1+hall_index(kind)):(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
+             pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
         if (boss_kind(kind)) grades_reward(p,i,j);
         maps_loot(p,i,j);
         journal_update(&r->journal,0,0,mob_base(kind),friends);
@@ -1169,8 +1172,10 @@ static void act(NetParty *p, int i)
     }
     if(a->action>=CLAIM)
     {
-        const Quest *q=journal_claim(&r->journal,a->action-CLAIM);
+        int line=a->action-CLAIM,stage=r->journal.stage[LINE_MAIN];
+        const Quest *q=journal_claim(&r->journal,line,a->arg);
         if(!q) return;
+        if(line==LINE_MAIN) quest_helpers(p,i,stage);
         party_gain(p,i,q->xp,q->garas);
         Item item={0};
         int level=r->progress.level;
@@ -1338,7 +1343,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             *old = a;
             if(refresh) equip(p,i,false);
         }
-        if(active(v,i)) journal_update(&r->journal,a.x,a.y,0,mates(p,i));
+        if(active(v,i)) quest_visit(p,i,mates(p,i));
         hand_over(p,i);
         if (change || !active(v,i) || !fighter_alive(&p->heroes[i]))
             r->echo = r->pulse = r->charge = 0;

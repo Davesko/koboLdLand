@@ -57,7 +57,6 @@
 
 // --- Amit a játék többi részétől kapnának ----------------------------------
 
-bool dialog_present(const char *who, int stage) { (void)who; (void)stage; return false; }
 bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
 bool talk_active(void) { return false; }
 const DialogLine *talk_line(void) { return NULL; }
@@ -376,6 +375,61 @@ static void hud(void)
     memset(packet.mobs, 0, sizeof(packet.mobs));
     target_update(&hero, &packet, -1);
     overlay_show(false);
+}
+
+// A főszál megbízója az adott feladatnál, a jelenete után.
+static void quest_giver(int stage, int count, const char *file)
+{
+    Journal *j = &packet.rewards[0].journal;
+    *j = (Journal){ 0 };
+    j->stage[LINE_MAIN] = stage;
+    if (count)
+    {
+        journal_take(j, LINE_MAIN);
+        j->count[LINE_MAIN] = journal_current(j, LINE_MAIN)->count;
+    }
+    for (int i = 0; i < town_count; i++)
+        if (town_here(&npcs[i]) && town_line(&npcs[i], j) == LINE_MAIN)
+        {
+            panel_talk(&npcs[i]);
+            town_skip();
+            break;
+        }
+    static Hero heroes[NET_MAX_PLAYERS];
+    heroes[0] = hero;
+    panel_changed();
+    panel_draw(heroes, 1, 0, 0);
+    sub(file);
+    while (panel_close()) {}
+}
+
+// Új feladat, döntés, és a szalag, ha a társ elvállalt valamit.
+static void story(void)
+{
+    sing_update(&packet.boss, false);
+    static Hero heroes[NET_MAX_PLAYERS];
+    at(68, 48);
+    packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 10, 0 };
+    packet.rewards[0].hp = packet.rewards[0].max_hp = 200;
+    quest_giver(0, 0, "tortenet_elso");
+    quest_giver(CH_NIGHT - 1, 1, "tortenet_dontes");
+    quest_giver(CH_ICE - 1, 1, "tortenet_dontes_5");
+    packet.rewards[0].journal = (Journal){ .stage = { CH_NIGHT } };
+    packet.rewards[1].journal = (Journal){ .stage = { CH_NIGHT } };
+    journal_take(&packet.rewards[1].journal, LINE_MAIN);
+    packet.players[0].id = 1;
+    at(76, 60);
+    packet.players[0].x = hero.x >> 8;
+    packet.players[0].y = hero.z >> 8;
+    packet.players[1] = packet.players[0];
+    packet.players[1].id = 2;
+    heroes[0] = hero;
+    panel_changed();
+    for (int i = 0; i < 400; i++) // Míg a korábbi üzenetek lejárnak
+        panel_draw(heroes, 1, 0, 0);
+    sub("tortenet_kozos");
+    packet.players[1] = (PlayerPacket){ 0 };
+    packet.rewards[1].journal = packet.rewards[0].journal = (Journal){ 0 };
 }
 
 // Az alsó képernyő: Napló, a kasztküldetés lapja, Menü, térképtok, rajz a térképen.
@@ -745,6 +799,7 @@ void scenes(void)
     tavern();
     beasts();
     events();
+    story();
     panels();
 }
 void sfx_sing(int beat) { (void)beat; }

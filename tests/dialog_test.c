@@ -125,7 +125,7 @@ static void test_lines(void)
         if (line->scene)
         {
             scene = line;
-            CHECK(line->scene > 0 && line->scene < 64, line->who);
+            CHECK(line->scene > 0 && line->scene < 64 * DIALOG_WORDS, line->who);
             CHECK(find(line->who), line->who);
             CHECK(dialog_next(i) >= 0, "üres jelenet");
             CHECK(line->first >= 0 && line->first <= line->last
@@ -141,7 +141,7 @@ static void test_lines(void)
         // Vazul soha nem káromkodik, csak a befejezés legutolsó szavaként.
         static const char *swears[] = { "bazmeg", "basz", "BAZMEG", "szar", "kurv", "fasz",
                                         "geci", "picsá", "segg" };
-        if (!strcmp(line->speaker, "Tiszta Vazul"))
+        if (strstr(line->speaker, "Vazul"))
             for (unsigned j = 0; j < sizeof(swears) / sizeof(swears[0]); j++)
                 if (strstr(line->text, swears[j]))
                 {
@@ -149,7 +149,7 @@ static void test_lines(void)
                     CHECK(scene->first == STAGES && dialog_next(i) < 0, line->text);
                 }
     }
-    CHECK(slips == 1, "Vazul egyetlen káromkodása");
+    CHECK(slips == 2, "Vazul egyetlen káromkodása a kétféle befejezésben");
 }
 
 // Mindenkinek van foglalkozása és hangja, és a tábláján is ez látszik.
@@ -164,6 +164,8 @@ static void test_folk(void)
         CHECK(job && job[0], npc->name);
         check_text(job ? job : "");
         packet.rewards[0].journal.stage[LINE_MAIN] = STAGES;
+        while (!town_here(npc) && packet.rewards[0].journal.stage[LINE_MAIN]) // Van, aki csak a történet közben él ott
+            packet.rewards[0].journal.stage[LINE_MAIN]--;
         plated[0] = voiced[0] = 0;
         town_draw(npc->x * FX_ONE + FX_ONE / 2, npc->z * FX_ONE + FX_ONE / 2, 0);
         CHECK(strstr(plated, npc->name), npc->name);
@@ -200,7 +202,7 @@ static void test_places(void)
         }
         CHECK(met || !npc->name[0], npc->name);
         // Akinek csak jelenete van, a történet végén se némuljon el.
-        CHECK(town_here(npc), npc->name);
+        CHECK(town_here(npc) || strstr(npc->name, "Vazul"), npc->name);
         // Titok lehet hordóban is, de a lakó szabad helyen áll.
         if (npc->shape == LOOK_NONE || npc->shape == LOOK_HARMONICA)
             continue;
@@ -296,8 +298,9 @@ static void test_flow(void)
     town_close();
 
     // Leadott feladat után az új szakasz jelenete megelőzi a következő feladatot.
-    dialog_remember(0);
-    static const int clues[] = { 4, 5, 7, 9, 10, 11, 13, 14 };
+    dialog_remember(0, 0);
+    dialog_remember(1, 0);
+    static const int clues[] = { 2, 3, 4, 5, 7, 9, 14, 18, 27, 55 };
     for (unsigned i = 0; i < sizeof(clues) / sizeof(clues[0]); i++)
     {
         packet.rewards[0].journal.stage[LINE_MAIN] = clues[i] - 1;
@@ -320,7 +323,7 @@ static void test_flow(void)
     // Bódog csak a bánya után ül be a kocsmába.
     const Npc *bodog = find("Pernye Bódog");
     CHECK(!town_here(bodog), "Bódog még a bányában van");
-    packet.rewards[0].journal.stage[LINE_MAIN] = 4;
+    packet.rewards[0].journal.stage[LINE_MAIN] = 5;
     CHECK(town_here(bodog), "Bódog kiszabadult");
     town_draw(TAVERN_X * FX_ONE, (TAVERN_Z - 2) * FX_ONE, 0);
 }
@@ -331,7 +334,8 @@ static void test_deep_quests(void)
     memset(&packet,0,sizeof(packet));
     Journal *j=&packet.rewards[0].journal;
     j->stage[LINE_VELVET]=5;
-    const Npc *giver=town_giver(LINE_VELVET);
+    j->stage[LINE_MAIN]=STAGES;
+    const Npc *giver=town_giver(j,LINE_VELVET);
     const char *guides[]={"Réz Rudi","Sós Lili","Fényes Pál"};
     for(int i=0;i<3;i++)
     {
@@ -355,7 +359,7 @@ static void test_deep_quests(void)
         play();
         town_panel(0);
         CHECK(town_confirm()==CLAIM+LINE_VELVET,"leadás");
-        CHECK(journal_claim(j,LINE_VELVET)==q,"jutalom");
+        CHECK(journal_claim(j,LINE_VELVET,0)==q,"jutalom");
         town_close();
     }
 }

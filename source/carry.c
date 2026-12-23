@@ -70,7 +70,10 @@ void carry_clean(Carry *c, int class_id)
         else if (c->journal.count[i] > quest->count)
             c->journal.count[i] = quest->count;
     }
+    for (int i = LINES; i < LINE_ROOM; i++)
+        c->journal.stage[i] = c->journal.count[i] = 0;
     c->journal.taken &= (1 << LINES) - 1;
+    c->journal.choice &= (1 << CHAPTERS) - 1;
     if (c->grade > GRADE_MAX || c->level < GRADE_LEVEL)
         c->grade = 0;
     memset(c->spare, 0, sizeof(c->spare));

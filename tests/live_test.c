@@ -495,10 +495,19 @@ static void test_grades(void)
         full();
         put(1, -64, -64);
         in[1].action = BASIC;
+        v->mobs[0].kind = MOB_GOOSE; // Pöfeteg nem lehet: az magától is szétpukkan
         party.enemy[0].hp = 0;
         tick(1);
         assert(zones(ZONE_FUSE) == round);
-        tick(70);
+        for (int t = 0; t < 70; t++) // Csak a robbanás sebezhessen, az őrség ne
+        {
+            for (int m = 1; m < WAVE_COUNT; m++)
+            {
+                party.swing[m] = 200;
+                v->mobs[m].warning = 0;
+            }
+            tick(1);
+        }
         assert((party.heroes[1].hp < 5000) == round);
         for (int t = 0; t < 4000 && v->wave < 2; t++)
         {

@@ -1,12 +1,8 @@
 #include "corpses.h"
 
 #include "drop_table.h"
+#include "fx.h"
 #include "net_party.h"
-
-static int far2(int x, int y, int a, int b)
-{
-    return (x - a) * (x - a) + (y - b) * (y - b);
-}
 
 static bool useful(int kind)
 {
@@ -44,7 +40,7 @@ int corpse_near(const Corpse corpses[CORPSE_MAX], int x, int y)
     int best = CORPSE_REACH * CORPSE_REACH + 1, found = -1;
     for (int i = 0; i < CORPSE_MAX; i++)
     {
-        int d = far2(x, y, corpses[i].x, corpses[i].y);
+        int d = fx_span2(x, y, corpses[i].x, corpses[i].y);
         if (corpses[i].kind && d < best)
         {
             best = d;
@@ -65,7 +61,7 @@ void corpse_skin(NetParty *p, int i, int index, int serial, int hits)
         craft_haul(p, i, HAUL_GONE, 1); // Más gyorsabb volt
         return;
     }
-    if (far2(a->x, a->y, c->x, c->y) > 48 * 48)
+    if (fx_span2(a->x, a->y, c->x, c->y) > 48 * 48)
         return;
     int n, got = 0, prof = a->craft & 15;
     const Drop *d = drop_rows(c->kind, &n);

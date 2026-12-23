@@ -15,6 +15,7 @@ typedef struct
     int scene;
     const char *who; // A lakó neve
     int first, last;
+    int choice; // 0: mindig, különben 1 + fejezet * 2 + a választás. A 6. fejezet a befejezés: 13 elnéző, 14 szigorú
     const char *speaker; // NULL: leírás
     const char *text;
 } DialogLine;
@@ -26,8 +27,10 @@ bool dialog_present(const char *who, int stage); // Van jelenete ebben a szakasz
 // A lakó következő, még nem hallott jelenetének első sora, vagy -1. Ha again
 // igaz, és mindet hallottuk, elölről kezdi. A kiválasztott hallottnak számít.
 int dialog_start(const char *who, int stage, bool again);
-uint64_t dialog_memory(void);          // Mit hallottunk már, a mentésbe
-void dialog_remember(uint64_t heard);
+void dialog_choices(int choice, bool harsh); // Journal.choice és journal_harsh
+#define DIALOG_WORDS 4                       // 64 jelenet egy szó
+uint64_t dialog_memory(int word);            // Mit hallottunk már, a mentésbe
+void dialog_remember(int word, uint64_t heard);
 int dialog_next(int line); // A következő sor, vagy -1, ha vége
 
 #endif
