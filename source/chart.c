@@ -5,15 +5,18 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "baked.h"
 #include "craft_work.h"
 #include "folk.h"
 #include "ink.h"
+#include "land.h"
 #include "look.h"
 #include "menu_style.h"
 #include "minimap.h"
 #include "names.h"
 #include "nodes.h"
 #include "regions.h"
+#include "rests.h"
 #include "route.h"
 #include "story.h"
 #include "town.h"
@@ -36,7 +39,8 @@
 #define CLOSE   32  // Legnagyobb nagyítás: 8 képpont egy mező
 #define TAP     4   // Ennyi képpontnál többet mozdult toll már húz
 #define MERGE   7   // Ennél közelebbi házak jele összeolvad
-#define TRAIL   1400
+#define TRAIL   1800
+#define EXACT   128 // Ennél közelebbről a valódi mezőket rajzolja, messzebbről a kész világképet
 
 static enum { CLOSED, LOCAL, WORLD } state;
 static int shown_realm = -1;    // A világtérképen másik világ, -1: ahol vagyok
@@ -70,17 +74,32 @@ static const struct { const char *name; uint8_t icon, color; } filters[ROWS] = {
     { "Mester", MARK_HAMMER, MINT }, { "Lakó", MARK_FOLK, PAPER }, { "Átjáró", MARK_DOOR, GOLD },
     { "Dungeon", MARK_SKULL, PLUM }, { "Csapat", MARK_MATE, MINT }, { "Esemény", MARK_STAR, ROSE } };
 
-// A nagy tájak közepe. Ha a világ nő, itt kell átírni.
-static const struct { const char *name; int16_t x, z; } lands[] = {
+// A nagy tájak közepe. A rajzon van megadva, a világbelit a places_init számolja.
+static struct { const char *name; int16_t x, z; } lands[] = {
     { "Zöldhon", 68, 48 }, { "Hamuföld", 148, 48 }, { "Fagyperem", 244, 48 },
     { "Éjerdő", 51, 236 }, { "Lángtorok", 168, 240 }, { "Feketejég", 240, 226 },
     { "Aranyerdő", 52, 372 }, { "Szomjas-sivatag", 172, 372 }, { "Pöfetegdzsungel", 268, 452 },
     { "Szarvasliget", 104, 176 }, { "Borostyánlépcső", 108, 240 }, { "Vihartű", 108, 280 } };
 #define LANDS (int)(sizeof(lands) / sizeof(lands[0]))
 // Világonként egy hely, amiről a területe kiderül.
-static const int16_t spots[5][2] = { { 68, 48 }, { REALM_X + 20, 20 }, { REALM_X + 20, REALM_TWO + 20 },
+static int16_t spots[5][2] = { { 68, 48 }, { REALM_X + 20, 20 }, { REALM_X + 20, REALM_TWO + 20 },
                                      { REALM_X + 20, REALM_THREE + 20 }, { ABYSS_X + 20, 20 } };
 static const char *const realm_names[5] = { "A világ", "Túlfüst", "Hamutál", "Alvilág", "Tengerfenék" };
+
+static void places_init(void)
+{
+    static bool ready;
+    for (int i = 0; i < LANDS && !ready; i++)
+        LAND_FIX(lands[i]);
+    for (int i = 0; i < 5 && !ready; i++)
+    {
+        int x, z;
+        land_from_plan(spots[i][0], spots[i][1], &x, &z);
+        spots[i][0] = x;
+        spots[i][1] = z;
+    }
+    ready = true;
+}
 
 // --- Szűrő ------------------------------------------------------------------
 
@@ -283,6 +302,7 @@ static int realm_shown(const Hero *hero)
 // Beállítja, mit mutat a térkép, és merre van a közepe.
 static void settle(const Hero *hero)
 {
+    places_init();
     int x = hero->x >> 12, z = hero->z >> 12;
     if (state == LOCAL && !chart_plan_here(x, z))
         state = WORLD;
@@ -335,62 +355,117 @@ static void stamp(int x, int y, int w, const char *pattern)
     }
 }
 
+// A hely mezőinek színe. Egyszer számolja ki, a nagyítás és a húzás már ebből él.
+#define PLAN_CELLS 132 // A főváros 128 széles
+static uint8_t plan[PLAN_CELLS][PLAN_CELLS];
+static Area plan_of;
+
+static void survey(void)
+{
+    if (plan_of.x == full.x && plan_of.z == full.z && plan_of.w == full.w && plan_of.h == full.h)
+        return;
+    plan_of = full;
+    int wide = full.w < PLAN_CELLS ? full.w : PLAN_CELLS, deep = full.h < PLAN_CELLS ? full.h : PLAN_CELLS;
+    for (int j = 0; j < deep; j++)
+        for (int i = 0; i < wide; i++)
+            plan[j][i] = minimap_ground_color(world_ground(full.x + i, full.z + j));
+    for (int j = 0; j < deep; j++)
+        for (int i = 0; i < wide; i++)
+        {
+            PropId prop = world_prop(full.x + i, full.z + j);
+            int color = minimap_prop_color(prop), half = world_prop_reach(prop, full.z + j);
+            for (int b = j - half; b <= j + half && color >= 0; b++)
+                for (int a = i - half; a <= i + half; a++)
+                    if (a >= 0 && a < wide && b >= 0 && b < deep)
+                        plan[b][a] = color;
+        }
+}
+
 // Település, szoba, csarnok: a talaj és a tárgyak valódi alaprajza.
 static void make_plan(void)
 {
+    survey();
     bool inside = indoor(full.z);
-    #define OUTSIDE(a, b) (inside && !within(full, a, b))
     for (int y = 0; y < CHART_H; y++)
         for (int x = 0; x < CHART_W; x++)
         {
-            int a = (origin_x + x * step) >> 8, b = (origin_z + y * step) >> 8;
-            chart[y][x] = OUTSIDE(a, b) ? NIGHT : minimap_ground_color(world_ground(a, b));
+            int a = (origin_x + x * step) >> 8, b = (origin_z + y * step) >> 8, i = a - full.x, j = b - full.z;
+            if (within(full, a, b) && i < PLAN_CELLS && j < PLAN_CELLS)
+                chart[y][x] = plan[j][i];
+            else // A település körül a vadon csak nagyjából látszik
+                chart[y][x] = inside ? NIGHT : minimap_ground_color(globe_at(a, b) & GLOBE_GROUND);
         }
-    int left = origin_x >> 8, top = origin_z >> 8;
-    int right = (origin_x + CHART_W * step) >> 8, bottom = (origin_z + CHART_H * step) >> 8;
-    for (int b = top - 2; b <= bottom + 2; b++)
-        for (int a = left - 2; a <= right + 2; a++)
-        {
-            if (OUTSIDE(a, b))
-                continue;
-            PropId prop = world_prop(a, b);
-            int color = minimap_prop_color(prop), half = world_prop_half(prop);
-            if (color < 0)
-                continue;
-            int x0 = floor_div((a - half) * 256 - origin_x + step - 1, step), x1 = floor_div((a + half + 1) * 256 - origin_x + step - 1, step);
-            int y0 = floor_div((b - half) * 256 - origin_z + step - 1, step), y1 = floor_div((b + half + 1) * 256 - origin_z + step - 1, step);
-            for (int y = y0 < 0 ? 0 : y0; y < y1 && y < CHART_H; y++)
-                for (int x = x0 < 0 ? 0 : x0; x < x1 && x < CHART_W; x++)
-                    chart[y][x] = color;
-        }
-    #undef OUTSIDE
+}
+
+// Egy mező a világképen közelről: GLOBE_ bitek, mint a kész képen.
+static int exact_cell(int a, int b)
+{
+    static const uint8_t woods[] = { PROP_TREE, PROP_ELDER_TREE, PROP_PINE, PROP_BIRCH, PROP_MANGROVE, PROP_PALM,
+                                     PROP_GOLD_TREE, PROP_DEAD_TREE, PROP_BIG_MUSHROOM, PROP_GLOW_SHROOM, PROP_GIANT_TREE };
+    PropId prop = world_prop(a, b);
+    int cell = world_ground(a, b) | (globe_at(a, b) & (GLOBE_LIT | GLOBE_DARK));
+    if (memchr(woods, prop, sizeof(woods)))
+        return cell | GLOBE_WOOD;
+    return world_prop_reach(prop, b) || prop == PROP_WALL || prop == PROP_CAVE_WALL ? cell | GLOBE_BLOCKED : cell;
 }
 
 static void make_world(void)
 {
+    // Hogy hova enged be a történet, azt négy képpontonként elég tudni.
+    enum { OPEN = 4 };
+    static bool open[CHART_H / OPEN + 1][CHART_W / OPEN + 1];
+    for (int y = 0; y < CHART_H; y += OPEN)
+        for (int x = 0; x < CHART_W; x += OPEN)
+        {
+            int a = (origin_x + (x + OPEN / 2) * step) >> 8, b = (origin_z + (y + OPEN / 2) * step) >> 8;
+            open[y / OPEN][x / OPEN] = !within(full, a, b) || (globe_at(a, b) & GLOBE_GROUND) == GROUND_WATER || story_may_enter(a, b);
+        }
+    int wide = fx_clamp((step / 128 + 8) / 9, 1, 6), row = -4096;
+    static uint8_t cells[CHART_W]; // Közelről az előző sor mezői: egy mező több képpont
     for (int y = 0; y < CHART_H; y++)
+    {
+        int b = (origin_z + y * step) >> 8;
+        bool again = b == row;
+        row = b;
         for (int x = 0; x < CHART_W; x++)
         {
-            int a = (origin_x + x * step) >> 8, b = (origin_z + y * step) >> 8;
+            int a = (origin_x + x * step) >> 8;
             int grain = (x * 31 + y * 73 + x * y * 7) % 101;
             chart[y][x] = grain < 8 ? WAVE : OCEAN;
             if (!within(full, a, b))
                 continue;
-            GroundId ground = world_ground(a, b);
-            if (ground == GROUND_WATER)
+            int cell;
+            bool road = false;
+            if (step <= EXACT)
+            {
+                if (!again)
+                    cells[x] = x && (origin_x + (x - 1) * step) >> 8 == a && within(full, a, b) ? cells[x - 1] : exact_cell(a, b);
+                cell = cells[x];
+                road = (cell & GLOBE_GROUND) == GROUND_PATH;
+            }
+            else
+            {
+                cell = globe_at(a, b);
+                // Az út vékonyabb egy képpontnál: a képpont alatti összes minta közt keresi.
+                for (int j = 0; j < wide && !road; j++)
+                    for (int i = 0; i < wide && !road; i++)
+                        road = (globe_at(a + i * 9 / 2, b + j * 9 / 2) & GLOBE_GROUND) == GROUND_PATH;
+            }
+            int ground = cell & GLOBE_GROUND;
+            if (ground == GROUND_WATER && !road)
                 continue;
-            int color = minimap_ground_color(ground) + (grain < 24);
-            PropId prop = world_prop(a, b);
-            if (ground == GROUND_PATH || ground == GROUND_BRIDGE)
+            int color = minimap_ground_color(ground) + (cell & GLOBE_DARK ? 1 : cell & GLOBE_LIT ? 0 : grain < 24);
+            if (road || ground == GROUND_BRIDGE)
                 color = GOLD;
-            else if (prop == PROP_TREE || prop == PROP_DEAD_TREE)
-                color = FIR;
-            else if (world_prop_half(prop) || prop == PROP_WALL)
-                color = SHALE;
-            if (!story_may_enter(a, b))
-                color = ground == GROUND_PATH ? EDGE : grain < 20 ? INK : SLATE;
+            else if (cell & GLOBE_BLOCKED)
+                color = cell & GLOBE_LIT ? CLIFF : SHALE;
+            else if (cell & GLOBE_WOOD)
+                color = grain < 30 ? LEAF : FIR;
+            if (!open[y / OPEN][x / OPEN])
+                color = road ? EDGE : grain < 20 ? INK : SLATE;
             chart[y][x] = color;
         }
+    }
     // A víz négy árnyalata egymás mellett marad a palettán.
     for (int y = 1; y < CHART_H - 1; y++)
         for (int x = 1; x < CHART_W - 1; x++)
@@ -529,13 +604,20 @@ static void collect(const Hero *hero)
     for (int i = 0; i < SKY_COUNT && state == WORLD && chart_sees(SEE_GATE); i++)
         if (within(full, sky_isles[i].x, sky_isles[i].z))
             add_mark(sky_isles[i].x, sky_isles[i].z, MARK_GEM, MINT, "Égi sziget", NULL, false);
+    // Az út menti fogadók, ha már nem érnének egymásra.
+    for (int i = 0; i < rest_count() && state == WORLD && step <= 512 && chart_sees(SEE_SHOP); i++)
+        if (rest_at(i)->town < 0 && within(full, rest_at(i)->x, rest_at(i)->z))
+            add_mark(rest_at(i)->x, rest_at(i)->z, MARK_BAG, GOLD, "Fogadó", NULL, false);
     if (!chart_sees(SEE_EVENT))
         return;
     const HappenView *happen = &v->live.happen;
     if (happen->kind && happen->state < HAPPEN_WON && within(full, happen->x / 16, happen->y / 16))
         add_mark(happen->x / 16, happen->y / 16, MARK_STAR, ROSE, "Világesemény", NULL, false);
     // A saját mesterségem lelőhelyei, ha már elég nagy a kép hozzá.
-    for (int i = 0; i < node_count() && step <= 128; i++)
+    if (step > 128)
+        return;
+    int reach = CHART_W * step / 512 + 1;
+    BAKED_NEAR(i, baked()->node_first, (origin_x + CHART_W * step / 2) >> 8, (origin_z + CHART_H * step / 2) >> 8, reach)
     {
         const Node *n = node_at(i);
         if (within(full, n->x, n->z) && on_chart(point_x(n->x), point_y(n->z))
@@ -920,7 +1002,7 @@ bool chart_goal(int local, int tracked, int *x, int *z)
 bool chart_guide(const Hero *hero, int local, int tracked)
 {
     int x = hero->x >> 12, z = hero->z >> 12, tx, tz;
-    bool there = pin.set && !indoor(z) && abs(x - pin.x) < 3 && abs(z - pin.z) < 3;
+    bool there = pin.set && !indoor(z) && abs(x - pin.x) < 5 && abs(z - pin.z) < 5;
     if (there)
     {
         pin.set = false;

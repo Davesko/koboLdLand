@@ -1,6 +1,8 @@
 #include <assert.h>
 #include <stdio.h>
 #include <nds.h>
+#include "journal.h"
+#include "nodes.h"
 #include "world.h"
 #include "ride.h"
 #include "pets.h"
@@ -17,10 +19,8 @@ static void tick(Hero *h,int held,int pressed)
 int main(void)
 {
     world_init();
-    assert(!world_stream(FX(68),FX(48),WORLD_ALL));
-    assert(world_height(FX(68),FX(48))>=FX(4));
-    assert(!world_stream(FX(252),FX(20),WORLD_ALL));
-    assert(world_height(FX(252),FX(20))>=FX(10));
+    nodes_init();
+    journal_init();
     for(int i=0;i<SKY_COUNT;i++)
     {
         SkyIsle p=sky_isles[i];
@@ -38,8 +38,8 @@ int main(void)
             for(int j=0;j<20;j++) tick(&h,0,0);
             tick(&h,KEY_Y,KEY_Y);
             assert(!h.climb);
-            for(int j=0;j<300;j++) tick(&h,KEY_B,0);
-            assert(h.y==FX(14));
+            for(int j=0;j<700;j++) tick(&h,KEY_B,0);
+            assert(h.y==world_height(h.x,h.z)+FX(18) && h.y>y);
             for(int j=0;j<400 && h.aloft;j++) tick(&h,KEY_Y,0);
             assert(!h.aloft && h.y==y && !h.vy);
             tick(&h,0,0);

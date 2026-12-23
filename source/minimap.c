@@ -25,8 +25,10 @@ int minimap_prop_color(PropId prop)
 {
     switch(prop)
     {
+        case PROP_ELDER_TREE: case PROP_PINE: case PROP_BIRCH: case PROP_MANGROVE:
         case PROP_TREE: case PROP_PLANT: case PROP_CROP: return UI_SMOKE_DARK;
         case PROP_BIG_MUSHROOM: return UI_RED;
+        case PROP_BOULDER: case PROP_CRAG: case PROP_ROCK_ARCH:
         case PROP_DEAD_TREE: case PROP_ROCK: case PROP_SPIRE: case PROP_RIBS: case PROP_GRAVE: return SLATE;
         case PROP_WALL: case PROP_TOWER: case PROP_COLUMN: case PROP_MINE: return NIGHT;
         case PROP_ARCH: case PROP_AQUEDUCT: return MUTE;
@@ -70,6 +72,7 @@ static int map_mark(PropId prop, GroundId ground)
 {
     switch (prop)
     {
+        case PROP_PINE: case PROP_BIRCH: case PROP_ELDER_TREE: case PROP_MANGROVE:
         case PROP_TREE:         return ground == GROUND_SNOW ? 1 : 0;
         case PROP_GOLD_TREE: case PROP_PALM: case PROP_GIANT_TREE: case PROP_KELP: return 0;
         case PROP_GLOW_SHROOM: case PROP_CORAL: return 2;
@@ -77,7 +80,7 @@ static int map_mark(PropId prop, GroundId ground)
         case PROP_MUD_HOUSE: case PROP_TEMPLE: case PROP_PALACE: case PROP_PYRAMID: return 4;
         case PROP_CAVE_MOUTH: return 7;
         case PROP_BIG_MUSHROOM: return 2;
-        case PROP_ROCK:         return 3;
+        case PROP_ROCK: case PROP_BOULDER: case PROP_CRAG: case PROP_ROCK_ARCH: return 3;
         case PROP_HOUSE: case PROP_TALL_HOUSE: case PROP_BARREL_HOUSE: case PROP_BOOT_HOUSE:
         case PROP_HALL: case PROP_BOAT: case PROP_TOWER: case PROP_CATHEDRAL: case PROP_WINDMILL:
             return 4;
@@ -109,13 +112,14 @@ static void draw_ground(void)
                               ? NIGHT : minimap_ground_color(world_ground(x, z));
         }
     // Házak és bútorok alaprajza. A nagyok a széléről is belógnak.
-    for (int j = -3; j < CELLS + 3 && base_built; j++)
-        for (int i = -3; i < CELLS + 3; i++)
+    enum { WIDE = 9 }; // A Lánghajlék fele
+    for (int j = -WIDE; j < CELLS + WIDE && base_built; j++)
+        for (int i = -WIDE; i < CELLS + WIDE; i++)
         {
             if (outside(&area, left + i, top + j))
                 continue;
             PropId prop = world_prop(left + i, top + j);
-            int color = minimap_prop_color(prop), half = world_prop_half(prop);
+            int color = minimap_prop_color(prop), half = world_prop_reach(prop, top + j);
             for (int b = j - half; b <= j + half && color >= 0; b++)
                 for (int a = i - half; a <= i + half; a++)
                     if (a >= 0 && a < CELLS && b >= 0 && b < CELLS && !outside(&area, left + a, top + b))

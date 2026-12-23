@@ -6,6 +6,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "land.h"
+#include "journal.h"
+#include "nodes.h"
 #include "fx.h"
 #include "lug.h"
 #include "maps.h"
@@ -31,6 +34,14 @@ static void press(int i, int action)
     in[i].action = action;
     ++in[i].attack;
     tick(1);
+}
+
+// A rajz (content/) egy mezője a világban, 1/16 mezőben.
+static void drawn(int x, int z, uint16_t *to_x, uint16_t *to_y)
+{
+    land_from_plan(x, z, &x, &z);
+    *to_x = x * 16;
+    *to_y = z * 16;
 }
 
 static void team(int players, int cls, int weapon, int level, int x, int y)
@@ -906,11 +917,14 @@ static void test_pals(void)
 static void run_event(HappenKind kind)
 {
     HappenView *e = &v->live.happen;
-    int camp = 40;
-    while (area_at(camp_at(camp)->x, camp_at(camp)->z).x || camp_at(camp)->z > 170)
+    int camp = 0;
+    uint16_t home_x, home_y, pub_x, pub_y;
+    drawn(60, 24, &home_x, &home_y);
+    drawn(76, 58, &pub_x, &pub_y);
+    while (abs(camp_at(camp)->x - home_x / 16) + abs(camp_at(camp)->z - home_y / 16) > 60)
         camp++;
     bool brawl = kind == HAPPEN_BRAWL;
-    team(4, CLASS_WARRIOR, ITEM_SWORD, 20, brawl ? 76 * 16 : camp_at(camp)->x * 16 + 8, brawl ? 58 * 16 : camp_at(camp)->z * 16 + 8);
+    team(4, CLASS_WARRIOR, ITEM_SWORD, 20, brawl ? pub_x : camp_at(camp)->x * 16 + 8, brawl ? pub_y : camp_at(camp)->z * 16 + 8);
     tick(20);
     for (int m = 0; m < BOSS; m++)
         party_remove_mob(&party, m); // Legyen szabad hely
@@ -989,7 +1003,9 @@ static void run_event(HappenKind kind)
 // Esemény közben csarnokba mennek: a hullámot az esemény vége nem bántja.
 static void leave_for_hall(void)
 {
-    team(1, CLASS_WARRIOR, ITEM_SWORD, 20, 57 * 16, 158 * 16);
+    uint16_t wild_x, wild_y;
+    drawn(57, 158, &wild_x, &wild_y);
+    team(1, CLASS_WARRIOR, ITEM_SWORD, 20, wild_x, wild_y);
     tick(20);
     for (int m = 0; m < BOSS; m++)
         party_remove_mob(&party, m);
@@ -1018,7 +1034,9 @@ static void leave_for_hall(void)
 static void mole_escapes(void)
 {
     HappenView *e = &v->live.happen;
-    team(1, CLASS_WARRIOR, ITEM_SWORD, 20, 57 * 16, 158 * 16);
+    uint16_t wild_x, wild_y;
+    drawn(57, 158, &wild_x, &wild_y);
+    team(1, CLASS_WARRIOR, ITEM_SWORD, 20, wild_x, wild_y);
     tick(20);
     for (int m = 0; m < BOSS; m++)
         party_remove_mob(&party, m);
@@ -1072,8 +1090,11 @@ static void test_events(void)
         run_event(kind);
     // A magára hagyott karaván odavész, és magától is jön új esemény.
     HappenView *e = &v->live.happen;
-    int camp = 40;
-    while (area_at(camp_at(camp)->x, camp_at(camp)->z).x || camp_at(camp)->z > 170)
+    int camp = 0;
+    uint16_t home_x, home_y, pub_x, pub_y;
+    drawn(60, 24, &home_x, &home_y);
+    drawn(76, 58, &pub_x, &pub_y);
+    while (abs(camp_at(camp)->x - home_x / 16) + abs(camp_at(camp)->z - home_y / 16) > 60)
         camp++;
     team(1, CLASS_WARRIOR, ITEM_SWORD, 20, camp_at(camp)->x * 16 + 8, camp_at(camp)->z * 16 + 8);
     for (int m = 0; m < BOSS; m++)
@@ -1128,7 +1149,9 @@ static void test_den(void)
     DenLook look = { .place = { 200, 3 }, .trophies = 0xffff };
     den_clean(&look);
     assert(!look.place[0] && look.place[1] == 3 && look.trophies == (1 << DEN_TROPHIES) - 1);
-    const Passage *gate = near_gate(78, 67);
+    uint16_t x, z;
+    drawn(78, 67, &x, &z);
+    const Passage *gate = near_gate(x / 16, z / 16);
     assert(gate && room_index(gate->tx, gate->tz) == ROOM_DEN);
 }
 
@@ -1249,6 +1272,8 @@ static void test_tavern(void)
 int main(void)
 {
     world_init();
+    nodes_init();
+    journal_init();
     test_powers();
     test_tricks();
     test_grades();

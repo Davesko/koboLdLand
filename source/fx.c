@@ -37,6 +37,12 @@ ITCM_CODE int32_t fx_length(int32_t x, int32_t z)
         z /= 4;
         return (int32_t)fx_sqrt_int((uint32_t)(x * x) + (uint32_t)(z * z)) * 4;
     }
+    if (x > FX(700) || x < -FX(700) || z > FX(700) || z < -FX(700))
+    {
+        x /= 1024;
+        z /= 1024;
+        return (int32_t)fx_sqrt_int((uint32_t)(x * x) + (uint32_t)(z * z)) * 1024;
+    }
     x /= 64;
     z /= 64;
     return (int32_t)fx_sqrt_int((uint32_t)(x * x) + (uint32_t)(z * z)) * 64;

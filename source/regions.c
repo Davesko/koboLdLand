@@ -1,5 +1,8 @@
 #include "regions.h"
 #include "content.h"
+#include "land.h"
+#include "plan.h"
+#include "shape.h"
 #include "world.h"
 #include <stddef.h>
 
@@ -14,7 +17,7 @@
 // Visszafelé mindig nyitva van, hogy senki ne ragadjon odaát.
 #define PORTAL(x,z,tx,tz,kind,there,need) {x,z,tx,tz,there,PASS_##kind,need},{tx,tz,x,z,"Portál haza",PASS_##kind,0}
 // A sorrend számít: 8-11 a révek, 12-től tizenkét csarnok, utánuk a többi.
-const Passage gates[]={
+static const Passage drawn_gates[]={
     ROOM(76,43,TAVERN,"Részeg Vakond"),
     ROOM(148,43,FORGE,"Lángkohó"),
     ROOM(244,43,OBSERVATORY,"Csillagvizsgáló"),
@@ -105,9 +108,13 @@ const Passage gates[]={
     DIVE(155,485,72,152,"Sivatagi kút"),
     DIVE(299,365,120,150,"Gombaöböl"),
 };
-const int gate_count=sizeof(gates)/sizeof(gates[0]);
+const int gate_count=sizeof(drawn_gates)/sizeof(drawn_gates[0]);
+static Passage real_gates[sizeof(drawn_gates)/sizeof(drawn_gates[0])];
+const Passage *const gates=real_gates;
+PlanSpot plan_gates[sizeof(drawn_gates)/sizeof(drawn_gates[0])];
+const int plan_gate_count=sizeof(drawn_gates)/sizeof(drawn_gates[0]);
 
-const Settlement settlements[]={
+static const Settlement drawn_settlements[]={
     {40,32,64,64,"Alsókorty"},
     {136,32,24,24,"Üstváros"},
     {232,32,24,24,"Dértorony"},
@@ -124,7 +131,35 @@ const Settlement settlements[]={
     {256,440,24,24,"Pöfetegfalva"},
     {REALM_X+64,REALM_THREE+56,40,40,"Cseppfalva"},
 };
-const int settlement_count=sizeof(settlements)/sizeof(settlements[0]);
+const int settlement_count=sizeof(drawn_settlements)/sizeof(drawn_settlements[0]);
+static Settlement real_settlements[sizeof(drawn_settlements)/sizeof(drawn_settlements[0])];
+const Settlement *const settlements=real_settlements;
+
+int boss_home_x,boss_home_y;
+
+void regions_init(void)
+{
+    // A belső helyek már a világ mezőin vannak, a kültériek a tervrajzén.
+    for(int i=0;i<gate_count;i++)
+        plan_gates[i]=(PlanSpot){drawn_gates[i].x,drawn_gates[i].z};
+    plan_init();
+    land_init();
+    for(int i=0;i<gate_count;i++) {
+        real_gates[i]=drawn_gates[i];
+        LAND_FIX(real_gates[i]);
+        land_from_plan(drawn_gates[i].tx,drawn_gates[i].tz,&real_gates[i].tx,&real_gates[i].tz);
+    }
+    int x,z;
+    land_from_plan(68,10,&x,&z);
+    boss_home_x=x*16;
+    boss_home_y=z*16;
+    for(int i=0;i<settlement_count;i++) {
+        real_settlements[i]=drawn_settlements[i];
+        LAND_FIX(real_settlements[i]);
+        real_settlements[i].w*=2;
+        real_settlements[i].h*=2;
+    }
+}
 
 const Settlement *settlement_at(int x,int z)
 {
@@ -161,11 +196,29 @@ int room_index(int x,int z)
     return x<0?0:k<ROOM_COUNT?k:ROOM_COUNT-1;
 }
 
-int realm(int x,int z)
+static int plan_realm(int x,int z)
 {
-    if(indoor(z) || x<HOME_WIDTH) return REALM_HOME;
+    if(x<HOME_WIDTH) return REALM_HOME;
     if(x>=REALM_X+REALM_WIDTH) return REALM_ABYSS;
     return z<(REALM_DEPTH+REALM_TWO)/2?REALM_SMOKE:z<REALM_THREE-8?REALM_EMBER:REALM_DEEP;
+}
+// A világok közt nyílt tenger van, itt nem kell a pontos átváltás.
+static int layout_realm(int px,int pz)
+{
+    if(px<SMOKE_CX*8) return REALM_HOME;
+    if(px>=ABYSS_CX*8) return REALM_ABYSS;
+    return pz<EMBER_CZ*8?REALM_SMOKE:pz<DEEP_CZ*8?REALM_EMBER:REALM_DEEP;
+}
+int realm(int x,int z) { return indoor(z)?REALM_HOME:layout_realm(x*2/9,z*2/9); }
+
+int continent(int x,int z)
+{
+    int px,pz;
+    if(indoor(z) || realm(x,z)) return 0;
+    land_to_layout(x,z,&px,&pz);
+    const PlanBlock *b=plan_block(px>>3,pz>>3);
+    if(b && b->x>=248 && b->x<296 && b->z>=160 && b->z<400) return 0; // A köztes szigetek
+    return shape_continent(plan_land(px>>3,pz>>3));
 }
 
 Area area_at(int x,int z)
@@ -182,11 +235,24 @@ Area area_at(int x,int z)
         k=room_index(x,z);
         return (Area){ROOM_LEFT(k),ROOM_NORTH(k),rooms[k][0],rooms[k][1]};
     }
-    int r=realm(x,z);
-    if(r==REALM_ABYSS) return (Area){ABYSS_X,0,ABYSS_WIDTH,ABYSS_DEPTH};
-    if(r==REALM_DEEP) return (Area){REALM_X,REALM_THREE,REALM_WIDTH,DEEP_DEPTH};
-    if(r) return (Area){REALM_X,r==REALM_SMOKE?0:REALM_TWO,REALM_WIDTH,REALM_DEPTH};
-    return (Area){0,0,HOME_WIDTH,OUTDOOR_DEPTH};
+    Area plan=plan_area_at(x*2/9,z*2/9);
+    return (Area){plan.x*9/2,plan.z*9/2,plan.w*9/2,plan.h*9/2};
+}
+
+Area plan_area_at(int x,int z)
+{
+    if(z>=PLAN_DEPTH) {
+        Area in=area_at(x,z-PLAN_DEPTH+OUTDOOR_DEPTH);
+        in.z-=OUTDOOR_DEPTH-PLAN_DEPTH;
+        return in;
+    }
+    switch(layout_realm(x,z)) {
+        case REALM_ABYSS: return (Area){ABYSS_CX*8,0,160,ABYSS_DEPTH};
+        case REALM_DEEP: return (Area){DEEP_CX*8,DEEP_CZ*8,160,PLAN_DEPTH-DEEP_CZ*8};
+        case REALM_SMOKE: return (Area){SMOKE_CX*8,0,160,EMBER_CZ*8};
+        case REALM_EMBER: return (Area){SMOKE_CX*8,EMBER_CZ*8,160,(DEEP_CZ-EMBER_CZ)*8};
+        default: return (Area){0,0,SMOKE_CX*8,PLAN_DEPTH};
+    }
 }
 
 int inner_gate(int x,int z)
@@ -212,14 +278,16 @@ int habitat(int x,int z)
         return FIRST_HALL+(k<HALL_COUNT?k:HALL_COUNT-1);
     }
     if(indoor(z)) return room_index(x,z)==ROOM_MINE?CAVERN:TOWN;
-    if(x>=52 && x<84 && z<27) return LAIR;
     GroundId ground=world_ground(x,z);
+    bool town=settlement_at(x,z);
+    land_to_plan(x,z,&x,&z);
+    if(x>=58 && x<78 && z<18) return LAIR;
     // A főváros keretének sarkában még rét van, a tábort kivéve.
     bool meadow=x>=40 && x<56 && z>=32 && z<64 && !(x>=48 && z>=40 && z<48);
-    if(settlement_at(x,z) && !meadow) return TOWN;
-    if(realm(x,z)==REALM_ABYSS) return ABYSS;
-    if(realm(x,z)==REALM_DEEP) return ground==GROUND_WATER?SEA:DEPTHS;
-    if(realm(x,z)) return ground==GROUND_WATER?SEA:realm(x,z)==REALM_SMOKE?DREAM:ASHTRAY;
+    if(town && !meadow) return TOWN;
+    if(plan_realm(x,z)==REALM_ABYSS) return ABYSS;
+    if(plan_realm(x,z)==REALM_DEEP) return ground==GROUND_WATER?SEA:DEPTHS;
+    if(plan_realm(x,z)) return ground==GROUND_WATER?SEA:plan_realm(x,z)==REALM_SMOKE?DREAM:ASHTRAY;
     if(ground==GROUND_WATER) return SEA;
     int island=island_at(x,z);
     if(island>=0) return island;
@@ -245,7 +313,8 @@ int story_need(int x,int z)
         int need=story_need(gate->x,gate->z);
         return need>gate->need?need:gate->need;
     }
-    if(realm(x,z)) return realm(x,z)==REALM_SMOKE?5:realm(x,z)==REALM_EMBER?11:3;
+    land_to_plan(x,z,&x,&z);
+    if(plan_realm(x,z)) return plan_realm(x,z)==REALM_SMOKE?5:plan_realm(x,z)==REALM_EMBER?11:3;
     if(island_at(x,z)>=0) return 4;
     if(z>=FAR_SOUTH) return x<104?5:x<222?7:9;
     if(z>=SOUTH) return x<112?4:x<214?7:9;
@@ -254,9 +323,13 @@ int story_need(int x,int z)
 
 int mood(int x,int z)
 {
+    const Chunk *chunk=world_chunk(x>>3,z>>3);
+    if(chunk) return chunk->mood;
     int k=room_index(x,z);
     if(indoor(z)) return in_hall(z) || k==ROOM_MINE || k==ROOM_SEWER || k==ROOM_CRYPT || k==ROOM_PYRAMID?MOOD_CAVE:MOOD_ROOM;
-    if(realm(x,z)) return realm(x,z)==REALM_SMOKE?MOOD_SMOKE:realm(x,z)==REALM_EMBER?MOOD_ASHTRAY:realm(x,z)==REALM_DEEP?MOOD_DEEP:MOOD_ABYSS;
+    land_to_plan(x,z,&x,&z);
+    int far=plan_realm(x,z);
+    if(far) return far==REALM_SMOKE?MOOD_SMOKE:far==REALM_EMBER?MOOD_ASHTRAY:far==REALM_DEEP?MOOD_DEEP:MOOD_ABYSS;
     switch(island_at(x,z))
     {
         case HARTWOOD: return MOOD_GOLD;
@@ -302,14 +375,12 @@ const char *waypoint(int x,int z,int *tx,int *tz)
         if(from) return name;
     }
     if(realm(x,z)) return name;
-    // A köztes szigetekhez úszni kell.
-    int ferry=-1;
-    if(z>=SOUTH || *tz>=FAR_SOUTH) return name; // Délen szárazföld és híd vezet
-    if(x<106 && *tx>=128) ferry=8;
-    else if(x>=224 && *tx<200) ferry=11;
-    else if(x>=128 && x<200 && *tx>=224) ferry=10;
-    else if(x>=128 && x<200 && *tx<106) ferry=9;
-    if(ferry<0) return name;
+    // Kontinensek közt rév visz. Nyugatról északra keleten át. A szigetekhez úszni kell.
+    int from=continent(x,z),to=continent(*tx,*tz),ferry=-1;
+    if(!from || !to || from==to) return name;
+    if(from==1) ferry=8;
+    else if(from==2) ferry=to==1?9:10;
+    else ferry=11;
     *tx=gates[ferry].x;
     *tz=gates[ferry].z;
     return "Rév";

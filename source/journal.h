@@ -28,9 +28,10 @@ typedef struct {
     int garas, gift;
     bool squad; // Csak úgy számít, ha egy társ is a közelben van
     uint8_t game; // TASK_
-    const int16_t (*trail)[2]; // Nyomkövetés: count pont sorban, vagy NULL
+    int16_t (*trail)[2]; // Nyomkövetés: count pont sorban, vagy NULL
 } Quest;
 
+void journal_init(void); // A world_init után: a célok a világbeli helyükre kerülnek
 const Quest *journal_current(const Journal *j,int line); // NULL: a szálnak vége
 bool journal_taken(const Journal *j,int line);
 bool journal_ready(const Journal *j,int line); // Kész, jár a jutalom

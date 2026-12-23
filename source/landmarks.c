@@ -119,11 +119,11 @@ static void window_row(int y, int z, int gap, int size)
     gfx_glow(false);
 }
 
-static void tall_house(int x, int seed, bool simple)
+static void tall_house(int look, int seed, bool simple)
 {
     static const rgb roofs[4] = { RGB15(29, 14, 10), RGB15(14, 21, 28), RGB15(20, 27, 14), RGB15(26, 17, 26) };
     static const rgb walls[3] = { RGB15(31, 27, 21), RGB15(27, 28, 24), RGB15(30, 23, 18) };
-    rgb roof = x >= 224 && x < REALM_X ? RGB15(16, 25, 31) : x >= 128 && x < 224 ? RGB15(28, 12, 7) : roofs[seed & 3];
+    rgb roof = look == MOOD_ICE || look == MOOD_BLACK ? RGB15(16, 25, 31) : look == MOOD_FIRE || look == MOOD_LAVA ? RGB15(28, 12, 7) : roofs[seed & 3];
     rgb wall = walls[seed % 3];
     glRotateZi((seed % 5 - 2) * 70); // Semmi nem függőleges
     if (simple)
@@ -234,7 +234,7 @@ static void crane(int seed)
 
 static void dead_tree(int x, int z, int seed, bool simple)
 {
-    rgb bark = z >= 176 && x < 128 ? RGB15(14, 11, 18) : RGB15(17, 17, 22);
+    rgb bark = mood(x, z) == MOOD_NIGHT ? RGB15(14, 11, 18) : RGB15(17, 17, 22);
     glRotateYi(seed * 128);
     part(0, -4, 0, 6, 62, 6, simple ? 0 : 14, TILE_BARK, bark);
     if (simple)
@@ -530,7 +530,7 @@ bool landmark_draw(PropId prop, int x, int z, int seed, int frame, bool simple)
         case PROP_ARCH: arch(x, z); break;
         case PROP_STATUE: statue(); break;
         case PROP_FOUNTAIN: fountain(frame); break;
-        case PROP_TALL_HOUSE: tall_house(x, seed, simple); break;
+        case PROP_TALL_HOUSE: tall_house(mood(x, z), seed, simple); break;
         case PROP_BARREL_HOUSE: barrel_house(seed, simple); break;
         case PROP_BOOT_HOUSE: boot_house(seed, simple); break;
         case PROP_AQUEDUCT: aqueduct(); break;

@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "fx.h"
+#include "land.h"
 #include "regions.h"
 
 // A szint a megadott helytől távolodva nő: ott lép be a játékos a vidékre.
@@ -15,46 +16,90 @@ static const struct
     Pack packs[PACK_KINDS];
 } regions[FIRST_HALL] = {
     [GREEN] = { "Zöldhon", 1, 9, MOB_OLD_WOLF, 60, 50, 75,
-                { { MOB_WOLF, 1, 1, 5 }, { MOB_SLIME, 3, 4, 3 } } },
+                { { MOB_WOLF, 1, 1, 5 }, { MOB_SLIME, 3, 4, 3 }, { MOB_BOAR, 1, 1, 3 },
+                  { MOB_GNOME, 2, 3, 2 }, { MOB_WASP, 3, 4, 2 }, { MOB_FOX, 1, 1, 2 },
+                  { MOB_RABBIT, 2, 4, 4 }, { MOB_DEER, 2, 3, 3 }, { MOB_SHEEP, 3, 5, 2 } } },
     [COAST] = { "Gyöngyzátony", 7, 12, MOB_OLGA, 98, 44, 60,
-                { { MOB_REEF_CRAB, 2, 2, 4 }, { MOB_SPORE, 3, 3, 2 } } },
+                { { MOB_REEF_CRAB, 2, 2, 4 }, { MOB_SPORE, 3, 3, 2 }, { MOB_SNAKE, 1, 1, 2 },
+                  { MOB_RAT, 3, 4, 2 }, { MOB_CROCODILE, 1, 1, 2 }, { MOB_MIMIC, 1, 1, 1 },
+                  { MOB_GULL, 3, 5, 4 }, { MOB_TURTLE, 1, 2, 3 }, { MOB_RABBIT, 2, 3, 1 } } },
     [FIRE] = { "Hamuföld", 10, 15, MOB_IGNAC, 134, 44, 70,
-               { { MOB_EMBER, 2, 3, 4 }, { MOB_LAVA_GIANT, 1, 1, 2 } } },
+                { { MOB_EMBER, 2, 3, 4 }, { MOB_LAVA_GIANT, 1, 1, 2 }, { MOB_FOX, 2, 2, 3 },
+                  { MOB_VULTURE, 1, 2, 2 }, { MOB_CAULDRON, 1, 2, 2 }, { MOB_HYENA, 2, 3, 2 },
+                  { MOB_GOAT, 2, 3, 3 }, { MOB_SNAIL, 1, 2, 2 } } },
     [ICE] = { "Fagyperem", 17, 23, MOB_DENES, 230, 44, 80,
-              { { MOB_LYNX, 1, 1, 5 }, { MOB_WARDEN_ICE, 1, 1, 3 } } },
+                { { MOB_LYNX, 1, 1, 5 }, { MOB_WARDEN_ICE, 1, 1, 3 }, { MOB_POLAR_BEAR, 1, 1, 3 },
+                  { MOB_SNOWMAN, 2, 3, 3 }, { MOB_OWL, 1, 2, 2 }, { MOB_TEAPOT, 1, 2, 1 },
+                  { MOB_PENGUIN, 4, 5, 4 }, { MOB_GOAT, 2, 3, 2 }, { MOB_RABBIT, 2, 3, 2 } } },
     [GROVE] = { "Spóraliget", 4, 9, MOB_KARCSI, 60, 50, 60,
-                { { MOB_SPORE, 3, 4, 3 }, { MOB_SLIME, 3, 4, 1 } } },
+                { { MOB_SPORE, 3, 4, 3 }, { MOB_SLIME, 3, 4, 1 }, { MOB_SPIDER, 1, 2, 2 },
+                  { MOB_GNOME, 2, 3, 2 }, { MOB_WASP, 3, 4, 1 }, { MOB_BOAR, 1, 1, 1 },
+                  { MOB_SNAIL, 1, 2, 3 }, { MOB_DEER, 2, 2, 2 } } },
     [CAVERN] = { "Harmadik Műszak", 6, 7, 0, 0, 0, 0, { { MOB_EMBER, 3, 3, 1 }, { MOB_MINE_BRUTE, 1, 1, 0 } } },
     [SWAMP] = { "Csatornamocsár", 5, 9, MOB_NANDI, 60, 90, 30,
-                { { MOB_SLIME, 4, 5, 3 }, { MOB_SPORE, 2, 3, 2 } } },
-    [GRAVES] = { "Fizetős temető", 5, 9, MOB_VENDEL, 30, 100, 50, { { MOB_BONES, 2, 2, 1 } } },
-    [GEESE] = { "Libatelep", 4, 8, MOB_HEAD_GOOSE, 52, 124, 30, { { MOB_GOOSE, 4, 5, 1 } } },
+                { { MOB_SLIME, 4, 5, 3 }, { MOB_SPORE, 2, 3, 2 }, { MOB_CROCODILE, 1, 1, 3 },
+                  { MOB_SNAKE, 1, 2, 3 }, { MOB_RAT, 4, 5, 2 }, { MOB_WASP, 3, 4, 1 },
+                  { MOB_TURTLE, 1, 2, 3 }, { MOB_SNAIL, 1, 2, 2 } } },
+    [GRAVES] = { "Fizetős temető", 5, 9, MOB_VENDEL, 30, 100, 50,
+                { { MOB_BONES, 2, 2, 4 }, { MOB_SPIDER, 1, 2, 2 }, { MOB_RAT, 3, 4, 2 },
+                  { MOB_MUMMY, 1, 2, 2 }, { MOB_OWL, 1, 2, 2 }, { MOB_MIMIC, 1, 1, 1 },
+                  { MOB_RABBIT, 2, 3, 2 }, { MOB_SNAIL, 1, 2, 1 } } },
+    [GEESE] = { "Libatelep", 4, 8, MOB_HEAD_GOOSE, 52, 124, 30,
+                { { MOB_GOOSE, 4, 5, 4 }, { MOB_FOX, 1, 2, 2 }, { MOB_GNOME, 2, 3, 2 },
+                  { MOB_WASP, 3, 4, 1 }, { MOB_LOST_SIGN, 1, 1, 1 }, { MOB_BOAR, 1, 1, 1 },
+                  { MOB_SHEEP, 3, 5, 3 }, { MOB_RABBIT, 2, 3, 2 } } },
     [DARKWOOD] = { "Éjerdő", 12, 18, MOB_ALADAR, 52, 180, 130,
-                   { { MOB_SHADE, 2, 2, 4 }, { MOB_WOLF, 1, 1, 3 } } },
+                { { MOB_SHADE, 2, 2, 4 }, { MOB_WOLF, 1, 1, 3 }, { MOB_SPIDER, 2, 3, 3 },
+                  { MOB_OWL, 1, 2, 2 }, { MOB_BEAR, 1, 1, 2 }, { MOB_LOST_SIGN, 1, 2, 2 },
+                  { MOB_DEER, 2, 3, 3 }, { MOB_SNAIL, 1, 2, 2 } } },
     [LAVAFIELD] = { "Lángtorok", 16, 21, MOB_SARI, 166, 180, 130,
-                    { { MOB_MAGMA, 1, 2, 4 }, { MOB_EMBER, 3, 3, 2 } } },
+                { { MOB_MAGMA, 1, 2, 4 }, { MOB_EMBER, 3, 3, 2 }, { MOB_FOX, 2, 2, 2 },
+                  { MOB_CAULDRON, 1, 2, 2 }, { MOB_VULTURE, 1, 2, 2 }, { MOB_HYENA, 2, 3, 2 },
+                  { MOB_GOAT, 2, 3, 2 }, { MOB_SNAIL, 1, 2, 2 } } },
     [BLACK_ICE] = { "Feketejég", 20, 25, MOB_FLORIAN, 250, 180, 130,
-                    { { MOB_FROST, 2, 2, 4 }, { MOB_BONES, 2, 2, 2 } } },
+                { { MOB_FROST, 2, 2, 4 }, { MOB_BONES, 2, 2, 2 }, { MOB_POLAR_BEAR, 1, 1, 3 },
+                  { MOB_SNOWMAN, 2, 3, 2 }, { MOB_OWL, 1, 2, 2 }, { MOB_MIMIC, 1, 1, 1 },
+                  { MOB_PENGUIN, 3, 5, 3 }, { MOB_GOAT, 2, 3, 1 } } },
     [DREAM] = { "Túlfüst", 12, 17, MOB_OUT_OF_TUNE, 348, 82, 110,
-                { { MOB_WISP, 3, 4, 4 }, { MOB_WILD_PIANO, 1, 1, 2 } } },
+                { { MOB_WISP, 3, 4, 4 }, { MOB_WILD_PIANO, 1, 1, 2 }, { MOB_TEAPOT, 2, 3, 3 },
+                  { MOB_LOST_SIGN, 1, 2, 2 }, { MOB_MIMIC, 1, 1, 1 }, { MOB_MONKEY, 2, 3, 2 },
+                  { MOB_SNAIL, 1, 3, 3 }, { MOB_TOUCAN, 2, 3, 2 } } },
     [ASHTRAY] = { "Hamutál", 24, 32, MOB_SAMU, 348, 242, 110,
-                  { { MOB_STUB, 1, 1, 3 }, { MOB_MAGMA, 1, 2, 3 }, { MOB_EMBER, 3, 3, 2 } } },
+                { { MOB_STUB, 1, 1, 3 }, { MOB_MAGMA, 1, 2, 3 }, { MOB_EMBER, 3, 3, 2 },
+                  { MOB_RAT, 4, 5, 2 }, { MOB_CAULDRON, 1, 2, 2 }, { MOB_MUMMY, 1, 2, 2 },
+                  { MOB_SNAIL, 2, 3, 3 }, { MOB_TURTLE, 1, 1, 1 } } },
     [GOLDWOOD] = { "Aranyerdő", 13, 18, MOB_TIHAMER, 52, 330, 140,
-                   { { MOB_STUMP, 2, 3, 4 }, { MOB_WOLF, 1, 1, 3 } } },
+                { { MOB_STUMP, 2, 3, 4 }, { MOB_WOLF, 1, 1, 3 }, { MOB_BEAR, 1, 1, 2 },
+                  { MOB_BOAR, 1, 2, 3 }, { MOB_LOST_SIGN, 1, 1, 1 }, { MOB_WASP, 3, 4, 2 },
+                  { MOB_DEER, 2, 3, 3 }, { MOB_SHEEP, 3, 5, 2 }, { MOB_RABBIT, 2, 3, 2 } } },
     [DESERT] = { "Szomjas-sivatag", 16, 22, MOB_FERENC, 160, 330, 140,
-                 { { MOB_SCORPION, 1, 1, 5 }, { MOB_BONES, 2, 2, 2 } } },
+                { { MOB_SCORPION, 1, 1, 5 }, { MOB_BONES, 2, 2, 2 }, { MOB_SHARK, 1, 1, 2 },
+                  { MOB_CACTUS, 1, 2, 3 }, { MOB_MUMMY, 1, 2, 2 }, { MOB_HYENA, 2, 3, 2 },
+                  { MOB_VULTURE, 1, 2, 2 }, { MOB_CAMEL, 2, 3, 4 }, { MOB_TURTLE, 1, 1, 2 } } },
     [JUNGLE] = { "Pöfetegdzsungel", 20, 27, MOB_PUKKANCS, 268, 330, 140,
-                 { { MOB_PUFFER, 2, 3, 4 }, { MOB_SPORE, 3, 4, 2 } } },
+                { { MOB_PUFFER, 2, 3, 4 }, { MOB_SPORE, 3, 4, 2 }, { MOB_MONKEY, 2, 4, 3 },
+                  { MOB_SNAKE, 1, 2, 2 }, { MOB_CROCODILE, 1, 1, 2 }, { MOB_WASP, 3, 5, 2 },
+                  { MOB_SPIDER, 1, 2, 2 }, { MOB_TOUCAN, 2, 4, 4 }, { MOB_SNAIL, 1, 2, 2 } } },
     [DEPTHS] = { "Alvilág", 10, 18, MOB_OLD_BAT, 400, 410, 90,
-                 { { MOB_BAT, 4, 5, 4 }, { MOB_SPORE, 2, 3, 2 } } },
+                { { MOB_BAT, 4, 5, 4 }, { MOB_SPORE, 2, 3, 2 }, { MOB_RAT, 3, 5, 2 },
+                  { MOB_SPIDER, 1, 3, 2 }, { MOB_MIMIC, 1, 1, 1 }, { MOB_MUMMY, 1, 2, 1 },
+                  { MOB_SLIME, 2, 4, 1 }, { MOB_SNAIL, 1, 2, 2 } } },
     [ABYSS] = { "Tengerfenék", 18, 26, MOB_VAKSI, 568, 88, 90,
-                { { MOB_ANGLER, 1, 1, 4 }, { MOB_REEF_CRAB, 2, 3, 3 } } },
+                { { MOB_ANGLER, 1, 1, 4 }, { MOB_REEF_CRAB, 2, 3, 3 }, { MOB_SHARK, 1, 1, 3 },
+                  { MOB_SNAKE, 1, 2, 2 }, { MOB_TEAPOT, 1, 2, 1 }, { MOB_MIMIC, 1, 1, 1 },
+                  { MOB_FISH, 4, 5, 5 }, { MOB_TURTLE, 1, 2, 2 } } },
     [HARTWOOD] = { "Szarvasliget", 10, 14, MOB_AGOSTON, 104, 162, 24,
-                   { { MOB_HART, 1, 2, 4 }, { MOB_LANTERN, 2, 3, 3 } } },
+                { { MOB_HART, 1, 2, 4 }, { MOB_LANTERN, 2, 3, 3 }, { MOB_BEAR, 1, 1, 2 },
+                  { MOB_OWL, 1, 2, 2 }, { MOB_SPIDER, 1, 2, 2 }, { MOB_GNOME, 2, 3, 1 },
+                  { MOB_DEER, 2, 3, 3 }, { MOB_RABBIT, 2, 3, 2 } } },
     [AMBER] = { "Borostyánlépcső", 14, 18, MOB_BORBALA, 108, 226, 26,
-                { { MOB_SCARAB, 1, 2, 4 }, { MOB_SANDMAGE, 1, 1, 3 } } },
+                { { MOB_SCARAB, 1, 2, 4 }, { MOB_SANDMAGE, 1, 1, 3 }, { MOB_WASP, 2, 4, 2 },
+                  { MOB_SNAKE, 1, 2, 2 }, { MOB_CACTUS, 1, 1, 1 }, { MOB_BEAR, 1, 1, 1 },
+                  { MOB_CAMEL, 2, 2, 2 }, { MOB_GOAT, 2, 3, 3 } } },
     [STORMPEAK] = { "Vihartű", 18, 23, MOB_VIKTOR, 108, 266, 26,
-                    { { MOB_RIMEWOLF, 2, 3, 4 }, { MOB_THUNDERBIRD, 1, 1, 3 } } },
+                { { MOB_RIMEWOLF, 2, 3, 4 }, { MOB_THUNDERBIRD, 1, 1, 3 }, { MOB_BOAR, 1, 2, 2 },
+                  { MOB_VULTURE, 1, 2, 2 }, { MOB_SNOWMAN, 1, 2, 1 }, { MOB_LOST_SIGN, 1, 1, 1 },
+                  { MOB_GOAT, 2, 3, 3 }, { MOB_SHEEP, 3, 4, 3 } } },
 };
 
 const Pack *region_pack(int area, int slot)
@@ -87,9 +132,13 @@ int region_level(int area, int x, int z)
     region_levels(area, &low, &high);
     if (!region_name(area) || !regions[area].span)
         return low;
-    int far = fx_length((x - regions[area].x) * 16, (z - regions[area].z) * 16) / 16;
-    return low + (high - low) * fx_clamp(far, 0, regions[area].span) / regions[area].span;
+    int from_x, from_z, span = regions[area].span * 9 / 2;
+    land_from_plan(regions[area].x, regions[area].z, &from_x, &from_z);
+    int far = fx_length((x - from_x) * 16, (z - from_z) * 16) / 16;
+    return low + (high - low) * fx_clamp(far, 0, span) / span;
 }
+
+bool mob_peaceful(int kind) { return (kind >= MOB_RABBIT && kind <= MOB_CAMEL) || (kind >= MOB_GULL && kind <= MOB_SNAIL); }
 
 bool mob_rare(int kind) { return kind >= RARE_FIRST && kind <= RARE_LAST; }
 
@@ -104,9 +153,36 @@ int mob_base(int kind)
     return mob_rare(kind) ? like[kind - RARE_FIRST] : kind;
 }
 
+// Az új fajok a régiek fogásait használják: ki kinek a szokásai szerint harcol.
+int mob_habits(int kind)
+{
+    switch (kind)
+    {
+        case MOB_BOAR: return MOB_HART;
+        case MOB_BEAR: case MOB_POLAR_BEAR: return MOB_REEF_CRAB;
+        case MOB_FOX: return MOB_EMBER;
+        case MOB_HYENA: return MOB_WOLF;
+        case MOB_CROCODILE: case MOB_SHARK: case MOB_MIMIC: return MOB_LYNX;
+        case MOB_RAT: return MOB_GOOSE;
+        case MOB_VULTURE: return MOB_THUNDERBIRD;
+        case MOB_OWL: return MOB_SHADE;
+        case MOB_SNAKE: case MOB_SPIDER: case MOB_WASP: return MOB_SCORPION;
+        case MOB_MONKEY: return MOB_SPORE;
+        case MOB_CAULDRON: return MOB_PUFFER;
+        case MOB_TEAPOT: return MOB_WISP;
+        case MOB_LOST_SIGN: return MOB_STUMP;
+        case MOB_SNOWMAN: return MOB_FROST;
+        case MOB_CACTUS: return MOB_SCARAB;
+        case MOB_GNOME: case MOB_MUMMY: return MOB_BONES;
+        default: return mob_base(kind);
+    }
+}
+
 bool mob_social(int kind)
 {
-    switch (mob_base(kind))
+    if (mob_peaceful(kind))
+        return true; // Az egész nyáj egyszerre ijed meg
+    switch (mob_habits(kind))
     {
         case MOB_GOOSE: case MOB_BAT: case MOB_WISP: case MOB_SPORE: case MOB_BONES: case MOB_STUMP: case MOB_FROST:
         case MOB_RIMEWOLF: case MOB_LANTERN:
@@ -118,7 +194,16 @@ bool mob_social(int kind)
 
 int mob_notice(int kind)
 {
-    switch (mob_base(kind))
+    if (mob_peaceful(kind))
+        return kind == MOB_TURTLE || kind == MOB_SNAIL ? 30 : 56;
+    switch (kind)
+    {
+        case MOB_MIMIC: return 34; // Ládának adja ki magát
+        case MOB_CROCODILE: case MOB_CACTUS: return 48;
+        case MOB_BEAR: return 60;
+        default: break;
+    }
+    switch (mob_habits(kind))
     {
         case MOB_SLIME: return 40; // Lusta: szinte rá kell lépni
         case MOB_WOLF: case MOB_LYNX: case MOB_ANGLER: case MOB_RIMEWOLF: case MOB_THUNDERBIRD: return 88;
@@ -131,7 +216,9 @@ int mob_notice(int kind)
 
 int mob_roam(int kind)
 {
-    switch (mob_base(kind))
+    if (kind == MOB_MIMIC)
+        return 1;
+    switch (mob_habits(kind))
     {
         case MOB_WOLF: case MOB_LYNX: case MOB_SCORPION: case MOB_ANGLER: case MOB_HART: case MOB_THUNDERBIRD: return 80; // Magányos kóborlók
         case MOB_SLIME: case MOB_BONES: return 26;

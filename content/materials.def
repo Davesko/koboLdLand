@@ -39,6 +39,8 @@ MATERIAL(33, SLIME,       "Nyálka",         HERB,  0, SLIME,  RARITY + 1)
 MATERIAL(34, BONE,        "Csont",          FOOD,  0, BONE,   IRON)
 MATERIAL(35, FEATHER,     "Libatoll",       FIBER, 0, FEATHER, IRON)
 MATERIAL(36, BOSSHEART,   "Főnökszív",      NONE,  0, HEART,  SKIN + 1)
+// Vadakból, a szakácsnak
+MATERIAL(39, MEAT,        "Vadhús",         FOOD,  0, LEG,    SKIN + 1)
 // Recepteket rejtenek, a Receptek lapon olvashatók el.
 MATERIAL(37, SCROLL,      "Recepttekercs",  NONE,  0, SCROLL, SKIN + 5)
 MATERIAL(38, NOTE,        "Régi jegyzet",   NONE,  0, BOOK,   LEATHER)

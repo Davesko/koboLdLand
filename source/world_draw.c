@@ -1,8 +1,11 @@
 #include "world_draw.h"
 
+#include "flora.h"
+#include "signs.h"
 #include "wilds.h"
 
 #include <nds.h>
+#include <stdlib.h>
 
 #include "gfx.h"
 #include "landmarks.h"
@@ -71,6 +74,14 @@ static rgb land(int ground)
     }
 }
 
+// A csúcsok a darab legmélyebb pontjához képest állnak: a hegytető magassága nem
+// férne el a számábrázolásban.
+static inline int corner_height(const Chunk *chunk, int x, int z)
+{
+    int32_t up = chunk->height[z][x] - chunk->base;
+    return (up < FX(15.9) ? up : FX(15.9)) >> 1;
+}
+
 // Egy lap a darabon belül, x0..x1 és z0..z1 mező. A mátrix már a darab sarkán áll.
 ITCM_CODE static void ground_quad(const Chunk *chunk, int tile, int x0, int z0, int x1, int z1)
 {
@@ -81,7 +92,7 @@ ITCM_CODE static void ground_quad(const Chunk *chunk, int tile, int x0, int z0, 
         int x = corner[i][0], z = corner[i][1];
         gfx_color(tint, chunk->shade[z][x]);
         gfx_uv(tile, corner[i][2], corner[i][3]);
-        glVertex3v16(x * FX_ONE / 2, chunk->height[z][x] >> 1, z * FX_ONE / 2);
+        glVertex3v16(x * FX_ONE / 2, corner_height(chunk, x, z), z * FX_ONE / 2);
     }
     gfx_count++;
 }
@@ -97,7 +108,7 @@ static void ground_half(const Chunk *chunk, int tile, int lx, int lz, int corner
         int x = lx + at[0], z = lz + at[1];
         gfx_color(land(chunk->ground[lz][lx]), chunk->shade[z][x]);
         gfx_uv(tile, at[0] * 16, at[1] * 16);
-        glVertex3v16(x * FX_ONE / 2, chunk->height[z][x] >> 1, z * FX_ONE / 2);
+        glVertex3v16(x * FX_ONE / 2, corner_height(chunk, x, z), z * FX_ONE / 2);
     }
     gfx_count++;
 }
@@ -185,13 +196,17 @@ static void draw_mushroom(bool big, int seed)
     gfx_glow(false);
 }
 
-static void draw_house(int x,int seed,bool sign)
+// A tűzvidékiek teteje vörös, az északiaké kék.
+static bool cold_roof(int mood) { return mood==MOOD_ICE || mood==MOOD_BLACK; }
+static bool hot_roof(int mood) { return mood==MOOD_FIRE || mood==MOOD_LAVA; }
+
+static void draw_house(int seed,bool sign)
 {
     static const Box walls = { 0, -8, 0, 36, 46, 32, 32, TILE_WALL, TILE_DOOR, TILE_WALL };
     static const Box roof = { 0, 36, 0, 46, 34, 42, 8, TILE_ROOF, TILE_ROOF, TILE_ROOF };
     static const Box chimney = { 20, 44, -12, 5, 32, 5, 32, TILE_ROCK, TILE_ROCK, TILE_DARK };
     gfx_box(&walls, WHITE);
-    rgb roof_color=x>=224 && x<REALM_X?RGB15(14,24,31):x>=128 && x<224?RGB15(31,13,6):
+    rgb roof_color=cold_roof(scenery)?RGB15(14,24,31):hot_roof(scenery)?RGB15(31,13,6):
         seed%2?RGB15(20,30,23):RGB15(31,23,15);
     gfx_box(&roof, roof_color);
     if(simple) return;
@@ -209,20 +224,26 @@ static void draw_house(int x,int seed,bool sign)
     }
 }
 
-// Aminek a bejárata délen van, annak cégér jár.
-static bool has_door(int x,int z,int south)
+// Az ajtó, ami a ház déli oldalán nyílik, vagy NULL. Aminek van, annak cégér jár.
+// Csak a közeli kapuk közt keres, az összeset nézni házanként lassú lenne.
+#define DOORS 24
+static const Passage *doors[DOORS];
+static int door_count,door_x=-999,door_z;
+static void find_doors(int x,int z)
 {
-    // Házanként végignézni az összes kaput lassú, a legtöbbnél egy bit eldönti.
-    #define DOOR_BIT(x,z) (((x)*7+(z)*31)&1023)
-    static uint32_t doors[32];
-    static bool ready;
-    for(int i=0;i<gate_count && !ready;i+=2)
-        doors[DOOR_BIT(gates[i].x,gates[i].z)>>5]|=BIT(DOOR_BIT(gates[i].x,gates[i].z)&31);
-    ready=true;
-    if(!(doors[DOOR_BIT(x,z+south)>>5]&BIT(DOOR_BIT(x,z+south)&31))) return false;
-    for(int i=0;i<gate_count;i+=2)
-        if(gates[i].x==x && gates[i].z==z+south) return true;
-    return false;
+    enum { AROUND=60 };
+    if(abs(x-door_x)<8 && abs(z-door_z)<8) return;
+    door_x=x;
+    door_z=z;
+    door_count=0;
+    for(int i=0;i<gate_count && door_count<DOORS;i+=2)
+        if(abs(gates[i].x-x)<AROUND && abs(gates[i].z-z)<AROUND) doors[door_count++]=&gates[i];
+}
+static const Passage *door_of(int x,int z)
+{
+    for(int i=0;i<door_count;i++)
+        if(abs(doors[i]->x-x)<2 && (unsigned)(doors[i]->z-z-2)<5) return doors[i];
+    return NULL;
 }
 
 static void lit(int x,int y,int z,int w,int h,int d,int top,int tile,rgb color)
@@ -237,9 +258,10 @@ static void plain_box(int x,int y,int z,int w,int h,int d,int top,int tile,rgb c
     gfx_box(&(Box){x,y,z,w,h,d,top,tile,tile,tile},color);
 }
 
-static void draw_hall_house(int x)
+static void draw_hall_house(const Passage *door)
 {
-    bool office=x<70 || x==90; // Az Elöljáróság és a levéltár fehér és egyenes, a többi fából van
+    int within=door && indoor(door->tz)?room_index(door->tx,door->tz):-1;
+    bool office=within==ROOM_OFFICE || within==ROOM_ARCHIVE; // Fehér és egyenes, a többi fából van
     gfx_box(&(Box){0,-8,0,70,72,62,32,office?TILE_PLATE:TILE_WALL,office?TILE_WALL:TILE_PLANKS,TILE_WALL},
             office?RGB15(30,31,28):RGB15(31,26,20));
     plain_box(0,62,0,82,46,74,5,TILE_ROOF,office?RGB15(17,20,28):RGB15(31,17,9));
@@ -257,7 +279,7 @@ static void draw_town(PropId prop,int x,int z,int seed)
 {
     switch(prop)
     {
-        case PROP_HALL: draw_hall_house(x); break;
+        case PROP_HALL: draw_hall_house(door_of(x,z)); break;
         case PROP_BOAT:
             plain_box(0,-6,0,40,24,24,30,TILE_WALL,WHITE);
             plain_box(0,16,0,46,34,30,9,TILE_PLANKS,RGB15(26,18,12)); // A hajó feneke a tető
@@ -265,7 +287,7 @@ static void draw_town(PropId prop,int x,int z,int seed)
             lit(14,4,25,5,8,1,32,TILE_PLAIN,RGB15(31,21,6));
             break;
         case PROP_TOWER:
-            if(x>=40 && x<104 && z>=32 && z<96)
+            if(settlement_at(x,z)==&settlements[0]) // A fővárosé
             {
                 plain_box(0,-12,0,27,125,27,29,TILE_ROCK,RGB15(31,30,27));
                 plain_box(0,105,0,32,14,32,32,TILE_WALL,WHITE);
@@ -283,7 +305,7 @@ static void draw_town(PropId prop,int x,int z,int seed)
             lit(0,60,22,5,9,2,32,TILE_PLAIN,RGB15(31,21,6));
             break;
         case PROP_WALL:
-            if(x>=56 && x<88 && z>=32 && z<64)
+            if(settlement_at(x,z)==&settlements[0])
             {
                 plain_box(0,-16,0,16,90,16,32,TILE_ROCK,RGB15(30,29,27));
                 if(!simple && ((x+z)&1)) plain_box(0,74,0,15,14,15,32,TILE_WALL,WHITE);
@@ -386,12 +408,15 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
         { 0, 26, 0, 5, 10, 5, 28, TILE_STRAW, TILE_STRAW, TILE_STRAW },
     };
     int seed = (x * 31 + z * 17) & 255;
+    int wide = world_prop_width(prop, z), high = world_prop_height(prop, z);
 
     glPushMatrix();
     gfx_translate(x * FX_ONE + FX_ONE / 2, y, z * FX_ONE + FX_ONE / 2);
+    if (wide != 16 || high != 16)
+        glScalef32(wide * FX_ONE / 16, high * FX_ONE / 16, wide * FX_ONE / 16);
 
     if ((prop == PROP_HOUSE || prop == PROP_TALL_HOUSE || prop == PROP_BARREL_HOUSE || prop == PROP_BOOT_HOUSE
-         || prop == PROP_BOAT || prop == PROP_MUD_HOUSE || prop == PROP_TENT) && !has_door(x, z, 2))
+         || prop == PROP_BOAT || prop == PROP_MUD_HOUSE || prop == PROP_TENT) && !door_of(x, z))
         glRotateYi((seed % 9 - 4) * 260);
     if (prop == PROP_TREE || prop == PROP_ROCK || prop == PROP_BIG_MUSHROOM)
     {
@@ -406,14 +431,9 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
         case PROP_MUSHROOM:     draw_mushroom(false, seed); break;
         case PROP_BIG_MUSHROOM: draw_mushroom(true, seed); break;
         case PROP_ROCK:
-            if(!indoor(z) && y>FX(5))
-            {
-                plain_box(0,-16,0,17,70+seed%53,15,7,TILE_ROCK,RGB15(22,24,28));
-                if(!simple) plain_box(10,-6,5,9,47,10,8,snowy?TILE_SNOW:TILE_ROCK,WHITE);
-            }
-            else gfx_box(&rock,WHITE);
+            gfx_box(&rock,WHITE);
             break;
-        case PROP_HOUSE:        draw_house(x,seed,has_door(x,z,2)); break;
+        case PROP_HOUSE:        draw_house(seed,door_of(x,z)); break;
         case PROP_TENT:         gfx_box(&tent, WHITE); break;
         case PROP_CAMPFIRE:     DRAW(fire, WHITE); break;
         case PROP_DUMMY:        DRAW(dummy, WHITE); break;
@@ -438,7 +458,8 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
                         j?RGB15(12,27,24):RGB15(31,15,9));
             break;
         default:
-            if(!wilds_draw(prop,x,z,seed,now,simple) && !landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
+            if(prop==PROP_SIGNPOST) signs_draw(x,z,simple);
+            else if(!flora_draw(prop,seed,scenery,snowy,now,simple) && !wilds_draw(prop,x,z,seed,now,simple) && !landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
             break;
     }
     glPopMatrix(1);
@@ -459,6 +480,8 @@ static bool blocks_view(PropId prop, int x, int z)
 {
     switch (prop)
     {
+        case PROP_BUSH: case PROP_FERN: case PROP_LOG: case PROP_STUMP: case PROP_FLOWERS: case PROP_REEDS:
+        case PROP_PEBBLES: case PROP_THORNS: case PROP_ICICLES: case PROP_ROCK_ARCH:
         case PROP_MUSHROOM: case PROP_CAMPFIRE: case PROP_DUMMY: case PROP_LAMP: case PROP_CROP:
         case PROP_FENCE: case PROP_BARREL: case PROP_GRAVE: case PROP_RUG: case PROP_STOOL:
         case PROP_PEW: case PROP_EYE_FLOWER: case PROP_BAR: case PROP_BED: case PROP_SOLID:
@@ -474,7 +497,7 @@ static bool blocks_view(PropId prop, int x, int z)
     int32_t s = sinLerp(view->yaw), c = cosLerp(view->yaw);
     int32_t forward = fx_mul(dx, s) + fx_mul(dz, c);
     int32_t side = fx_mul(dx, c) - fx_mul(dz, s);
-    int32_t reach = world_prop_half(prop) || prop == PROP_ARCH || prop == PROP_AQUEDUCT ? FX(2) : FX(1.1);
+    int32_t reach = FX(0.6) + (prop == PROP_ARCH || prop == PROP_AQUEDUCT ? FX(2) : world_prop_width(prop, z) * FX_ONE / 32);
     int32_t to_hero = fx_length(gfx_origin[0] - view->x, gfx_origin[2] - view->z);
     return forward < to_hero && side > -reach && side < reach;
 }
@@ -509,9 +532,9 @@ static void each_chunk(ChunkFn fn)
 static void ground_chunk(const Chunk *chunk)
 {
     int32_t x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
-    scenery = mood(chunk->cx * 8, chunk->cz * 8);
+    scenery = chunk->mood;
     glPushMatrix();
-    gfx_translate(x0, 0, z0);
+    gfx_translate(x0, chunk->base, z0);
     glBegin(GL_QUADS);
     for (int z = 0; z < CHUNK_CELLS; z += 2)
         for (int x = 0; x < CHUNK_CELLS; x += 2)
@@ -527,6 +550,7 @@ static bool tiny(PropId prop)
     switch (prop)
     {
         case PROP_MUSHROOM: case PROP_EYE_FLOWER: case PROP_BARREL: case PROP_CROP: case PROP_FENCE:
+        case PROP_FERN: case PROP_FLOWERS: case PROP_REEDS: case PROP_PEBBLES: case PROP_THORNS: case PROP_STUMP:
         case PROP_CORAL: case PROP_TRAP_FLOWER: case PROP_GRAVE: case PROP_STOOL: case PROP_BOARD: case PROP_DUMMY: case PROP_CAMPFIRE:
             return true;
         default:
@@ -542,7 +566,8 @@ static void prop_cell(const Chunk *chunk, int lx, int lz)
     {
         // A nagy épületek széle már akkor is látszhat, amikor a közepük még nem.
         int half = world_prop_half(prop);
-        int32_t wide = half > 1 || prop == PROP_CAVE_MOUTH ? FX(half + 1) : prop == PROP_AQUEDUCT || prop == PROP_SHIP ? FX(4) : FX(1.6);
+        int32_t wide = half || prop == PROP_CAVE_MOUTH ? (world_prop_reach(prop, z) + 2) * FX_ONE : prop == PROP_AQUEDUCT || prop == PROP_SHIP ? FX(8)
+                       : prop == PROP_ELDER_TREE || prop == PROP_ROCK_ARCH ? FX(4.5) : world_prop_width(prop, z) * FX(1.6) / 24;
         int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
         if (in_view(view, px, pz, wide)
             && !(prop == PROP_CATHEDRAL
@@ -592,21 +617,24 @@ static void meadow(const Chunk *chunk,int lx,int lz)
     if(!in_view(view,px,pz,FX(0.4)) || depth>FX(9)) return;
     glPushMatrix();
     gfx_translate(px,world_height(px,pz),pz);
-    plain_box(0,-3,0,6,9+(seed%7),5,4,TILE_LEAVES,g==GROUND_SNOW?RGB15(20,27,31):RGB15(23,31,15));
+    bool snowy=g==GROUND_SNOW;
+    int tile=snowy?TILE_SNOW_LEAVES:TILE_LEAVES;
+    plain_box(0,-3,0,6,9+(seed%7),5,4,tile,snowy?WHITE:RGB15(23,31,15));
     if(depth<FX(6))
     {
-        plain_box(5,-2,2,4,9,4,0,TILE_LEAVES,WHITE);
-        if(seed&4) plain_box(0,8+seed%7,0,3,4,3,23,TILE_PLAIN,seed&8?RGB15(31,16,24):RGB15(31,27,8));
+        plain_box(5,-2,2,4,9,4,0,tile,WHITE);
+        if(seed&4 && !snowy) plain_box(0,8+seed%7,0,3,4,3,23,TILE_PLAIN,seed&8?RGB15(31,16,24):RGB15(31,27,8));
     }
     glPopMatrix(1);
 }
 
 static void prop_chunk(const Chunk *chunk)
 {
+    scenery = chunk->mood;
     if (rocky(chunk))
     {
         glPushMatrix();
-        gfx_translate(chunk->cx * FX(8), 0, chunk->cz * FX(8));
+        gfx_translate(chunk->cx * FX(8), chunk->base, chunk->cz * FX(8));
         wilds_walls(chunk, view->x, view->z);
         glPopMatrix(1);
     }
@@ -788,6 +816,7 @@ void world_draw(const Camera *camera)
     int at_x=gfx_origin[0]>>12,at_z=gfx_origin[2]>>12;
     inside=indoor(at_z);
     room=area_at(at_x,at_z);
+    find_doors(at_x,at_z);
     now++;
     view_far=GFX_FAR - FX(8)*load_ease()/31;
     busy=BUSY-(BUSY-BUSY_LEAST)*load_ease()/31;
@@ -817,13 +846,37 @@ void world_draw(const Camera *camera)
     draw_walls(camera,in_hall(at_z));
 }
 
+// Hol ringat a rév hajója: a kapujához legközelebbi nyílt vízen.
+static bool berth(int i,int32_t *x,int32_t *z)
+{
+    static int16_t at[4][2];
+    static bool known[4];
+    const Passage *g=&gates[8+i];
+    for(int r=2;r<14 && !known[i];r++)
+        for(int k=0;k<8*r && !known[i];k++)
+        {
+            int side=k/(2*r),along=k%(2*r)-r,a=g->x+(side==0?along:side==1?r:side==2?-along:-r),b=g->z+(side==0?-r:side==1?along:side==2?r:-along);
+            if(!world_chunk(a>>3,b>>3)) return false;
+            bool open=true;
+            for(int j=0;j<9;j++) open&=world_ground(a+j%3*2-2,b+j/3-1)==GROUND_WATER;
+            if(!open) continue;
+            at[i][0]=a;
+            at[i][1]=b;
+            known[i]=true;
+        }
+    if(!known[i]) return false;
+    *x=at[i][0]*FX_ONE+FX(0.5);
+    *z=at[i][1]*FX_ONE+FX(0.5);
+    return true;
+}
+
 void world_draw_water(const Camera *camera, int frame)
 {
     glPolyFmt(SOLID);
     for(int i=8;i<12 && !inside;i++)
     {
-        int32_t x=gates[i].x*FX_ONE+FX(0.5),z=FX(42.35);
-        if(fx_length(x-gfx_origin[0],z-gfx_origin[2])>FX(10)) continue;
+        int32_t x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
+        if(fx_length(x-gfx_origin[0],z-gfx_origin[2])>FX(24) || !berth(i-8,&x,&z)) continue;
         glPushMatrix();
         gfx_translate(x,WATER_Y+sinLerp(frame*163)/18,z);
         gfx_box(&(Box){0,-5,0,38,12,16,39,TILE_LOG,TILE_PLANKS,TILE_PLANKS},WHITE);

@@ -1,506 +1,60 @@
 #include "world.h"
-#include <stdlib.h>
-#include "regions.h"
 
-#include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
-typedef struct
-{
-    char letter;
-    const char *name;
-    uint8_t ground;
-    uint8_t hills;
-    char rows[CHUNK_CELLS][CHUNK_CELLS + 1];
-} Piece;
+#include "land.h"
+#include "plan.h"
+#include "regions.h"
 
-#define PIECE(letter, key, name, ground, hills, ...) \
-    { letter, name, GROUND_##ground, hills, { __VA_ARGS__ } },
-static const Piece pieces[] = {
-#include "pieces.def"
-};
-// A déli földrészek darabjai. Egy betű itt mást jelenthet, mint északon.
-static const Piece south_pieces[] = {
-#include "south.def"
-#undef PIECE
-};
+#define CACHE_SIZE 16 // Kettő hatványa. A betöltött terület elfér benne.
+#define LOAD_RANGE 5  // Ennyi darabnyira lát el a kamera
 
-// Több darabon átnyúló helyek egyetlen rajzból.
-typedef struct
-{
-    int16_t x, z, w, h;
-    Piece piece; // Név, talaj, sík terep. A sorai a rows mutatónál vannak.
-    const char *const *rows;
-} Place;
-
-#define PLACE(x, z, w, h, ...) PLACE_ROWS(x, z, __VA_ARGS__)
-#define PLACE_ROWS(x, z, ground, name, ...) \
-    static const char *const place_##x##_##z[] = { __VA_ARGS__ };
-#include "places.def"
-#include "deep.def"
-#undef PLACE
-#undef PLACE_ROWS
-
-static const Place places[] = {
-#define PLACE(x, z, w, h, ground, name, ...) \
-    { x, z, w, h, { 'c', name, GROUND_##ground, 0, { "" } }, place_##x##_##z },
-#include "places.def"
-#include "deep.def"
-#undef PLACE
-};
-#define PLACE_COUNT ((int)(sizeof(places) / sizeof(places[0])))
-
-static const char *const map_rows[] = {
-#define WORLD_ROW(row) row,
-#include "world.def"
-#undef WORLD_ROW
-};
-
-#define PIECE_COUNT ((int)(sizeof(pieces) / sizeof(pieces[0])))
-#define SOUTH_COUNT ((int)(sizeof(south_pieces) / sizeof(south_pieces[0])))
-#define MAP_ROWS    ((int)(sizeof(map_rows) / sizeof(map_rows[0])))
-
-// Darabonként a rajta fekvő hely sorszáma + 1. A helyek széle 8-cal osztható.
-static uint8_t place_grid[WORLD_END / CHUNK_CELLS][REGION_WIDTH / CHUNK_CELLS];
-
-static const Place *place_at(int x, int z)
-{
-    if ((unsigned)x >= REGION_WIDTH || (unsigned)z >= WORLD_END)
-        return NULL;
-    int i = place_grid[z / CHUNK_CELLS][x / CHUNK_CELLS];
-    return i ? &places[i - 1] : NULL;
-}
-
-// A betöltött darabok gyűrűje: kint 9x9 kell belőle, a maradék tartalék.
-#define CACHE_SIZE 16
-#define LOAD_RANGE 5
-
+// A betöltött darabok gyűrűje: egy darab helye a koordinátáiból adódik.
 static Chunk cache[CACHE_SIZE][CACHE_SIZE];
-static const Piece *by_letter[2][128]; // Északon és délen
-static int map_columns;
-
-static uint32_t hash(int x, int z)
-{
-    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)z * 668265263u;
-    h = (h ^ (h >> 13)) * 1274126177u;
-    return h ^ (h >> 16);
-}
-
-// A térképen kívül tó van.
-static const Piece *piece_at(int cx, int cz)
-{
-    const Place *place = place_at(cx * CHUNK_CELLS, cz * CHUNK_CELLS);
-    if (place)
-        return &place->piece;
-    if (cx >= 0 && cz >= 0 && cx < map_columns && cz < MAP_ROWS)
-    {
-        const Piece *piece = by_letter[cz >= FAR_SOUTH / CHUNK_CELLS][map_rows[cz][cx] & 127];
-        if (piece)
-            return piece;
-    }
-    return by_letter[0]['l'];
-}
-
-static inline __attribute__((always_inline)) int floor_div(int a, int b)
-{
-    return a >= 0 ? a / b : -((-a + b - 1) / b);
-}
-
-// A pieces.def és a places.def betűi. Ami nincs itt, az csak talaj.
-static const uint8_t prop_of[128] = {
-    ['T'] = PROP_TREE, ['m'] = PROP_MUSHROOM, ['M'] = PROP_BIG_MUSHROOM, ['R'] = PROP_ROCK,
-    ['H'] = PROP_HOUSE, ['K'] = PROP_TENT, ['F'] = PROP_CAMPFIRE, ['D'] = PROP_DUMMY,
-    ['E'] = PROP_MINE, ['O'] = PROP_BEACON, ['U'] = PROP_TABLE, ['S'] = PROP_SHELF,
-    ['B'] = PROP_HALL, ['X'] = PROP_BOAT, ['V'] = PROP_TOWER, ['W'] = PROP_WALL,
-    ['Q'] = PROP_LAMP, ['Z'] = PROP_STALL, ['G'] = PROP_WELL, ['I'] = PROP_PILLAR,
-    ['N'] = PROP_BOARD, ['J'] = PROP_BARREL, ['C'] = PROP_CROP, ['Y'] = PROP_FENCE,
-    ['A'] = PROP_GRAVE, ['*'] = PROP_CRYSTAL, ['P'] = PROP_PRIVY, ['&'] = PROP_PIANO,
-    ['n'] = PROP_SOLID, ['c'] = PROP_CATHEDRAL, ['g'] = PROP_ARCH, ['k'] = PROP_STATUE,
-    ['f'] = PROP_FOUNTAIN, ['h'] = PROP_TALL_HOUSE, ['q'] = PROP_BARREL_HOUSE,
-    ['o'] = PROP_BOOT_HOUSE, ['a'] = PROP_AQUEDUCT, ['s'] = PROP_SHIP, ['i'] = PROP_WINDMILL,
-    ['j'] = PROP_CRANE, ['t'] = PROP_DEAD_TREE, ['e'] = PROP_EYE_FLOWER, ['r'] = PROP_RIBS,
-    ['y'] = PROP_SPIRE, ['v'] = PROP_VENT, ['l'] = PROP_LAVAFALL, ['z'] = PROP_BUTT,
-    ['d'] = PROP_DRIFT, ['x'] = PROP_SMOKE_GATE, ['%'] = PROP_EMBER_GATE,
-    ['='] = PROP_BAR, ['#'] = PROP_BOOKS, ['!'] = PROP_HEARTH, ['^'] = PROP_CHANDELIER,
-    ['@'] = PROP_ALTAR, ['_'] = PROP_PEW, ['|'] = PROP_COLUMN, ['?'] = PROP_ROULETTE,
-    ['$'] = PROP_SLOTS, ['~'] = PROP_CURTAIN, [','] = PROP_STOOL, [';'] = PROP_PLANT,
-    ['+'] = PROP_ANVIL, ['>'] = PROP_TELESCOPE, ['<'] = PROP_CART, ['/'] = PROP_BED,
-    [':'] = PROP_RUG, ['('] = PROP_TUB,
-    ['1'] = PROP_CAVE_WALL, ['2'] = PROP_PALM, ['3'] = PROP_CACTUS, ['4'] = PROP_GOLD_TREE,
-    ['5'] = PROP_GIANT_TREE, ['6'] = PROP_PYRAMID, ['7'] = PROP_GLOW_SHROOM, ['8'] = PROP_STALAGMITE,
-    ['9'] = PROP_CAVE_MOUTH, ['0'] = PROP_TEMPLE, [')'] = PROP_PALACE, ['u'] = PROP_MUD_HOUSE,
-    [']'] = PROP_CHEST, ['\''] = PROP_CORAL, ['`'] = PROP_KELP,
-    ['['] = PROP_MENHIR, ['{'] = PROP_COLOSSUS, ['}'] = PROP_TRAP_FLOWER,
-};
-
-// A betű alatti talaj. A road igaz, ha a mező úton van.
-static GroundId letter_ground(char letter, GroundId base, bool road)
-{
-    switch (letter)
-    {
-        case 'Q': case 'Z': case 'G': case 'I': case 'N': case 'J': case 'a': case 'k':
-        case 'f': case 'n': case 'x': case '%': case 'z': case 't': case 'e':
-        case '2': case '3': case '4': case '[':
-            return road ? GROUND_PATH : base;
-        case 'p': case 'F': case 'g':
-            return GROUND_PATH;
-        case 'w': case 's':
-            return GROUND_WATER;
-        case 'b':
-            return GROUND_BRIDGE;
-        case 'L': case 'l':
-            return GROUND_LAVA;
-        default:
-            return base;
-    }
-}
-
-// Egy darab vagy egy hely rajzának betűje, hajlítás nélkül.
-static char letter_at(int x, int z, const Piece **piece)
-{
-    const Place *place = place_at(x, z);
-    if (place)
-    {
-        *piece = &place->piece;
-        return place->rows[z - place->z][x - place->x];
-    }
-    int cx = x >> 3, cz = z >> 3;
-    *piece = piece_at(cx, cz);
-    return (*piece)->rows[z - cz * CHUNK_CELLS][x - cx * CHUNK_CELLS];
-}
-
-// Az úton álló kis tárgyak alatt is út van, nem fűfolt.
-static bool on_path(int x, int z)
-{
-    const Piece *piece;
-    return (letter_at(x - 1, z, &piece) == 'p') + (letter_at(x + 1, z, &piece) == 'p')
-         + (letter_at(x, z - 1, &piece) == 'p') + (letter_at(x, z + 1, &piece) == 'p') >= 2;
-}
-
-static GroundId drawn_ground(int x, int z)
-{
-    const Piece *piece;
-    char letter = letter_at(x, z, &piece);
-    // A szomszédokat csak annál a pár betűnél kell megnézni, amelyiknek számít.
-    GroundId off = letter_ground(letter, piece->ground, false);
-    return off == letter_ground(letter, piece->ground, true) || !on_path(x, z) ? off : GROUND_PATH;
-}
-
-// --- A kültér hajlítása ------------------------------------------------------
-// A darabok négyzetrácsát egy lassú zaj meggörbíti: kanyarognak az utak, a
-// patakok és a partok. A települések, a hidak és a kapuk a helyükön maradnak.
-// Az eredmény induláskor készül el, mezőnként egy talaj és egy tárgy.
-
-#define BEND_STEP 4
-#define ROWS      (OUTDOOR_DEPTH / BEND_STEP + 1)
-#define COLUMNS   (REGION_WIDTH / BEND_STEP + 1)
-static int16_t bend[ROWS][COLUMNS][2]; // Tizenhatod mező
-static uint8_t outdoor_ground[OUTDOOR_DEPTH][REGION_WIDTH];
-static uint8_t outdoor_prop[OUTDOOR_DEPTH][REGION_WIDTH];
-static bool still[OUTDOOR_DEPTH / CHUNK_CELLS][REGION_WIDTH / CHUNK_CELLS];
-
-// Sima zaj 0 és FX_ONE között, wave mező hosszú hullámokkal. Beépítve a fordító az
-// állandó wave osztásait szorzásra cseréli: a DS-en lassú az osztás.
-static inline __attribute__((always_inline)) int32_t noise(int x, int z, int wave)
-{
-    int gx = floor_div(x, wave), gz = floor_div(z, wave);
-    int32_t tx = (x - gx * wave) * FX_ONE / wave, tz = (z - gz * wave) * FX_ONE / wave;
-    tx = fx_mul(fx_mul(tx, tx), 3 * FX_ONE - 2 * tx);
-    tz = fx_mul(fx_mul(tz, tz), 3 * FX_ONE - 2 * tz);
-
-    int32_t a = hash(gx, gz) & 4095, b = hash(gx + 1, gz) & 4095;
-    int32_t c = hash(gx, gz + 1) & 4095, d = hash(gx + 1, gz + 1) & 4095;
-    int32_t top = a + fx_mul(b - a, tx);
-    int32_t bottom = c + fx_mul(d - c, tx);
-    return top + fx_mul(bottom - top, tz);
-}
-
-// A noise(x + shift, z, 5) egy egész sorra, osztások nélkül. Induláskor mezőnként
-// kettő kell belőle, egyenként számolva a DS-en másodpercekig tartana.
-#define FINE 5
-static void noise_row(int16_t out[REGION_WIDTH], int shift, int z)
-{
-    int32_t smooth[FINE];
-    for (int i = 0; i < FINE; i++)
-    {
-        int32_t t = i * FX_ONE / FINE;
-        smooth[i] = fx_mul(fx_mul(t, t), 3 * FX_ONE - 2 * t);
-    }
-    int gx = shift / FINE, gz = z / FINE, part = shift % FINE;
-    int32_t tz = smooth[z % FINE];
-    int32_t a = hash(gx, gz) & 4095, c = hash(gx, gz + 1) & 4095;
-    int32_t b = hash(gx + 1, gz) & 4095, d = hash(gx + 1, gz + 1) & 4095;
-    for (int x = 0; x < REGION_WIDTH; x++)
-    {
-        int32_t top = a + fx_mul(b - a, smooth[part]);
-        int32_t bottom = c + fx_mul(d - c, smooth[part]);
-        out[x] = top + fx_mul(bottom - top, tz);
-        if (++part < FINE)
-            continue;
-        part = 0;
-        gx++;
-        a = b;
-        c = d;
-        b = hash(gx + 1, gz) & 4095;
-        d = hash(gx + 1, gz + 1) & 4095;
-    }
-}
-
-static bool is_still(int cx, int cz)
-{
-    return cx < 0 || cz < 0 || cx >= REGION_WIDTH / CHUNK_CELLS || cz >= OUTDOOR_DEPTH / CHUNK_CELLS
-           || still[cz][cx];
-}
-
-static void make_bend(void)
-{
-    for (int cz = 0; cz < OUTDOOR_DEPTH / CHUNK_CELLS; cz++)
-        for (int cx = 0; cx < REGION_WIDTH / CHUNK_CELLS; cx++)
-            still[cz][cx] = place_grid[cz][cx] || strchr("bBPqE", piece_at(cx, cz)->letter);
-    for (int i = 0; i < gate_count; i++)
-        if (gates[i].z < OUTDOOR_DEPTH)
-            still[gates[i].z / CHUNK_CELLS][gates[i].x / CHUNK_CELLS] = true;
-    // A világok széle sem mozdul, különben átlógnának egymásba.
-    for (int cz = 0; cz < OUTDOOR_DEPTH / CHUNK_CELLS; cz++)
-        still[cz][REALM_X / 8 - 1] = still[cz][REALM_X / 8] = still[cz][ABYSS_X / 8 - 1] = true;
-    for (int cx = REALM_X / 8; cx < REGION_WIDTH / CHUNK_CELLS; cx++)
-        still[REALM_TWO / 8 - 1][cx] = still[REALM_TWO / 8][cx] = still[REALM_THREE / 8 - 1][cx] = true;
-
-    // Hány rácspontra van a legközelebbi rögzített darab: két menetben, sakktávolsággal.
-    static uint8_t away[ROWS][COLUMNS];
-    for (int j = 0; j < ROWS; j++)
-        for (int i = 0; i < COLUMNS; i++)
-        {
-            int cx = i / 2, cz = j / 2;
-            bool fixed = false;
-            for (int z = cz - !(j & 1); z <= cz; z++)
-                for (int x = cx - !(i & 1); x <= cx; x++)
-                    fixed |= x >= 0 && z >= 0 && x < REGION_WIDTH / 8 && z < OUTDOOR_DEPTH / 8 && still[z][x];
-            int d = fixed ? 0 : 99;
-            if (i && away[j][i - 1] + 1 < d) d = away[j][i - 1] + 1;
-            for (int k = -1; j && k <= 1; k++)
-                if (i + k >= 0 && i + k < COLUMNS && away[j - 1][i + k] + 1 < d) d = away[j - 1][i + k] + 1;
-            away[j][i] = d;
-        }
-    for (int j = ROWS - 1; j >= 0; j--)
-        for (int i = COLUMNS - 1; i >= 0; i--)
-        {
-            int d = away[j][i], x = i * BEND_STEP, z = j * BEND_STEP;
-            if (i + 1 < COLUMNS && away[j][i + 1] + 1 < d) d = away[j][i + 1] + 1;
-            for (int k = -1; j + 1 < ROWS && k <= 1; k++)
-                if (i + k >= 0 && i + k < COLUMNS && away[j + 1][i + k] + 1 < d) d = away[j + 1][i + k] + 1;
-            away[j][i] = d;
-            int slow = d < 7 ? d : 7, fast = d < 4 ? d : 4;
-            for (int axis = 0; axis < 2; axis++)
-            {
-                bend[j][i][axis] = 0;
-                if (!d)
-                    continue;
-                int32_t n = (noise(x + axis * 5003, z + 911, 40) - FX_ONE / 2) * 2 * 11 / 7 * slow;
-                n += (noise(x + axis * 3001, z + 211, 16) - FX_ONE / 2) * 2 * 3 / 4 * fast;
-                n += (noise(x + axis * 7001 + 77, z, 9) - FX_ONE / 2) * 2 / 6 * fast;
-                bend[j][i][axis] = n >> 8;
-            }
-        }
-}
-
-// Honnan veszi a mintát az adott mező.
-static void bent(int x, int z, int *from_x, int *from_z)
-{
-    int i = x / BEND_STEP, j = z / BEND_STEP, a = x % BEND_STEP, b = z % BEND_STEP;
-    int *out[2] = { from_x, from_z };
-    for (int axis = 0; axis < 2; axis++)
-    {
-        int sum = (bend[j][i][axis] * (BEND_STEP - a) + bend[j][i + 1][axis] * a) * (BEND_STEP - b)
-                + (bend[j + 1][i][axis] * (BEND_STEP - a) + bend[j + 1][i + 1][axis] * a) * b;
-        *out[axis] = (axis ? z : x) + ((sum + 128 + 256 * 64) >> 8) - 64;
-    }
-}
-
-// A tó és a szárazföld határa rojtos.
-static bool coast(int x, int z)
-{
-    static int last_a = -99, last_b, lakes; // Melyik szomszédja tó: nyugat, kelet, észak, dél
-    int a = x >> 3, b = z >> 3;
-    if (a != last_a || b != last_b)
-    {
-        last_a = a;
-        last_b = b;
-        lakes = 0;
-        if (strchr(z < FAR_SOUTH ? "nsfrdagh.ceomxSOQKMFWXYZN1267893#$&*=<" : "nfgdhcopsSkrRCjJKtuvVW",
-                   piece_at(a, b)->letter))
-            lakes = (piece_at(a - 1, b)->letter == 'l') | (piece_at(a + 1, b)->letter == 'l') << 1
-                    | (piece_at(a, b - 1)->letter == 'l') << 2 | (piece_at(a, b + 1)->letter == 'l') << 3;
-    }
-    if (!lakes)
-        return false;
-    int edge = 1 + hash(x / 3, z / 3) % 3, dx = x & 7, dz = z & 7;
-    return (dx < edge && lakes & 1) || (7 - dx < edge && lakes & 2)
-           || (dz < edge && lakes & 4) || (7 - dz < edge && lakes & 8);
-}
 
 static bool dry(GroundId ground)
 {
     return ground != GROUND_WATER && ground != GROUND_BRIDGE && ground != GROUND_LAVA;
 }
 
-// A tárgyak nem mintavétellel, hanem egyenként kerülnek át, így egyik sem duplázódik.
-static void move_prop(int px, int pz, char letter)
+static LandCell cell_at(int x, int z)
 {
-    PropId prop = prop_of[letter & 127];
-    int x = px, z = pz, sx, sz;
-    for (int i = 0; i < 7; i++)
-    {
-        bent(fx_clamp(x, 0, REGION_WIDTH - 1), fx_clamp(z, 0, OUTDOOR_DEPTH - 1), &sx, &sz);
-        x += px - sx;
-        z += pz - sz;
-    }
-    int half = world_prop_half(prop), room = half ? half + 1 : 0;
-    if (x < 4 || z < 4 || x >= REGION_WIDTH - 4 || z >= OUTDOOR_DEPTH - 4 || place_grid[z / 8][x / 8])
-        return;
-    bool on_road = strchr("QNJFgVa", letter) != NULL;
-    for (int b = z - room; b <= z + room; b++)
-        for (int a = x - room; a <= x + room; a++)
-        {
-            GroundId ground = outdoor_ground[b][a];
-            bool core = a >= x - half && a <= x + half && b >= z - half && b <= z + half;
-            if (outdoor_prop[b][a] != PROP_NONE)
-                return;
-            if (core && letter != 's' && letter != 'l' && (!dry(ground) || (ground == GROUND_PATH && !on_road)))
-                return;
-        }
-    outdoor_prop[z][x] = prop;
-}
-
-static void (*loading)(int percent);
-
-void world_loading(void (*show)(int percent))
-{
-    loading = show;
-}
-
-static void bake(void)
-{
-    static int16_t fine[2][REGION_WIDTH];
-    make_bend();
-    memset(outdoor_prop, PROP_NONE, sizeof(outdoor_prop));
-    for (int z = 0; z < OUTDOOR_DEPTH; z++)
-    {
-        if (loading && z % 32 == 0)
-            loading(z * 100 / OUTDOOR_DEPTH);
-        noise_row(fine[0], 1301, z);
-        noise_row(fine[1], 0, z + 1709);
-        for (int x = 0; x < REGION_WIDTH; x++)
-        {
-            const Piece *piece;
-            if (place_grid[z / 8][x / 8])
-            {
-                outdoor_ground[z][x] = drawn_ground(x, z);
-                outdoor_prop[z][x] = prop_of[letter_at(x, z, &piece) & 127];
-                continue;
-            }
-            int sx, sz;
-            bent(x, z, &sx, &sz);
-            GroundId ground = coast(sx, sz) ? GROUND_WATER : drawn_ground(sx, sz);
-            piece = piece_at(sx >> 3, sz >> 3);
-            if (ground == piece->ground && dry(ground))
-            {
-                // A tájak közti határ foltos, nem egyenes.
-                int a = (sx + ((fine[0][x] - FX_ONE / 2) * 9 >> 12)) >> 3;
-                int b = (sz + ((fine[1][x] - FX_ONE / 2) * 9 >> 12)) >> 3;
-                const Piece *near = piece_at(a, b);
-                if (!is_still(a, b) && dry(near->ground) && near->letter != 'l')
-                    ground = near->ground;
-            }
-            outdoor_ground[z][x] = ground;
-        }
-    }
-    for (int cz = 0; cz < OUTDOOR_DEPTH / 8; cz++)
-        for (int cx = 0; cx < REGION_WIDTH / 8; cx++)
-        {
-            if (place_grid[cz][cx])
-                continue;
-            const Piece *piece = piece_at(cx, cz);
-            for (int k = 0; k < 64; k++)
-                if (prop_of[piece->rows[k / 8][k % 8] & 127])
-                    move_prop(cx * 8 + k % 8, cz * 8 + k / 8, piece->rows[k / 8][k % 8]);
-        }
+    const Chunk *chunk = world_chunk(x >> 3, z >> 3);
+    if (chunk)
+        return (LandCell){ chunk->ground[z & 7][x & 7], chunk->prop[z & 7][x & 7] };
+    if (z < OUTDOOR_DEPTH)
+        return land_cell(x, z);
+    int inner = z - OUTDOOR_DEPTH + PLAN_DEPTH;
+    if ((unsigned)x >= PLAN_WIDTH || inner >= PLAN_END)
+        return (LandCell){ GROUND_WATER, PROP_NONE };
+    return (LandCell){ plan_ground(x, inner), plan_prop_of(plan_letter(x, inner)) };
 }
 
 GroundId world_ground(int x, int z)
 {
-    if ((unsigned)x < REGION_WIDTH && (unsigned)z < OUTDOOR_DEPTH)
-        return outdoor_ground[z][x];
-    return drawn_ground(x, z);
+    const Chunk *chunk = world_chunk(x >> 3, z >> 3);
+    if (chunk)
+        return chunk->ground[z & 7][x & 7];
+    return z < OUTDOOR_DEPTH ? land_ground(x, z) : cell_at(x, z).ground;
 }
 
-PropId world_prop(int x, int z)
-{
-    if ((unsigned)x < REGION_WIDTH && (unsigned)z < OUTDOOR_DEPTH)
-        return outdoor_prop[z][x];
-    const Piece *piece;
-    return prop_of[letter_at(x, z, &piece) & 127];
-}
+PropId world_prop(int x, int z) { return cell_at(x, z).prop; }
 
 const char *world_place_name(int x, int z)
 {
-    const Piece *piece;
-    letter_at(x, z, &piece);
-    return piece->name;
-}
-
-// Négy darab közös sarkának dombossága, 0-12. Település, híd és víz mellett sík.
-static int corner_hills(int cx, int cz)
-{
-    int hills = 0;
-    for (int z = cz - 1; z <= cz; z++)
-        for (int x = cx - 1; x <= cx; x++)
-        {
-            const Piece *piece = piece_at(x, z);
-            if (is_still(x, z) || piece->letter == 'l')
-                return 0;
-            hills += piece->hills;
-        }
-    return hills;
-}
-
-// Víz közelében ellaposodik a part. 0-4.
-static int shore(int x, int z)
-{
-    for (int far = 2; far <= 5; far++)
-        for (int k = 0; k < 8; k++)
-        {
-            static const int8_t around[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } };
-            if (!dry(world_ground(x + around[k][0] * far, z + around[k][1] * far)))
-                return far - 2;
-        }
-    return 4;
-}
-
-// A dombok csak minden második sarkon szabadok, köztük egyenes a lejtő. Így a
-// távoli, két mező széles lapok széle hézag nélkül illik a közeliekhez.
-#define EDGE (CHUNK_CELLS + 1) // Az árnyékhoz egy sarokkal több kell
-
-static int32_t chunk_hills(int x, int z, int x0, int z0, const uint8_t corners[3][3])
-{
-    int cx = x / CHUNK_CELLS, cz = z / CHUNK_CELLS;
-    int lx = x % CHUNK_CELLS, lz = z % CHUNK_CELLS;
-    int cx1 = cx < 2 ? cx + 1 : 2, cz1 = cz < 2 ? cz + 1 : 2;
-    int north = corners[cz][cx] * (CHUNK_CELLS - lx) + corners[cz][cx1] * lx;
-    int south = corners[cz1][cx] * (CHUNK_CELLS - lx) + corners[cz1][cx1] * lx;
-    int hills = north * (CHUNK_CELLS - lz) + south * lz; // 0-768
-    if (!hills)
-        return 0;
-    x += x0;
-    z += z0;
-    // Apró buckák és nagy, széles hegyhátak együtt.
-    int32_t big = noise(x + 300, z + 900, 26);
-    int32_t high = noise(x, z, 7) * 3 / 2 + fx_mul(big, big) * 6;
-    return high * hills / 768 * shore(x, z) / 4;
+    int px, pz;
+    if (z < OUTDOOR_DEPTH)
+        land_to_layout(x, z, &px, &pz);
+    else
+        land_to_plan(x, z, &px, &pz);
+    const Settlement *town = z < OUTDOOR_DEPTH ? settlement_at(x, z) : NULL;
+    // A nagyváros negyedeinek saját neve van, a települések körül a vadoné.
+    return town && town->w < 100 ? town->name : plan_name(px, pz);
 }
 
 // Hegyi ugrópont és lebegő udvarok. Alattuk a felszín is járható.
-const SkyIsle sky_isles[SKY_COUNT]={{98,20,7},{106,24,10},{218,18,9},{87,14,9}};
+SkyIsle sky_isles[SKY_COUNT]={{98,20,9},{106,24,12},{218,18,11},{87,14,12}}; // Induláskor kerülnek a világ mezőire
 
 int32_t world_floor(int32_t x,int32_t z,int32_t feet)
 {
@@ -515,64 +69,58 @@ int32_t world_floor(int32_t x,int32_t z,int32_t feet)
     return ground;
 }
 
-static int32_t relief(int x,int z,int32_t base)
+#define EDGE (CHUNK_CELLS + 1) // Az árnyékhoz egy sarokkal több kell
+
+// Egy darab kiszámolása a DS-en több ezredmásodperc: menet közben részletekben
+// készül, soronként, és csak a kész darab kerül a gyűrűbe.
+static struct
 {
-    // A szigetek két fennsíkja között lejtős út vezet a csúcsra.
-    if(x>=96 && x<=120 && z>=224 && z<=296)
+    int cx, cz, row; // row < 0: nincs munka
+    LandCell cells[EDGE + 2][EDGE + 2];
+    int32_t high[EDGE / 2 + 2][EDGE / 2 + 2];
+} job = { .row = -1 };
+#define JOB_ROWS (EDGE + 2 + EDGE / 2 + 2)
+
+static void job_row(void)
+{
+    int x0 = job.cx * CHUNK_CELLS, z0 = job.cz * CHUNK_CELLS, z = job.row++;
+    if (z < EDGE + 2)
     {
-        int north=z<260?224:264;
-        int d=abs(x-108)+abs(z-north-7);
-        int h=fx_clamp(13-d,0,9);
-        if(h>4) h+=2;
-        return h*(north==224?FX(0.38):FX(0.72));
+        for (int x = 0; x < EDGE + 2; x++)
+            job.cells[z][x] = x0 + x - 1 < 0 || z0 + z - 1 < 0 ? (LandCell){ GROUND_WATER, PROP_NONE } : cell_at(x0 + x - 1, z0 + z - 1);
+        return;
     }
-    // Lapos felsőváros, széles rámpa a külső városrészek felé.
-    int dx=abs(x-72),dz=abs(z-48);
-    int edge=dx>dz?dx:dz;
-    if(edge<29)
-        return fx_clamp(29-edge,0,13)*FX(0.35);
-    static const int peaks[][3]={{81,13,12},{64,13,9},{252,20,13},{262,26,10},{173,25,11}};
-    for(unsigned i=0;i<sizeof(peaks)/sizeof(peaks[0]);i++)
-    {
-        dx=abs(x-peaks[i][0]); dz=abs(z-peaks[i][1]);
-        int d=(dx>dz?dx:dz)+(dx+dz)/3;
-        if(d<14)
-        {
-            int32_t crest=(14-d)*peaks[i][2]*FX_ONE/14;
-            if(crest>base) base=crest;
-        }
-    }
-    return base;
+    z -= EDGE + 2;
+    for (int x = 0; x < EDGE / 2 + 2; x++)
+        job.high[z][x] = indoor(z0) ? 0 : land_height(x0 + x * 2, z0 + z * 2);
 }
 
-static void chunk_load(Chunk *chunk, int cx, int cz)
+static void chunk_finish(Chunk *chunk)
 {
-    int x0 = cx * CHUNK_CELLS, z0 = cz * CHUNK_CELLS;
+    int cx = job.cx, cz = job.cz, x0 = cx * CHUNK_CELLS, z0 = cz * CHUNK_CELLS;
+    LandCell (*cells)[EDGE + 2] = job.cells;
+    int32_t (*high)[EDGE / 2 + 2] = job.high;
     bool wet[EDGE + 2][EDGE + 2];
-    int32_t high[EDGE + 2][EDGE + 2], out[EDGE + 1][EDGE + 1];
-    uint8_t corners[3][3];
-    int water = 0;
+    int32_t out[EDGE + 1][EDGE + 1];
+    int water = 0, middle_x, middle_z;
 
+    job.row = -1;
+    chunk->loaded = false; // A régi tartalma közben ne válaszoljon
+    for (int z = 0; z <= EDGE + 1; z++)
+        for (int x = 0; x <= EDGE + 1; x++)
+            wet[z][x] = cells[z][x].ground == GROUND_WATER || cells[z][x].ground == GROUND_BRIDGE;
     chunk->cx = cx;
     chunk->cz = cz;
-    for (int z = 0; z < 3; z++)
-        for (int x = 0; x < 3; x++)
-            corners[z][x] = corner_hills(cx + x, cz + z);
-    for (int z = -1; z <= EDGE; z++)
-        for (int x = -1; x <= EDGE; x++)
+    middle_x = x0 + 4;
+    middle_z = z0 + 4;
+    chunk->mood = mood(middle_x, middle_z);
+    #define WALL(a, b) (cells[z + 1 + (b)][x + 1 + (a)].prop == PROP_CAVE_WALL)
+    for (int z = 0; z < CHUNK_CELLS; z++)
+        for (int x = 0; x < CHUNK_CELLS; x++)
         {
-            GroundId ground = world_ground(x0 + x, z0 + z);
-            wet[z + 1][x + 1] = ground == GROUND_WATER || ground == GROUND_BRIDGE;
-            if ((unsigned)x >= CHUNK_CELLS || (unsigned)z >= CHUNK_CELLS)
-                continue;
-            chunk->ground[z][x] = ground;
-            chunk->prop[z][x] = world_prop(x0 + x, z0 + z);
-            chunk->bare[z][x] = chunk->prop[z][x] == PROP_CAVE_WALL
-                                    ? (world_prop(x0 + x, z0 + z - 1) != PROP_CAVE_WALL)
-                                          | (world_prop(x0 + x + 1, z0 + z) != PROP_CAVE_WALL) << 1
-                                          | (world_prop(x0 + x, z0 + z + 1) != PROP_CAVE_WALL) << 2
-                                          | (world_prop(x0 + x - 1, z0 + z) != PROP_CAVE_WALL) << 3
-                                    : 0;
+            chunk->ground[z][x] = cells[z + 1][x + 1].ground;
+            chunk->prop[z][x] = cells[z + 1][x + 1].prop;
+            chunk->bare[z][x] = WALL(0, 0) ? (!WALL(0, -1)) | (!WALL(1, 0)) << 1 | (!WALL(0, 1)) << 2 | (!WALL(-1, 0)) << 3 : 0;
             water += wet[z + 1][x + 1];
         }
     chunk->water = water == 0 ? 0 : water == CHUNK_CELLS * CHUNK_CELLS ? 2 : 1;
@@ -595,37 +143,37 @@ static void chunk_load(Chunk *chunk, int cx, int cz)
     for (int z = 0; z < CHUNK_CELLS; z++)
         for (int x = 0; x < CHUNK_CELLS; x++)
         {
-            int own = chunk->ground[z][x], side[4];
+            int own = chunk->ground[z][x];
             chunk->cut[z][x] = 0;
             if (!dry(own) || indoor(z0))
                 continue;
-            side[0] = world_ground(x0 + x, z0 + z - 1);
-            side[1] = world_ground(x0 + x + 1, z0 + z);
-            side[2] = world_ground(x0 + x, z0 + z + 1);
-            side[3] = world_ground(x0 + x - 1, z0 + z);
+            const int side[4] = { cells[z][x + 1].ground, cells[z + 1][x + 2].ground, cells[z + 2][x + 1].ground,
+                                  cells[z + 1][x].ground };
             for (int k = 0; k < 4; k++)
                 if (side[k] == side[(k + 1) & 3] && side[k] != own && dry(side[k])
                     && side[(k + 2) & 3] == own && side[(k + 3) & 3] == own)
                     chunk->cut[z][x] = 1 + k + side[k] * 4;
         }
-    for (int z = 0; z <= EDGE + 1; z += 2)
-        for (int x = 0; x <= EDGE + 1; x += 2)
-            high[z][x] = chunk_hills(x, z, x0, z0, corners);
+    // Csak minden második sarok szabad, köztük egyenes a lejtő. Így a távoli, két
+    // mező széles lapok széle hézag nélkül illik a közeliekhez.
     for (int z = 0; z <= EDGE; z++)
         for (int x = 0; x <= EDGE; x++)
         {
             int around = wet[z][x] + wet[z][x + 1] + wet[z + 1][x] + wet[z + 1][x + 1];
-            int a = x & ~1, b = z & ~1, c = (x + 1) & ~1, d = (z + 1) & ~1;
+            int a = x / 2, b = z / 2, c = (x + 1) / 2, d = (z + 1) / 2;
             out[z][x] = around == 4 ? FX(-1.2) : around ? FX(-0.45)
-                        : relief(x0+x,z0+z,(high[b][a] + high[b][c] + high[d][a] + high[d][c]) / 4);
+                        : (high[b][a] + high[b][c] + high[d][a] + high[d][c]) / 4;
         }
+    chunk->base = out[0][0];
     for (int z = 0; z <= CHUNK_CELLS; z++)
         for (int x = 0; x <= CHUNK_CELLS; x++)
         {
             chunk->height[z][x] = out[z][x];
+            if (out[z][x] < chunk->base)
+                chunk->base = out[z][x];
             // Északnyugatról süt a nap: a felé forduló lejtő világosabb.
             int32_t slope = out[z + 1][x + 1] - out[z][x];
-            chunk->shade[z][x] = fx_clamp(25 + slope / 300 + (int)(hash(x0 + x, z0 + z) % 4),
+            chunk->shade[z][x] = fx_clamp(25 + slope / 300 + (int)(plan_hash(x0 + x, z0 + z) % 4),
                                           12, 31);
         }
     chunk->loaded = true;
@@ -644,34 +192,44 @@ const Chunk *world_chunk(int cx, int cz)
 
 void world_init(void)
 {
+    static bool moved;
     memset(cache, 0, sizeof(cache));
-    for (int i = 0; i < PIECE_COUNT; i++)
-        by_letter[0][pieces[i].letter & 127] = by_letter[1][pieces[i].letter & 127] = &pieces[i];
-    for (int i = 0; i < SOUTH_COUNT; i++)
-        by_letter[1][south_pieces[i].letter & 127] = &south_pieces[i];
-    map_columns = (int)strlen(map_rows[0]);
-    for (int i = 0; i < PLACE_COUNT; i++)
-        for (int z = places[i].z; z < places[i].z + places[i].h; z += CHUNK_CELLS)
-            for (int x = places[i].x; x < places[i].x + places[i].w; x += CHUNK_CELLS)
-                place_grid[z / CHUNK_CELLS][x / CHUNK_CELLS] = i + 1;
-    bake();
+    regions_init();
+    for (int i = 0; i < SKY_COUNT && !moved; i++)
+    {
+        // A hegyek fölé emeli: a környék legmagasabb pontjánál is feljebb lebeg.
+        SkyIsle *p = &sky_isles[i];
+        LAND_FIX(*p);
+        int32_t top = land_height(p->x, p->z);
+        p->y += top >> 12;
+        for (int k = 0; k < 25; k++)
+        {
+            int32_t h = land_height(p->x + (k % 5 - 2) * 2, p->z + (k / 5 - 2) * 2);
+            top = h > top ? h : top;
+        }
+        if (p->y < (top >> 12) + 3)
+            p->y = (top >> 12) + 3;
+    }
+    moved = true;
 }
 
 void world_start(int32_t *x, int32_t *z)
 {
     // Alsókorty főtere, szemben a Lángoszloppal.
-    *x = FX(68);
-    *z = FX(48);
+    int cell_x, cell_z;
+    land_from_plan(68, 48, &cell_x, &cell_z);
+    *x = cell_x * FX_ONE;
+    *z = cell_z * FX_ONE;
 }
 
 int world_width(void)
 {
-    return map_columns * CHUNK_CELLS;
+    return REGION_WIDTH;
 }
 
 int world_depth(void)
 {
-    return MAP_ROWS * CHUNK_CELLS;
+    return WORLD_END;
 }
 
 int world_stream(int32_t x, int32_t z, int budget)
@@ -691,7 +249,21 @@ int world_stream(int32_t x, int32_t z, int budget)
                     continue;
                 if (budget > 0)
                 {
-                    chunk_load(cache_slot(cx + dx, cz + dz), cx + dx, cz + dz);
+                    // Menet közben (budget 1) képkockánként néhány sor készül el.
+                    if (job.row < 0 || job.cx != cx + dx || job.cz != cz + dz)
+                    {
+                        // A megkezdett darabot akkor hagyja félbe, ha közelebbi hiányzik.
+                        job.cx = cx + dx;
+                        job.cz = cz + dz;
+                        job.row = 0;
+                    }
+                    int rows = budget > 1 || range < 2 ? JOB_ROWS : 5;
+                    while (rows-- && job.row < JOB_ROWS)
+                        job_row();
+                    if (job.row == JOB_ROWS)
+                        chunk_finish(cache_slot(cx + dx, cz + dz));
+                    else
+                        missing++;
                     budget--;
                 }
                 else
@@ -721,7 +293,28 @@ int32_t world_height(int32_t x, int32_t z)
     return north + fx_mul(south - north, tz);
 }
 
+int32_t world_climb(int32_t x, int32_t z, int32_t dx, int32_t dz)
+{
+    // Fél mezőre előre néz: ennél rövidebb zökkenő nem akadály.
+    int32_t reach = FX(0.5);
+    return (world_height(x + fx_mul(dx, reach), z + fx_mul(dz, reach)) - world_height(x, z)) * 2;
+}
+
+int32_t world_downhill(int32_t x, int32_t z, int32_t *dx, int32_t *dz)
+{
+    int32_t reach = FX(0.5);
+    int32_t a = world_height(x - reach, z) - world_height(x + reach, z);
+    int32_t b = world_height(x, z - reach) - world_height(x, z + reach);
+    int32_t slope = fx_length(a, b);
+    *dx = slope ? a * FX_ONE / slope : 0;
+    *dz = slope ? b * FX_ONE / slope : 0;
+    return slope;
+}
+
 static const int16_t radii[PROP_COUNT] = {
+    [PROP_ELDER_TREE] = FX(0.55), [PROP_PINE] = FX(0.22), [PROP_BIRCH] = FX(0.16), [PROP_MANGROVE] = FX(0.3),
+    [PROP_BOULDER] = FX(0.62), [PROP_CRAG] = FX(0.5), [PROP_LOG] = FX(0.3), [PROP_STUMP] = FX(0.24),
+    [PROP_WATERFALL] = FX(1.1), [PROP_SIGNPOST] = FX(0.12), [PROP_ROCK_ARCH] = FX(0.4),
     [PROP_TREE] = FX(0.25), [PROP_BIG_MUSHROOM] = FX(0.35), [PROP_ROCK] = FX(0.5),
     [PROP_HOUSE] = FX(1.4), [PROP_TENT] = FX(0.8), [PROP_CAMPFIRE] = FX(0.35),
     [PROP_DUMMY] = FX(0.3), [PROP_MINE] = FX(1.3), [PROP_BEACON] = FX(0.35),
@@ -764,21 +357,53 @@ static const struct { uint8_t w, d; bool tall; } walls[PROP_COUNT] = {
     [PROP_STALL] = { 10, 6, false }, [PROP_TENT] = { 12, 12, false },
 };
 
+// Kinti méret a rajzhoz képest, tizenhatodban: széltében és magasságban. Ami nincs
+// itt, az épület vagy nagy tárgy, és kétszeres.
+static const struct { uint8_t w, h; } sizes[PROP_COUNT] = {
+    [PROP_TREE] = { 34, 38 }, [PROP_GOLD_TREE] = { 34, 38 }, [PROP_DEAD_TREE] = { 30, 36 }, [PROP_PALM] = { 30, 38 },
+    [PROP_BIG_MUSHROOM] = { 32, 34 }, [PROP_GLOW_SHROOM] = { 26, 28 }, [PROP_CACTUS] = { 26, 32 },
+    [PROP_MUSHROOM] = { 20, 20 }, [PROP_ROCK] = { 28, 28 }, [PROP_CAMPFIRE] = { 20, 20 }, [PROP_DUMMY] = { 18, 18 },
+    [PROP_BEACON] = { 28, 32 }, [PROP_LAMP] = { 24, 30 }, [PROP_STALL] = { 28, 28 }, [PROP_WELL] = { 26, 28 },
+    [PROP_BOARD] = { 24, 24 }, [PROP_BARREL] = { 20, 20 }, [PROP_CROP] = { 30, 22 }, [PROP_FENCE] = { 32, 22 },
+    [PROP_GRAVE] = { 20, 22 }, [PROP_CRYSTAL] = { 28, 32 }, [PROP_PRIVY] = { 26, 26 }, [PROP_PIANO] = { 20, 20 },
+    [PROP_TENT] = { 28, 28 }, [PROP_STATUE] = { 26, 30 }, [PROP_FOUNTAIN] = { 28, 28 }, [PROP_CATHEDRAL] = { 32, 32 },
+    [PROP_EYE_FLOWER] = { 24, 28 }, [PROP_TRAP_FLOWER] = { 24, 28 }, [PROP_RIBS] = { 30, 34 }, [PROP_SPIRE] = { 28, 34 },
+    [PROP_VENT] = { 26, 26 }, [PROP_CORAL] = { 26, 30 }, [PROP_KELP] = { 22, 32 }, [PROP_STALAGMITE] = { 28, 34 },
+    [PROP_CART] = { 20, 20 }, [PROP_CHEST] = { 16, 16 }, [PROP_TELESCOPE] = { 20, 20 }, [PROP_CAVE_WALL] = { 16, 16 },
+    [PROP_GIANT_TREE] = { 32, 34 }, [PROP_COLUMN] = { 28, 28 }, [PROP_ALTAR] = { 24, 24 },
+    [PROP_BUSH] = { 20, 20 }, [PROP_FERN] = { 20, 20 }, [PROP_LOG] = { 22, 22 }, [PROP_STUMP] = { 22, 20 },
+    [PROP_FLOWERS] = { 16, 16 }, [PROP_REEDS] = { 18, 22 }, [PROP_PEBBLES] = { 18, 18 }, [PROP_THORNS] = { 20, 20 },
+    [PROP_ICICLES] = { 22, 24 },
+    // Ezek már eleve kinti méretben vannak megrajzolva.
+    [PROP_ELDER_TREE] = { 32, 32 }, [PROP_PINE] = { 32, 34 }, [PROP_BIRCH] = { 32, 34 }, [PROP_MANGROVE] = { 32, 32 },
+    [PROP_BOULDER] = { 30, 30 }, [PROP_CRAG] = { 30, 34 }, [PROP_WATERFALL] = { 32, 32 }, [PROP_SIGNPOST] = { 26, 28 }, [PROP_ROCK_ARCH] = { 32, 32 },
+};
+
+int world_prop_width(PropId prop, int cell_z) { return indoor(cell_z) ? 16 : sizes[prop].w ? sizes[prop].w : 32; }
+int world_prop_height(PropId prop, int cell_z) { return indoor(cell_z) ? 16 : sizes[prop].h ? sizes[prop].h : 32; }
+
+int world_prop_reach(PropId prop, int cell_z)
+{
+    return ((world_prop_half(prop) * 2 + 1) * world_prop_width(prop, cell_z) / 16 - 1) / 2;
+}
+
 int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length)
 {
     int mid_x = (x + fx_mul(dir_x, length / 2)) >> 12, mid_z = (z + fx_mul(dir_z, length / 2)) >> 12;
     int32_t margin = FX(0.35);
-    for (int cz = mid_z - 4; cz <= mid_z + 4; cz++)
-        for (int cx = mid_x - 4; cx <= mid_x + 4; cx++)
+    int far = indoor(mid_z) ? 4 : 6;
+    for (int cz = mid_z - far; cz <= mid_z + far; cz++)
+        for (int cx = mid_x - far; cx <= mid_x + far; cx++)
         {
             PropId prop = world_prop(cx, cz);
             if (!walls[prop].tall)
                 continue;
+            int size = world_prop_width(prop, cz);
             // A sugár és a kibővített téglalap metszete tengelyenként.
             int32_t from = 0, to = length;
             const int32_t start[2] = { cx * FX_ONE + FX_ONE / 2 - x, cz * FX_ONE + FX_ONE / 2 - z };
             const int32_t dir[2] = { dir_x, dir_z };
-            const int32_t half[2] = { walls[prop].w * 256 + margin, walls[prop].d * 256 + margin };
+            const int32_t half[2] = { walls[prop].w * 16 * size + margin, walls[prop].d * 16 * size + margin };
             for (int i = 0; i < 2; i++)
             {
                 if (dir[i] > -40 && dir[i] < 40)
@@ -845,12 +470,14 @@ void world_keep_in(int32_t *x, int32_t *z)
 void world_push_out(int32_t *x, int32_t *z, int32_t radius)
 {
     int cell_x = *x >> 12, cell_z = *z >> 12;
-    for (int cz = cell_z - 2; cz <= cell_z + 2; cz++)
+    int far = indoor(cell_z) ? 2 : 5;
+    for (int cz = cell_z - far; cz <= cell_z + far; cz++)
     {
-        for (int cx = cell_x - 2; cx <= cell_x + 2; cx++)
+        for (int cx = cell_x - far; cx <= cell_x + far; cx++)
         {
             PropId prop = world_prop(cx, cz);
-            int32_t limit = radii[prop];
+            int size = world_prop_width(prop, cz);
+            int32_t limit = radii[prop] * size / 16;
             if (limit == 0)
                 continue;
             limit += radius;
@@ -859,8 +486,8 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
             int32_t dz = *z - (cz * FX_ONE + FX_ONE / 2);
             if (walls[prop].w)
             {
-                int32_t in_x = walls[prop].w * 256 + radius - (dx < 0 ? -dx : dx);
-                int32_t in_z = walls[prop].d * 256 + radius - (dz < 0 ? -dz : dz);
+                int32_t in_x = walls[prop].w * 16 * size + radius - (dx < 0 ? -dx : dx);
+                int32_t in_z = walls[prop].d * 16 * size + radius - (dz < 0 ? -dz : dz);
                 if (in_x > 0 && in_z > 0)
                 {
                     if (in_x < in_z)

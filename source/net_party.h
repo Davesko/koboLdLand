@@ -46,6 +46,7 @@ enum
     CALLING, // arg: a kész lépés. A kasztot a gazda tudja, lásd calling.h
     MAP, // arg: egy kincses térkép szintje, arg2: a magja
     SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
+    REST, // arg: REST_, arg2: a járat célja. Lásd rests.h
     ACTION_END,
 };
 _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
@@ -81,7 +82,7 @@ enum
 // minden csak neki szól: négy játékos így is elfér egy csomagrészben (wire.c).
 typedef struct {
     uint32_t id;
-    int16_t x, y;
+    uint16_t x, y; // 16 egység egy mező
     char name[8];
     uint16_t zone, sequence;
     int16_t yaw, height;
@@ -101,7 +102,7 @@ typedef struct {
     uint8_t quality, revision;
     uint8_t ring, amulet;
     uint8_t lock;         // A befogott ellenfél a mobs tömbben + 1, 0: nincs
-    int16_t aim_x, aim_y; // A térképen kijelölt hely
+    uint16_t aim_x, aim_y; // A térképen kijelölt hely
     int16_t gear[STAT_COUNT];
 } PlayerPacket;
 
@@ -167,7 +168,7 @@ typedef struct {
     uint8_t skill, target; // skill 0: alaptámadás, target: mob, 255: hely
     uint8_t splash;
     uint16_t power;
-    int16_t x, y;
+    uint16_t x, y;
 } Shot;
 #define SHOTS 4
 

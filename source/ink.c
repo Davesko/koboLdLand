@@ -5,9 +5,10 @@
 
 #include "regions.h"
 
-#define CELL  1023
-#define START (1 << 12)
-_Static_assert(REGION_WIDTH <= CELL && WORLD_END <= CELL, "A mező tíz biten fér el");
+#define CELL  4095
+#define COLOR 12
+#define START (1 << 14)
+_Static_assert(REGION_WIDTH <= CELL && WORLD_END <= CELL, "A mező tizenkét biten fér el");
 
 Ink ink_mine;
 
@@ -18,7 +19,7 @@ void ink_clean(Ink *ink)
     bool good = ink->count <= INK_POINTS;
     for (int i = 0; good && i < ink->count; i++)
         good = (ink->list[i].x & CELL) < REGION_WIDTH && ink->list[i].z < WORLD_END && !(ink->list[i].x & ~(START * 2 - 1))
-               && (ink->list[i].x >> 10 & 3) < INK_COLORS && (i || starts(ink, i));
+               && (ink->list[i].x >> COLOR & 3) < INK_COLORS && (i || starts(ink, i));
     if (!good)
         ink->count = 0;
     ink->spare = 0;
@@ -46,7 +47,7 @@ static void add(int bits, int x, int z)
     ink->list[ink->count++] = (InkPoint){ x | bits, z };
 }
 
-void ink_begin(int color, int x, int z) { add(START | color << 10, x, z); }
+void ink_begin(int color, int x, int z) { add(START | color << COLOR, x, z); }
 
 bool ink_to(int x, int z, int step)
 {
@@ -54,7 +55,7 @@ bool ink_to(int x, int z, int step)
     if (!ink->count)
         return false;
     InkPoint *last = &ink->list[ink->count - 1];
-    int bx = last->x & CELL, bz = last->z, color = last->x & 3 << 10;
+    int bx = last->x & CELL, bz = last->z, color = last->x & 3 << COLOR;
     if (abs(x - bx) < step && abs(z - bz) < step)
         return false;
     // Ha egyenesen megy tovább, az előző pont fölösleges.
@@ -84,5 +85,5 @@ void ink_line(int i, int from[2], int to[2], int *color)
     from[1] = a->z;
     to[0] = b->x & CELL;
     to[1] = b->z;
-    *color = b->x >> 10 & 3;
+    *color = b->x >> COLOR & 3;
 }

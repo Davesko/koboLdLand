@@ -14,7 +14,8 @@
 #define LIST_W  92
 #define LIST_Y  41
 #define ENTRY_H 18
-#define ENTRIES 4
+#define ENTRIES (PACK_KINDS + 1)
+#define SHOWN   4 // Ennyi fér ki egyszerre
 #define LOOT_X  98
 #define ROW_H   10
 
@@ -102,8 +103,13 @@ void guide_touch(int x, int y)
         else if (x >= 196)
             turn(1);
     }
-    else if (x < LIST_W + 4 && y >= LIST_Y && y < LIST_Y + n * ENTRY_H)
-        chosen = (y - LIST_Y) / ENTRY_H;
+    else if (x < LIST_W + 4 && y < LIST_Y) // A fejléc lapoz
+        chosen = (chosen / SHOWN + 1) * SHOWN < n ? (chosen / SHOWN + 1) * SHOWN : 0;
+    else if (x < LIST_W + 4 && y < LIST_Y + SHOWN * ENTRY_H)
+    {
+        int entry = chosen / SHOWN * SHOWN + (y - LIST_Y) / ENTRY_H;
+        chosen = entry < n ? entry : chosen;
+    }
     else if (x < LIST_W + 4 && y >= 135)
         guide_close();
     else if (x < LIST_W + 4 && y >= 115)
@@ -239,10 +245,16 @@ void guide_draw(const Hero *h)
     ui_text_center(128, 7, text, GOLD, true);
 
     card(4, 23, LIST_W, 91, INK);
+    int page = chosen / SHOWN, pages = (n + SHOWN - 1) / SHOWN;
     label(10, 27, MUTE, halls ? "Őrzői" : "Lakói");
-    for (int i = 0; i < n; i++)
+    if (pages > 1)
     {
-        int y = LIST_Y + i * ENTRY_H;
+        snprintf(text, sizeof(text), "%d/%d >", page + 1, pages);
+        label(LIST_W - 4 - ui_text_width(text), 27, MINT, text);
+    }
+    for (int i = page * SHOWN; i < n && i < (page + 1) * SHOWN; i++)
+    {
+        int y = LIST_Y + (i - page * SHOWN) * ENTRY_H;
         bool special = halls ? !i : list[i] == region_rare(land);
         if (i == chosen)
             ui_fill(6, y, LIST_W - 4, ENTRY_H - 1, DEEP);

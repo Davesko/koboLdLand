@@ -2,6 +2,7 @@
 #include "chart.c"
 
 #include "gfx.h"
+#include "journal.h"
 #include "kobold.h"
 #include "story.h"
 
@@ -94,6 +95,14 @@ static const Mark *find(const char *name)
             return &marks[i];
     return NULL;
 }
+// A rajz (content/) egy mezője a világban.
+static void stand_drawn(int who, int x, int z)
+{
+    land_from_plan(x, z, &x, &z);
+    stand(who, x, z);
+}
+#define CELL_X(i) (heroes[i].x >> 12)
+#define CELL_Z(i) (heroes[i].z >> 12)
 static bool only(int color)
 {
     for (int i = 0; i < mark_count; i++)
@@ -119,10 +128,10 @@ static void test_filter(void)
 
 static void test_town(void)
 {
-    stand(0, 68, 48);
+    stand_drawn(0, 68, 48);
     chart_show(&heroes[0]);
     draw();
-    CHECK(state == LOCAL && full.w == 64);
+    CHECK(state == LOCAL && full.w == 128);
     press(200, ROW_Y + (SEE_SHOP + 1) * ROW_H + 5);
     CHECK(only(BLUE));
     // A boltosok zöme bent van: az ajtajánál kell látszaniuk.
@@ -165,7 +174,7 @@ static void test_view(void)
     static const int16_t where[][2] = { { 68, 48 }, { 3, 3 }, { 300, 500 }, { REALM_X + 20, 20 }, { ABYSS_X + 20, 20 } };
     for (unsigned w = 0; w < sizeof(where) / sizeof(where[0]); w++)
     {
-        stand(0, where[w][0], where[w][1]);
+        stand_drawn(0, where[w][0], where[w][1]);
         chart_world();
         draw();
         int steps = zoom_max();
@@ -181,7 +190,7 @@ static void test_view(void)
                     if (cell_at(x, y, &a, &b))
                         CHECK(abs(point_x(a) - x) <= near && abs(point_y(b) - y) <= near);
                 }
-            CHECK(on_chart(point_x(where[w][0]), point_y(where[w][1])));
+            CHECK(on_chart(point_x(CELL_X(0)), point_y(CELL_Z(0))));
             press(KEYS_X + 8, KEYS_Y + 8);
         }
         CHECK(zoom == steps);
@@ -195,11 +204,11 @@ static void test_view(void)
                         || origin_x == full.x * 256 || origin_z == full.z * 256;
             CHECK(edge || (cell_at(60, 70, &c, &d) && abs(a - c) <= 1 && abs(b - d) <= 1));
         }
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 40 || (i < 200 && (origin_x > full.x * 256 || origin_z > full.z * 256)); i++)
             slide(20, 30, 130, 140);
         CHECK(origin_x <= full.x * 256 && origin_z <= full.z * 256);
         press(KEYS_X + 8, KEYS_Y + 2 * KEY_STEP + 8); // Én
-        CHECK(follow && on_chart(point_x(where[w][0]), point_y(where[w][1])));
+        CHECK(follow && on_chart(point_x(CELL_X(0)), point_y(CELL_Z(0))));
         chart_close();
     }
 }
@@ -207,7 +216,7 @@ static void test_view(void)
 // Húzás közben más helyre kerül: az új hely képe jön, nem a régi csúszik tovább.
 static void test_switch(void)
 {
-    stand(0, 68, 48);
+    stand_drawn(0, 68, 48);
     chart_world();
     draw();
     press(KEYS_X + 8, KEYS_Y + 8);
@@ -215,19 +224,19 @@ static void test_switch(void)
     chart_drag(&(Input){ .held = KEY_TOUCH, .touch_x = 40, .touch_y = 50 });
     draw();
     CHECK(slide_x || slide_y);
-    stand(0, REALM_X + 20, 20);
+    stand_drawn(0, REALM_X + 20, 20);
     draw();
     chart_drag(&(Input){ 0 });
     draw();
     CHECK(follow && !slide_x && !slide_y && made.x == origin_x && made.z == origin_z);
-    CHECK(within(full, REALM_X + 20, 20) && on_chart(point_x(REALM_X + 20), point_y(20)));
+    CHECK(within(full, CELL_X(0), CELL_Z(0)) && on_chart(point_x(CELL_X(0)), point_y(CELL_Z(0))));
     chart_close();
 }
 
 // Az egész világot nézve településenként egy bolt jele látszik.
 static void test_overview(void)
 {
-    stand(0, 68, 48);
+    stand_drawn(0, 68, 48);
     chart_hide(255 ^ 1 << SEE_SHOP);
     chart_world();
     draw();
@@ -242,25 +251,25 @@ static void test_overview(void)
 
 static void test_mates(void)
 {
-    stand(0, 68, 48);
+    stand_drawn(0, 68, 48);
     for (int i = 1; i < NET_MAX_PLAYERS; i++)
         packet.players[i].id = i + 1;
     memcpy(packet.players[1].name, "Anna", 4);
     memcpy(packet.players[2].name, "Bela", 4);
     memcpy(packet.players[3].name, "Cili", 4);
-    stand(1, 80, 60);
+    stand_drawn(1, 80, 60);
     stand(2, ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5); // A kocsmában
-    stand(3, REALM_X + 30, 30);                                      // Túlfüstön
+    stand_drawn(3, REALM_X + 30, 30);                                      // Túlfüstön
     chart_world();
     draw();
     const Passage *tavern = &gates[inner_gate(ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5)];
     const Mark *anna = find("Anna"), *bela = find("Bela"), *cili = find("Cili");
-    CHECK(anna && anna->x == 80 && anna->z == 60);
+    CHECK(anna && anna->x == CELL_X(1) && anna->z == CELL_Z(1));
     CHECK(bela && bela->x == tavern->x && bela->z == tavern->z);
     CHECK(cili && !realm(cili->x, cili->z)); // Az odavezető portálnál
     press(225, 8);                           // Túlfüst térképe
     cili = find("Cili");
-    CHECK(cili && cili->x == REALM_X + 30 && !find("Anna"));
+    CHECK(cili && cili->x == CELL_X(3) && !find("Anna"));
     chart_close();
     // Szobában csak az látszik, aki ugyanott van.
     stand(0, ROOM_LEFT(ROOM_TAVERN) + 9, ROOM_NORTH(ROOM_TAVERN) + 9);
@@ -309,6 +318,9 @@ static void test_everywhere(void)
 int main(void)
 {
     world_init();
+    nodes_init();
+    journal_init();
+    town_init();
     test_filter();
     test_town();
     test_view();

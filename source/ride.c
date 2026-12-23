@@ -5,6 +5,7 @@
 #include "effects.h"
 #include "pets.h"
 #include "regions.h"
+#include "slope.h"
 #include "world.h"
 
 #define WALK    340         // A gyalogos futás, ehhez mér a hátas sebessége
@@ -13,7 +14,7 @@
 #define GRAVITY 22
 #define FLOATS  FX(-0.42)   // Úszó hátas talpa
 #define OVER    FX(3.0)     // Efölött a fák és a házak nem állítják meg
-#define CEILING FX(14)
+#define CEILING FX(18)      // Ennyire a táj fölé. Aki ennél magasabban van, lassan ereszkedik.
 #define LIFT    140         // Emelkedés és süllyedés képkockánként
 #define TAKEOFF 100         // Ennyi képkockán át magától emelkedik
 
@@ -78,12 +79,15 @@ static void fly(Hero *hero, const Input *input, const MountDef *def)
     hero->y += hero->vy;
 
     // Domb fölé magától emelkedik, a felhők alatt marad.
-    if (hero->y > CEILING)
+    int32_t top = world_height(hero->x, hero->z);
+    top = (top > 0 ? top : 0) + CEILING;
+    if (hero->y > top)
     {
         if (hero->vy > 0) hero->vy=0;
-        hero->y=CEILING;
+        hero->y -= hero->y - top < LIFT ? hero->y - top : LIFT;
     }
-    int32_t low = free_below(hero) ? floor : floor + OVER;
+    bool deck = floor > world_height(hero->x, hero->z) + OVER; // Lebegő udvar: az alatta lévő fák nem zavarnak
+    int32_t low = deck || free_below(hero) ? floor : floor + OVER;
     if (!def->swims && low < FLOATS) low=FLOATS;
     if (hero->y < low)
     {
@@ -121,6 +125,7 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
         hero->yaw += fx_turn(hero->yaw, camera->yaw + fx_heading(-right, forward)) / 5;
 
     // Kis lépésekben, hogy gyorsan se menjen át a falon.
+    int32_t from_x = hero->x, from_z = hero->z;
     int steps = hero->gallop / 400 + 1;
     for (int i = 0; i < steps; i++)
     {
@@ -131,6 +136,8 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
         else
             world_push_out(&hero->x, &hero->z, BODY);
     }
+    if (!hero->aloft && hero->y > FLOATS + FX(0.1) && slope_hold(&hero->x, &hero->z, from_x, from_z, hero->y))
+        hero->gallop = hero->gallop * 7 / 8;
     pose->stride += hero->gallop * 3;
     pose->moving = fx_clamp(hero->gallop / 16, 0, 31);
 

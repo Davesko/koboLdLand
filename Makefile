@@ -184,14 +184,14 @@ DEPS		:= $(OBJS:.o=.d)
 # tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
 # könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
 # gyorsítótárban.
-ARM_MODULES	:= camera camps chart effects fx gfx ground minimap nodes panel route ui voice world world_draw
+ARM_MODULES	:= baked camera camps chart drawing effects fx gfx ground land minimap nodes panel plan roads route shape slope ui voice ways world world_draw
 
 $(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
 
 # Targets
 # -------
 
-.PHONY: all clean dump dldipatch sdimage test
+.PHONY: all bake clean dump dldipatch sdimage test
 
 all: $(ROM)
 
@@ -233,11 +233,23 @@ dump: $(DUMP)
 
 # A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
 HOSTCC		?= cc
+# A világ rajza: a tervrajztól a mezőkig.
+WORLD_C		:= source/world.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/baked.c
+
 # A gazda szabályai: minden, amire a net_party.c épít.
-PARTY_C		= source/net_party.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+PARTY_C		= source/net_party.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 
 RULES_C		:= source/bestiary.c source/ink.c source/maps.c source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
+
+# A táborok, a lelőhelyek és a nagytérkép kiszámolása. A tájat, a fajokat vagy a
+# műhelyeket érintő változás után kell, a data/world.bin a repóba kerül.
+BAKE		= $(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Isource -Icontent \
+		-o build/bake tools/bake.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C)
+bake:
+	@$(MKDIR) -p build
+	$(V)$(BAKE)
+	$(V)./build/bake data/world.bin
 
 test:
 	@$(MKDIR) -p build
@@ -260,7 +272,7 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/live_test tests/live_test.c source/wire.c $(PARTY_C)
 	$(V)./build/live_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/wire.c $(PARTY_C)
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/slope.c source/wire.c $(PARTY_C)
 	$(V)./build/flight_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
@@ -276,11 +288,11 @@ test:
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/save_test tests/save_test.c source/save.c source/names.c source/carry.c source/den.c source/journal.c source/tame_data.c $(RULES_C)
+		-o build/save_test tests/save_test.c source/save.c source/names.c source/carry.c source/den.c source/journal.c source/tame_data.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 	$(V)./build/save_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
@@ -357,6 +369,33 @@ test-ink:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/ink_test tests/ink_test.c $(PARTY_C)
 	$(V)./build/ink_test
+
+test: test-slope
+.PHONY: test-slope
+test-slope:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/slope_test tests/slope_test.c source/slope.c source/regions.c $(WORLD_C) source/fx.c source/packs.c source/nodes.c $(RULES_C)
+	$(V)./build/slope_test
+
+test: test-rests
+.PHONY: test-rests
+test-rests:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/rests_test tests/rests_test.c $(PARTY_C)
+	$(V)./build/rests_test
+
+# A repóban lévő data/world.bin a mostani tájhoz és fajokhoz készült-e.
+test: test-baked
+.PHONY: test-baked
+test-baked:
+	@$(MKDIR) -p build
+	$(V)$(BAKE)
+	$(V)./build/bake build/world.bin
+	$(V)cmp build/world.bin data/world.bin || (echo "A data/world.bin régi: make bake" && false)
 
 clean:
 	@echo "  CLEAN"

@@ -22,6 +22,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `bestiary.def` | A Szörnykönyv leírásai, legfeljebb 90 betű |
 | `pieces.def` | A világ 8x8 mezős darabjai, betűkkel kirajzolva |
 | `world.def` | A világ térképe a darabokból |
+| `sites.def` | A vadon helyszínei: fogadók, tanyák, romok, természeti csodák. Utána `make bake` |
 | `places.def` | Városok, szobák és csarnokok nagy rajzai, a jelkulccsal együtt |
 | `shops.def` | Boltok: árufajta és szinthatárok |
 | `pets.def` | Hátasok és kísérők, árral és szinttel |
@@ -40,6 +41,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 - Az értékek az 1. szintre szólnak. Magasabb szinten a kód szorozza fel őket
   (`scale_by_level`): az 50. szinten kb. 10,8-szoros.
 - Új mobnak kell sor a `loot.def`-ben és a `bestiary.def`-ben, és ha a világban él, hely a `source/packs.c`-ben.
+  Utána `make bake`, mert a táborok előre készülnek.
   A 41–61. számú mobok a ritkák, a sorrendjüket a `packs.c` használja.
 - Módosítás után futtasd: `make test`. Ez az egyensúlyt is ellenőrzi.
 - A `dialogs.def` szövegei lehetnek ékezetesek, mert az alsó képernyő betűi

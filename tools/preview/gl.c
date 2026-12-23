@@ -189,11 +189,13 @@ static void triangle(const Vertex *a, const Vertex *b, const Vertex *c)
             int index = t->type == GL_RGB16 ? t->data[(v * t->w + u) / 2] >> (u & 1) * 4 & 15 : t->data[v * t->w + u];
             if (!index)
                 continue;
-            int texel = t->palette[index], tint[3] = { a->r, a->g, a->b };
+            // A csúcsok színe közt átmenet van.
+            int texel = t->palette[index];
+            double tint[3] = { p * a->r + q * b->r + r * c->r, p * a->g + q * b->g + r * c->g, p * a->b + q * b->b + r * c->b };
             uint8_t *out = &pixels[(y * width + x) * 3];
             for (int k = 0; k < 3; k++)
             {
-                int value = (texel >> k * 5 & 31) * tint[k] * 255 / 961;
+                int value = (int)((texel >> k * 5 & 31) * tint[k] * 255 / 961);
                 out[k] = alpha == 31 ? value : out[k] + (value - out[k]) * alpha / 31;
             }
             if (alpha == 31)
@@ -264,6 +266,22 @@ void preview_clear(int w, int h, uint32_t color)
         depths[i] = 0;
     }
     preview_polygons = 0;
+}
+
+uint16_t BG_PALETTE[256], preview_main[64 * 1024 / 2];
+int preview_banner;
+
+// A felső képernyő feliratos rétege a kép fölé.
+void preview_overlay(void)
+{
+    for (int y = 0; preview_banner && y < 192; y++)
+        for (int x = 0; x < 256; x++)
+        {
+            const uint8_t *tile = (const uint8_t *)(preview_main + 8192) + preview_main[y / 8 * 32 + x / 8] * 32;
+            int color = tile[y % 8 * 4 + x % 8 / 2] >> x % 2 * 4 & 15;
+            for (int k = 0; color && k < 3; k++)
+                pixels[(y * width + x) * 3 + k] = (BG_PALETTE[color] >> k * 5 & 31) * 255 / 31;
+        }
 }
 
 static void save(const char *path, const uint8_t *data, int w, int h)

@@ -2,8 +2,10 @@
 
 #include <stddef.h>
 
+#include "baked.h"
 #include "craft_net.h"
 #include "fx.h"
+#include "land.h"
 #include "net_party.h"
 #include "packs.h"
 #include "regions.h"
@@ -17,9 +19,6 @@
 #define MOLE_TIME 50
 #define ROAD_MIN 6  // Mező
 #define ROAD_MAX 16
-#define TAVERN_FRONT_X (76 * 16 + 8)
-#define TAVERN_FRONT_Y (46 * 16)
-
 static const uint16_t lengths[HAPPENS] = { 0, 150, 170, 240, 180, 150, 180 };
 
 static int distance2(int x, int y, int a, int b)
@@ -95,10 +94,11 @@ static int living(const NetParty *p)
 // A vidék fajai sorban.
 static int neighbour(int area, int k)
 {
-    int n = 0;
-    while (region_pack(area, n))
-        n++;
-    return n ? region_pack(area, k % n)->kind : 0;
+    int n = 0, found[PACK_KINDS];
+    for (int i = 0; i < PACK_KINDS && region_pack(area, i); i++)
+        if (!mob_peaceful(region_pack(area, i)->kind))
+            found[n++] = region_pack(area, i)->kind;
+    return n ? found[k % n] : 0;
 }
 
 static void spawn_wave(NetParty *p)
@@ -159,14 +159,13 @@ static void find_road(NetParty *p, int x, int z)
 }
 
 // Egy közeli, alvó tábor helye: ott biztosan jó a talaj.
-static bool place(NetParty *p, int who, int low, int high, int16_t *x, int16_t *y)
+static bool place(NetParty *p, int who, int low, int high, int *x, int *y)
 {
     const PlayerPacket *a = &p->view.players[who];
-    int count = camp_count(), first = rng_range(&p->rng, 0, count - 1);
     Area here = area_at(a->x / 16, a->y / 16);
-    for (int k = 0; k < count; k++)
+    int found = 0;
+    BAKED_NEAR(c, baked()->camp_first, a->x / 16, a->y / 16, high)
     {
-        int c = (first + k) % count;
         const Camp *camp = camp_at(c);
         int d = distance2(a->x, a->y, camp->x * 16, camp->z * 16);
         Area there = area_at(camp->x, camp->z);
@@ -176,13 +175,12 @@ static bool place(NetParty *p, int who, int low, int high, int16_t *x, int16_t *
         bool awake = false;
         for (int m = 0; m < CAMP_SLOTS; m++)
             awake |= p->camps.camp[m] == c;
-        if (awake)
+        if (awake || rng_range(&p->rng, 0, found++)) // Mindegyik egyforma eséllyel marad meg
             continue;
         *x = camp->x * 16 + 8;
         *y = camp->z * 16 + 8;
-        return true;
     }
-    return false;
+    return found > 0;
 }
 
 bool events_start(NetParty *p, HappenKind kind, int who)
@@ -190,7 +188,10 @@ bool events_start(NetParty *p, HappenKind kind, int who)
     HappenView *e = &p->view.live.happen;
     HappenBrain *b = &p->happen;
     const PlayerPacket *a = &p->view.players[who];
-    int16_t x = TAVERN_FRONT_X, y = TAVERN_FRONT_Y;
+    int x, y;
+    land_from_plan(76, 46, &x, &y); // A kocsma előtt
+    x = x * 16 + 8;
+    y *= 16;
     if (e->kind || !outside(p, who))
         return false;
     if (kind == HAPPEN_BRAWL)
@@ -198,7 +199,7 @@ bool events_start(NetParty *p, HappenKind kind, int who)
         if (distance2(a->x, a->y, x, y) > 50 * 50 * 256)
             return false;
     }
-    else if (!place(p, who, 10, 32, &x, &y))
+    else if (!place(p, who, 12, 64, &x, &y))
         return false;
     int first = 0;
     if (kind != HAPPEN_MERCHANT && !(first = camps_lend(p, HAPPEN_PACK)))
@@ -274,10 +275,15 @@ static void wander(NetParty *p)
         mind->home_y = m->y;
         return;
     }
+    int x, y;
     if (distance2(m->x, m->y, b->goal_x, b->goal_y) < 60 * 60)
         for (int i = 0; i < NET_MAX_PLAYERS; i++)
-            if (outside(p, i) && place(p, i, 4, 30, &b->goal_x, &b->goal_y))
+            if (outside(p, i) && place(p, i, 6, 60, &x, &y))
+            {
+                b->goal_x = x;
+                b->goal_y = y;
                 break;
+            }
     mind->home_x = mind->goal_x = m->x + fx_clamp(b->goal_x - m->x, -60, 60);
     mind->home_y = mind->goal_y = m->y + fx_clamp(b->goal_y - m->y, -60, 60);
     mind->wait = 0;

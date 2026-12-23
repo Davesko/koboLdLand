@@ -21,7 +21,7 @@
 #include "paint.h"
 #include "tame.h"
 
-#define SAVE_VERSION 1
+#define SAVE_VERSION 2 // 2: vadhús az anyagok végén, a Craft 104 helyett 112 bájt
 #define SAVE_SLOTS   6
 #define CHEST_SIZE   40
 #define NAME_MAX_LEN 8
@@ -40,7 +40,8 @@ typedef struct
     Item bag[SAVE_BAG];
     uint8_t mounts, pets;    // Hátasok és kísérők, bitenként egy azonosító
     uint8_t mount, pet;      // A kiválasztott, 0: nincs
-    uint8_t style, spare[2]; // LOOK_: a külsője eredete
+    uint8_t style, world;    // LOOK_: a külsője eredete; melyik világ mezői a helyek, 0: a régi kicsi, 1: a három kontinens
+    uint8_t spare;
     uint8_t map_hidden; // A térkép szűrőjében kikapcsolt jelek bitjei, SEE_. 0: minden látszik
     KoboldLook look;
     PaintBox paint;          // Tégelyek és a festett holmik rajza
@@ -52,11 +53,12 @@ typedef struct
     Bestiary book;           // Szörnykönyv
     Maps maps;               // Kincses térképek
     Ink ink;                 // Rajzok a térképen
+    uint32_t found[2];       // Felfedezett települések (rests.h), a másik tartalék
 } SaveHero;
 
 _Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Calling) == 4, "A zseb mérete a mentés része");
-_Static_assert(sizeof(Craft) == 104, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink), "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(Craft) == 112, "A Craft mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1144 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8, "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

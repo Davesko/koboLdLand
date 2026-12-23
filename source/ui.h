@@ -84,6 +84,7 @@ void ui_darken(int x, int y, int w, int h);
 // UTF-8 szöveg. A shadow színe UI_INK, ha kell árnyék. A szöveg szélességét adja vissza.
 int ui_text(int x, int y, const char *text, int color, bool shadow);
 int ui_text_width(const char *text);
+void ui_text_dots(const char *text, void (*dot)(int x, int y)); // A betűk képpontjai, máshová rajzoláshoz
 // A szöveg betűi 1-esként egy saját rajzba, pitch széles sorokkal. A szélességét adja vissza.
 int ui_text_mask(uint8_t *to, int pitch, int max_width, const char *text);
 void ui_text_center(int x, int y, const char *text, int color, bool shadow);

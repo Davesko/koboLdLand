@@ -8,14 +8,16 @@
 #include "gfx.h"
 #include "ground.h"
 #include "hero.h"
+#include "land.h"
 #include "menu_style.h"
 #include "names.h"
 #include "paint.h"
 #include "save.h"
 #include "world.h"
 
-#define FIRE_X (FX(1) * 44 + FX(0.2))
-#define FIRE_Z (FX(1) * 48 + FX(0.8))
+static int32_t fire_x, fire_z; // campfire_place
+#define FIRE_X fire_x
+#define FIRE_Z fire_z
 
 static int slot;
 
@@ -80,6 +82,14 @@ CampAction campfire_update(const Input *in)
 }
 
 // --- Felső képernyő ----------------------------------------------------------
+
+void campfire_place(int32_t *x, int32_t *z)
+{
+    int a, b;
+    land_from_plan(44, 48, &a, &b);
+    fire_x = *x = a * FX_ONE + FX(0.2);
+    fire_z = *z = b * FX_ONE + FX(0.8);
+}
 
 // A tűz mögött félkörben, balról jobbra a helyek sorrendjében.
 static void seat(int i, int32_t *x, int32_t *z)

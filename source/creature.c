@@ -1,6 +1,7 @@
 #include "creature.h"
 
 #include "effects.h"
+#include "fauna.h"
 #include "gfx.h"
 #include "ground.h"
 #include "hall_draw.h"
@@ -33,6 +34,8 @@ static void plain(int x, int y, int z, int w, int h, int d, int top, rgb color)
         color = gfx_mix(color, tint, tinted);
     gfx_box(&(Box){ x, y, z, w, h, d, top, TILE_PLAIN, TILE_PLAIN, TILE_PLAIN }, color);
 }
+
+void creature_part(int x, int y, int z, int w, int h, int d, int top, rgb color) { plain(x, y, z, w, h, d, top, color); }
 
 static void eyes(int side, int y, int z, int size, rgb color)
 {
@@ -357,6 +360,8 @@ static void treasure_mole(int frame)
 // Az életcsíkja magassága.
 static int bar_height(int kind)
 {
+    if (fauna_kind(kind))
+        return fauna_height(kind);
     switch (mob_base(kind))
     {
         case MOB_HART: return 48;
@@ -386,6 +391,11 @@ static int bar_height(int kind)
 static void resident_draw(int kind, bool warning, int frame)
 {
     rgb alert = RGB15(31, 20, 4);
+    if (fauna_kind(kind))
+    {
+        fauna_draw(kind, warning, frame);
+        return;
+    }
     kind = mob_base(kind);
     switch (kind)
     {
@@ -672,7 +682,7 @@ static void warn(const ArenaMob *m, int32_t x, int32_t z)
         x = m->x * 256;
         z = m->y * 256;
     }
-    ground_warning(x, z, feat_radius(m) * 256, done, m->kind == MOB_PUFFER && m->span == FUSE_SPAN ? RED : YELLOW);
+    ground_warning(x, z, feat_radius(m) * 256, done, mob_habits(m->kind) == MOB_PUFFER && m->span == FUSE_SPAN ? RED : YELLOW);
 }
 
 // A tetem a hátán fekszik, a világ megállt számára.

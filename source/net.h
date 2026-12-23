@@ -13,7 +13,7 @@
 
 // Növeld, ha bármelyik csomag felépítése változik. Eltérő verziójú játékok nem
 // tudnak csatlakozni egymáshoz.
-#define NET_PROTOCOL_VERSION 29
+#define NET_PROTOCOL_VERSION 30
 
 typedef enum
 {
@@ -29,8 +29,8 @@ typedef enum
 
 typedef struct
 {
-    int16_t x;
-    int16_t y;
+    uint16_t x;
+    uint16_t y;
 } NetPosition;
 
 typedef struct

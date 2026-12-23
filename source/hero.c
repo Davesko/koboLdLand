@@ -10,6 +10,7 @@
 #include "net_party.h"
 #include "pets.h"
 #include "ride.h"
+#include "slope.h"
 #include "world.h"
 
 #define RUN_SPEED  340
@@ -232,6 +233,7 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
         grounded = false;
     }
 
+    int32_t from_x = hero->x, from_z = hero->z;
     int speed = 0;
     if (pose->roll)
     {
@@ -253,6 +255,8 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     }
     if (hero->dash)
         dash_step(hero);
+    if (!pose->swimming && slope_hold(&hero->x, &hero->z, from_x, from_z, hero->y) && (hero->pose.stride += 90) % 1440 < 90)
+        effects_dust(hero->x, hero->y, hero->z);
     pose->moving = fx_clamp(pose->moving + (speed || hero->dash ? 5 : -5), 0, 31);
 
     // Rögzített célpontnál azzal szemben marad, különben a futás irányába fordul.

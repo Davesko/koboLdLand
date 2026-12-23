@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "journal.h"
+#include "nodes.h"
 #include "folk.h"
 #include "gfx.h"
 #include "kobold.h"
@@ -341,6 +343,9 @@ static void test_deep_quests(void)
 int main(void)
 {
     world_init();
+    nodes_init();
+    journal_init();
+    town_init();
     test_lines();
     test_places();
     test_folk();

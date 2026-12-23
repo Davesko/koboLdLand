@@ -78,7 +78,16 @@ extern uint16_t BG_PALETTE_SUB[256];
 extern uint16_t preview_sub[256 * 256 / 2];
 #define videoSetModeSub(x) ((void)0)
 #define bgInitSub(a, b, c, d, e) 0
-#define bgGetGfxPtr(x) (preview_sub)
+extern uint16_t BG_PALETTE[256];
+extern uint16_t preview_main[64 * 1024 / 2]; // A 2 KB-os helyek: térkép, a 16 KB-tól a csempék
+#define bgInit(a, b, c, d, e) 1
+#define bgGetGfxPtr(x) ((x) == 1 ? preview_main + 8192 : preview_sub)
+#define bgGetMapPtr(x) (preview_main)
+#define bgSetPriority(a, b) ((void)0)
+extern int preview_banner;
+#define bgShow(x) (preview_banner = 1)
+#define bgHide(x) (preview_banner = 0)
+#define vramSetBankE(x) ((void)0)
 #define DC_FlushRange(a, b) ((void)0)
 #define dmaCopy(from, to, size) memcpy(to, from, size)
 static inline int enterCriticalSection(void) { return 0; }

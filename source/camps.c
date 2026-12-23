@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "baked.h"
 #include "net_party.h"
 #include "nodes.h"
 #include "packs.h"
@@ -10,19 +11,14 @@
 #include "feats.h"
 #include "world.h"
 
-#define SPACING   10  // Mező: ekkora négyzetenként egy tábor
-#define WAKE      (15 * 16)
-#define SLEEP     (20 * 16)
+#define WAKE      (21 * 16)
+#define SLEEP     (26 * 16)
 #define UNSEEN    (13 * 16) // Ezen túl biztosan nem látszik
 #define HELP      (7 * 16)
 #define LEASH     (13 * 16)
 #define LOSE      (11 * 16)
-#define ROAD_CAMP 4  // Mező: ennyire laknak az úttól
 #define ROAD_WALK 3  // Járőrözni sem mennek közelebb hozzá
 #define ROAD_SEEN 20 // Az úton járót csak ennyiről veszik észre
-
-static Camp camps[CAMP_MAX];
-static int count;
 
 static int distance2(int x, int y, int a, int b)
 {
@@ -51,174 +47,12 @@ static bool near_road(int x, int z, int range)
     return false;
 }
 
-static bool good_place(int x, int z)
-{
-    int32_t start_x, start_z;
-    world_start(&start_x, &start_z);
-    Area area = area_at(x, z);
-    if (x < area.x + 5 || x >= area.x + area.w - 5 || z < area.z + 5 || z >= area.z + area.h - 5
-        || sanctuary(habitat(x, z)))
-        return false;
-    // A kezdőhely és az átjárók környéke szabad marad.
-    if (distance2(x, z, start_x >> 12, start_z >> 12) < 9 * 9)
-        return false;
-    for (int i = 0; i < gate_count; i++)
-        if (distance2(x, z, gates[i].x, gates[i].z) < 5 * 5)
-            return false;
-    // Műhelynél senki ne zavarja a munkát.
-    for (int i = 0; i < station_count; i++)
-        if (distance2(x, z, stations[i].x, stations[i].z) < 10 * 10)
-            return false;
-    for (int i = -2; i <= 2; i++)
-        if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL
-            || world_prop(x, z + i) == PROP_CAVE_WALL)
-            return false;
-    return true;
-}
-
-// Ki lakja a helyet: a vidék fajai közül, a súlyuk szerint. Mindig ugyanaz.
-static void settle(Camp *c, uint32_t r)
-{
-    int total = 0, slot = 0;
-    for (int i = 0; region_pack(c->area, i); i++)
-        total += region_pack(c->area, i)->weight;
-    for (int left = r % total; left >= region_pack(c->area, slot)->weight; slot++)
-        left -= region_pack(c->area, slot)->weight;
-    const Pack *pack = region_pack(c->area, slot);
-    c->kind = pack->kind;
-    c->count = pack->min + (r >> 12) % (pack->max - pack->min + 1);
-    c->level = region_level(c->area, c->x, c->z);
-}
-
-static void add_place(int x, int z, uint32_t r)
-{
-    camps[count] = (Camp){ .x = x, .z = z, .area = habitat(x, z) };
-    settle(&camps[count++], r);
-}
-
-static bool crowded(int x, int z, int range)
-{
-    for (int i = 0; i < count; i++)
-        if (distance2(x, z, camps[i].x, camps[i].z) < range * range)
-            return true;
-    return false;
-}
-
-static const Pack *lives_there(int area, int kind)
-{
-    for (int k = 0; region_pack(area, k); k++)
-        if (region_pack(area, k)->kind == kind)
-            return region_pack(area, k);
-    return NULL;
-}
-
-// Ahova egy küldetés szörnyért küld, ott lakjon is ilyen. A küldetés helye sokszor
-// épp az úton van: a tábor mellé kerül, a legközelebbi csendes helyre.
-static void beside(int x, int z, int kind)
-{
-    Camp found = { 0 };
-    for (int i = 0; i < count; i++)
-        if (camps[i].kind == kind && distance2(x, z, camps[i].x, camps[i].z) <= 10 * 10)
-            return;
-    // Szűk helyen, utak között, egy mezővel közelebb is jó az úthoz.
-    for (int road = ROAD_WALK; road >= ROAD_WALK - 1 && !found.kind; road--)
-    {
-        int best = 10 * 10 + 1;
-        for (int nz = z - 10; nz <= z + 10; nz++)
-            for (int nx = x - 10; nx <= x + 10; nx++)
-            {
-                int d = distance2(x, z, nx, nz);
-                if (d >= best || crowded(nx, nz, 7) || !good_place(nx, nz) || near_road(nx, nz, road))
-                    continue;
-                int area = habitat(nx, nz);
-                const Pack *own = lives_there(area, kind);
-                if (!own)
-                    continue;
-                best = d;
-                found = (Camp){ .x = nx, .z = nz, .area = area, .kind = kind, .count = own->max,
-                                .level = region_level(area, nx, nz) };
-            }
-    }
-    if (found.kind && count < CAMP_MAX)
-        camps[count++] = found;
-}
-
-// Ha mégsem fért el külön tábor, egy közeli lesz olyan.
-static void promise(int x, int z, int kind)
-{
-    int best = -1, best_d = 11 * 11 + 1;
-    for (int i = 0; i < count; i++)
-    {
-        int d = distance2(x, z, camps[i].x, camps[i].z);
-        const Pack *own = lives_there(camps[i].area, kind);
-        if (d <= 11 * 11 && camps[i].kind == kind)
-            return;
-        // Zöldhon közepén két faj is kell: a másikét ne vegye el.
-        if (own && d < best_d && !(kind == MOB_WOLF && camps[i].kind == MOB_SLIME && d < 5 * 5))
-        {
-            best_d = d;
-            best = i;
-        }
-    }
-    if (best < 0)
-        return;
-    camps[best].count = lives_there(camps[best].area, kind)->max;
-    camps[best].kind = kind;
-}
-
-static void find_places(void)
-{
-    // Kis helyek, amiket a rács kihagyna, de küldetés vezet oda.
-    static const int16_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { IN_ROOM(MINE, 7, 8) }, { 108, 42 },
-                                        { 104, 176 }, { 108, 240 }, { 108, 280 },
-                                        { 103, 232 }, { 113, 231 }, { 101, 245 }, { 114, 248 }, // Borostyánlépcső
-                                        { 100, 277 }, { 113, 271 }, { 112, 288 } };             // Vihartű
-    enum { FIXED = sizeof(fixed) / sizeof(fixed[0]) };
-    static const struct { int16_t x, z; uint8_t kind; } wanted[] = {
-        { 52, 52, MOB_SLIME }, { 52, 52, MOB_WOLF }, { 44, 132, MOB_GOOSE }, { 12, 100, MOB_BONES },
-        { 108, 44, MOB_REEF_CRAB }, { 172, 52, MOB_LAVA_GIANT }, { 260, 52, MOB_WARDEN_ICE }, { 58, 203, MOB_SHADE },
-        { 166, 203, MOB_MAGMA }, { 250, 187, MOB_FROST }, { 52, 108, MOB_SLIME }, { 60, 108, MOB_SPORE },
-        { 362, 72, MOB_WILD_PIANO }, { 362, 233, MOB_STUB }, { 104, 176, MOB_LANTERN }, { 108, 240, MOB_SANDMAGE },
-        { 108, 240, MOB_SCARAB }, { 108, 280, MOB_THUNDERBIRD }, { 108, 280, MOB_RIMEWOLF },
-    };
-    count = 0;
-    for (int i = 0; i < FIXED; i++)
-    {
-        // Ha épp úton lenne, pár mezővel odébb húzódik.
-        int x = fixed[i][0], z = fixed[i][1];
-        for (int k = 0; k < 49 && near_road(x, z, ROAD_WALK); k++)
-        {
-            int nx = fixed[i][0] + k % 7 - 3, nz = fixed[i][1] + k / 7 - 3;
-            if (!near_road(nx, nz, ROAD_WALK) && good_place(nx, nz) && habitat(nx, nz) == habitat(x, z))
-            {
-                x = nx;
-                z = nz;
-            }
-        }
-        add_place(x, z, 0);
-    }
-    for (unsigned i = 0; i < sizeof(wanted) / sizeof(wanted[0]); i++)
-        beside(wanted[i].x, wanted[i].z, wanted[i].kind);
-    for (int gz = 0; gz * SPACING + 8 < OUTDOOR_DEPTH; gz++)
-        for (int gx = 0; gx * SPACING + 8 < REGION_WIDTH; gx++)
-            for (int i = 0; i < 40 && count < CAMP_MAX; i++)
-            {
-                uint32_t r = scramble(gx * 7919 + gz * 104729 + i * 31 + 5);
-                int x = gx * SPACING + (int)(r % 10), z = gz * SPACING + (int)(r / 16 % 10);
-                if (crowded(x, z, 7) || !good_place(x, z) || near_road(x, z, ROAD_CAMP))
-                    continue;
-                add_place(x, z, scramble(r + 99));
-                break;
-            }
-    for (unsigned i = 0; i < sizeof(wanted) / sizeof(wanted[0]); i++)
-        promise(wanted[i].x, wanted[i].z, wanted[i].kind);
-}
+static const Camp *camps; // A baked adja
 
 int camp_count(void)
 {
-    if (!count)
-        find_places();
-    return count;
+    camps = baked_camps();
+    return baked()->camp_count;
 }
 
 const Camp *camp_at(int index)
@@ -325,12 +159,12 @@ static void wake_up(NetParty *p, int first, int camp)
             slot++;
         if (slot >= CAMP_SLOTS)
             return;
-        party_place_mob(p, slot, rare ? rare : c->kind, c->level + (rare ? 2 : k & 1),
+        party_place_mob(p, slot, rare ? rare : c->kind, c->level + (rare || (c->chief && !k) ? 2 : k & 1),
                         c->x * 16 + 8 + place[k][0] * spread, c->z * 16 + 8 + place[k][1] * spread);
         p->camps.camp[slot] = camp;
         p->camps.member[slot] = k;
         // Néhány tábornak elit vezére van, mindig ugyanazoknak: meg lehet jegyezni.
-        if (!rare && !k && c->level >= 4 && !giant_kind(c->kind) && scramble(camp * 613 + 77) % 8 == 0)
+        if (!rare && !k && (c->chief || (c->level >= 4 && !giant_kind(c->kind) && scramble(camp * 613 + 77) % 8 == 0)))
             party_elite(p, slot);
         p->minds[slot].leashed = true;
         p->minds[slot].wait = rng_range(&p->rng, 20, 200);
@@ -340,7 +174,7 @@ static void wake_up(NetParty *p, int first, int camp)
 }
 
 // Akik elég közel vannak az ébredéshez. Egyszer kell végignézni a sok tábort, nem
-// csoportonként. Ennyi biztosan elég: 16 mezőnként egy tábor van.
+// csoportonként. Ennyi biztosan elég: 13 mezőnként egy tábor van.
 #define CLOSE_MAX 48
 static int find_close(const NetParty *p, int16_t close[CLOSE_MAX])
 {
@@ -351,13 +185,15 @@ static int find_close(const NetParty *p, int16_t close[CLOSE_MAX])
             x[players] = p->view.players[i].x;
             y[players++] = p->view.players[i].y;
         }
-    for (int c = 0; c < count && found < CLOSE_MAX; c++)
-        for (int i = 0; i < players; i++)
-            if (distance2(x[i], y[i], camps[c].x * 16, camps[c].z * 16) < WAKE * WAKE)
-            {
+    for (int i = 0; i < players; i++)
+        BAKED_NEAR(c, baked()->camp_first, x[i] >> 4, y[i] >> 4, WAKE / 16)
+        {
+            bool known = found == CLOSE_MAX || distance2(x[i], y[i], camps[c].x * 16, camps[c].z * 16) >= WAKE * WAKE;
+            for (int k = 0; k < found && !known; k++)
+                known = close[k] == c;
+            if (!known)
                 close[found++] = c;
-                break;
-            }
+        }
     return found;
 }
 
@@ -460,7 +296,7 @@ void camps_tick(NetParty *p, bool dungeon)
         for (unsigned i = 0; i < sizeof(s->rare_rest) / sizeof(s->rare_rest[0]); i++)
             if (s->rare_rest[i])
                 s->rare_rest[i]--;
-        for (int c = 0; c < count; c++)
+        for (int c = 0; c < baked()->camp_count; c++)
         {
             if (!s->timer[c] || --s->timer[c])
                 continue;
@@ -527,7 +363,8 @@ static int hunters(const NetParty *p, int player)
 {
     int n = 0;
     for (int m = 0; m < CAMP_SLOTS; m++)
-        n += p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player;
+        n += p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player
+             && !mob_peaceful(p->view.mobs[m].kind);
     return n;
 }
 
@@ -555,7 +392,7 @@ void camps_alert(NetParty *p, int mob, int player)
     const ArenaMob *hit = &p->view.mobs[mob];
     bool wild = p->camps.camp[mob] >= 0, social = !wild || mob_social(hit->kind);
     int helpers = 0, room = CAMP_SLOTS;
-    if (wild && social)
+    if (wild && social && !mob_peaceful(hit->kind))
         room = pack_limit(p, player) - hunters(p, player) - (p->minds[mob].state != MOB_HUNT);
     for (int m = 0; m < CAMP_SLOTS; m++)
     {
@@ -581,7 +418,8 @@ bool party_in_fight(const NetParty *p, int player)
 {
     const PlayerPacket *a = &p->view.players[player];
     for (int m = 0; m < BOSS; m++)
-        if (p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player)
+        if (p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player
+            && !mob_peaceful(p->view.mobs[m].kind))
             return true;
     return boss_fighting(&p->view.boss)
            && distance2(a->x, a->y, BOSS_HOME_X, BOSS_HOME_Y) < 256 * 256;
@@ -659,14 +497,14 @@ static void patrol(NetParty *p, int j)
 
 static bool quick(int kind)
 {
-    kind = mob_base(kind);
+    kind = mob_habits(kind);
     return kind == MOB_HART || kind == MOB_RIMEWOLF || kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE
            || kind == MOB_SHADE;
 }
 
 int mob_reach(int kind)
 {
-    switch (mob_base(kind))
+    switch (mob_habits(kind))
     {
         case MOB_SANDMAGE: return 78;
         case MOB_LANTERN: case MOB_THUNDERBIRD: return 62;
@@ -829,7 +667,7 @@ void mob_tick(NetParty *p, int j)
     }
     if (mind->state == MOB_RETURN)
         m->state |= MOB_LEAVING;
-    if (mind->state == MOB_HUNT)
+    if (mind->state == MOB_HUNT && !mob_peaceful(m->kind))
         m->state |= MOB_ANGRY;
     if (!fighter_can_act(&p->enemy[j]))
     {
@@ -849,7 +687,7 @@ void mob_tick(NetParty *p, int j)
         if (who >= 0 && d <= range * range && p->camps.camp[j] >= 0)
         {
             // Aki már harcol, abba más tábor nem köt bele.
-            if (hunters(p, who))
+            if (hunters(p, who) && !mob_peaceful(m->kind))
                 range = -1;
             else if (range > ROAD_SEEN && on_road(&p->view.players[who]))
                 range = ROAD_SEEN;

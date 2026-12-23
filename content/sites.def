@@ -1,0 +1,42 @@
+// A nagy vadon új helyszínei. SITE(kulcs, "név", földrészek, emelet, nyolc sor)
+// Kétszeres méretben kerülnek a tájra. A jelek a pieces.def és a places.def betűi,
+// a pont a vidék saját talaja. Az emelet ennyi mezővel emeli a környező táj fölé.
+//
+// Út menti tanyák: mindnek van tüze, ott lehet megpihenni és feléledni.
+SITE(INN, "Útszéli fogadó", 0,
+     ".Q...J..", "..h...J.", "........", "..pp....", "..ppF.K.", "QYpp..YY", "..pp....", "..pp....")
+SITE(MILL, "Szélmalom", 0,
+     "CC.....Q", "CC..i...", "CC......", "CC.pp.J.", "Y..ppF..", "Y..pp...", "YY.pp.YY", "...pp...")
+SITE(FARMSTEAD, "Magányos tanya", 0,
+     "YYYYYYYY", "Y.CCCC.Y", "Y.CCCC.Y", "Y......Y", ".H...F.J", "....pp..", ".J..pp.Q", "....pp..")
+SITE(TRADER, "Vándorkaraván", 0,
+     "..K...K.", "........", ".Z.pp.J.", "...pp...", "..Fpp.K.", "...pp...", ".J.pp...", "...pp...")
+// Mobtanyák: a vezérük mellett láda áll.
+SITE(STRONGHOLD, "Erődített tanya", 0,
+     "W.W..W.W", "...].J..", "W.K..K.W", "........", "W..F...W", ".K....K.", "W......W", "W.W..W.W")
+SITE(PALISADE, "Karámtábor", 0,
+     "YYYYYYYY", "Y.K.].KY", "Y......Y", "Y..F...Y", "YJ....JY", "Y.K..K.Y", "Y......Y", "YYY..YYY")
+// Romok
+SITE(CHAPEL, "Beomlott kápolna", 0,
+     "........", ".|.WW.|.", "..W].W..", "|......|", "..W..W..", ".|....|.", "..A..A..", "...A....")
+SITE(WATCH, "Elhagyott őrtorony", 0,
+     "...R....", ".W.VW...", ".W]..W..", "........", ".W...W..", "...J..R.", ".A......", "........")
+SITE(BATTLEFIELD, "Névtelen csatatér", 0,
+     "A..r..A.", "...J..r.", ".A.....A", "..r..A..", "...].J..", "A...r...", "..A...A.", ".r...A..")
+SITE(OLDHOUSE, "Lakatlan ház", 0,
+     "Y.YYYY.Y", "..H.....", ".....]G.", ".J......", "...pp..A", "Y..pp...", "Y..pp..Y", "YY.pp.YY")
+// Természeti csodák
+SITE(GREAT_TREE, "Az Öreganya fája", 0,
+     "........", "..m..m..", "...5....", "......].", ".m....m.", "........", "...mm...", "........")
+SITE(FALLS, "Zúgó vízesés", 0,
+     "RRR..RRR", "RR.\"..RR", "R.wwww.R", "..wwww..", "..wwww..", ".wwwwww.", "..wwww..", "........")
+SITE(ROCK_ARCH, "Égi boltív", 0,
+     "R......R", "........", "........", "...\\....", "....]...", "........", "..R...R.", "........")
+SITE(LOOKOUT, "Kilátóhely", 8,
+     "........", "..N...>.", "........", "...F....", ".....]..", "........", "...pp...", "...pp...")
+SITE(CIRCLE, "Dudorászó kövek", 0,
+     "...[....", ".[....[.", "........", "[..**..[", "...]....", ".[....[.", "...[....", "........")
+SITE(COLOSSUS, "Az óriás lába", 0,
+     "........", "...{....", "........", "........", "R....R..", "...A.]..", "......R.", "........")
+SITE(TARN, "Tengerszem", 0,
+     "..R..R..", "..wwww..", ".wwwwwwR", ".wwwwww.", "Rwwwwww.", "..wwww..", "....w.].", ".R...m..")

@@ -5,25 +5,34 @@
 #include <string.h>
 
 #include "boss.h"
+#include "land.h"
+#include "world.h"
 #include "regions.h"
 #include "songs.h"
 
+// A rajz mezőjén szóló zene, a világbeli helyén.
+static SongId drawn(int x, int z)
+{
+    land_from_plan(x, z, &x, &z);
+    return song_at(x, z);
+}
+
 static void places(void)
 {
-    assert(song_at(72, 64) == SONG_VAROS);
-    assert(song_at(20, 20) == SONG_ZOLDHON);
-    assert(song_at(150, 45) == SONG_HAMUFOLD); // Üstváros: csak a fővárosnak van sajátja
-    assert(song_at(260, 60) == SONG_FAGYPEREM);
-    assert(song_at(50, 250) == SONG_EJERDO);
-    assert(song_at(165, 230) == SONG_LANGTOROK);
-    assert(song_at(260, 240) == SONG_FEKETEJEG);
-    assert(song_at(50, 400) == SONG_ARANYERDO);
-    assert(song_at(170, 400) == SONG_SIVATAG);
-    assert(song_at(265, 450) == SONG_DZSUNGEL);
-    assert(song_at(360, 60) == SONG_TULFUST);
-    assert(song_at(360, 230) == SONG_HAMUTAL);
-    assert(song_at(400, 400) == SONG_ALVILAG);
-    assert(song_at(560, 80) == SONG_TENGERFENEK);
+    assert(drawn(72, 64) == SONG_VAROS);
+    assert(drawn(20, 20) == SONG_ZOLDHON);
+    assert(drawn(150, 45) == SONG_HAMUFOLD); // Üstváros: csak a fővárosnak van sajátja
+    assert(drawn(260, 60) == SONG_FAGYPEREM);
+    assert(drawn(50, 250) == SONG_EJERDO);
+    assert(drawn(165, 230) == SONG_LANGTOROK);
+    assert(drawn(260, 240) == SONG_FEKETEJEG);
+    assert(drawn(50, 400) == SONG_ARANYERDO);
+    assert(drawn(170, 400) == SONG_SIVATAG);
+    assert(drawn(265, 450) == SONG_DZSUNGEL);
+    assert(drawn(360, 60) == SONG_TULFUST);
+    assert(drawn(360, 230) == SONG_HAMUTAL);
+    assert(drawn(400, 400) == SONG_ALVILAG);
+    assert(drawn(560, 80) == SONG_TENGERFENEK);
     assert(song_at(TAVERN_X, TAVERN_Z - 4) == SONG_KOCSMA);
     assert(song_at(DEEP_INN_X, DEEP_INN_Z - 4) == SONG_KOCSMA);
     assert(song_at(BAKERY_X, BAKERY_Z - 4) == SONG_VAROS); // Bolt: ami az utcán szól
@@ -42,13 +51,30 @@ static void places(void)
 
 static void borders(void)
 {
-    // Az Éjerdő határán oda-vissza lépkedve nem ugrál a zene
-    SongId now = song_walk(SONG_NONE, 20, SOUTH - 2);
-    assert(now == SONG_ZOLDHON);
+    // Két táj határán oda-vissza lépkedve nem ugrál a zene.
+    int x, z, east = 0;
+    land_from_plan(20, 124, &x, &z);
+    SongId old = SONG_NONE, here = SONG_NONE;
+    for (int row = z - 300; row < z + 300 && !east; row++)
+        for (int a = x; a < x + 500 && !east; a++)
+        {
+            old = song_at(a, row);
+            here = song_at(a + 1, row);
+            if (old != here && old == song_at(a - 9, row) && here == song_at(a + 9, row) && here == song_at(a + 6, row + 4)
+                && here == song_at(a + 6, row - 4))
+            {
+                x = a;
+                z = row;
+                east = 1;
+            }
+        }
+    assert(east);
+    SongId now = song_walk(SONG_NONE, x - 6, z);
+    assert(now == old);
     for (int i = 0; i < 20; i++)
-        assert((now = song_walk(now, 20, SOUTH + (i & 1 ? 2 : -2))) == SONG_ZOLDHON);
-    assert((now = song_walk(now, 20, SOUTH + 6)) == SONG_EJERDO);
-    assert(song_walk(now, 20, SOUTH - 2) == SONG_EJERDO);
+        assert((now = song_walk(now, x + (i & 1 ? 2 : -2), z)) == old);
+    assert((now = song_walk(now, x + 6, z)) == here);
+    assert(song_walk(now, x - 1, z) == here);
     assert(song_walk(now, TAVERN_X, TAVERN_Z - 4) == SONG_KOCSMA);
 }
 
@@ -93,6 +119,7 @@ static void files(void)
 
 int main(void)
 {
+    world_init();
     places();
     borders();
     bosses();

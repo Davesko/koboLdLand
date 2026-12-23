@@ -1,7 +1,10 @@
 #include "journal.h"
 #include "content.h"
+#include "land.h"
 #include "regions.h"
 #include <stddef.h>
+
+#define REACH 96 // Ennyire kell megközelíteni a helyet, 1/16 mező
 
 // A térképi célok mezőben, a hálózati pozíciók 1/16 mezőben vannak.
 #define VISIT(title,story,goal,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false,TASK_NONE,NULL}
@@ -9,13 +12,13 @@
 // Az összeszámolt ellenfelek után az utolsó tetemet át is kell kutatni.
 #define LOOT(title,story,goal,mob,count,game,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count+1,xp,x,z,garas,gift,false,TASK_##game,NULL}
 #define PLAY(title,story,goal,game,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false,TASK_##game,NULL}
-#define TRAIL(title,story,goal,trail,xp,garas,gift) {title,story,goal,0,sizeof(trail)/sizeof(trail[0]),xp,trail[0][0],trail[0][1],garas,gift,false,TASK_NONE,trail}
+#define TRAIL(title,story,goal,trail,xp,garas,gift) {title,story,goal,0,sizeof(trail)/sizeof(trail[0]),xp,44,120,garas,gift,false,TASK_NONE,trail}
 #define SQUAD(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,mob,count,xp,x,z,garas,gift,true,TASK_NONE,NULL}
 
 // Kampó nyomai a tótól a Libatelepig.
-static const int16_t feathers[][2]={{44,120},{40,126},{45,133},{40,140},{44,148}};
+static int16_t feathers[][2]={{44,120},{40,126},{45,133},{40,140},{44,148}};
 
-static const Quest quests[LINES][STAGES]={
+static Quest quests[LINES][STAGES]={
     [LINE_MAIN]={
         VISIT("A kurva nagy számla","Két zongora is rajta van. Hárman tolták.","Menj a tábor tüzéhez.",52,44,120,20,0),
         KILL("A hányás vámot szed","A buli maradéka útlevelet kér a réten.","Győzz le 3 Nyálkát.",SLIME,3,52,52,420,40,GIFT_GEAR),
@@ -102,6 +105,22 @@ const Quest *journal_current(const Journal *j,int line)
     return q->title?q:NULL;
 }
 
+void journal_init(void)
+{
+    static bool ready;
+    if(ready) return;
+    ready=true;
+    for(int i=0;i<LINES;i++)
+        for(int k=0;k<STAGES && quests[i][k].title;k++) LAND_FIX(quests[i][k]);
+    for(unsigned k=0;k<sizeof(feathers)/sizeof(feathers[0]);k++)
+    {
+        int x,z;
+        land_from_plan(feathers[k][0],feathers[k][1],&x,&z);
+        feathers[k][0]=x;
+        feathers[k][1]=z;
+    }
+}
+
 bool journal_taken(const Journal *j,int line)
 {
     return journal_current(j,line) && (j->taken>>line&1);
@@ -152,7 +171,7 @@ void journal_update(Journal *j,int x,int z,int kill,int mates)
         int to_x=0,to_z=0;
         journal_spot(j,i,&to_x,&to_z);
         int dx=x-to_x*16,dz=z-to_z*16;
-        if(kill || dx*dx+dz*dz<=48*48) ++j->count[i];
+        if(kill || dx*dx+dz*dz<=REACH*REACH) ++j->count[i];
     }
 }
 

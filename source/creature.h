@@ -11,6 +11,7 @@
 void creature_update(const HostPacket *view); // Simított helyek, képkockánként egyszer
 void creature_place(int index, int32_t *x, int32_t *z); // Ahol most látszik
 int32_t creature_height(int kind);
+void creature_part(int x, int y, int z, int w, int h, int d, int top, unsigned short color); // Egy doboz, a rajta lévő hatás színével
 // index: a mobs tömb eleme, target: be van célozva.
 void creature_draw(const HostPacket *view, int index, const Camera *camera, bool target, int frame);
 // A földön fekvő tetem. lift: ennyivel a talaj fölött.

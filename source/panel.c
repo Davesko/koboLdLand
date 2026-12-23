@@ -1,4 +1,6 @@
 #include "panel.h"
+#include "baked.h"
+#include "land.h"
 #include "regions.h"
 #include "menu_style.h"
 
@@ -33,6 +35,7 @@
 #include "route.h"
 #include "stable.h"
 #include "tavern_ui.h"
+#include "wayhouse.h"
 #include "story.h"
 #include "town.h"
 #include "tree_panel.h"
@@ -903,10 +906,10 @@ static void draw_map(const Hero heroes[], int count, int local)
         if(here.x==there.x && here.z==there.z) draw_dot(x,z,PLUM);
     }
     // A saját mesterségem lelőhelyei a térképen.
-    for(int i=0;i<node_count() && chart_sees(SEE_EVENT);i++)
+    BAKED_NEAR(i,baked()->node_first,at_x,at_z,13)
     {
         const Node *n=node_at(i);
-        if(abs(n->x-at_x)>13 || abs(n->z-at_z)>13) continue;
+        if(!chart_sees(SEE_EVENT) || abs(n->x-at_x)>13 || abs(n->z-at_z)>13) continue;
         cell_point(n->x,n->z,&x,&z);
         if(x<-47 || x>47 || z<-47 || z>47 || x*x+z*z>=47*47 || craft_node_taken(&v->craft,i)) continue;
         bool chest=n->group==GROUP_CHEST && stable_mine.pet==PET_MOLE && !pal_rest(net_party()->live.pals[net_local_slot()]); // A vakond kiszagolja
@@ -946,17 +949,29 @@ static void draw_map(const Hero heroes[], int count, int local)
         cell_point(tx,tz,&x,&z);
         // A járható út pöttyei a korong széléig. Szörny felé és út híján egyenesen.
         int count=hunting?0:route_trace(at_x,at_z,trail,200);
-        int last_x=0,last_z=0,skip=7;
+        int last_x=0,last_z=0,skip=8; // A pontok ritkák: köztük is pöttyök kellenek
         for(int i=0;i<count;i++)
         {
             int a,b;
             cell_point(trail[i].x,trail[i].z,&a,&b);
-            if(trail[i].jump || a*a+b*b>45*45) { x=last_x; z=last_z; break; }
-            if(fx_length(a-last_x,b-last_z)<skip) continue;
-            draw_step(a,b);
+            if(!i && fx_length(a,b)<20) continue; // A saját mezőm közepe, akár mögöttem
+            if(trail[i].jump) { x=last_x; z=last_z; break; }
+            int from_x=last_x,from_z=last_z,far=fx_length(a-last_x,b-last_z);
+            bool over=false;
+            while(skip<=far && !over)
+            {
+                int c=from_x+(a-from_x)*skip/far,e=from_z+(b-from_z)*skip/far;
+                over=c*c+e*e>45*45;
+                if(over) break;
+                draw_step(c,e);
+                last_x=c;
+                last_z=e;
+                skip+=5;
+            }
+            if(over) { x=last_x; z=last_z; break; }
+            skip-=far;
             last_x=a;
             last_z=b;
-            skip=4;
         }
         int d=fx_length(x,z);
         if(d>47) { x=x*47/d; z=z*47/d; }
@@ -1123,6 +1138,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
         else if(tavern_hint(hero)) text=tavern_hint(hero);
+        else if(wayhouse_hint(hero)) text=wayhouse_hint(hero);
         else if(den_hint(hero)) text=den_hint(hero);
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
         else if(happen_hint(hero,party)) text=happen_hint(hero,party);

@@ -4,8 +4,11 @@
 #include <nds.h>
 
 #include "gfx.h"
+#include "horizon.h"
+#include "land.h"
 #include "landmarks.h"
 #include "regions.h"
+#include "weather.h"
 
 typedef struct
 {
@@ -39,7 +42,7 @@ static const struct { Phase sky; uint8_t zenith,horizon,light; } moods[MOODS] = 
 };
 
 #define PHASE_FRAMES (DAY_FRAMES / 4)
-#define RADIUS       FX(7.4)
+#define RADIUS       FX(6.95)      // A nyolcszögletű ég lapjai előtt
 #define SIDES        8
 
 static int day_time;
@@ -79,30 +82,6 @@ void sky_skip(void)
 int sky_phase(void)
 {
     return day_time / PHASE_FRAMES;
-}
-
-// Lent a köd színébe olvad, így nem látszik a terep széle.
-static void mountains(int32_t low, int32_t high, rgb haze, rgb color)
-{
-    glBegin(GL_QUADS);
-    for (int i = 0; i < SIDES; i++)
-    {
-        int a = i * 32768 / SIDES, b = (i + 1) * 32768 / SIDES;
-        v16 ax = fx_mul(sinLerp(a), RADIUS), az = fx_mul(cosLerp(a), RADIUS);
-        v16 bx = fx_mul(sinLerp(b), RADIUS), bz = fx_mul(cosLerp(b), RADIUS);
-        int u = (i & 1) * 32;
-        glColor(haze);
-        glTexCoord2t16(inttot16(u), inttot16(127));
-        glVertex3v16(ax, low, az);
-        glTexCoord2t16(inttot16(u + 32), inttot16(127));
-        glVertex3v16(bx, low, bz);
-        glColor(color);
-        glTexCoord2t16(inttot16(u + 32), inttot16(96));
-        glVertex3v16(bx, high, bz);
-        glTexCoord2t16(inttot16(u), inttot16(96));
-        glVertex3v16(ax, high, az);
-    }
-    glEnd();
 }
 
 // Tájhatáron nem ugrik át a szín, hanem lépésenként átfolyik.
@@ -166,9 +145,9 @@ static void church(int32_t dx, int32_t dz, int far, rgb horizon, int frame)
     int32_t length = fx_length(dx, dz);
     glPushMatrix();
     glTranslatef32(fx_mul(dx, SKYLINE) / (length >> 12), -FX(0.92), fx_mul(dz, SKYLINE) / (length >> 12));
-    int32_t scale = 2 * SKYLINE / (length >> 12);
+    int32_t scale = 4 * SKYLINE / (length >> 12);
     glScalef32(scale, scale, scale);
-    gfx_haze(horizon, fx_clamp(7 + far / 2, 0, 27));
+    gfx_haze(horizon, fx_clamp(7 + far / 6, 0, 27));
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(1));
     landmark_draw(PROP_CATHEDRAL, 0, 0, 0, frame, true);
     gfx_haze(0, 0);
@@ -178,10 +157,14 @@ static void church(int32_t dx, int32_t dz, int far, rgb horizon, int frame)
 static void skyline(const Camera *camera, rgb horizon, rgb zenith)
 {
     enum { CHURCH, VOLCANO, CIGAR, TREE };
-    static const struct { int16_t x, z; uint8_t shape, near, far; } sights[] = {
-        { 76, 77, CHURCH, 0, 90 }, { 168, 232, VOLCANO, 18, 120 }, { 400, 90, CIGAR, 14, 110 },
-        { 400, 250, CIGAR, 14, 110 }, { 212, 425, VOLCANO, 24, 100 }, { 42, 362, TREE, 24, 110 },
+    static struct { int16_t x, z; int16_t shape, near, far; } sights[] = {
+        { 76, 77, CHURCH, 0, 260 }, { 168, 232, VOLCANO, 45, 520 }, { 400, 90, CIGAR, 40, 480 },
+        { 400, 250, CIGAR, 40, 480 }, { 212, 425, VOLCANO, 50, 450 }, { 42, 362, TREE, 45, 480 },
     };
+    static bool placed;
+    for (unsigned i = 0; i < sizeof(sights) / sizeof(sights[0]) && !placed; i++)
+        LAND_FIX(sights[i]);
+    placed = true;
     int x = gfx_origin[0] >> 12, z = gfx_origin[2] >> 12;
     int32_t church_x = sights[0].x * FX_ONE + FX_ONE / 2, church_z = sights[0].z * FX_ONE + FX_ONE / 2;
     int away = fx_length(church_x - gfx_origin[0], church_z - gfx_origin[2]);
@@ -200,7 +183,7 @@ static void skyline(const Camera *camera, rgb horizon, rgb zenith)
         int16_t angle = fx_heading(dx, dz);
         // Távolabb a látóhatár színébe olvad. A valósnál kétszer nagyobbnak látszik.
         rgb color = gfx_mix(gfx_mix(zenith, 0, 14), horizon, 6 + far * 22 / sights[i].far);
-        Sight s = { sinLerp(angle), cosLerp(angle), SKYLINE * 2 / (far + 14) };
+        Sight s = { sinLerp(angle), cosLerp(angle), SKYLINE * 7 / (far + 40) };
         if (sights[i].shape == VOLCANO)
         {
             slab(&s, 0, 18, 5, 0, 13, color);
@@ -237,6 +220,8 @@ void sky_draw(const Camera *camera)
     zenith=gfx_mix(zenith,moods[at].sky.zenith,moods[at].zenith);
     horizon=gfx_mix(horizon,moods[at].sky.horizon,moods[at].horizon);
     light=gfx_mix(light,moods[at].sky.light,moods[at].light);
+    zenith=weather_tint(zenith);
+    horizon=weather_tint(horizon);
     ease(0,&zenith);
     ease(1,&horizon);
     ease(2,&light);
@@ -249,7 +234,7 @@ void sky_draw(const Camera *camera)
 
     glPushMatrix();
     gfx_translate(camera->x, camera->y, camera->z);
-    glScalef32(FX(2.4), FX(2.4), FX(2.4)); // A legtávolabbi mező mögé
+    glScalef32(FX(2.6), FX(2.6), FX(2.6)); // A legtávolabbi mező mögé
 
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(1));
     glBegin(GL_QUADS);
@@ -268,7 +253,7 @@ void sky_draw(const Camera *camera)
     }
     glEnd();
 
-    mountains(FX(-1.4), FX(1.4), horizon, gfx_mix(horizon, zenith, 14));
+    horizon_draw(camera, RADIUS, horizon, gfx_mix(gfx_mix(horizon, zenith, 17), 0, 5));
     skyline(camera, horizon, zenith);
     glPopMatrix(1);
 }

@@ -9,9 +9,11 @@
 #include "dialog.h"
 #include "flock.h"
 #include "gfx.h"
+#include "land.h"
 #include "net_party.h"
 #include "paint.h"
 #include "panel.h"
+#include "rests.h"
 #include "pocket.h"
 #include "regions.h"
 #include "stable.h"
@@ -59,6 +61,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     book_mine = last.book;
     maps_mine = last.maps;
     ink_mine = last.ink;
+    rest_found = last.found[0] | 1; // A fővárosból mindig van járat
     paint_mine = last.paint;
     flock_mine = last.flock;
     den_mine = last.den;
@@ -69,6 +72,14 @@ void autosave_begin(Hero *hero, int *x, int *z)
     chart_hide(last.map_hidden);
     stable_init();
     stable_mine = (Stable){ last.mounts, last.pets, last.mount, last.pet };
+    if (!last.world && last.x > 0)
+    {
+        // A régi kis világban mentett: ugyanannak a rajznak az új helyén folytatja.
+        int new_x, new_z;
+        land_from_plan(last.x, last.z, &new_x, &new_z);
+        last.x = new_x;
+        last.z = new_z;
+    }
     // Ahová csak egy társsal jutott el, oda egyedül nem térhet vissza.
     if (outside(&last) && (story_trial() || story_need(last.x, last.z) <= last.carry.journal.stage[LINE_MAIN]))
     {
@@ -100,6 +111,7 @@ static void find_safe(const Hero *h)
 static void snapshot(const Hero *h)
 {
     now = last; // A neve, a külseje és a tartalék mezők maradnak
+    now.world = 1;
     now.carry = *net_carry();
     now.bag_size = h->bag_size;
     now.secrets = town_memory();
@@ -113,6 +125,7 @@ static void snapshot(const Hero *h)
     now.book = book_mine;
     now.maps = maps_mine;
     now.ink = ink_mine;
+    now.found[0] = rest_found;
     now.paint = paint_mine;
     now.flock = flock_mine;
     now.den = den_mine;

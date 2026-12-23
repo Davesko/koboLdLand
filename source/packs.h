@@ -9,7 +9,7 @@
 #include "content.h"
 
 #define PACK_MAX   5 // Egy tábor legfeljebb ekkora
-#define PACK_KINDS 3 // Ennyiféle szörny él egy vidéken
+#define PACK_KINDS 9 // Ennyiféle szörny él egy vidéken
 #define RARE_FIRST MOB_OLD_WOLF
 #define RARE_LAST  MOB_VIKTOR
 
@@ -25,8 +25,10 @@ const char *region_name(int area);           // NULL: ott nem él semmi
 void region_levels(int area, int *low, int *high);
 int region_level(int area, int x, int z);    // Beljebb erősebbek. Mezőben.
 
+int mob_habits(int kind);  // Melyik régi faj módjára harcol és mozog
 int mob_base(int kind);    // A ritkák alakja és faja, a többinél önmaga
 bool mob_rare(int kind);
+bool mob_peaceful(int kind); // Vad: sosem támad, elfut
 bool mob_social(int kind); // Segít a közelben lévő fajtársának
 int mob_notice(int kind);  // Ennyiről veszi észre a játékost, 1/16 mező
 int mob_roam(int kind);    // Ennyire kóborol el otthonról

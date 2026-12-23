@@ -23,6 +23,8 @@
 #include "folk.h"
 #include "nameplate.h"
 #include "hall_gate.h"
+#include "journal.h"
+#include "land.h"
 #include "happen_ui.h"
 #include "live_draw.h"
 #include "ink.h"
@@ -90,13 +92,20 @@ static void look_at(int32_t x, int32_t z, int32_t up, int32_t back)
     world_draw(&camera);
 }
 
-static void at(int x, int z)
+static void stand(int x, int z)
 {
     hero.x = x * FX_ONE + FX_ONE / 2;
     hero.z = z * FX_ONE + FX_ONE / 2;
     hero.y = 0;
     world_stream(hero.x, hero.z, 200);
     packet.players[0] = (PlayerPacket){ .id = 1, .x = hero.x >> 8, .y = hero.z >> 8, .class_id = CLASS_WARRIOR };
+}
+
+// Kültéren a rajz (content/) mezője, bent a szobáé.
+static void at(int x, int z)
+{
+    land_from_plan(x, z, &x, &z);
+    stand(x, z);
 }
 
 static void dens(void)
@@ -180,10 +189,10 @@ static void beasts(void)
 static void events(void)
 {
     int camp = 40;
-    while (camp_at(camp)->x > 200 || camp_at(camp)->z > 170)
+    while (camp_at(camp)->area)
         camp++;
     const Camp *c = camp_at(camp);
-    at(c->x, c->z + 2);
+    stand(c->x, c->z + 2);
     for (int kind = HAPPEN_CARAVAN; kind <= HAPPEN_MERCHANT; kind += 2)
     {
         packet.live.happen = (HappenView){ .kind = kind, .life = 80, .serial = kind, .x = c->x * 16 + 8, .y = c->z * 16 + 8 };
@@ -218,14 +227,13 @@ static void callings(void)
     sub("kaszt_ablak");
     town_close();
     calling_mine = (Calling){ 0 };
-    at(hugo->x, hugo->z + 1);
+    stand(hugo->x, hugo->z + 1);
     look_at(hero.x, hero.z, FX(4), FX(6));
     town_draw(hero.x, hero.z, 20);
     save("kaszt_hugo");
 
     // A Szörnykönyv lapja és a zsákmánylista.
-    hero.x = 68 * FX_ONE;
-    hero.z = 48 * FX_ONE;
+    at(68, 48);
     book_mine.kills[MOB_WOLF] = 31;
     book_mine.kills[MOB_OLD_WOLF] = 9;
     guide_open(&hero);
@@ -375,8 +383,10 @@ static void panels(void)
     for (int i = 1; i < 4; i++)
     {
         heroes[i] = hero;
-        heroes[i].x = mates[i].x * FX_ONE;
-        heroes[i].z = mates[i].z * FX_ONE;
+        int x, z;
+        land_from_plan(mates[i].x, mates[i].z, &x, &z);
+        heroes[i].x = x * FX_ONE;
+        heroes[i].z = z * FX_ONE;
         heroes[i].look = look_folk(i, i, i, i);
         packet.players[i].id = i + 1;
         packet.rewards[i].hp = 100;
@@ -420,6 +430,9 @@ static void panels(void)
 void scenes(void)
 {
     world_init();
+    nodes_init();
+    journal_init();
+    town_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
     plates();
     callings();

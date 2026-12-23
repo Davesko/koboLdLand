@@ -3,6 +3,7 @@
 #include "lug.h"
 #include "maps.h"
 #include "packs.h"
+#include "rests.h"
 #include "sets.h"
 #include "search.h"
 #include "feats.h"
@@ -1160,6 +1161,7 @@ static void act(NetParty *p, int i)
     NetReward *r = &v->rewards[i];
     if(craft_act(p,i) || search_act(p,i)) return;
     if(a->action==TAVERN) { tavern_act(p,i,a->arg,a->arg2); return; }
+    if(a->action==REST) { rest_act(p,i,a->arg,a->arg2); return; }
     if(a->action==EVENT) { events_buy(p,i,a->arg); return; }
     if(a->action==TAME) { tame_catch(p,i); return; }
     if(a->action==MAP) { grades_ask_map(p,i,a->arg,a->arg2); return; }
@@ -1299,7 +1301,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         const ItemDef *weapon = content_item(a.weapon);
         if (!a.id || !c || !weapon || weapon->slot != SLOT_WEAPON ||
             !class_can_use(c, weapon) ||
-            a.x < 0 || a.x > REGION_WIDTH*16 || a.y < 0 || a.y > WORLD_END*16)
+            a.x > REGION_WIDTH*16 || a.y > WORLD_END*16)
         {
             *old = (PlayerPacket){0};
             *r = (NetReward){0};
