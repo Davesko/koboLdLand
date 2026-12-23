@@ -1,5 +1,5 @@
-// A nagy világ úthálózata. A rajz útjai rácsban futnak: innen csak az marad, hogy mi
-// mivel van összekötve. Az új út a két vége közt a könnyebb terepet keresi.
+// Utak és folyók nyomvonala darabról darabra. Az út a könnyebb terepet keresi, ezért
+// kanyarog, és szívesen torkollik egy meglévőbe. A folyó a legközelebbi tengerig fut.
 
 #ifndef ROADS_H
 #define ROADS_H
@@ -10,9 +10,20 @@
 
 #define ROADS_W (PLAN_WIDTH / 8)
 #define ROADS_D (PLAN_DEPTH / 8)
-enum { ROAD_FRAME = 255, ROAD_RIVER = 128 }; // Kézi rajz, csak a széléig jön út. Folyó: csak keresztben.
+#define ROAD_NODES 90
+#define ROAD_EXITS 16
+// Egy darab nehézsége: 1-60. Folyón csak keresztben megy út, kézi rajzra csak a kapujáig.
+enum { ROAD_RIVER = 64, ROAD_SEA = 254, ROAD_FRAME = 255 };
 
-// link: É 1, K 2, D 4, Ny 8 bitek, be a rajzé, ki az új. cost: 1-127 egy darab nehézsége.
-void roads_build(uint8_t link[ROADS_D][ROADS_W], const uint8_t cost[ROADS_D][ROADS_W]);
+typedef struct
+{
+    int16_t cell[ROAD_EXITS]; // A kézi rajz szélső darabjai, ahonnan út indul
+    uint8_t way[ROAD_EXITS];  // É 0, K 1, D 2, Ny 3
+    int exits;
+} RoadNode;
+
+// A link bitjei: É 1, K 2, D 4, Ny 8.
+void roads_build(uint8_t link[ROADS_D][ROADS_W], const uint8_t cost[ROADS_D][ROADS_W], const RoadNode *nodes, int count);
+void roads_river(uint8_t link[ROADS_D][ROADS_W], const uint8_t cost[ROADS_D][ROADS_W], int from, int salt);
 
 #endif

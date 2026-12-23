@@ -44,130 +44,160 @@ static void add(Point a, Point b, int kind, int width, int rise0, int rise1)
 
 static const int8_t way[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
 
-// A darab k oldalán átmenő út helye az oldal mentén, 1/256 mezőben, vagy -1.
-static int crossing(int cx, int cz, int k, int kind)
+static bool frame(int cx, int cz) { return plan_block(cx, cz) || plan_site(cx, cz); }
+
+static int links(int cx, int cz, int kind)
 {
-    int ax = cx + way[k][0], az = cz + way[k][1];
-    if (ax < 0 || az < 0 || ax >= GRID_W || az >= GRID_D || plan_deep(cx, cz) || plan_deep(ax, az))
-        return -1;
-    const PlanBlock *block = plan_block(cx, cz);
-    if (block && block == plan_block(ax, az))
-        return -1;
-    int low = -1, high = -1;
-    for (int i = 0; i < 8 && kind == WAY_RIVER; i++)
-    {
-        int x = cx * 8 + (k == 1 ? 7 : k == 3 ? 0 : i), z = cz * 8 + (k == 2 ? 7 : k == 0 ? 0 : i);
-        bool here = plan_ground(x, z) == GROUND_WATER && plan_ground(x + way[k][0], z + way[k][1]) == GROUND_WATER;
-        if (here && low < 0)
-            low = i;
-        if (here && (high < 0 || high == i - 1))
-            high = i;
-    }
-    if (kind == WAY_RIVER && !plan_river(cx, cz) && !plan_river(ax, az))
-        return -1;
-    if (kind == WAY_TRAIL)
-    {
-        if (!(plan_trails(cx, cz) >> k & 1) || crossing(cx, cz, k, WAY_ROAD) >= 0)
-            return -1;
-        low = 3;
-        high = 4;
-    }
-    if (kind == WAY_ROAD)
-    {
-        if (!(plan_roads(cx, cz) >> k & 1))
-            return -1;
-        // A rajz felőli oldal mondja meg a helyét, a vadonban középen van.
-        const bool here = block || plan_site(cx, cz), there = plan_block(ax, az) || plan_site(ax, az);
-        low = high = -1;
-        for (int i = 0; i < 8 && (here || there); i++)
-        {
-            int x = cx * 8 + (k == 1 ? 7 : k == 3 ? 0 : i), z = cz * 8 + (k == 2 ? 7 : k == 0 ? 0 : i);
-            if (!(here ? paved(x, z) : paved(x + way[k][0], z + way[k][1])))
-                continue;
-            low = low < 0 ? i : low;
-            high = high < 0 || high == i - 1 ? i : high;
-        }
-        if (low < 0)
-        {
-            low = 3;
-            high = 4;
-        }
-    }
-    if (low < 0)
-        return -1;
-    bool drawn = block || plan_site(cx, cz) || plan_block(ax, az) || plan_site(ax, az);
-    int middle = (low + high + 1) * 128;
-    // A kézi rajznál pontosan illeszkedik, a vadonban szabadon kanyarog.
-    if (plan_block(cx, cz) || plan_block(ax, az))
-        return middle;
-    int ex = cx * 2 + way[k][0], ez = cz * 2 + way[k][1]; // Az oldalé, mindkét darabról ugyanaz
-    int swing = drawn ? 300 : !plan_dry(cx, cz) || !plan_dry(ax, az) ? 160 : 640;
-    return middle + (int)(plan_hash(ex + 700 * kind, ez + 31) % (2 * swing)) - swing;
+    if (plan_deep(cx, cz))
+        return 0;
+    return kind == WAY_RIVER ? plan_rivers(cx, cz) : kind == WAY_ROAD ? plan_roads(cx, cz) : plan_trails(cx, cz) & ~plan_roads(cx, cz);
 }
 
-static Point side(int cx, int cz, int k, int at, int in)
+// Minden darabban egy csomópont: az út a szomszédos csomópontok felezőpontjain megy
+// át, köztük a csomópont felé hajlik. Így sehol nincs benne törés.
+static struct { int16_t u, v; } nodes[WAY_KINDS][GRID_D][GRID_W]; // 1/32 mező
+
+// Ahol az út a kézi rajz k oldalán kilép, a darab külső szélén.
+static Point gate(int cx, int cz, int k, int kind, int in)
 {
-    int u = cx * 2048, v = cz * 2048;
+    int low = -1, high = -1, u = cx * 2048, v = cz * 2048;
+    for (int i = 0; i < 8 && kind == WAY_ROAD; i++)
+    {
+        if (!paved(cx * 8 + (k == 1 ? 7 : k == 3 ? 0 : i), cz * 8 + (k == 2 ? 7 : k == 0 ? 0 : i)))
+            continue;
+        low = low < 0 ? i : low;
+        high = high < 0 || high == i - 1 ? i : high;
+    }
+    int at = low < 0 ? 1024 : (low + high + 1) * 128;
     if (k & 1)
         return (Point){ u + (k == 1 ? 2048 - in : in), v + at };
     return (Point){ u + at, v + (k == 2 ? 2048 - in : in) };
 }
 
+static Point node_of(int kind, int cx, int cz)
+{
+    return (Point){ nodes[kind][cz][cx].u * (256 / FINE), nodes[kind][cz][cx].v * (256 / FINE) };
+}
+
+// A szomszéd felé eső végpont, amin mindkét darab íve átmegy.
+static Point meet(int kind, int cx, int cz, int k)
+{
+    int ax = cx + way[k][0], az = cz + way[k][1];
+    if (frame(cx, cz))
+        return gate(cx, cz, k, kind, 0);
+    if (frame(ax, az))
+        return gate(ax, az, (k + 2) & 3, kind, 0);
+    Point a = node_of(kind, cx, cz), b = node_of(kind, ax, az);
+    return (Point){ (a.u + b.u) / 2, (a.v + b.v) / 2 };
+}
+
+static void place_nodes(int kind)
+{
+    for (int turn = 0; turn < 7; turn++)
+        for (int cz = 0; cz < GRID_D; cz++)
+            for (int cx = 0; cx < GRID_W; cx++)
+            {
+                int bits = links(cx, cz, kind), ends = 0, u = 0, v = 0;
+                if (!bits)
+                    continue;
+                int mid_u = cx * 2048 + 1024, mid_v = cz * 2048 + 1024;
+                Point old = node_of(kind, cx, cz), to = { mid_u, mid_v };
+                if (turn)
+                {
+                    // Kisimul: a két szomszédja közé húzódik, de a darabjában marad.
+                    for (int k = 0; k < 4; k++)
+                    {
+                        if (!(bits >> k & 1))
+                            continue;
+                        Point p = meet(kind, cx, cz, k);
+                        u += p.u;
+                        v += p.v;
+                        ends++;
+                    }
+                    to = ends > 1 ? (Point){ (u / ends * 3 + old.u) / 4, (v / ends * 3 + old.v) / 4 } : old;
+                }
+                if (turn == 0 || turn == 5)
+                {
+                    int swing = plan_dry(cx, cz) ? turn ? 520 : 700 : 100;
+                    to.u += (int)(plan_hash(cx + 700 * kind, cz + turn) % (2 * swing)) - swing;
+                    to.v += (int)(plan_hash(cx + 90, cz + 700 * kind + turn) % (2 * swing)) - swing;
+                }
+                if (kind == WAY_TRAIL && plan_roads(cx, cz))
+                {
+                    // Az ösvény az út ívébe torkollik.
+                    Point r = node_of(WAY_ROAD, cx, cz);
+                    int road = plan_roads(cx, cz), n = 0;
+                    u = v = 0;
+                    for (int k = 0; k < 4; k++)
+                        if (road >> k & 1)
+                        {
+                            Point p = meet(WAY_ROAD, cx, cz, k);
+                            u += p.u;
+                            v += p.v;
+                            n++;
+                        }
+                    to = n == 2 ? (Point){ (u / 2 + r.u) / 2, (v / 2 + r.v) / 2 } : r;
+                }
+                nodes[kind][cz][cx].u = fx_clamp(to.u, mid_u - 940, mid_u + 940) / (256 / FINE);
+                nodes[kind][cz][cx].v = fx_clamp(to.v, mid_v - 940, mid_v + 940) / (256 / FINE);
+            }
+}
+
+static void curve(Point a, Point c, Point b, int kind, int width, int rise0, int rise1, int salt)
+{
+    Point last = a;
+    for (int i = 1; i <= BENDS; i++)
+    {
+        int t = i * 256 / BENDS, r = 256 - t;
+        Point p = { (a.u / 16 * (r * r / 16) + c.u / 16 * (2 * r * t / 16) + b.u / 16 * (t * t / 16)) / 256,
+                    (a.v / 16 * (r * r / 16) + c.v / 16 * (2 * r * t / 16) + b.v / 16 * (t * t / 16)) / 256 };
+        if (kind == WAY_RIVER)
+            width = 84 + plan_hash(salt + i, 5) % 56;
+        add(last, i == BENDS ? b : p, kind, width, rise0 + (rise1 - rise0) * (i - 1) / BENDS, rise0 + (rise1 - rise0) * i / BENDS);
+        last = p;
+    }
+}
+
 static void piece(int cx, int cz, int kind, void (*place)(int, int, int, int, int *, int *))
 {
-    bool drawn = plan_block(cx, cz) || plan_site(cx, cz);
-    int at[4], ends = 0, rise[4];
-    Point control[4], node = { 0, 0 };
-    int width = kind == WAY_ROAD ? 38 : kind == WAY_TRAIL ? 20 : 0;
+    int bits = links(cx, cz, kind), width = kind == WAY_ROAD ? 38 : kind == WAY_TRAIL ? 20 : 110, own = plan_rise(cx, cz) * 8;
+    int side[4], ends = 0;
     for (int k = 0; k < 4; k++)
-    {
-        at[k] = crossing(cx, cz, k, kind);
-        if (at[k] < 0)
-            continue;
-        control[k] = side(cx, cz, k, at[k], 760);
-        rise[k] = (plan_rise(cx, cz) + plan_rise(cx + way[k][0], cz + way[k][1])) * 4;
-        node.u += control[k].u;
-        node.v += control[k].v;
-        ends++;
-    }
+        if (bits >> k & 1)
+            side[ends++] = k;
     if (!ends)
         return;
-    node.u /= ends;
-    node.v /= ends;
-    if (ends == 1 && !drawn)
-        node = (Point){ cx * 2048 + 1024, cz * 2048 + 1024 };
-    for (int k = 0; k < 4; k++)
+    if (frame(cx, cz))
     {
-        if (at[k] < 0)
-            continue;
-        Point from = side(cx, cz, k, at[k], 0);
-        int end = plan_rise(cx, cz) * 8, broad = width;
-        if (drawn)
+        // A rajz széléig egyenes, onnan a rajz betűi folytatják.
+        for (int i = 0; i < ends; i++)
         {
-            // A rajz széléig egyenes, onnan a rajz betűi folytatják.
-            Point inner = side(cx, cz, k, kind == WAY_TRAIL ? 1024 : at[k], 0), on;
-            place(cx, cz, inner.u - (k == 1), inner.v - (k == 2), &on.u, &on.v);
-            add(from, on, kind, broad ? broad : 100, rise[k], end);
-            continue;
+            int k = side[i], there = plan_rise(cx + way[k][0], cz + way[k][1]) * 8;
+            Point inner = gate(cx, cz, k, kind, 1), on;
+            place(cx, cz, inner.u, inner.v, &on.u, &on.v);
+            add(meet(kind, cx, cz, k), on, kind, width, (own + there) / 2, own);
         }
-        Point last = from;
-        for (int i = 1; i <= BENDS; i++)
-        {
-            int t = i * 256 / BENDS, r = 256 - t;
-            Point p = { (from.u / 16 * (r * r / 16) + control[k].u / 16 * (2 * r * t / 16) + node.u / 16 * (t * t / 16)) / 256,
-                        (from.v / 16 * (r * r / 16) + control[k].v / 16 * (2 * r * t / 16) + node.v / 16 * (t * t / 16)) / 256 };
-            if (kind == WAY_RIVER)
-                broad = 84 + plan_hash(cx * 5 + i, cz * 5 + k) % 56;
-            add(last, p, kind, broad, rise[k] + (end - rise[k]) * (i - 1) / BENDS, rise[k] + (end - rise[k]) * i / BENDS);
-            last = p;
-        }
+        return;
     }
+    Point node = node_of(kind, cx, cz);
+    #define RISE(k) ((own + plan_rise(cx + way[k][0], cz + way[k][1]) * 8) / 2)
+    if (ends == 2)
+    {
+        curve(meet(kind, cx, cz, side[0]), node, meet(kind, cx, cz, side[1]), kind, width, RISE(side[0]), RISE(side[1]), cx * 97 + cz);
+        return;
+    }
+    for (int i = 0; i < ends; i++)
+        add(meet(kind, cx, cz, side[i]), node, kind, width, RISE(side[i]), own);
+    #undef RISE
 }
 
 void ways_init(void (*place)(int, int, int, int, int *, int *))
 {
     static uint16_t fill[GRID_D * GRID_W];
     count = 0;
+    place_nodes(WAY_ROAD);
+    place_nodes(WAY_TRAIL);
+    place_nodes(WAY_RIVER);
     for (int cz = 0; cz < GRID_D; cz++)
         for (int cx = 0; cx < GRID_W; cx++)
             for (int kind = 0; kind < WAY_KINDS; kind++)

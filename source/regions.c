@@ -2,6 +2,7 @@
 #include "content.h"
 #include "land.h"
 #include "plan.h"
+#include "shape.h"
 #include "world.h"
 #include <stddef.h>
 
@@ -195,8 +196,24 @@ static int plan_realm(int x,int z)
     if(x>=REALM_X+REALM_WIDTH) return REALM_ABYSS;
     return z<(REALM_DEPTH+REALM_TWO)/2?REALM_SMOKE:z<REALM_THREE-8?REALM_EMBER:REALM_DEEP;
 }
-// A földrészek közt nyílt tenger van, itt nem kell a pontos átváltás.
-int realm(int x,int z) { return indoor(z)?REALM_HOME:plan_realm(x*2/9,z*2/9); }
+// A világok közt nyílt tenger van, itt nem kell a pontos átváltás.
+static int layout_realm(int px,int pz)
+{
+    if(px<SMOKE_CX*8) return REALM_HOME;
+    if(px>=ABYSS_CX*8) return REALM_ABYSS;
+    return pz<EMBER_CZ*8?REALM_SMOKE:pz<DEEP_CZ*8?REALM_EMBER:REALM_DEEP;
+}
+int realm(int x,int z) { return indoor(z)?REALM_HOME:layout_realm(x*2/9,z*2/9); }
+
+int continent(int x,int z)
+{
+    int px,pz;
+    if(indoor(z) || realm(x,z)) return 0;
+    land_to_layout(x,z,&px,&pz);
+    const PlanBlock *b=plan_block(px>>3,pz>>3);
+    if(b && b->x>=248 && b->x<296 && b->z>=160 && b->z<400) return 0; // A köztes szigetek
+    return shape_continent(plan_land(px>>3,pz>>3));
+}
 
 Area area_at(int x,int z)
 {
@@ -223,11 +240,13 @@ Area plan_area_at(int x,int z)
         in.z-=OUTDOOR_DEPTH-PLAN_DEPTH;
         return in;
     }
-    int r=plan_realm(x,z);
-    if(r==REALM_ABYSS) return (Area){ABYSS_X,0,ABYSS_WIDTH,ABYSS_DEPTH};
-    if(r==REALM_DEEP) return (Area){REALM_X,REALM_THREE,REALM_WIDTH,DEEP_DEPTH};
-    if(r) return (Area){REALM_X,r==REALM_SMOKE?0:REALM_TWO,REALM_WIDTH,REALM_DEPTH};
-    return (Area){0,0,HOME_WIDTH,PLAN_DEPTH};
+    switch(layout_realm(x,z)) {
+        case REALM_ABYSS: return (Area){ABYSS_CX*8,0,160,ABYSS_DEPTH};
+        case REALM_DEEP: return (Area){DEEP_CX*8,DEEP_CZ*8,160,PLAN_DEPTH-DEEP_CZ*8};
+        case REALM_SMOKE: return (Area){SMOKE_CX*8,0,160,EMBER_CZ*8};
+        case REALM_EMBER: return (Area){SMOKE_CX*8,EMBER_CZ*8,160,(DEEP_CZ-EMBER_CZ)*8};
+        default: return (Area){0,0,SMOKE_CX*8,PLAN_DEPTH};
+    }
 }
 
 int inner_gate(int x,int z)
@@ -350,16 +369,12 @@ const char *waypoint(int x,int z,int *tx,int *tz)
         if(from) return name;
     }
     if(realm(x,z)) return name;
-    // A köztes szigetekhez úszni kell.
-    int ferry=-1,goal_x=*tx,goal_z=*tz;
-    land_to_plan(x,z,&x,&z);
-    land_to_plan(goal_x,goal_z,&goal_x,&goal_z);
-    if(z>=SOUTH || goal_z>=FAR_SOUTH) return name; // Délen szárazföld és híd vezet
-    if(x<106 && goal_x>=128) ferry=8;
-    else if(x>=224 && goal_x<200) ferry=11;
-    else if(x>=128 && x<200 && goal_x>=224) ferry=10;
-    else if(x>=128 && x<200 && goal_x<106) ferry=9;
-    if(ferry<0) return name;
+    // Kontinensek közt rév visz. Nyugatról északra keleten át. A szigetekhez úszni kell.
+    int from=continent(x,z),to=continent(*tx,*tz),ferry=-1;
+    if(!from || !to || from==to) return name;
+    if(from==1) ferry=8;
+    else if(from==2) ferry=to==1?9:10;
+    else ferry=11;
     *tx=gates[ferry].x;
     *tz=gates[ferry].z;
     return "Rév";

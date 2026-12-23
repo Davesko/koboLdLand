@@ -23,10 +23,13 @@ GroundId land_ground(int x, int z);
 // Egy mezősarok magassága. A hosszú lejtők, a hegyek és az utak völgyei.
 int32_t land_height(int x, int z);
 
-// Átváltás a tervrajz mezője és a világé között. A szobák és a csarnokok csak
+// Átváltás a rajz (content/, regions.c) mezője és a világé között. A szobák és a csarnokok csak
 // lejjebb csúsznak. A kész világbeli belső helyet a from_plan békén hagyja.
 void land_to_plan(int x, int z, int *px, int *pz);
 void land_from_plan(int px, int pz, int *x, int *z);
+// Ugyanez az elrendezés mezőivel, lásd plan.h. Csak kültér.
+void land_to_layout(int x, int z, int *px, int *pz);
+void land_from_layout(int px, int pz, int *x, int *z);
 #define LAND_FIX(spot) do { int fix_x, fix_z; land_from_plan((spot).x, (spot).z, &fix_x, &fix_z); \
                             (spot).x = fix_x; (spot).z = fix_z; } while (0)
 

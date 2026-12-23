@@ -3,40 +3,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "noise.h"
 #include "plan.h"
 #include "regions.h"
+#include "shape.h"
 #include "ways.h"
 
 #define ONE   256  // Egy tervrajzmező
-#define SHORE 2048 // Efölött szárazföld, lásd Rough
-
-static inline __attribute__((always_inline)) int floor_div(int a, int b)
-{
-    return a >= 0 ? a / b : -((-a + b - 1) / b);
-}
-
-// Sima zaj 0 és FX_ONE között, wave mező hosszú hullámokkal. Beépítve a fordító az
-// állandó wave osztásait szorzásra cseréli: a DS-en lassú az osztás.
-static inline __attribute__((always_inline)) int32_t noise(int x, int z, int wave)
-{
-    int gx = floor_div(x, wave), gz = floor_div(z, wave);
-    int32_t tx = (x - gx * wave) * FX_ONE / wave, tz = (z - gz * wave) * FX_ONE / wave;
-    tx = fx_mul(fx_mul(tx, tx), 3 * FX_ONE - 2 * tx);
-    tz = fx_mul(fx_mul(tz, tz), 3 * FX_ONE - 2 * tz);
-    int32_t a = plan_hash(gx, gz) & 4095, b = plan_hash(gx + 1, gz) & 4095;
-    int32_t c = plan_hash(gx, gz + 1) & 4095, d = plan_hash(gx + 1, gz + 1) & 4095;
-    int32_t top = a + fx_mul(b - a, tx);
-    int32_t bottom = c + fx_mul(d - c, tx);
-    return top + fx_mul(bottom - top, tz);
-}
-
-// Elforgatott zaj: a rácsa nem esik egybe a mezőkével, ezért nem ad négyzetes foltot.
-static inline __attribute__((always_inline)) int32_t turned(int x, int z, int wave)
-{
-    return noise((x * 13 + z * 8) >> 4, (z * 13 - x * 8) >> 4, wave);
-}
-
-static inline int clamp(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
+#define SHORE 2048 // Efölött szárazföld, lásd Rough és shape.h
 
 // --- A nagy formák -----------------------------------------------------------
 
@@ -51,6 +25,7 @@ typedef struct
     int16_t land;      // 0-4096, SHORE a partvonal
     int16_t hills;     // 0-96
     int16_t pools;     // 0-4096: mennyi tavacska vagy lávató van errefelé
+    int16_t river;     // A határfolyó távolsága, 1/256 világmező
     int32_t u, v;      // Hely a tervrajzon, 1/256 mező, a kézi rajzok nélkül
 } Rough;
 static Rough memory[MEMORY][MEMORY];
@@ -82,16 +57,19 @@ static void rough_make(Rough *r, int x, int z)
     int wx[3] = { (64 - fu) * (64 - fu), 4096 + 128 * fu - 2 * fu * fu, fu * fu };
     int wz[3] = { (64 - fv) * (64 - fv), 4096 + 128 * fv - 2 * fv * fv, fv * fv };
     int land = 0, hills = 0, pools = 0;
+    bool deep = plan_deep(cx, cz);
     for (int k = 0; k < 9; k++)
     {
         int a = cx + k % 3 - 1, b = cz + k / 3 - 1, w = (wx[k % 3] >> 3) * (wz[k / 3] >> 3) >> 8; // Összesen 4096
-        // A magányos sziget a tengerben marad, bármit szeretne a zaj.
-        land += plan_dry(a, b) ? w : plan_site(a, b) && !plan_deep(a, b) ? -w : 0;
         hills += w * plan_hills(a, b);
         pools += w * plan_pools(a, b);
     }
-    // Öblök, félszigetek, elszórt szigetek. A világ széle mindig tenger.
-    land += ((noise(x + 1777, z + 90, 190) - FX_ONE / 2) * 9 + (noise(x + 60, z + 1410, 74) - FX_ONE / 2) * 6) / 10;
+    Shape form = { 6000, 0, 0, SHAPE_FAR };
+    if (!deep)
+        form = shape_at(clamp(u, 0, PLAN_WIDTH * ONE - 1), clamp(v, 0, PLAN_DEPTH * ONE - 1));
+    land = form.land;
+    r->river = form.river;
+    // A világ széle mindig tenger.
     int rim = x < z ? x : z, far_x = REGION_WIDTH - x, far_z = OUTDOOR_DEPTH - z;
     rim = rim < far_x ? rim : far_x;
     rim = rim < far_z ? rim : far_z;
@@ -99,7 +77,8 @@ static void rough_make(Rough *r, int x, int z)
         land -= (40 - rim) * 90;
     r->land = clamp(land, -4000, 8000);
     // A lánc hol csúcsokba szökik, hol hágóvá szelídül.
-    hills = (hills >> 8) * (1200 + turned(x + 510, z + 77, 85) * 5 / 4) >> 12;
+    hills = (hills >> 8) * (1200 + noise_turned(x + 510, z + 77, 85) * 5 / 4) >> 12;
+    hills = hills > form.hills ? hills : form.hills;
     r->hills = clamp(hills, 0, 96); // Hatos dombosság: 96
     r->pools = pools >> 6;
 }
@@ -115,7 +94,7 @@ static const Rough *rough_at(int x, int z)
 typedef struct
 {
     int u, v;       // Hely a gyűrött síkon
-    int land, hills, pools;
+    int land, hills, pools, river;
     int away;       // 0: a kézi rajz szélén, 256: a szabad vadonban
     bool core;      // Kézi rajzon áll
     bool ring;      // A rajz körüli sávban
@@ -202,6 +181,7 @@ static void locate(int hx, int hz, Spot *s)
     s->land = MIX(land);
     s->hills = MIX(hills);
     s->pools = MIX(pools);
+    s->river = MIX(river);
     #undef MIX
     s->core = s->ring = false;
     s->away = 256;
@@ -251,7 +231,7 @@ static int dryness(Spot *s, int x, int z, bool *pool)
     {
         // Tavacskák és lávatavak: ahol a zaj egy szint alá süllyed.
         int level = 300 + s->pools * 5 / 4 - clamp(14 * 256 - road, 0, 9999) / 2;
-        int deep = (turned(x + 90, z + 4400, 24) * 3 + turned(x + 7, z + 300, 9)) / 4 - level;
+        int deep = (noise_turned(x + 90, z + 4400, 24) * 3 + noise_turned(x + 7, z + 300, 9)) / 4 - level;
         int there = SHORE + deep * 2 + (256 - s->away) * 8;
         if (there < land)
         {
@@ -262,14 +242,18 @@ static int dryness(Spot *s, int x, int z, bool *pool)
     int stream = s->ways.far[WAY_RIVER] - s->ways.width[WAY_RIVER] + (noise(x + 440, z + 900, 13) - FX_ONE / 2) / 4;
     if (s->ways.far[WAY_RIVER] < WAY_FAR && SHORE + stream < land)
         land = SHORE + stream;
+    // A két tájat elválasztó széles folyó.
+    stream = s->river - 1900 + (noise(x + 440, z + 900, 13) - FX_ONE / 2) / 4 + (256 - s->away) * 20;
+    if (s->river < WAY_FAR && SHORE + stream < land)
+        land = SHORE + stream;
     return land;
 }
 
 // Melyik darab növényei és talaja jutnak ide: foltos, szabálytalan határokkal.
 static void patch(int u, int v, int x, int z, int *px, int *pz)
 {
-    u += ((turned(x + 77, z + 40, 29) - FX_ONE / 2) * 1900 + (turned(x + 15, z + 640, 8) - FX_ONE / 2) * 600) >> 12;
-    v += ((turned(x + 900, z + 5, 29) - FX_ONE / 2) * 1900 + (turned(x + 415, z + 60, 8) - FX_ONE / 2) * 600) >> 12;
+    u += ((noise_turned(x + 77, z + 40, 29) - FX_ONE / 2) * 1900 + (noise_turned(x + 15, z + 640, 8) - FX_ONE / 2) * 600) >> 12;
+    v += ((noise_turned(x + 900, z + 5, 29) - FX_ONE / 2) * 1900 + (noise_turned(x + 415, z + 60, 8) - FX_ONE / 2) * 600) >> 12;
     int cx = u >> 11, cz = v >> 11, best = 1 << 30;
     *px = clamp(cx, 0, PLAN_WIDTH / 8 - 1);
     *pz = clamp(cz, 0, PLAN_DEPTH / 8 - 1);
@@ -329,7 +313,7 @@ static GroundId ground_of(Spot *s, int x, int z)
     {
         cx = clamp(cx, 0, PLAN_WIDTH / 8 - 1);
         cz = clamp(cz, 0, PLAN_DEPTH / 8 - 1);
-        bool burning = pool ? plan_burning(cx, cz) : cx >= 40 && cz >= 20; // A Hamutál lávatengerben áll
+        bool burning = pool ? plan_burning(cx, cz) : cx >= SMOKE_CX && cz >= EMBER_CZ; // A Hamutál lávatengerben áll
         return path ? GROUND_BRIDGE : burning ? GROUND_LAVA : GROUND_WATER;
     }
     if (path)
@@ -390,7 +374,7 @@ static PropId variety(PropId prop, GroundId ground, uint32_t pick, bool jungle)
 }
 
 // Az aljnövényzet vidékenként: nyolc egyforma esély.
-static PropId undergrowth(int px, int pz, GroundId ground, uint32_t pick)
+static PropId undergrowth(int land, GroundId ground, uint32_t pick)
 {
     static const uint8_t green[8] = { PROP_BUSH, PROP_FERN, PROP_FLOWERS, PROP_LOG, PROP_STUMP, PROP_FERN, PROP_PEBBLES, PROP_BUSH };
     static const uint8_t moss[8] = { PROP_FERN, PROP_MUSHROOM, PROP_LOG, PROP_FERN, PROP_BUSH, PROP_STUMP, PROP_REEDS, PROP_FERN };
@@ -400,9 +384,9 @@ static PropId undergrowth(int px, int pz, GroundId ground, uint32_t pick)
     static const uint8_t cave[8] = { PROP_PEBBLES, PROP_MUSHROOM, PROP_PEBBLES, PROP_FERN, PROP_PEBBLES, PROP_STUMP, PROP_FERN, PROP_PEBBLES };
     static const uint8_t reef[8] = { PROP_KELP, PROP_PEBBLES, PROP_CORAL, PROP_REEDS, PROP_KELP, PROP_PEBBLES, PROP_CORAL, PROP_KELP };
     pick &= 7;
-    if (px >= 488)
+    if (land == LAND_ABYSS)
         return reef[pick];
-    if (px >= 312 && pz >= 330)
+    if (land == LAND_DEEP)
         return cave[pick];
     switch (ground)
     {
@@ -433,7 +417,7 @@ static PropId flora(const Spot *s, int x, int z, GroundId ground, int road)
                 break;
             PropId prop = plan_prop_of(plan_letter(a * 8 + (pick & 7), b * 8 + (pick >> 3 & 7)));
             if (natural(prop))
-                return variety(prop, ground, h >> 26, plan_piece(a, b) != 'f' && a >= 28 && a < 40 && b >= 40);
+                return variety(prop, ground, h >> 26, plan_land(a, b) == LAND_JUNGLE);
         }
     }
     gx = x / 2;
@@ -441,7 +425,7 @@ static PropId flora(const Spot *s, int x, int z, GroundId ground, int road)
     h = plan_hash(gx + 9000, gz + 30000);
     if (x - gx * 2 == (int)(h & 1) && z - gz * 2 == (int)(h >> 1 & 1) && road > 760
         && (int)(h >> 4 & 4095) < 500 + noise(x + 90, z + 700, 13) / 3)
-        return undergrowth(s->u >> 8, s->v >> 8, ground, h >> 20);
+        return undergrowth(plan_land(s->u >> 11, s->v >> 11), ground, h >> 20);
     return PROP_NONE;
 }
 
@@ -547,7 +531,11 @@ int32_t land_height(int x, int z)
     bool block = plan_block(cx, cz) != NULL;
     int32_t own = 0, base = noise(x + 3000, z + 700, 110) * 9;
     if (block)
-        own = relief(s.core ? s.u : s.px * ONE + 128, s.core ? s.v : s.pz * ONE + 128);
+    {
+        int ox, oz;
+        plan_old(s.px, s.pz, &ox, &oz);
+        own = relief(ox * ONE + (s.core ? s.u & 255 : 128), oz * ONE + (s.core ? s.v & 255 : 128));
+    }
     else if (s.core || s.ring)
     {
         // A helyszín talpa vízszintes, a környéke hozzá simul.
@@ -567,13 +555,13 @@ int32_t land_height(int x, int z)
     int32_t wild = 0;
     if (s.hills > 2)
     {
-        int32_t big = turned(x + 300, z + 900, 36), small = noise(x, z, 9);
+        int32_t big = noise_turned(x + 300, z + 900, 36), small = noise(x, z, 9);
         wild = (small * 3 / 2 + fx_mul(big, big) * 6) * (s.hills < 48 ? s.hills : 48) / 48;
         if (s.hills > 26)
         {
             // Hegység: éles gerincek, meredek falak.
-            int32_t r = turned(x + 7000, z + 100, 62) * 2 - FX_ONE, ridge = FX_ONE - abs(r);
-            wild += (fx_mul(ridge, ridge) * 21 + turned(x, z + 4000, 21) * 9) * (s.hills - 26) / 60;
+            int32_t r = noise_turned(x + 7000, z + 100, 62) * 2 - FX_ONE, ridge = FX_ONE - abs(r);
+            wild += (fx_mul(ridge, ridge) * 21 + noise_turned(x, z + 4000, 21) * 9) * (s.hills - 26) / 60;
         }
         if (s.hills > 34 && wild > FX(3))
         {
@@ -610,6 +598,12 @@ void land_to_plan(int x, int z, int *px, int *pz)
         *pz = z - OUTDOOR_DEPTH + PLAN_DEPTH;
         return;
     }
+    land_to_layout(x, z, px, pz);
+    plan_old(*px, *pz, px, pz);
+}
+
+void land_to_layout(int x, int z, int *px, int *pz)
+{
     Spot s;
     PlanBlock b;
     PlanSpot m;
@@ -630,14 +624,20 @@ void land_to_plan(int x, int z, int *px, int *pz)
 
 void land_from_plan(int px, int pz, int *x, int *z)
 {
-    PlanBlock b;
-    PlanSpot m;
     if (pz >= PLAN_DEPTH)
     {
         *x = px;
         *z = pz >= OUTDOOR_DEPTH ? pz : pz - PLAN_DEPTH + OUTDOOR_DEPTH;
         return;
     }
+    plan_new(px, pz, &px, &pz);
+    land_from_layout(px, pz, x, z);
+}
+
+void land_from_layout(int px, int pz, int *x, int *z)
+{
+    PlanBlock b;
+    PlanSpot m;
     if (frame_at(px >> 3, pz >> 3, &b, &m))
     {
         *x = m.x - b.w + 2 * (px - b.x);
