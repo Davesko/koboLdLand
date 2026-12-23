@@ -40,9 +40,8 @@ typedef struct
     Item bag[SAVE_BAG];
     uint8_t mounts, pets;    // Hátasok és kísérők, bitenként egy azonosító
     uint8_t mount, pet;      // A kiválasztott, 0: nincs
-    uint8_t style; // LOOK_: a külsője eredete
+    uint8_t style, spare[2]; // LOOK_: a külsője eredete
     uint8_t map_hidden; // A térkép szűrőjében kikapcsolt jelek bitjei, SEE_. 0: minden látszik
-    uint8_t spare[2];
     KoboldLook look;
     PaintBox paint;          // Tégelyek és a festett holmik rajza
     uint8_t junk[JUNK_END];  // A limlomzseb
