@@ -19,6 +19,7 @@ static bool glowing;
 static rgb haze;
 static int haze_amount;
 static int32_t right_x, right_z;
+static int32_t eye_x, eye_z, eye_sin, eye_cos;
 
 bool gfx_init(void)
 {
@@ -85,6 +86,25 @@ void gfx_translate(int32_t x, int32_t y, int32_t z)
     glTranslatef32((x - gfx_origin[0]) >> 1, (y - gfx_origin[1]) >> 1, (z - gfx_origin[2]) >> 1);
 }
 
+void gfx_set_view(int32_t x, int32_t z, int16_t yaw)
+{
+    eye_x = x;
+    eye_z = z;
+    eye_sin = sinLerp(yaw);
+    eye_cos = cosLerp(yaw);
+}
+
+bool gfx_visible(int32_t x, int32_t z, int32_t margin)
+{
+    int32_t dx = x - eye_x, dz = z - eye_z;
+    int32_t side = fx_mul(dx, eye_cos) - fx_mul(dz, eye_sin);
+    int32_t depth = fx_mul(dx, eye_sin) + fx_mul(dz, eye_cos);
+    if (side < 0)
+        side = -side;
+    // Vízszintesen kb. 71 fok látszik.
+    return depth > -margin && depth < GFX_FAR + margin && side < fx_mul(depth, FX(0.73)) + margin * 5 / 4;
+}
+
 void gfx_set_light(int r, int g, int b)
 {
     light_r = r;
@@ -103,7 +123,8 @@ void gfx_glow(bool on)
     glowing = on;
 }
 
-void gfx_color(rgb tint, int shade)
+// Minden csúcsnál lefut, ezért a gyors memóriában van.
+ITCM_CODE void gfx_color(rgb tint, int shade)
 {
     int r = tint & 31, g = (tint >> 5) & 31, b = (tint >> 10) & 31;
     if (!glowing)
@@ -115,7 +136,7 @@ void gfx_color(rgb tint, int shade)
     glColor(haze_amount ? gfx_mix(RGB15(r, g, b), haze, haze_amount) : RGB15(r, g, b));
 }
 
-rgb gfx_mix(rgb a, rgb b, int t)
+ITCM_CODE rgb gfx_mix(rgb a, rgb b, int t)
 {
     int out = 0;
     for (int shift = 0; shift <= 10; shift += 5)
@@ -126,7 +147,7 @@ rgb gfx_mix(rgb a, rgb b, int t)
     return out;
 }
 
-void gfx_box(const Box *box, rgb tint)
+ITCM_CODE void gfx_box(const Box *box, rgb tint)
 {
     int x = box->x * UNIT, z = box->z * UNIT;
     int w = box->w * UNIT, d = box->d * UNIT;
@@ -261,7 +282,7 @@ void gfx_set_billboard(int16_t camera_yaw)
     right_z = sinLerp(camera_yaw);
 }
 
-void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t half, int tile)
+ITCM_CODE void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t half, int tile)
 {
     int vx = VIEW_X(x), vy = VIEW_Y(y), vz = VIEW_Z(z);
     int h = half >> 1;

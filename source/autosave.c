@@ -16,13 +16,14 @@
 #include "world.h"
 
 #define CHECK      30         // Ennyi képkockánként nézi meg, változott-e valami
-#define REST       (4 * 60)   // Két mentés között legalább ennyi idő
-#define WALK_REST  (60 * 60)  // Ha csak a hely változott
+#define MINUTE     (60 * 60)
+#define REST       (5 * MINUTE)  // Két mentés között legalább ennyi idő
+#define LATEST     (10 * MINUTE) // Harcban eddig vár nyugalomra, mert az írás megakaszt
 #define ICON_TIME  70
 
 static int slot = -1;
 static SaveHero last, now;
-static int since, waiting, icon, safe_x, safe_z;
+static int since, icon, safe_x, safe_z;
 
 void autosave_pick(int s)
 {
@@ -63,7 +64,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     }
     safe_x = *x;
     safe_z = *z;
-    since = waiting = icon = 0;
+    since = icon = 0;
 }
 
 // Csarnokból a kapuja elé kerül, harcból oda, ahol még nyugalom volt.
@@ -101,17 +102,17 @@ static void snapshot(const Hero *h)
     memcpy(now.bag, h->bag, sizeof(now.bag));
 }
 
-static void write_out(void)
+static bool write_out(void)
 {
     now.x = safe_x;
     now.z = safe_z;
     now.saves = last.saves + 1;
-    since = waiting = 0;
+    since = 0;
     bool ok = save_write(slot, &now);
     if (!save_ready())
     {
         last = now;
-        return;
+        return false;
     }
     if (ok)
     {
@@ -119,7 +120,11 @@ static void write_out(void)
         icon = ICON_TIME;
     }
     else
-        panel_notice("Nem sikerült menteni!"); // Nemsokára újra próbálja
+    {
+        panel_notice("Nem sikerült menteni!");
+        since = REST - MINUTE; // Egy perc múlva újra próbálja
+    }
+    return ok;
 }
 
 void autosave_tick(const Hero *h)
@@ -131,21 +136,20 @@ void autosave_tick(const Hero *h)
     if (slot < 0 || ++clock % CHECK)
         return;
     find_safe(h);
+    if (since < REST || (since < LATEST && panel_fighting()))
+        return;
     snapshot(h);
-    // Változás után kicsit vár, hogy ami egyszerre esik, egy mentésbe kerüljön.
-    waiting = memcmp(&now, &last, sizeof(now)) ? waiting + 1 : 0;
-    if ((waiting > 1 && since >= REST)
-        || ((safe_x != last.x || safe_z != last.z) && since >= WALK_REST))
+    if (memcmp(&now, &last, sizeof(now)) || safe_x != last.x || safe_z != last.z)
         write_out();
 }
 
-void autosave_now(const Hero *h)
+bool autosave_now(const Hero *h)
 {
     if (slot < 0)
-        return;
+        return false;
     find_safe(h);
     snapshot(h);
-    write_out();
+    return write_out();
 }
 
 void autosave_draw(void)

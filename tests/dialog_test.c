@@ -37,6 +37,7 @@ void effects_dust(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; 
 const char *ui_name(const char *name) { return name; }
 void gfx_box(const Box *b, rgb c) { (void)b; (void)c; }
 void gfx_translate(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
+bool gfx_visible(int32_t x, int32_t z, int32_t m) { (void)x; (void)z; (void)m; return true; }
 void gfx_glow(bool on) { (void)on; }
 void gfx_color(rgb c, int s) { (void)c; (void)s; }
 void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t h, int t) { (void)x; (void)y; (void)z; (void)h; (void)t; }

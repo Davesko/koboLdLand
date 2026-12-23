@@ -8,6 +8,7 @@
 #include "disk.h"
 #include "name_entry.h"
 #include "lobby.h"
+#include "load.h"
 #include "menu_style.h"
 #include "town.h"
 #include <string.h>
@@ -396,6 +397,7 @@ static void update(Input input)
                 // A társ állása is számít, ezért hozzá mindig oda lehet jutni.
                 jump(h,positions[index].x>>4,positions[index].y>>4); break;
             case PANEL_HOME: jump(h,home_x>>12,home_z>>12); break;
+            case PANEL_SAVE: if(autosave_now(h)) panel_notice("Elmentve."); break;
             case PANEL_SKILL:
                 action=X_SKILL+index;
                 h->pose.charge=0;
@@ -580,8 +582,14 @@ static void draw(void)
     {
         const HostPacket *v=net_party();
         for(int j=0;j<MOB_COUNT;j++)
-            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(15)))
+        {
+            bool big=boss_kind(v->mobs[j].kind);
+            int32_t x,z;
+            creature_place(j,&x,&z);
+            if(v->mobs[j].hp && fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(big?FX(18):FX(15))
+               && gfx_visible(x,z,big?FX(6):FX(4)))
                 creature_draw(v,j,&camera,locked==j,frame);
+        }
         town_draw(h->x,h->z,frame);
         craft_draw_world(h->x,h->z,&v->craft,frame);
         creature_ground(&v->boss,frame);
@@ -759,6 +767,7 @@ void explore_run(void)
     for(;;)
     {
         cothread_yield_irq(IRQ_VBLANK);
+        load_begin();
         gfx_paint_upload();
         input_update(&input);
         net_update();
@@ -777,13 +786,16 @@ void explore_run(void)
         if(scene==PLAY)
         {
             update(input);
+            load_mark();
             if(paint_ui_shown()) { paint_ui_draw(&heroes[local]); ui_flush(); }
             else panel_draw(heroes,NET_MAX_PLAYERS,local);
             sky_update();
         }
         else draw_menu(&input);
+        load_mark();
         effects_update(heroes[local].x,heroes[local].z,frame);
         draw();
+        load_end();
         frame++;
     }
 }

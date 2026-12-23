@@ -54,6 +54,7 @@ void camera_update(Camera *camera, int32_t x, int32_t y, int32_t z, int turn)
 void camera_apply(const Camera *camera, int32_t x, int32_t y, int32_t z)
 {
     gfx_set_billboard(camera->yaw);
+    gfx_set_view(camera->x, camera->z, camera->yaw);
     x -= fx_mul(cosLerp(camera->yaw), camera->shift * 3 / 4);
     z += fx_mul(sinLerp(camera->yaw), camera->shift * 3 / 4);
     gluLookAtf32(VIEW_X(camera->x), VIEW_Y(camera->y), VIEW_Z(camera->z),

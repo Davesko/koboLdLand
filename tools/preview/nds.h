@@ -3,6 +3,7 @@
 
 #ifndef PREVIEW_NDS_H
 #define PREVIEW_NDS_H
+#define ITCM_CODE
 
 #include <stdbool.h>
 #include <stddef.h>
