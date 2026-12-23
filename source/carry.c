@@ -82,8 +82,9 @@ void carry_clean(Carry *c, int class_id)
 // --- Darabok ---------------------------------------------------------------
 
 #define WORN_AT (PIECE * PIECE_WORN)
-_Static_assert(sizeof(Carry) + 2 == WORN_AT, "A viselt tárgyak a 14. darabnál kezdődnek");
-_Static_assert(2 * (SLOT_COUNT - 1) + 1 == PIECE * (PIECES - PIECE_WORN), "A viselt tárgyak helye");
+_Static_assert(sizeof(Carry) + 2 <= WORN_AT, "A külső a PIECE_WORN. darabnál kezdődik");
+#define OUTFIT_SIZE (sizeof(KoboldLook) + 3 * (SLOT_COUNT - 1) + 1 + 4)
+_Static_assert(WORN_AT + OUTFIT_SIZE + 2 == PIECE * PIECES, "A külső helye");
 
 static uint16_t check(const uint8_t *data, int size)
 {
@@ -97,20 +98,29 @@ static uint16_t check(const uint8_t *data, int size)
     return crc;
 }
 
-void carry_pack(const Carry *carry, const Item worn[SLOT_COUNT], uint8_t out[PIECE * PIECES])
+void carry_pack(const Carry *carry, const Outfit *outfit, uint8_t out[PIECE * PIECES])
 {
+    memset(out, 0, PIECE * PIECES);
     memcpy(out, carry, sizeof(*carry));
     uint16_t crc = check(out, sizeof(*carry));
     out[sizeof(*carry)] = crc;
     out[sizeof(*carry) + 1] = crc >> 8;
     uint8_t *at = out + WORN_AT;
+    memcpy(at, &outfit->look, sizeof(outfit->look));
+    at += sizeof(outfit->look);
+    *at++ = item_seed(&outfit->worn[SLOT_WEAPON]);
     for (int slot = 1; slot < SLOT_COUNT; slot++)
     {
-        uint16_t packed = worn[slot].base_id | worn[slot].rarity << 12;
+        uint16_t packed = outfit->worn[slot].base_id | outfit->worn[slot].rarity << 12;
         *at++ = packed;
         *at++ = packed >> 8;
+        *at++ = item_seed(&outfit->worn[slot]);
     }
-    *at = check(out + WORN_AT, at - out - WORN_AT);
+    for (int i = 0; i < 4; i++)
+        *at++ = outfit->faces >> i * 8;
+    crc = check(out + WORN_AT, OUTFIT_SIZE);
+    *at++ = crc;
+    *at = crc >> 8;
 }
 
 void piece_add(PieceBox *box, int part, const uint8_t bytes[PIECE])
@@ -136,21 +146,30 @@ bool piece_carry(PieceBox *box, Carry *out)
     return true;
 }
 
-bool piece_worn(PieceBox *box, Item worn[SLOT_COUNT])
+bool piece_outfit(PieceBox *box, Outfit *outfit)
 {
     const uint32_t all = ((1u << PIECES) - 1) & ~((1u << PIECE_WORN) - 1);
     if ((box->have & all) != all)
         return false;
     box->have &= ~all;
-    const uint8_t *at = box->data + WORN_AT;
-    if ((uint8_t)check(at, 2 * (SLOT_COUNT - 1)) != at[2 * (SLOT_COUNT - 1)])
+    const uint8_t *at = box->data + WORN_AT, *crc = at + OUTFIT_SIZE;
+    if (check(at, OUTFIT_SIZE) != (crc[0] | crc[1] << 8))
         return false;
-    for (int slot = 1; slot < SLOT_COUNT; slot++, at += 2)
+    memset(outfit, 0, sizeof(*outfit));
+    memcpy(&outfit->look, at, sizeof(outfit->look));
+    look_clean(&outfit->look);
+    at += sizeof(outfit->look);
+    outfit->worn[SLOT_WEAPON].affixes[EXTRA_SEED].extra = *at++;
+    for (int slot = 1; slot < SLOT_COUNT; slot++, at += 3)
     {
         int packed = at[0] | at[1] << 8, base = packed & 0xfff, rarity = packed >> 12;
         const ItemDef *def = content_item(base);
-        worn[slot] = def && (int)def->slot == slot && content_rarity(rarity)
-                     ? (Item){ .base_id = base, .rarity = rarity, .level = 1 } : (Item){ 0 };
+        if (!def || (int)def->slot != slot || !content_rarity(rarity))
+            continue;
+        outfit->worn[slot] = (Item){ .base_id = base, .rarity = rarity, .level = 1 };
+        outfit->worn[slot].affixes[EXTRA_SEED].extra = at[2];
     }
+    for (int i = 0; i < 4; i++)
+        outfit->faces |= (uint32_t)at[i] << i * 8;
     return true;
 }

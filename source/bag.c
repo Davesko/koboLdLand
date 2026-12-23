@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gear.h"
 #include "ui.h"
 #include "menu_style.h"
 
@@ -27,9 +28,13 @@
 enum
 {
     DOLL_BODY,
-    DOLL_BREED,                  // + BREED_
-    DOLL_HAIR = DOLL_BREED + 3,  // + HAIR_
-    DOLL_SOFT = DOLL_HAIR + 3,
+    DOLL_HORNS,
+    DOLL_FLOPPY,                 // Lógó fül
+    DOLL_EARS,
+    DOLL_SHORT,                  // Haj
+    DOLL_LONG,
+    DOLL_CREST,
+    DOLL_SOFT,
     DOLL_PLATE,
     DOLL_ROBE,
     DOLL_HANDS,
@@ -256,12 +261,38 @@ static void doll_item(const Item *item, int layer)
         doll_layer(layer, item_ramp(item));
 }
 
+// A baba színsora a kobold saját színéből, sötéttől világosig.
+static void tint(int ramp, uint16_t color)
+{
+    static const uint8_t dark[] = { 20, 9, 0 };
+    for (int i = 0; i < 3; i++)
+        ui_color(UI_RAMP(ramp, i), gear_mix(color, 0, dark[i]));
+    ui_color(UI_RAMP(ramp, 3), gear_mix(color, 0x7fff, 9));
+}
+
+// Vázlat: a pontos frizura fent, a koboldon látszik.
+static int hair_layer(int hair)
+{
+    switch (hair)
+    {
+        case HAIR_BALD: return -1;
+        case HAIR_SPIKY: case HAIR_MOHAWK: case HAIR_PUNK: case HAIR_SAMURAI: case HAIR_BUN: return DOLL_CREST;
+        case HAIR_DREADS: case HAIR_LONG: case HAIR_PIGTAILS: case HAIR_BRAID: case HAIR_CURLY: case HAIR_MANE:
+        case HAIR_EMO: return DOLL_LONG;
+        default: return DOLL_SHORT;
+    }
+}
+
 static void draw_doll(const Hero *hero)
 {
     const Item *worn = hero->equipment;
     const ItemDef *head = content_item(worn[SLOT_HEAD].base_id);
     const ItemDef *body = content_item(worn[SLOT_BODY].base_id);
-    int skin = RAMP_SKIN + hero->look.skin;
+    const KoboldLook *look = &hero->look;
+    int skin = RAMP_FREE, hair = RAMP_FREE + 1, horn = RAMP_FREE + 2;
+    tint(skin, look_color(look, LOOK_SKIN));
+    tint(hair, look_color(look, LOOK_HAIR_COLOR));
+    tint(horn, look_color(look, LOOK_HORN_COLOR));
 
     doll_layer(DOLL_BODY, skin);
     doll_item(&worn[SLOT_LEGS], DOLL_LEGS);
@@ -271,9 +302,12 @@ static void draw_doll(const Hero *hero)
     if (head)
         doll_item(&worn[SLOT_HEAD], head->kind == KIND_PLATE ? DOLL_HELMET
                                     : head->kind == KIND_CLOTH ? DOLL_HAT : DOLL_HOOD);
-    else
-        doll_layer(DOLL_HAIR + hero->look.hair, skin);
-    doll_layer(DOLL_BREED + hero->look.breed, skin);
+    else if (hair_layer(look->hair) >= 0)
+        doll_layer(hair_layer(look->hair), hair);
+    if (look->ears != EARS_NONE)
+        doll_layer(look->ears == EARS_FLOPPY ? DOLL_FLOPPY : DOLL_EARS, skin);
+    if (look->horns != HORNS_NONE)
+        doll_layer(DOLL_HORNS, horn);
     doll_item(&worn[SLOT_WEAPON], DOLL_WEAPON + weapon_family(worn[SLOT_WEAPON].base_id) - ITEM_SWORD);
     doll_item(&worn[SLOT_OFFHAND],
               worn[SLOT_OFFHAND].base_id == ITEM_SHIELD ? DOLL_SHIELD : DOLL_TALISMAN);
@@ -281,8 +315,10 @@ static void draw_doll(const Hero *hero)
 
     char level[16];
     snprintf(level, sizeof(level), "%d. szint", hero->progress.level);
-    ui_text_center(61, 8, ui_name(content_class(hero->progress.class_id)->name), UI_GOLD, true);
-    ui_text_center(61, 93, level, UI_CREAM, true);
+    ui_text_center(61, 4, ui_name(content_class(hero->progress.class_id)->name), UI_GOLD, true);
+    ui_text_center(61, 14, level, UI_CREAM, true);
+    card(33, 91, 57, 18, DEEP);
+    ui_text_center(61, 94, "Festés", MINT, true);
 }
 
 static const struct

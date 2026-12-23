@@ -1020,7 +1020,8 @@ static void draw_map(const Hero heroes[], int count, int local)
             dx = dx * (MAP_RADIUS - 4) / distance;
             dy = dy * (MAP_RADIUS - 4) / distance;
         }
-        draw_dot(dx, dy, UI_RAMP(RAMP_SKIN + heroes[i].look.skin, 3));
+        ui_color(UI_FREE + i, look_color(&heroes[i].look, LOOK_SKIN));
+        draw_dot(dx, dy, UI_FREE + i);
     }
     const HostPacket *v=net_party();
     for(int i=0;i<MOB_COUNT;i++)

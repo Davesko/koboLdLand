@@ -22,6 +22,8 @@
 #include "craft_work.h"
 #include "hall_draw.h"
 #include "market.h"
+#include "paint.h"
+#include "paint_ui.h"
 #include "panel.h"
 #include "pets.h"
 #include "ride.h"
@@ -51,20 +53,35 @@ static int32_t home_x,home_z;
 static void outfit(Hero *h,const PlayerPacket *a,int rarity,int slot)
 {
     if (!content_class(a->class_id) || !content_item(a->weapon)) return;
-    h->look=hero_look(a->look);
-    memcpy(h->equipment,net_worn(slot),sizeof(h->equipment));
-    h->equipment[SLOT_WEAPON]=(Item){.base_id=a->weapon,.rarity=rarity,.level=1};
+    const Outfit *seen=net_outfit(slot);
+    h->look=seen->look;
+    memcpy(h->equipment,seen->worn,sizeof(h->equipment));
+    Item *w=&h->equipment[SLOT_WEAPON]; // A magja már a helyén van
+    w->base_id=a->weapon;
+    w->rarity=rarity;
+    w->level=1;
 }
 
 // Menüháttér: a készülő kobold a kezdő felszerelésében.
 static void preview(Hero *h)
 {
     static PlayerPacket shown;
+    static KoboldLook styled;
+    static SaveHero fresh; // Nagy a veremhez
     PlayerPacket a=selection();
-    if(h->equipment[SLOT_WEAPON].base_id && a.class_id==shown.class_id && a.weapon==shown.weapon && a.look==shown.look) return;
+    const KoboldLook *look=creator_look();
+    if(creator_restyling())
+    {
+        hero_load(h,save_hero(campfire_slot()));
+        h->look=*look;
+        h->equipment[SLOT_HEAD]=(Item){0}; // Ne takarja a haját
+        shown.weapon=0;
+        return;
+    }
+    if(h->equipment[SLOT_WEAPON].base_id && a.class_id==shown.class_id && a.weapon==shown.weapon && !memcmp(look,&styled,sizeof(styled))) return;
     shown=a;
-    SaveHero fresh;
-    save_new(&fresh,"Kobold\0",a.class_id,a.weapon,a.look);
+    styled=*look;
+    save_new(&fresh,"Kobold\0",a.class_id,a.weapon,look);
     hero_load(h,&fresh);
 }
 
@@ -317,10 +334,38 @@ static void tell_event(const NetReward *r)
     }
 }
 
+// Festés: a kobold áll, az asztal kapja a gombokat. Harcban azonnal félreteszi.
+static void paint(Hero *h,Input *input)
+{
+    if(!paint_ui_shown()) return;
+    bool trouble=panel_fighting() || !net_party()->rewards[local].hp;
+    if(trouble) paint_ui_close(h,true);
+    if(trouble && paint_ui_shown()) paint_ui_close(h,false);
+    if(trouble) panel_notice("Az ecsetet elraktad");
+    else paint_ui_update(h,input);
+    *input=(Input){0};
+    if(!paint_ui_shown()) { net_gear(h->equipment,false); panel_changed(); }
+}
+
+// Kinek a festése melyik textúrára kerül: a játékosok a saját helyükre.
+static void show_paint(void)
+{
+    // Képkockánként egy játékosé elég, a készülő rajz viszont azonnal látszik.
+    int i=frame%NET_MAX_PLAYERS;
+    for(int place=0;place<PAINT_PLACES;place++)
+    {
+        const uint8_t *art=i==local?paint_art(&heroes[i].equipment[paint_slot(place)]):net_paint(i,place);
+        if(i==local) net_art(place,art); // A társak csak a készet látják
+        if(!paint_ui_art(place) || i!=local) gfx_paint_set(i,place,art);
+        if(paint_ui_art(place)) gfx_paint_set(local,place,paint_ui_art(place));
+    }
+}
+
 static void update(Input input)
 {
     Hero *h=&heroes[local];
     const HostPacket *v=net_party();
+    paint(h,&input);
     if(v->players[local].id && !v->rewards[local].hp)
     {
         input=(Input){0};
@@ -357,7 +402,11 @@ static void update(Input input)
                 action=X_SKILL+index;
                 h->pose.charge=0;
                 break;
-            case PANEL_LOOK: case PANEL_CLASS:
+            case PANEL_LOOK:
+                if(panel_fighting()) panel_notice("Harc közben nem festünk");
+                else if(h->mount || !paint_ui_open(h)) panel_notice(h->mount?"Előbb szállj le":"Nincs rajtad semmi festhető");
+                break;
+            case PANEL_CLASS:
                 panel_close(); panel_notice("Ezt a születésedkor eldöntötted"); break;
             default: break;
         }
@@ -477,6 +526,7 @@ static void update(Input input)
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
     craft_work_update(h,local);
+    show_paint();
     autosave_tick(h);
     spells_update(v,heroes,local);
 }
@@ -487,6 +537,8 @@ static void draw(void)
     gfx_begin_frame();
     gfx_set_origin(h->x,h->y,h->z);
     Camera shaken=camera;
+    bool painting=scene==PLAY && paint_ui_shown();
+    if(painting) paint_ui_camera(h,&shaken);
     int32_t shake=spells_shake();
     shaken.y+=shake;
     shaken.x+=fx_mul(cosLerp(camera.yaw),shake);
@@ -498,14 +550,17 @@ static void draw(void)
         shaken.y+=sinLerp(frame*240&32767)/12;
     }
     camera_apply(&shaken,h->x,h->y,h->z);
-    sky_draw(&camera);
-    world_draw(&camera);
+    sky_draw(&shaken);
+    world_draw(&shaken);
+    if(painting) gfx_set_light(31,31,31); // Éjszaka is lássa a színeket
     if(scene==CAMP || scene==DELETING) campfire_draw(frame);
     else for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         Hero *other=&heroes[i];
         if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
+        gfx_paint_use(scene==PLAY || scene==LOBBY || (scene==CREATE && creator_restyling())?i:-1);
         hero_draw(other,frame);
+        gfx_paint_use(-1);
         if(scene==PLAY)
         {
             const PlayerPacket *a=&net_party()->players[i];
@@ -541,7 +596,7 @@ static void draw(void)
         hall_draw(v,frame);
         drops_draw(h,frame);
     }
-    world_draw_water(&camera,frame);
+    world_draw_water(&shaken,frame);
     effects_draw();
     if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); autosave_draw(); }
     glFlush(GL_WBUFFERING);
@@ -598,6 +653,7 @@ static void menu(const Input *input)
             {
                 case CAMP_PLAY: set_out(); break;
                 case CAMP_NEW: creator_open(); go(CREATE); break;
+                case CAMP_RESTYLE: creator_restyle(&save_hero(campfire_slot())->look); go(CREATE); break;
                 case CAMP_DELETE: name_open_match(save_hero(campfire_slot())->name); go(DELETING); break;
                 case CAMP_BACK: go(TITLE); break;
                 default: break;
@@ -605,7 +661,16 @@ static void menu(const Input *input)
             break;
         case CREATE:
             if((input->pressed&KEY_B) && creator_first()) go(save_count()?CAMP:TITLE);
-            else if(arena_creator_update(input)) { name_open(); go(NAMING); }
+            else if(arena_creator_update(input))
+            {
+                if(!creator_restyling()) { name_open(); go(NAMING); break; }
+                static SaveHero same;
+                same=*save_hero(campfire_slot());
+                same.look=*creator_look();
+                same.style=LOOK_CHOSEN;
+                save_write(campfire_slot(),&same);
+                go(CAMP);
+            }
             break;
         case NAMING:
         {
@@ -613,9 +678,9 @@ static void menu(const Input *input)
             if(result==NAME_BACK) go(CREATE);
             if(result!=NAME_DONE) break;
             PlayerPacket a=selection();
-            SaveHero fresh;
+            static SaveHero fresh;
             int slot=save_free();
-            save_new(&fresh,name_value(),a.class_id,a.weapon,a.look);
+            save_new(&fresh,name_value(),a.class_id,a.weapon,creator_look());
             save_write(slot,&fresh);
             campfire_open(slot);
             go(INTRO);
@@ -649,9 +714,12 @@ static void draw_menu(const Input *input)
     {
         if(scene==LOBBY) hero_load(h,save_hero(campfire_slot()));
         else preview(h);
+        for(int place=0;place<PAINT_PLACES && campfire_slot()>=0;place++)
+            gfx_paint_set(0,place,paint_art_in(&save_hero(campfire_slot())->paint,&h->equipment[paint_slot(place)]));
         if(scene==CREATE)
             h->yaw+=!!(input->held&KEY_R)*180-!!(input->held&KEY_L)*180;
-        camera.z=h->z+FX(2.15);
+        bool close=scene==CREATE && creator_close_up();
+        camera.z+=(h->z+(close?FX(1.5):FX(2.15))-camera.z)/6;
         camera.y=h->y+FX(1.05);
     }
     switch(scene)
@@ -700,6 +768,7 @@ void explore_run(void)
     {
         cothread_yield_irq(IRQ_VBLANK);
         load_begin();
+        gfx_paint_upload();
         input_update(&input);
         net_update();
         music();
@@ -708,7 +777,7 @@ void explore_run(void)
             menu(&input);
             if(scene==PLAY) input=(Input){0};
         }
-        else if((input.pressed&KEY_START) && !panel_close())
+        else if((input.pressed&KEY_START) && !paint_ui_shown() && !panel_close())
         {
             autosave_now(&heroes[local]);
             net_leave();
@@ -718,7 +787,8 @@ void explore_run(void)
         {
             update(input);
             load_mark();
-            panel_draw(heroes,NET_MAX_PLAYERS,local);
+            if(paint_ui_shown()) { paint_ui_draw(&heroes[local]); ui_flush(); }
+            else panel_draw(heroes,NET_MAX_PLAYERS,local);
             sky_update();
         }
         else draw_menu(&input);

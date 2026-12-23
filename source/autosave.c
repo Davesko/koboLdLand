@@ -7,6 +7,7 @@
 #include "dialog.h"
 #include "gfx.h"
 #include "net_party.h"
+#include "paint.h"
 #include "panel.h"
 #include "regions.h"
 #include "stable.h"
@@ -28,7 +29,7 @@ void autosave_pick(int s)
 {
     slot = s;
     last = *save_hero(s);
-    net_character(last.name, last.look, &last.equipment[SLOT_WEAPON], &last.carry,
+    net_character(last.name, &last.look, &last.equipment[SLOT_WEAPON], &last.carry,
                   (last.saves + 1) * 2654435761u ^ last.carry.xp);
 }
 
@@ -48,6 +49,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     craft_work_init();
     craft_panel_reset();
     craft_mine = last.craft;
+    paint_mine = last.paint;
     rng_init(&craft_rng, 4711 + last.saves * 7919);
     dialog_remember(last.heard);
     town_remember(last.secrets);
@@ -91,6 +93,7 @@ static void snapshot(const Hero *h)
     now.tracked = panel_tracked();
     now.heard = dialog_memory();
     now.craft = craft_mine;
+    now.paint = paint_mine;
     now.mounts = stable_mine.mounts;
     now.pets = stable_mine.pets;
     now.mount = stable_mine.mount;

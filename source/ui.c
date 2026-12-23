@@ -60,6 +60,8 @@ static void measure_glyphs(void)
     }
 }
 
+void ui_color(int index, uint16_t color) { BG_PALETTE_SUB[index] = color; }
+
 void ui_init(void)
 {
     videoSetModeSub(MODE_5_2D);

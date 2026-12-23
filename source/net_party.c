@@ -280,7 +280,8 @@ static bool arrive(NetParty *p, int i, const PlayerPacket *a)
     NetReward *r = &p->view.rewards[i];
     if (!p->ready[i])
     {
-        piece_add(&p->boxes[i], a->part, a->piece);
+        if (!a->page)
+            piece_add(&p->boxes[i], a->part, a->piece);
         if (!piece_carry(&p->boxes[i], &p->carry[i]))
             return false;
     }
@@ -1173,7 +1174,6 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
                 r->charge=r->echo=r->pulse=0;
             }
             bool refresh=swap || memcmp(a.gear,old->gear,sizeof(a.gear));
-            a.look = old->look;
             *old = a;
             if(refresh) equip(p,i,false);
         }

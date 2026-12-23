@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Az ideiglenes textúralap (graphics/atlas.png) elkészítése.
 
-128x128 képpont, 16x16-os csempékből. A sorrend a source/gfx.h TILE_ listája.
+128x256 képpont, 16x16-os csempékből. A sorrend a source/gfx.h TILE_ listája.
 Ha valaki kézzel átrajzolja a képet, ezt a programot többé ne futtassátok.
 Kell hozzá: pip install pillow
 """
@@ -13,7 +13,7 @@ from PIL import Image
 
 KEY = (255, 0, 255)  # Átlátszó szín
 random.seed(7)
-atlas = Image.new("RGB", (128, 128), KEY)
+atlas = Image.new("RGB", (128, 256), KEY)
 
 
 def tile(index, paint):
@@ -207,6 +207,130 @@ TILES += [digits(0), digits(4), digits(8)]
 for index, paint in enumerate(TILES):
     tile(index, paint)
 
+# --- A koboldok és a felszerelés csempéi -------------------------------------
+# Fehér és szürke: a játék színezi át őket. A sorrend a gfx.h második fele.
+
+HIDE = lambda x, y: (208, 208, 208) if (x + y // 3 % 2 * 2) % 4 == 0 and y % 3 == 0 else (248, 248, 248)
+
+
+def art(*rows, ink=(255, 255, 255), top=0):
+    """Kis rajz: # a tinta, o fekete, + világosszürke, - sötétszürke, r piros, a pont átlátszó."""
+    colors = {"#": ink, "o": (24, 16, 24), "+": (208, 208, 208), "-": (112, 112, 128), "r": (208, 72, 72),
+              "w": (255, 255, 255), "g": (248, 208, 96)}
+
+    def paint(x, y):
+        row = rows[y - top] if 0 <= y - top < len(rows) else ""
+        return colors.get(row[x]) if x < len(row) else None
+    return paint
+
+
+def both(*rows, top):
+    """Szemek: a bal felet rajzoljuk, a jobb a tükörképe."""
+    return art(*[r.ljust(8, ".") + r.ljust(8, ".")[::-1] for r in rows], top=top)
+
+
+def spots(points, size, dark):
+    return lambda x, y: dark if any((x - a) ** 2 + (y - b) ** 2 <= size for a, b in points) else HIDE(x, y)
+
+
+SKINS = [
+    spots([(3, 3), (10, 2), (7, 8), (14, 9), (2, 12), (11, 13)], 2, (176, 176, 176)),
+    lambda x, y: (168, 168, 168) if (y + abs(x - 8) // 3) % 5 == 0 else HIDE(x, y),
+    spots([(2, 4), (13, 11), (12, 2)], 14, (184, 184, 184)),
+    lambda x, y: (176, 176, 176) if (y % 4 == 3 and (x + y // 4 * 2) % 4 != 1) or (x + y // 4 * 2) % 4 == 3 and y % 4 == 2 else (248, 248, 248),
+    spots([(2, 6), (5, 8), (3, 10), (13, 6), (10, 8), (12, 10), (7, 2), (9, 13)], 0, (152, 152, 152)),
+    lambda x, y: (255, 255, 255) if abs(x - 7.5) < 5 - abs(y - 9) / 3 else (184, 184, 184),
+    lambda x, y: (160, 160, 160) if y < 3 + (x * 5) % 4 else HIDE(x, y),
+]
+EYES = [
+    both("", "..---...", ".-----..", ".wwwww..", ".wwwww..", ".rrrrr..", top=4),            # Álmos
+    both("..ooo...", ".owwwo..", ".wwwww..", ".wwwww..", ".owwwo..", "..ooo...", top=5),   # Kerek
+    both("oo......", ".wooo...", ".wwwwo..", ".wwwwo..", "..www...", top=5),               # Dühös
+    both("....oo..", "..oowo..", ".owwwo..", ".owwwo..", "..www...", top=5),               # Bús
+    both(".ooooo..", ".wwwww..", ".wwwww..", ".ooooo..", top=6),                            # Keskeny
+    both(".oooooo.", "owwwwwo.", "owwwwwwo", "owwwwwwo", "owwwwwwo", "owwwwwo.", ".ooooo..", top=4),  # Óriás
+    both("...oo...", "..owwo..", ".owwwwo.", ".wwwww..", "..owo...", top=5),               # Mandula
+    both("........", ".ooooo..", ".wwwww..", ".owwwo..", ".rrrrr..", "..rrr...", top=5),   # Karikás
+    both("o.......", "ooooo...", ".wwwwo..", ".wwwww..", "..ooo...", top=5),               # Ravasz
+    both(".o.o.o..", ".ooooo..", ".wwwww..", ".wwwww..", "..www...", top=4),               # Pillás
+    both("..www...", ".wwwww..", ".wwwww..", ".wwwww..", "..www...", top=5),               # Üveges
+    both(".rrrrr..", ".wwrww..", ".wwwww..", ".wrwww..", ".rrrrr..", top=5),               # Véreres
+    art("................", ".ooooo..........", ".-----....ooo...", ".-----...owwwo..", ".-----...wwwww..",
+        ".ooooo...wwwww..", "..........ooo...", top=4),                                     # Kacsintós
+    both("..ooo...", ".ooooo..", ".owwwo..", ".owwwo..", ".ooooo..", "..ooo...", top=5),   # Kialvatlan
+]
+PUPILS = [
+    both("..##....", "..o#....", "..##....", top=7), both("..##....", "..oo....", "..##....", "..oo....", top=6),
+    both("...o....", "..#o#...", "...o....", top=7), both("........", ".#ooo#..", top=6),
+    both("..#.#...", "..###...", "...#....", top=6), both("...#....", "..#o#...", "...#....", top=6),
+    both(".####...", ".#oo#...", ".####...", top=6), both("...##...", "...o#...", top=7),
+]
+BROWS = [
+    both(".ooooo..", top=3), both(".oooooo.", ".oooooo.", top=2), both("oo......", ".ooo....", "...ooo..", top=2),
+    both("....oo..", "..ooo...", "oo......", top=2), both("...oooo.", "...oo...", top=3),
+    art("..ooooooooooo...", "..ooooooooooo...", top=3), both("oo.o....", ".oooooo.", top=2),
+]
+MOUTHS = [
+    art("..oooooooooooo..", "...rrrrrrrrrr...", top=8), art(".o............o.", ".oo..........oo.", "..oooooooooooo..", top=7),
+    art("...oooooooooo...", ".ooo........ooo.", ".o............o.", top=8),
+    art(".oooooooooooooo.", ".owwowwowwowwoo.", ".owwowwowwowwoo.", ".oooooooooooooo.", top=7),
+    art("..oooooooooooo..", "..owo......owo..", "...o........o...", top=8),
+    art("..oooooooooooo..", ".....owwowwo....", ".....owwowwo....", ".....oooooo.....", top=8),
+    art(".....oooooo.....", "....orrrrrro....", "....orrrrrro....", ".....oooooo.....", top=7),
+    art("..oooooooooooo..", ".......rrrr.....", ".......rrrr.....", "........rr......", top=8),
+    art("...........ooo..", "......ooooo.....", "..oooo..........", top=7),
+    art(".oooooooooooooo.", ".oogwoowwoowgoo.", ".oooooooooooooo.", top=8),
+    art("..o.o.o.o.o.o...", "..oooooooooooo..", "..o.o.o.o.o.o...", top=7), art("......oooo......", top=9),
+]
+MARKS = [
+    art("...##...........", "....##..........", ".....##.........", "......##........", ".......##.......", top=2),
+    both("", ".######.", ".######.", ".######.", ".######.", top=5),
+    both("", "", "##......", "###.....", "##......", top=8), both("", "...##...", "...##...", "...##...", "....#...", top=8),
+    both(".......#", "......##", ".....###", "......##", ".......#", top=0),
+    art("................", ".##########.....", ".##########.....", ".##########.....", top=5),
+    both("##......", ".##.....", "..##....", "...##...", top=9), both("#.#.....", ".#......", "#.#.....", top=10),
+    both("########", "########", "########", top=0),
+    art("################", "################", "................", "................", "................", "################", top=5),
+    both("..#.....", ".###....", "..#.....", top=10), both("#....###", "##....##", "#......#", top=0),
+    art("########........", "########........", "########........", "########........", "########........", "########........",
+        "########........", "########........", "########........", "########........", "########........", "########........",
+        "########........", "########........", "########........", "########........", top=0),
+]
+
+
+def edge(base, rim, inside):
+    return lambda x, y: rim if x in (0, 15) or y in (0, 15) else inside(x, y) or base
+
+
+GEAR = [
+    edge((208, 208, 220), (120, 120, 136), lambda x, y: (255, 255, 255) if x % 11 in (2, 3) and y % 11 in (2, 3) else None),
+    lambda x, y: (112, 112, 128) if y % 5 == 4 else (248, 248, 255) if y % 5 == 0 else (200, 200, 212),
+    edge((192, 192, 204), (112, 112, 128), lambda x, y: (128, 128, 144) if abs((x - 7.5) ** 2 + (y - 7.5) ** 2 - 20) < 5 or x == y else None),
+    lambda x, y: (112, 112, 128) if (x + y // 4 % 2 * 2) % 4 == 0 or y % 4 == 3 else (232, 232, 240),
+    lambda x, y: (96, 96, 112) if (x % 4 - 1.5) ** 2 + (y % 4 - 1.5) ** 2 < 1 else (208, 208, 216),
+    lambda x, y: (255, 248, 216) if x % 5 == 2 and y % 5 == 2 else (184, 184, 184) if (x + y) % 7 == 0 else (224, 224, 224),
+    lambda x, y: (120, 120, 120) if (x in (5, 10) and y % 3) or y == 15 else (224, 224, 224) if (x + y * 3) % 9 else (200, 200, 200),
+    lambda x, y: (136, 136, 136) if (x + y) % 6 == 0 or (x - y) % 6 == 0 else (232, 232, 232),
+    lambda x, y: (128, 128, 128) if (3 <= x <= 8 and 4 <= y <= 9 and (x in (3, 8) or y in (4, 9))) or (y > 12 and x % 4 < 2)
+        else (184, 184, 184) if 3 < x < 8 and 4 < y < 9 else (224, 224, 224) if (x * 3 + y) % 7 else (200, 200, 200),
+    lambda x, y: (168, 168, 168) if x // 3 % 2 else (248, 248, 248),
+    lambda x, y: (255, 255, 255) if (x % 8, y % 8) in ((3, 2), (2, 3), (3, 3), (4, 3), (3, 4)) else (192, 192, 192),
+    lambda x, y: (176, 176, 176) if (x // 4 + y // 4) % 2 else (248, 248, 248),
+]
+CURLS = [
+    lambda x, y: (176, 176, 176) if (x % 4 - 1.5) ** 2 + ((y + x // 4 % 2 * 2) % 4 - 1.5) ** 2 < 1 else (255, 255, 255),
+    lambda x, y: (192, 192, 192) if (x + (y // 4) % 2) % 4 == 0 else (232, 232, 232) if x % 4 == 2 else (255, 255, 255),
+]
+SECOND = SKINS + EYES + PUPILS + BROWS + MOUTHS + MARKS  # 64-től
+for index, paint in enumerate(SECOND):
+    tile(64 + index, paint)
+# A hegyek melletti üres helyek
+HOLES = [44, 45, 46, 47, 52, 53, 54, 55, 60, 61, 62, 63]
+SPARE = 64 + len(SECOND)
+for index, paint in zip(HOLES + list(range(SPARE, 128)), GEAR + CURLS):
+    tile(index, paint)
+assert SPARE + len(CURLS) <= 128
+
 # Távoli hegyek: 64x32 képpont a bal alsó sarokban, körbe ismételhető.
 for x in range(64):
     t = x / 64 * 2 * math.pi
@@ -226,4 +350,4 @@ lookup = {color: i for i, color in enumerate(palette)}
 out.putdata([lookup[p] for p in atlas.getdata()])
 path = os.path.join(os.path.dirname(__file__), "..", "graphics", "atlas.png")
 out.save(path)
-print(len(palette), "szín,", len(TILES), "csempe")
+print(len(palette), "szín,", len(TILES) + len(SECOND) + len(GEAR) + len(CURLS), "csempe")

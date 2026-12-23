@@ -11,6 +11,8 @@
 
 #include "carry.h"
 #include "craft.h"
+#include "look.h"
+#include "paint.h"
 
 #define SAVE_VERSION 1
 #define SAVE_SLOTS   6
@@ -21,7 +23,7 @@
 typedef struct
 {
     char name[NAME_MAX_LEN]; // Lásd names.h
-    uint8_t look, bag_size, secrets, tracked;
+    uint8_t old_look, bag_size, secrets, tracked; // old_look: a festés előtti változatokból
     int16_t x, z;            // Mező, 0: a kezdőhely
     uint64_t heard;          // Hallott jelenetek
     uint32_t saves;          // Hányszor mentettük, a véletlen magja is
@@ -31,10 +33,17 @@ typedef struct
     Item bag[SAVE_BAG];
     uint8_t mounts, pets;    // Hátasok és kísérők, bitenként egy azonosító
     uint8_t mount, pet;      // A kiválasztott, 0: nincs
+    uint8_t style, spare[3]; // LOOK_: a külsője eredete
+    KoboldLook look;
+    PaintBox paint;          // Tégelyek és a festett holmik rajza
 } SaveHero;
 
 _Static_assert(sizeof(Craft) == 104, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1136, "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox), "A SaveHero mérete a mentés része");
+
+// Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
+// ingyen átszabhatja a tábortűznél.
+enum { LOOK_UNSET, LOOK_OLD, LOOK_CHOSEN };
 
 typedef enum
 {
@@ -57,10 +66,12 @@ bool save_write(int slot, const SaveHero *hero);
 bool save_delete(int slot);
 
 Item *save_chest(void); // CHEST_SIZE hely
+#define CHEST_ART ITEM_ART_MAX
+uint8_t *save_chest_art(int index); // A ládában lévő festett tárgyak rajza, PAINT_BYTES
 bool save_chest_ok(void); // Hamis: sérült vagy újabb, nem szabad használni
 bool save_chest_write(void);
 
 // Új, 1. szintű kobold: egy fegyver, egy felső, egy nadrág.
-void save_new(SaveHero *hero, const char name[NAME_MAX_LEN], int class_id, int weapon, int look);
+void save_new(SaveHero *hero, const char name[NAME_MAX_LEN], int class_id, int weapon, const KoboldLook *look);
 
 #endif

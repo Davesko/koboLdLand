@@ -20,11 +20,17 @@ typedef struct
 
 typedef struct
 {
+    Item items[CHEST_SIZE];
+    uint8_t art[CHEST_ART][PAINT_BYTES];
+} Chest;
+
+typedef struct
+{
     Header header;
     union
     {
         SaveHero hero;
-        Item chest[CHEST_SIZE];
+        Chest chest;
         uint8_t bytes[1];
     };
 } Record;
@@ -34,7 +40,7 @@ typedef enum { COPY_NONE, COPY_OK, COPY_BAD, COPY_NEWER } CopyState;
 static char folder[64];
 static bool ready;
 static SaveHero heroes[SAVE_SLOTS];
-static Item chest[CHEST_SIZE];
+static Chest chest;
 static struct
 {
     SaveState state;
@@ -112,6 +118,9 @@ static void clean_items(Item *items, int count)
     for (int i = 0; i < count; i++)
         if (!item_valid(&items[i]))
             items[i] = (Item){ 0 };
+        else if (!item_seed(&items[i])) // Régi mentésből: mostantól neki is saját külseje van
+            item_set_seed(&items[i], items[i].base_id * 7919 + items[i].level * 104729
+                          + items[i].affixes[0].value * 31 + items[i].affixes[1].value * 17 + i);
 }
 
 static int starter(int class_id, SlotId slot)
@@ -157,6 +166,19 @@ static bool clean_hero(SaveHero *h)
     if (!h->equipment[SLOT_WEAPON].base_id)
         give(&h->equipment[SLOT_WEAPON], starter(cls->id, SLOT_WEAPON), RARITY_COMMON);
 
+    if (h->style == LOOK_UNSET || h->style > LOOK_CHOSEN)
+    {
+        h->style = LOOK_OLD;
+        h->look = look_legacy(h->old_look);
+        memset(&h->paint, 0, sizeof(h->paint));
+        paint_starter(&h->paint);
+    }
+    look_clean(&h->look);
+    h->paint.stock[0] = 0;
+    for (int i = 1; i < PAINT_COLORS; i++)
+        if (h->paint.stock[i] > PAINT_MAX)
+            h->paint.stock[i] = PAINT_MAX;
+
     // Az állatok azonosítója 1-7, a 0. bit nem él.
     h->mounts &= 0xfe;
     h->pets &= 0xfe;
@@ -195,7 +217,7 @@ static void load(int file)
     if (file < SAVE_SLOTS)
         memset(&heroes[file], 0, sizeof(heroes[file]));
     else
-        memset(chest, 0, sizeof(chest));
+        memset(&chest, 0, sizeof(chest));
 
     for (int copy = 0; copy < 2; copy++)
     {
@@ -214,8 +236,8 @@ static void load(int file)
             heroes[file] = record.hero;
         else
         {
-            memcpy(chest, record.chest, sizeof(chest));
-            clean_items(chest, CHEST_SIZE);
+            chest = record.chest;
+            clean_items(chest.items, CHEST_SIZE);
         }
         files[file].state = SAVE_OK;
         files[file].sequence = sequence[copy];
@@ -239,7 +261,7 @@ bool save_open(const char *where)
 {
     memset(files, 0, sizeof(files));
     memset(heroes, 0, sizeof(heroes));
-    memset(chest, 0, sizeof(chest));
+    memset(&chest, 0, sizeof(chest));
     ready = false;
     if (!where || strlen(where) >= sizeof(folder))
         return false;
@@ -340,15 +362,19 @@ bool save_delete(int slot)
     return true;
 }
 
-Item *save_chest(void) { return chest; }
+Item *save_chest(void) { return chest.items; }
+uint8_t *save_chest_art(int index) { return chest.art[index]; }
 bool save_chest_ok(void) { return files[CHEST].state < SAVE_BROKEN; }
-bool save_chest_write(void) { return store(CHEST, chest); }
+bool save_chest_write(void) { return store(CHEST, &chest); }
 
-void save_new(SaveHero *h, const char name[NAME_MAX_LEN], int class_id, int weapon, int look)
+void save_new(SaveHero *h, const char name[NAME_MAX_LEN], int class_id, int weapon, const KoboldLook *look)
 {
     memset(h, 0, sizeof(*h));
     memcpy(h->name, name, NAME_MAX_LEN);
-    h->look = look;
+    h->look = *look;
+    look_clean(&h->look);
+    h->style = LOOK_CHOSEN;
+    paint_starter(&h->paint);
     h->bag_size = 20;
     h->carry = carry_new(class_id, 1);
     h->carry.potions = 3;
@@ -356,4 +382,7 @@ void save_new(SaveHero *h, const char name[NAME_MAX_LEN], int class_id, int weap
     give(&h->equipment[SLOT_WEAPON], weapon, RARITY_COMMON);
     give(&h->equipment[SLOT_BODY], starter(class_id, SLOT_BODY), RARITY_COMMON);
     give(&h->equipment[SLOT_LEGS], starter(class_id, SLOT_LEGS), RARITY_COMMON);
+    // Az értékük a régi, de csak rongynak látszanak.
+    h->equipment[SLOT_BODY].affixes[EXTRA_SEED].extra = SEED_RAG;
+    h->equipment[SLOT_LEGS].affixes[EXTRA_SEED].extra = SEED_RAG;
 }

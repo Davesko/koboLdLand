@@ -6,18 +6,8 @@
 #include <nds.h>
 
 #include "fx.h"
+#include "tiles.h"
 
-// A sorrend megegyezik a tools/make_atlas.py csempéivel.
-typedef enum
-{
-    TILE_GRASS, TILE_GRASS2, TILE_FLOWERS, TILE_PATH, TILE_MOSS, TILE_ROCK, TILE_ASH, TILE_SNOW,
-    TILE_SAND, TILE_WATER, TILE_PLANKS, TILE_BARK, TILE_LEAVES, TILE_WALL, TILE_ROOF, TILE_DOOR,
-    TILE_CAP, TILE_STEM, TILE_DARK, TILE_CANVAS, TILE_ORE, TILE_LAVA, TILE_SNOW_LEAVES, TILE_LOG,
-    TILE_SKIN, TILE_EYES, TILE_RASTA, TILE_CLOTH, TILE_LEATHER, TILE_MAIL, TILE_PLATE, TILE_BLADE,
-    TILE_SMOKE, TILE_FLAME, TILE_SPARK, TILE_PLAIN, TILE_GEM, TILE_SHIELD, TILE_HAIR, TILE_STRAW,
-    TILE_TENT_DOOR,
-    TILE_DIGITS, // Három csempe, bennük négy-négy számjegy
-} TileId;
 
 // 1/32 mező egységben. A w és a d fél szélesség, a h teljes magasság, az y az
 // alja. A top a teteje mérete: 32 egyenes doboz, 0 csúcsos.
@@ -69,6 +59,16 @@ static inline void gfx_uv(int tile, int u, int v) // u, v: 0-16
 }
 
 void gfx_box(const Box *box, rgb tint);
+
+// A festett felszerelés rétege. Egy kobold öt tárgyának öt-öt oldala egy
+// textúrán van, lásd paint.h. A 0. szín átlátszó: alatta a tárgy anyaga látszik.
+#define GFX_PAINTERS 6
+void gfx_paint_set(int who, int place, const uint8_t *art); // NULL: nincs rajta festék
+void gfx_paint_upload(void);  // Közvetlenül a VBlank után
+void gfx_paint_use(int who);  // A következő kobold ezé, -1: senkié
+// faces: elöl, bal oldal (+x), hátul, jobb oldal, fölül. Oldalszám vagy -1.
+void gfx_paint_box(const Box *box, int place, const int8_t faces[5]);
+
 void gfx_set_billboard(int16_t camera_yaw);
 // Kamera felé forduló sáv két pont között: nyíl, villám, csóva.
 void gfx_beam(const int32_t from[3], const int32_t to[3], int32_t half, int tile);

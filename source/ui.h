@@ -39,7 +39,8 @@ enum
     RAMP_GOLD,
     RAMP_GHOST,
     RAMP_RARITY, // + RARITY_
-    RAMP_SKIN = RAMP_RARITY + 5,
+    RAMP_SKIN = RAMP_RARITY + 5, // Hat sor, az anyagok ikonjai is ezt használják
+    RAMP_FREE = RAMP_SKIN + 6, // Négy sor, a színeit az éppen látszó képernyő adja: ui_color()
 };
 
 #define UI_RAMP(ramp, shade) (8 + (ramp) * 4 + (shade)) // shade: 0-3, sötéttől világosig
@@ -60,10 +61,12 @@ enum
     UI_GROUND,              // Talajonként két árnyalat, a GroundId sorrendjében
     UI_WHITE = UI_GROUND + 18,
     UI_FRIEND,
+    UI_FREE = 248, // Nyolc további szabad szín a ui_color() számára
 };
 
 void ui_init(void);
 void ui_flush(void);
+void ui_color(int index, uint16_t color); // RGB15, csak a szabad helyekre
 
 uint8_t *ui_row(int y); // Közvetlen rajzoláshoz: a sort változottnak jelöli
 uint8_t ui_sheet(int x, int y); // A lap egy képpontja

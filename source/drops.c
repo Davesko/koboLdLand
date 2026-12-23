@@ -6,6 +6,7 @@
 
 #include "effects.h"
 #include "gfx.h"
+#include "paint.h"
 #include "panel.h"
 #include "regions.h"
 #include "sfx.h"
@@ -32,6 +33,7 @@ static struct { int32_t x, z; int left; } graves[6]; // A legutóbb meghaltak he
 static uint16_t health[MOB_COUNT];
 static int cursor, scattered, purse;
 static char hint[48];
+static Rng rng;
 
 void drops_init(void)
 {
@@ -58,6 +60,7 @@ static bool pocket(Hero *hero, const Item *item)
     if (slot < 0)
         return false;
     hero->bag[slot] = *item;
+    hero->bag[slot].affixes[EXTRA_PAINT].extra = 0;
     snprintf(text, sizeof(text), "%s: %s", ui_name(content_rarity(item->rarity)->name),
              ui_name(content_item(item->base_id)->name));
     panel_notice(text);
@@ -103,6 +106,7 @@ void drops_item(Hero *hero, const Item *item)
     int32_t x = grave < 0 ? hero->x : graves[grave].x, z = grave < 0 ? hero->z : graves[grave].z;
     int turn = scattered++ * 11000 & 32767;
     loot[slot].item = *item;
+    loot[slot].item.affixes[EXTRA_PAINT].extra = 0; // A festése az előző gazdájánál maradt
     loot[slot].from_x = x;
     loot[slot].from_z = z;
     loot[slot].x = x + fx_mul(sinLerp(turn), FX(0.8));
@@ -156,11 +160,28 @@ static void move_coins(const Hero *hero)
     }
 }
 
+// Minden közeli kobold a maga tégelyét találja meg.
+static void find_paint(const Hero *hero, const ArenaMob *mob)
+{
+    if (fx_length(mob->x * 256 - hero->x, mob->y * 256 - hero->z) > FX(12) || !hero->fighter.hp)
+        return;
+    int rank = boss_kind(mob->kind) ? 2 : giant_kind(mob->kind) ? 1 : 0;
+    int color = paint_loot(&rng, rank), amount = paint_add(color, rank == 2 ? 2 * PAINT_JAR : PAINT_JAR);
+    if (!amount)
+        return;
+    static char text[64];
+    snprintf(text, sizeof(text), "Festék: %s, %d", paint_defs[color].name, amount);
+    panel_notice(text);
+    effects_burst(mob->x * 256, world_height(mob->x * 256, mob->y * 256) + FX(0.5), mob->y * 256, paint_defs[color].color);
+}
+
 void drops_update(Hero *hero, const HostPacket *view, int local, bool magpie)
 {
     for (int i = 0; i < 6; i++)
         if (graves[i].left)
             graves[i].left--;
+    if (!rng.state)
+        rng_init(&rng, 9001 + net_carry()->xp * 131 + view->sequence);
     for (int m = 0; m < MOB_COUNT; m++)
     {
         const ArenaMob *mob = &view->mobs[m];
@@ -173,6 +194,7 @@ void drops_update(Hero *hero, const HostPacket *view, int local, bool magpie)
             graves[slot].x = mob->x * 256;
             graves[slot].z = mob->y * 256;
             graves[slot].left = FRESH;
+            find_paint(hero, mob);
         }
         health[m] = mob->hp;
     }

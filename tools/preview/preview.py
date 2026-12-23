@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Képernyőképek a saját gépen: python3 tools/preview/preview.py [célmappa]
+
+A játék igazi rajzoló kódját fordítja le egy szoftveres 3D-pótlékkal, és PNG
+képeket ment. BlocksDS nem kell hozzá, de Pillow és egy C fordító igen.
+"""
+import glob
+import os
+import subprocess
+import sys
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+BUILD = os.path.join(ROOT, "build", "preview")
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else BUILD
+os.makedirs(BUILD, exist_ok=True)
+os.makedirs(OUT, exist_ok=True)
+
+for name in ("atlas", "uisheet"):  # Amit a játéknál a grit készít
+    image = Image.open(os.path.join(ROOT, "graphics", name + ".png"))
+    colors = (image.getpalette() + [0] * 768)[:768]
+    entries = [colors[i] >> 3 | colors[i + 1] >> 3 << 5 | colors[i + 2] >> 3 << 10 for i in range(0, 768, 3)]
+    with open(os.path.join(BUILD, name + ".h"), "w") as f:
+        f.write(f"#define {name}PalLen 512\n")
+        f.write(f"static const unsigned short {name}Pal[256] = {{{','.join(map(str, entries))}}};\n")
+        f.write(f"static const unsigned char {name}Bitmap[] = {{{','.join(map(str, image.getdata()))}}};\n")
+
+SOURCES = "gfx kobold kobold_head look gear paint loot content stats rng craft skills combat fx ui menu_style".split()
+SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry craft_net nodes camps hall boss journal regions world".split()
+have = SOURCES + SCREENS
+program = os.path.join(BUILD, "preview")
+built = subprocess.run(
+    ["cc", "-std=gnu11", "-g", "-O1", "-Wall", "-fsanitize=address,undefined", "-I" + HERE, "-I" + BUILD,
+     "-I" + os.path.join(ROOT, "source"), "-I" + os.path.join(ROOT, "content"), "-o", program,
+     os.path.join(HERE, "preview.c"), os.path.join(HERE, "gl.c")]
+    + [os.path.join(ROOT, "source", s + ".c") for s in have] + ["-lm"])
+if built.returncode:
+    sys.exit("Nem fordul le")
+for old in glob.glob(os.path.join(BUILD, "*.ppm")):
+    os.remove(old)
+subprocess.run([program, BUILD], check=True)
+for path in sorted(glob.glob(os.path.join(BUILD, "*.ppm"))):
+    target = os.path.join(OUT, os.path.basename(path)[:-4] + ".png")
+    Image.open(path).save(target)
+    print(target)

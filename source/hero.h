@@ -46,7 +46,6 @@ typedef struct
 
 void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, KoboldLook look);
 void hero_load(Hero *hero, const SaveHero *saved); // Mentett felszerelés, táska, szint
-KoboldLook hero_look(int look); // A csomagban és a mentésben egy szám
 
 // Egy táskahely tárgya a viselt helyére kerül, a régi vissza a táskába.
 int hero_item_level(const Item *item); // Ettől a szinttől viselhető

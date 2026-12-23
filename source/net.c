@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "paint.h"
 #include "pets.h"
 #include "wire.h"
 #include <stdio.h>
@@ -61,13 +62,16 @@ static uint32_t displayed[NET_MAX_PLAYERS];
 static uint16_t displayed_zone;
 static Carry mine;             // Az állásom, ahogy a gazda utoljára visszaigazolta
 static uint32_t seed;
-static Item worn[SLOT_COUNT];  // Amit viselek
+static Outfit outfit;          // Ahogy kinézek
+static uint8_t art[PAINT_PLACES][PAINT_BYTES];
 static uint8_t next_part;
+static int next_art;
 static struct                  // A társak külseje a darabjaikból
 {
     uint32_t id;
     PieceBox box;
-    Item worn[SLOT_COUNT];
+    Outfit outfit;
+    uint8_t art[PAINT_PLACES][PAINT_BYTES];
 } looks[NET_MAX_PLAYERS];
 
 const HostPacket *net_party(void)
@@ -76,7 +80,24 @@ const HostPacket *net_party(void)
 }
 
 const Carry *net_carry(void) { return &mine; }
-const Item *net_worn(int slot) { return looks[slot].worn; }
+const Outfit *net_outfit(int slot) { return &looks[slot].outfit; }
+const uint8_t *net_paint(int slot, int place) { return looks[slot].art[place]; }
+
+void net_art(int place, const uint8_t *from)
+{
+    for (int face = 0; face < PAINT_FACES; face++)
+    {
+        uint8_t *to = art[place] + face * PAINT_FACE, any = 0;
+        if (from)
+            memcpy(to, from + face * PAINT_FACE, PAINT_FACE);
+        else
+            memset(to, 0, PAINT_FACE);
+        for (int i = 0; i < PAINT_FACE; i++)
+            any |= to[i];
+        uint32_t bit = 1u << (place * PAINT_FACES + face);
+        outfit.faces = any ? outfit.faces | bit : outfit.faces & ~bit;
+    }
+}
 
 // Tiszta lap: a gazda szabályai velem kezdődnek, a mostani állásommal.
 static void begin_party(uint32_t start)
@@ -85,7 +106,7 @@ static void begin_party(uint32_t start)
     party_welcome(&party, local_slot, &mine);
 }
 
-void net_character(const char name[8], int look, const Item *weapon, const Carry *carry, uint32_t start)
+void net_character(const char name[8], const KoboldLook *look, const Item *weapon, const Carry *carry, uint32_t start)
 {
     mine = *carry;
     seed = start;
@@ -93,7 +114,7 @@ void net_character(const char name[8], int look, const Item *weapon, const Carry
     me.weapon = weapon->base_id;
     me.quality = weapon->rarity;
     me.hand = weapon_hand = *weapon;
-    me.look = look;
+    outfit.look = *look;
     me.zone = 2;
     memcpy(me.name, name, sizeof(me.name));
     if (state == NET_OFF)
@@ -104,21 +125,55 @@ void net_character(const char name[8], int look, const Item *weapon, const Carry
     }
 }
 
-// Minden válaszban elmegy a karakterem egy darabja. Körönként új pillanatkép.
+// A festésem következő négy bájtja. A gazda legfeljebb négy képkockánként adja
+// tovább a játékosokat (wire_turn), ezért egy darab négyszer megy el egymás után.
+// A lista hossza prímre kerekül, hogy ne mindig ugyanazok a darabok vesszenek el.
+static void next_paint(void)
+{
+    enum { CHUNKS = PAINT_FACE / PIECE, REPEAT = 4 };
+    if ((next_part - PIECES) % REPEAT)
+        return; // A csomagban marad az előző
+    int faces = 0;
+    for (uint32_t left = outfit.faces; left; left &= left - 1)
+        faces++;
+    int count = faces * CHUNKS, length = count + 1;
+    for (int i = 2; i * i <= length; i++)
+        if (length % i == 0)
+            length++, i = 1;
+    next_art = (next_art + 1) % length;
+    int index = next_art < count ? next_art : next_art - count, face = 0;
+    for (int skip = index / CHUNKS; !(outfit.faces >> face & 1) || skip--; face++) {}
+    int at = face * CHUNKS + index % CHUNKS;
+    me.page = 1 + (at >> 8);
+    me.part = at;
+    memcpy(me.piece, &art[0][0] + at * PIECE, PIECE);
+}
+
+// Minden válaszban elmegy a karakterem egy darabja. Körönként új pillanatkép,
+// utána a festésem egy része. Amíg csatlakozom, a gazdának csak az állásom kell.
 static void next_piece(void)
 {
+    enum { ROUND = 59 }; // Prím, ahogy a PIECES is
     static uint8_t pieces[PIECE * PIECES];
-    if (!next_part)
-        carry_pack(&mine, worn, pieces);
-    me.part = next_part;
-    memcpy(me.piece, pieces + PIECE * next_part, PIECE);
-    next_part = (next_part + 1) % PIECES;
+    if (next_part >= PIECES)
+        next_paint();
+    else
+    {
+        if (!next_part)
+            carry_pack(&mine, &outfit, pieces);
+        me.page = 0;
+        me.part = next_part;
+        memcpy(me.piece, pieces + PIECE * next_part, PIECE);
+    }
+    bool painted = outfit.faces && state != NET_JOINING;
+    if (++next_part >= (painted ? ROUND : PIECES))
+        next_part = 0;
 }
 
 void net_gear(const Item *items, bool swapped)
 {
     Stats gear={0};
-    memcpy(worn,items,sizeof(worn));
+    memcpy(outfit.worn,items,sizeof(outfit.worn));
     me.ring=items[SLOT_RING].base_id;
     me.amulet=items[SLOT_AMULET].base_id;
     for (int i=1;i<SLOT_COUNT;i++) item_add_stats(&items[i], &gear);
@@ -656,8 +711,27 @@ static void see(int slot, const PlayerPacket *remote)
         memset(&looks[slot], 0, sizeof(looks[slot]));
         looks[slot].id = remote->id;
     }
+    if (remote->page)
+    {
+        int at = ((remote->page - 1) << 8 | remote->part) * PIECE;
+        if (at < (int)sizeof(looks[slot].art) && looks[slot].outfit.faces >> at / PAINT_FACE & 1)
+            memcpy(&looks[slot].art[0][0] + at, remote->piece, PIECE);
+        return;
+    }
+    static Outfit now;
     piece_add(&looks[slot].box, remote->part, remote->piece);
-    piece_worn(&looks[slot].box, looks[slot].worn);
+    if (!piece_outfit(&looks[slot].box, &now))
+        return;
+    // Másik tárgyon ne maradjon ott az előző festése.
+    for (int place = 0; place < PAINT_PLACES; place++)
+    {
+        const Item *is = &now.worn[paint_slot(place)], *was = &looks[slot].outfit.worn[paint_slot(place)];
+        bool same = is->base_id == was->base_id && item_seed(is) == item_seed(was);
+        for (int face = 0; face < PAINT_FACES; face++)
+            if (!same || !(now.faces >> (place * PAINT_FACES + face) & 1))
+                memset(looks[slot].art[place] + face * PAINT_FACE, 0, PAINT_FACE);
+    }
+    looks[slot].outfit = now;
 }
 
 uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])

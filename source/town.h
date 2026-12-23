@@ -18,7 +18,7 @@ typedef enum
     LOOK_CHEST,
 } NpcLook;
 
-typedef enum { TRADE_NONE, TRADE_DRINK, TRADE_SMITH, TRADE_PETS, TRADE_CHEST,
+typedef enum { TRADE_NONE, TRADE_DRINK, TRADE_SMITH, TRADE_PETS, TRADE_CHEST, TRADE_PAINT,
                TRADE_MASTER,           // + PROF_: mesterségek, lásd craft_work.h
                TRADE_SHOP = 32 } NpcTrade; // + SHOP_: boltok, lásd shops.h
 
