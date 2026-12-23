@@ -581,7 +581,7 @@ static void update(Input input)
         input.pressed&=~KEY_A;
     }
     work(h,&input,&action);
-    panel_zoom_drag(&input);
+    panel_drag(&input);
     if(input.pressed&KEY_TOUCH)
     {
         int x=input.touch_x,y=input.touch_y;

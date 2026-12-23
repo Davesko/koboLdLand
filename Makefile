@@ -184,7 +184,7 @@ DEPS		:= $(OBJS:.o=.d)
 # tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
 # könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
 # gyorsítótárban.
-ARM_MODULES	:= camera camps effects fx gfx ground minimap nodes panel route ui voice world world_draw
+ARM_MODULES	:= camera camps chart effects fx gfx ground minimap nodes panel route ui voice world world_draw
 
 $(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
 
@@ -339,6 +339,15 @@ test-folk:
 		-Itests/stub -Isource -Icontent \
 		-o build/folk_test tests/folk_test.c source/folk.c source/fx.c -lm
 	$(V)./build/folk_test
+
+test: test-chart
+.PHONY: test-chart
+test-chart:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
+		-o build/chart_test tests/chart_test.c source/town.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/talk.c $(PARTY_C)
+	$(V)./build/chart_test
 
 test: test-ink
 .PHONY: test-ink

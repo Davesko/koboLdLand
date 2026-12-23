@@ -161,6 +161,16 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
   mutatja, a vadonban követ. Megérintve naggyá nyílik, fent az Itt és a Világ
   gomb vált. SELECT bárhonnan, szobából is a világtérképet nyitja. A Világ gombot
   újra megnyomva a többi világ térképe jön.
+- A nagy térképet a tollal húzod, a + és a - nagyít, az Én gomb visszavisz magadhoz.
+  Egy jelre bökve kiírja, ki vagy mi az, és célt tesz rá.
+- **Szűrő** a térkép mellett: ha minden látszik, egy sorra bökve csak az marad, például
+  csak a boltok. Utána a többi sor hozzáad vagy elvesz, a Minden visszahoz mindent. A
+  kerek térkép is ehhez igazodik, és a beállítás a karakterrel mentődik.
+- **Helyek**: a közeli lakók, a világtérképen a tájak és települések. Rábökve oda visz.
+- A csapattársak nevükkel látszanak mindkét térképen. Aki bent van, az az ajtajánál,
+  aki messze, az a térkép szélén, aki másik világban, az az odavezető kapunál.
+- A lakók feje fölött ott a nevük és hogy mit csinálnak. Megszólításkor mindenki a
+  saját hangján szólal meg.
 - Az alsó kijelzőn a fülek fölötti aranycsík az XP: ha megtelik, szintet lépsz. A
   szinted a kerek térkép alján áll. Az utakon nyugodtan lehet járni, a szörnyek
   a vadonban laknak.
@@ -223,7 +233,7 @@ bejárata nyílik a Harmadik Műszakba.
 
 A keleti rév áthajóz Hamuföldre. Üstvárosban a Lángkohó, a második rév után
 Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
-A térképen arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
+A térképen arany kapu jelzi az ajtókat, kék hajó a réveket, piros keret a követett célt.
 A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
 vedd át a kész feladat jutalmát. A haladás magától mentődik.
 
@@ -245,7 +255,7 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
 
 - **Szelíd társ:** a ritka színű szörnyet gyengítsd le. Ha elfáradt, állj mellé, és
   nyomd meg az A gombot. A csordádat Nyihaha Ubulnál, a Szelídek fülön kezeled.
-- **Események:** a térképen lila pont mutatja, hol történik valami.
+- **Események:** a kerek térképen lila pont, a nagyon csillag mutatja, hol történik valami.
 - **Kobold-odú:** Alsókortyban van a kapuja. Bent egy bútorhelynél az A gomb nyitja a listát.
 - **Kocsmai játékok:** kocsmában egy asztal mellett nyomd meg az A gombot. A többiek
   20 másodpercig ülhetnek be, utána törzsvendégek töltik ki a négy helyet. Kockánál A dob,

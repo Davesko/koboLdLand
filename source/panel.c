@@ -7,9 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "chart.h"
 #include "bag.h"
 #include "calling.h"
-#include "ink.h"
 #include "lug.h"
 #include "maps.h"
 #include "sing.h"
@@ -82,34 +82,12 @@ static struct
 static int ring_count;
 
 static bool bag_shown, chest_shown;
-static enum { ATLAS_CLOSED, ATLAS_LOCAL, ATLAS_WORLD } atlas_open; // Nagy térkép
 static int active_tab=-1, tracked, detail=-1;
 static bool changed;
 static int16_t view_yaw;          // Merre néz a kamera: arra néz a kerek térkép is
-static int zoom=1;
-static bool dragging;
-static void set_zoom(int x)
-{
-    int next=1+fx_clamp(x-156+6,0,91)/13;
-    if(next!=zoom) { zoom=next; changed=true; }
-}
 
-static bool pen, inking;  // Toll van a kezemben, és épp húzom
-static int pen_color;
-static void ink_drag(int x,int y);
+void panel_drag(const Input *input) { chart_drag(input); }
 
-void panel_zoom_drag(const Input *input)
-{
-    if(!atlas_open) pen=false;
-    if(!(input->held&KEY_TOUCH) || !pen) inking=false;
-    if(inking && !(input->pressed&KEY_TOUCH)) ink_drag(input->touch_x,input->touch_y);
-    if(!(input->held&KEY_TOUCH) || !atlas_open || (input->pressed&KEY_TOUCH))
-        dragging=false;
-    if(dragging) set_zoom(input->touch_x);
-}
-
-static int atlas_realm=-1;       // A világtérképen másik világ, -1: ahol vagyok
-static struct { int x, z; bool set; } pin; // A térképen megjelölt saját cél
 static int aiming=-1;            // Erre a gombra várja a helyet a térképen
 static bool aimed;               // Most érintette meg
 static int aim_dx, aim_dy;       // Térképi képpont
@@ -194,15 +172,11 @@ void panel_locked(int x,int z,int need)
     panel_notice(text);
 }
 
-static bool plan_here(int x,int z);
-
 void panel_world(void)
 {
-    if(atlas_open==ATLAS_WORLD) { panel_close(); return; }
     if(craft_panel_busy() || town_talking() || market_shown() || choice_shown() || tavern_shown() || chest_shown) return;
     if(active_tab>=0) panel_close();
-    atlas_open=ATLAS_WORLD;
-    atlas_realm=-1;
+    if(!chart_world()) panel_close();
     changed=true;
 }
 
@@ -232,7 +206,7 @@ bool panel_close(void)
     if (tavern_close() || choice_close() || hall_gate_close() || guide_close() || market_close()) { changed=true; return true; }
     if (chest_shown) { chest_shown=false; changed=true; return true; }
     if (town_close()) { changed=true; return true; }
-    if (atlas_open) { atlas_open=ATLAS_CLOSED; changed=true; return true; }
+    if (chart_close()) { changed=true; return true; }
     if (active_tab<0) return false;
     craft_panel_leave();
     active_tab=detail=-1;
@@ -243,7 +217,7 @@ bool panel_close(void)
 
 static PanelAction touch_tab(int tab)
 {
-    atlas_open=ATLAS_CLOSED;
+    chart_close();
     if(tab==active_tab) panel_close();
     else
     {
@@ -378,45 +352,13 @@ static PanelAction touch_tree(int x, int y, int *index)
     return action < 0 ? PANEL_NONE : study(action, index);
 }
 
-static const struct { const char *name; int16_t x,z; } lands[]={
-        {"Zöldhon",68,48},{"Hamuföld",148,48},{"Fagyperem",244,48},
-        {"Éjerdő",51,236},{"Lángtorok",168,240},{"Feketejég",240,226},
-        {"Aranyerdő",52,372},{"Szomjas-sivatag",172,372},{"Pöfetegdzsungel",268,452},
-        {"Szarvasliget",104,176},{"Borostyánlépcső",108,240},{"Vihartű",108,280}};
-static int atlas_page;
-static void atlas_jump(int y)
-{
-    if(y<36) { atlas_page^=1; return; }
-    int i=atlas_page*6+(y-36)/13;
-    pin.set=true;
-    pin.x=lands[i].x;
-    pin.z=lands[i].z;
-    zoom=4;
-}
-
-static int atlas_shown(const Hero *hero);
-static void atlas_pin(const Hero *hero,int x,int y);
-
-// A toll sávja a rajz fölött: Kész, három szín, Töröl. Toll nélkül csak a Toll gomb.
-static void pen_bar(int x)
-{
-    if(!pen) { if(x>=108) pen=true; }
-    else if(x<40) pen=false;
-    else if(x<100) pen_color=fx_clamp((x-40)/20,0,INK_COLORS-1);
-    else ink_undo();
-    changed=true;
-}
-static void ink_start(int x,int y);
-
 // Jelet tesz a térképre a küldetést adó mesterhez.
 static void show_master(int trade)
 {
     for(int i=0;i<town_count;i++)
         if(npcs[i].trade==trade)
         {
-            pin.x=npcs[i].x;
-            pin.z=npcs[i].z;
-            pin.set=true;
+            chart_mark(npcs[i].x,npcs[i].z);
         }
 }
 
@@ -425,9 +367,7 @@ static void find_map(Hero *hero, int k)
 {
     (void)hero;
     const Passage *gate=&gates[HALL_GATE+2*map_hall(maps_mine.list[k].seed)];
-    pin.x=gate->x;
-    pin.z=gate->z;
-    pin.set=true;
+    chart_mark(gate->x,gate->z);
     choice_close();
     panel_close();
     panel_notice("Jelet tettem a térképre");
@@ -503,27 +443,9 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         changed = true;
         return *index < 0 ? PANEL_NONE : PANEL_ACTION;
     }
-    if(atlas_open)
+    if(chart_open())
     {
-        changed=true;
-        if(y>=131 && x>=145)
-        {
-            dragging=true;
-            set_zoom(x);
-        }
-        else if(y<19 && x>=146)
-        {
-            // Itt | Világ. A Világ még egyszer: a következő világ térképe.
-            if(x<196 && plan_here(hero->x>>12,hero->z>>12)) atlas_open=ATLAS_LOCAL;
-            else if(x>=196 && atlas_open==ATLAS_WORLD) atlas_realm=(atlas_shown(hero)+1)%5;
-            else if(x>=196) { atlas_open=ATLAS_WORLD; atlas_realm=-1; }
-        }
-        else if(atlas_open==ATLAS_WORLD && !atlas_shown(hero) && x>=146 && y>=21 && y<114)
-            atlas_jump(y);
-        else if(y<19) pen_bar(x);
-        else if(x<142 && pen) ink_start(x,y);
-        else if(x<142) atlas_pin(hero,x,y);
-        else panel_close();
+        if(!chart_touch(hero,x,y)) panel_close();
         return PANEL_NONE;
     }
     if (bag_shown)
@@ -625,8 +547,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         if(y>=132) touch_tab(TAB_QUESTS);
         else
         {
-            atlas_realm=-1;
-            atlas_open=plan_here(hero->x>>12,hero->z>>12)?ATLAS_LOCAL:ATLAS_WORLD;
+            chart_show(hero);
             changed=true;
         }
         return PANEL_NONE;
@@ -868,68 +789,14 @@ static void draw_ribbon(const char *text, bool is_notice)
     ui_text_center(MAP_X, 139, text, is_notice ? UI_LIFE_DARK : UI_INK, false);
 }
 
-// --- Hely alaprajza: egész település, szoba vagy csarnok --------------------
-
-// Alaprajzzal bíró hely-e. A vadonban a kerek térkép a játékost követi.
-static bool plan_here(int x,int z)
-{
-    return indoor(z) || settlement_at(x,z);
-}
-
-static Area plan_area(int x,int z)
-{
-    const Settlement *s=settlement_at(x,z);
-    return s?(Area){s->x,s->z,s->w,s->h}:area_at(x,z);
-}
-
-#define PLAN_CELLS 88
-static uint8_t plan[PLAN_CELLS][PLAN_CELLS];
-static Area plan_of;       // Erről a helyről készült
-static int plan_x, plan_z; // A bal felső mezője
-
-static void survey(Area area)
-{
-    if(plan_of.x==area.x && plan_of.z==area.z && plan_of.w==area.w && plan_of.h==area.h) return;
-    plan_of=area;
-    plan_x=area.x+area.w/2-PLAN_CELLS/2;
-    plan_z=area.z+area.h/2-PLAN_CELLS/2;
-    bool inside=indoor(area.z);
-    #define OUTSIDE(a,b) (inside && ((unsigned)((a)-area.x)>=(unsigned)area.w || (unsigned)((b)-area.z)>=(unsigned)area.h))
-    int reach=inside?14:PLAN_CELLS/2; // Szobánál a többi úgyis fekete
-    memset(plan,NIGHT,sizeof(plan));
-    for(int j=PLAN_CELLS/2-reach;j<PLAN_CELLS/2+reach;j++)
-        for(int i=PLAN_CELLS/2-reach;i<PLAN_CELLS/2+reach;i++)
-            if(!OUTSIDE(plan_x+i,plan_z+j)) plan[j][i]=minimap_ground_color(world_ground(plan_x+i,plan_z+j));
-    for(int j=PLAN_CELLS/2-reach;j<PLAN_CELLS/2+reach;j++)
-        for(int i=PLAN_CELLS/2-reach;i<PLAN_CELLS/2+reach;i++)
-        {
-            if(OUTSIDE(plan_x+i,plan_z+j)) continue;
-            PropId prop=world_prop(plan_x+i,plan_z+j);
-            int color=minimap_prop_color(prop),half=world_prop_half(prop);
-            if(color<0) continue;
-            for(int b=j-half;b<=j+half;b++)
-                for(int a=i-half;a<=i+half;a++)
-                    if(a>=0 && a<PLAN_CELLS && b>=0 && b<PLAN_CELLS) plan[b][a]=color;
-        }
-    #undef OUTSIDE
-}
-
-// Merre vezessen a térkép: a saját jelhez, vagy a követett küldetéshez.
-static bool guide_goal(int local,int *x,int *z)
-{
-    if(pin.set) { *x=pin.x; *z=pin.z; return true; }
-    return town_goal(&net_party()->rewards[local].journal,tracked,x,z);
-}
-
-#define TRAIL 1400
-static RoutePoint trail[TRAIL];
+static RoutePoint trail[200];
 
 void panel_guide(const Hero *hero,int local)
 {
-    int x=hero->x>>12,z=hero->z>>12,tx,tz;
-    if(pin.set && !indoor(z) && abs(x-pin.x)<3 && abs(z-pin.z)<3) { pin.set=false; panel_notice("Megérkeztél a jelhez"); changed=true; }
-    if(guide_goal(local,&tx,&tz)) route_update(x,z,tx,tz);
+    if(chart_guide(hero,local,tracked)) { panel_notice("Megérkeztél a jelhez"); changed=true; }
 }
+
+static bool on_disc(int x,int y) { return on_map(x-MAP_X,y-MAP_Y); }
 
 static void draw_spot(int dx,int dy,int color) // Kisebb pont az alaprajzra
 {
@@ -958,22 +825,6 @@ static void draw_dot(int dx, int dy, int color)
         }
 }
 
-// Háromszög, amerre a kobold néz.
-static void draw_arrow(int at_x,int at_y,int16_t yaw)
-{
-    int32_t fx = sinLerp(yaw), fy = cosLerp(yaw);
-    for (int y = -8; y <= 8; y++)
-        for (int x = -8; x <= 8; x++)
-        {
-            int ahead = (x * fx + y * fy) >> 8;                    // 16 = egy képpont
-            int side = (x * fy - y * fx) >> 8;
-            side = side < 0 ? -side : side;
-            int edge = ahead < -72 ? 99 : side * 2 + ahead - 104;  // A háromszög széle 0
-            if (edge <= 0 && ahead > -64 + side / 2)
-                ui_row(at_y + y)[at_x + x] = edge > -36 || ahead < -40 + side / 2 ? UI_INK : UI_WHITE;
-        }
-}
-
 static void cell_point(int x,int z,int *dx,int *dy)
 {
     minimap_point(x*FX_ONE+FX_ONE/2,z*FX_ONE+FX_ONE/2,dx,dy);
@@ -989,18 +840,28 @@ static void draw_map(const Hero heroes[], int count, int local)
     {
         if(abs(gates[i].x-at_x)>13 || abs(gates[i].z-at_z)>13) continue;
         cell_point(gates[i].x,gates[i].z,&x,&z);
-        if(on_map(x,z)) draw_spot(x,z,!story_open(&gates[i])?MUTE:gates[i].kind==PASS_HALL?PLUM:
-                                  gates[i].kind==PASS_DOOR?GOLD:BLUE);
+        int color;
+        See kind;
+        int icon=chart_gate_icon(i,&color,&kind);
+        if(chart_sees(kind)) chart_icon(MAP_X+x,MAP_Y+z,icon,color,on_disc);
     }
     for (int i = 0; i < count; i++)
     {
-        if (i == local || !net_party()->players[i].id)
+        if (i == local || !net_party()->players[i].id || !chart_sees(SEE_MATE))
             continue;
-        // Másik szobában vagy világban álló társ iránya nem mondana semmit.
-        Area here=area_at(at_x,at_z),there=area_at(heroes[i].x>>12,heroes[i].z>>12);
+        // Másik szobában vagy világban álló társ iránya nem mondana semmit. Kintről
+        // nézve a bent lévő a háza ajtajánál látszik.
+        int32_t mate_x=heroes[i].x,mate_z=heroes[i].z;
+        if(indoor(mate_z>>12) && !indoor(at_z))
+        {
+            const Passage *door=&gates[inner_gate(mate_x>>12,mate_z>>12)];
+            mate_x=door->x*FX_ONE+FX_ONE/2;
+            mate_z=door->z*FX_ONE+FX_ONE/2;
+        }
+        Area here=area_at(at_x,at_z),there=area_at(mate_x>>12,mate_z>>12);
         if(here.x!=there.x || here.z!=there.z) continue;
         int dx,dy;
-        minimap_point(heroes[i].x,heroes[i].z,&dx,&dy);
+        minimap_point(mate_x,mate_z,&dx,&dy);
         int distance=fx_length(dx,dy);
         if (distance > MAP_RADIUS - 4)
         {
@@ -1033,7 +894,7 @@ static void draw_map(const Hero heroes[], int count, int local)
     }
     // Az élő világ eseménye. Ha kilóg, a korong szélén mutatja az irányt.
     const HappenView *happen=&v->live.happen;
-    if(happen->kind && happen->state<HAPPEN_WON)
+    if(happen->kind && happen->state<HAPPEN_WON && chart_sees(SEE_EVENT))
     {
         Area here=area_at(at_x,at_z),there=area_at(happen->x/16,happen->y/16);
         minimap_point(happen->x*256,happen->y*256,&x,&z);
@@ -1042,7 +903,7 @@ static void draw_map(const Hero heroes[], int count, int local)
         if(here.x==there.x && here.z==there.z) draw_dot(x,z,PLUM);
     }
     // A saját mesterségem lelőhelyei a térképen.
-    for(int i=0;i<node_count();i++)
+    for(int i=0;i<node_count() && chart_sees(SEE_EVENT);i++)
     {
         const Node *n=node_at(i);
         if(abs(n->x-at_x)>13 || abs(n->z-at_z)>13) continue;
@@ -1055,23 +916,24 @@ static void draw_map(const Hero heroes[], int count, int local)
                 ui_row(MAP_Y+z+k)[MAP_X+x+j]=k || j?chest?UI_RED:BLUE:UI_WHITE;
     }
     const Journal *journal=&v->rewards[local].journal;
+    See kind;
     for(int i=0;i<town_count;i++)
     {
-        if(npcs[i].shape==LOOK_NONE) continue;
+        if(abs(npcs[i].x-at_x)>13 || abs(npcs[i].z-at_z)>13) continue;
         cell_point(npcs[i].x,npcs[i].z,&x,&z);
-        if(x>-47 && x<47 && z>-47 && z<47 && x*x+z*z<47*47 && town_here(&npcs[i]))
-            draw_spot(x,z,npcs[i].line>=0 && !journal_taken(journal,npcs[i].line)?GOLD:MINT);
+        int color,icon=chart_npc_icon(i,&color,&kind);
+        if(icon>=0 && chart_sees(kind)) chart_icon(MAP_X+x,MAP_Y+z,icon,color,on_disc);
     }
     const Quest *q=journal_current(journal,tracked);
     int tx,tz;
     int length=0;
-    if(guide_goal(local,&tx,&tz))
+    if(chart_goal(local,tracked,&tx,&tz))
     {
         bool hunting=false;
         waypoint(at_x,at_z,&tx,&tz);
         // Ha már csak a tetemet kell átkutatni, oda vezet, nem egy újabb élőhöz.
         const CraftSeat *mine=&v->craft.seats[local];
-        for(int i=0;i<MOB_COUNT && q && q->mob && mine->body!=q->mob && !pin.set;i++) {
+        for(int i=0;i<MOB_COUNT && q && q->mob && mine->body!=q->mob && !chart_marked();i++) {
             const ArenaMob *m=&v->mobs[i];
             if(m->hp && mob_base(m->kind)==q->mob && journal_taken(journal,tracked)
                && fx_length(m->x-(heroes[local].x>>8),m->y-(heroes[local].z>>8))<256) {
@@ -1106,7 +968,7 @@ static void draw_map(const Hero heroes[], int count, int local)
     // Észak a korong szélén vándorol.
     minimap_point(heroes[local].x,heroes[local].z-FX(10.5),&x,&z);
     ui_text_center(MAP_X+x+1,MAP_Y+z-5,"É",ROSE,true);
-    draw_arrow(MAP_X,MAP_Y,16384+heroes[local].yaw-minimap_yaw());
+    chart_arrow(MAP_X,MAP_Y,16384+heroes[local].yaw-minimap_yaw());
     const SkillDef *s = aiming >= 0 ? content_skill(heroes[local].skills.id[aiming]) : NULL;
     if (!s)
         return;
@@ -1317,7 +1179,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
 
     int phase = clock_frames % MAP_FRAMES;
     if (all || phase == 0)
-        minimap_look(hero->x, hero->z, view_yaw, plan_here(hero->x >> 12, hero->z >> 12));
+        minimap_look(hero->x, hero->z, view_yaw, chart_plan_here(hero->x >> 12, hero->z >> 12));
     if (!all)
         minimap_step();
     else
@@ -1595,418 +1457,6 @@ static void book(const Hero *hero,int local)
     }
 }
 
-// --- Nagy térkép: a hely alaprajza vagy a teljes világ ----------------------
-
-#define CHART 128 // A rajz legfeljebb ekkora négyzet
-#define CHART_X 8
-#define CHART_Y 20
-
-static uint8_t chart[CHART][CHART];
-static Area chart_of; // w == 0: még nincs kész
-static int chart_scale; // Egy mező, 256-od képpontban
-
-static int chart_dx,chart_dy;
-enum { OCEAN=UI_FREE, WAVE, SHOAL, FOAM, FIR, LEAF, SHALE, CLIFF };
-static const uint16_t sea_palette[]={
-    RGB15(5,12,15), RGB15(6,15,17), RGB15(11,21,21), RGB15(30,27,19),
-    RGB15(4,10,7), RGB15(11,18,8), RGB15(11,8,7), RGB15(23,18,13)
-};
-
-static void stamp(int x,int y,int w,const char *pattern)
-{
-    static const uint8_t colors[]={NIGHT,FOAM,FIR,LEAF,SHALE,CLIFF,GOLD,ROSE,PAPER};
-    for(int i=0;pattern[i];i++)
-    {
-        int a=x+i%w,b=y+i/w;
-        if(pattern[i]!='.' && (unsigned)a<CHART && (unsigned)b<CHART)
-            chart[b][a]=colors[pattern[i]-'0'];
-    }
-}
-
-static int chart_x(int x) { return CHART_X+chart_dx+(((x-chart_of.x)*2+1)*chart_scale>>9); }
-static int chart_y(int z) { return CHART_Y+chart_dy+(((z-chart_of.z)*2+1)*chart_scale>>9); }
-
-// Bent a bejárat helyét adja, mert a szobák nincsenek a térképen.
-static void surface(int *x,int *z)
-{
-    if(!indoor(*z)) return;
-    const Passage *gate=&gates[inner_gate(*x,*z)];
-    *x=gate->x;
-    *z=gate->z;
-}
-
-static void chart_make(Area area,bool local)
-{
-    static bool was_local;
-    if(chart_of.x==area.x && chart_of.z==area.z && chart_of.w==area.w &&
-       chart_of.h==area.h && local==was_local) return;
-    was_local=local;
-    chart_of=area;
-    chart_scale=CHART*256/(area.w>area.h?area.w:area.h);
-
-    chart_dx=(CHART-((area.w*chart_scale+255)>>8))/2;
-    chart_dy=(CHART-((area.h*chart_scale+255)>>8))/2;
-    for(int y=0;y<CHART;y++)
-        for(int x=0;x<CHART;x++)
-        {
-            int a=(x-chart_dx)*256/chart_scale,b=(y-chart_dy)*256/chart_scale;
-            int grain=(x*31+y*73+x*y*7)%101;
-            if(!local) chart[y][x]=grain<8?WAVE:OCEAN;
-            if(x<chart_dx || y<chart_dy || a>=area.w || b>=area.h)
-            {
-                if(local) chart[y][x]=NIGHT;
-                continue;
-            }
-            a+=area.x;
-            b+=area.z;
-            if(local)
-            {
-                chart[y][x]=(unsigned)(b-plan_z)<PLAN_CELLS && (unsigned)(a-plan_x)<PLAN_CELLS
-                             ?plan[b-plan_z][a-plan_x]:NIGHT;
-                continue;
-            }
-            GroundId ground=world_ground(a,b);
-            if(ground==GROUND_WATER) continue;
-            int color=minimap_ground_color(ground)+(grain<24);
-            PropId prop=world_prop(a,b);
-            if(ground==GROUND_PATH || ground==GROUND_BRIDGE) color=GOLD;
-            else if(prop==PROP_TREE || prop==PROP_DEAD_TREE) color=FIR;
-            else if(world_prop_half(prop) || prop==PROP_WALL) color=SHALE;
-            if(!story_may_enter(a,b)) color=ground==GROUND_PATH?EDGE:grain<20?INK:SLATE;
-            chart[y][x]=color;
-        }
-    if(local) return;
-    // A víz négy árnyalata egymás mellett marad a palettán.
-    for(int y=1;y<CHART-1;y++)
-        for(int x=1;x<CHART-1;x++)
-            if(chart[y][x]>=OCEAN && chart[y][x]<=WAVE)
-            {
-                if(chart[y-1][x]<OCEAN) chart[y][x]=CLIFF;
-                else if(chart[y+1][x]<OCEAN || chart[y][x-1]<OCEAN || chart[y][x+1]<OCEAN)
-                    chart[y][x]=FOAM;
-                else if((x+17*y)%47<3) chart[y][x]=WAVE;
-            }
-    for(int y=1;y<CHART-1;y++)
-        for(int x=1;x<CHART-1;x++)
-        {
-            int c=chart[y][x];
-            if(c==OCEAN || c==WAVE)
-            {
-                if(chart[y-1][x]>=FOAM || chart[y+1][x]>=FOAM ||
-                   chart[y][x-1]>=FOAM || chart[y][x+1]>=FOAM) chart[y][x]=SHOAL;
-            }
-            else if(c==FIR && (x*7+y*13)%5==0)
-                stamp(x-1,y-2,3,".2." "232" "222" ".4.");
-            else if((c==minimap_ground_color(GROUND_ROCK) || c==minimap_ground_color(GROUND_SNOW)) &&
-                    (x*3+y*17)%37==0)
-                stamp(x-3,y-4,7,"...4..." "..484.." ".48814." ".45444." "4554440");
-        }
-    for(int i=0;i<settlement_count;i++)
-    {
-        const Settlement *t=&settlements[i];
-        int x=t->x+t->w/2,z=t->z+t->h/2;
-        if((unsigned)(x-area.x)<(unsigned)area.w && (unsigned)(z-area.z)<(unsigned)area.h)
-            stamp(chart_x(x)-CHART_X-3,chart_y(z)-CHART_Y-5,7,
-                  "...7..." ".0.6.0." "0701070" "0108010" "0188810" "0100010" "0000000");
-    }
-    if(chart_dx>=20)
-    {
-        stamp(6,6,13,"......6......" "......8......" ".....68......" "...4.68..4..."
-                     "....46884...." "..666608888.." "6688800066688" "..888806666.."
-                     "....48664...." "...4.86..4..." ".....86......" "......6......" "......4......");
-        stamp(109,99,10,"....0....." "...80.8..." "..880.88.." ".8880.888." "....0....." "0444444440" "..000000..");
-    }
-}
-
-static void chart_dot(int x,int z,int half,int color)
-{
-    int a=chart_x(x),b=chart_y(z);
-    if(a-half<CHART_X || b-half<CHART_Y || a+half>=CHART_X+CHART || b+half>=CHART_Y+CHART) return;
-    ui_fill(a-half,b-half,2*half+1,2*half+1,NIGHT);
-    ui_fill(a-half+1,b-half+1,2*half-1,2*half-1,color);
-}
-
-// Melyik világ látszik a világtérképen.
-static int atlas_shown(const Hero *hero)
-{
-    if(atlas_realm>=0) return atlas_realm;
-    int x=hero->x>>12,z=hero->z>>12;
-    surface(&x,&z);
-    return realm(x,z);
-}
-
-// A rajz egy képpontja mezőben. Hamis: a rajzon kívül van.
-static bool chart_cell(int x,int y,int *a,int *b)
-{
-    if(!chart_scale || (unsigned)(x-CHART_X)>=CHART || (unsigned)(y-CHART_Y)>=CHART) return false;
-    if(x<CHART_X+chart_dx || y<CHART_Y+chart_dy) return false;
-    *a=chart_of.x+((x-CHART_X-chart_dx)<<8)/chart_scale;
-    *b=chart_of.z+((y-CHART_Y-chart_dy)<<8)/chart_scale;
-    return *a<chart_of.x+chart_of.w && *b<chart_of.z+chart_of.h;
-}
-
-static void ink_dot(int x,int y,int color)
-{
-    static const uint8_t colors[INK_COLORS]={UI_RED,UI_WHITE,BLUE};
-    for(int k=0;k<4;k++)
-    {
-        int a=x+(k&1),b=y+(k>>1);
-        if((unsigned)(a-CHART_X)<CHART && (unsigned)(b-CHART_Y)<CHART) ui_row(b)[a]=colors[color];
-    }
-}
-
-// Az i. szakasz. Ami kilóg a rajzból, azt a pontonkénti vágás hagyja el.
-static void ink_draw(int i)
-{
-    int from[2],to[2],color;
-    ink_line(i,from,to,&color);
-    if((from[0]<chart_of.x && to[0]<chart_of.x) || (from[1]<chart_of.z && to[1]<chart_of.z) ||
-       (from[0]>=chart_of.x+chart_of.w && to[0]>=chart_of.x+chart_of.w) ||
-       (from[1]>=chart_of.z+chart_of.h && to[1]>=chart_of.z+chart_of.h)) return;
-    int x=chart_x(from[0]),y=chart_y(from[1]),dx=chart_x(to[0])-x,dy=chart_y(to[1])-y;
-    int steps=abs(dx)>abs(dy)?abs(dx):abs(dy);
-    for(int k=0;k<=steps;k++) ink_dot(x+(steps?dx*k/steps:0),y+(steps?dy*k/steps:0),color);
-}
-
-static void ink_start(int x,int y)
-{
-    int a,b;
-    if(!chart_cell(x,y,&a,&b)) return;
-    ink_begin(pen_color,a,b);
-    inking=true;
-}
-
-// Húzás közben csak az új szakasz készül el, a teljes térkép ritkábban.
-static void ink_drag(int x,int y)
-{
-    int a,b;
-    if(chart_cell(x,y,&a,&b) && ink_to(a,b,1+2*256/chart_scale)) ink_draw(ink_mine.count-1);
-}
-
-static void atlas_pin(const Hero *hero,int x,int y)
-{
-    int a,b;
-    (void)hero;
-    if(!chart_cell(x,y,&a,&b)) return;
-    if(indoor(b)) return;
-    // A helyi térképen a bejárat jelére bökve az ajtóhoz igazítjuk a célt.
-    if(atlas_open==ATLAS_LOCAL)
-    {
-        int best=26;
-        for(int i=0;i<gate_count;i+=2)
-        {
-            const Passage *g=&gates[i];
-            if((unsigned)(g->x-chart_of.x)>=(unsigned)chart_of.w ||
-               (unsigned)(g->z-chart_of.z)>=(unsigned)chart_of.h) continue;
-            int dx=x-chart_x(g->x),dy=y-chart_y(g->z);
-            int d=dx*dx+dy*dy;
-            if(d<best) { best=d; a=g->x; b=g->z; }
-        }
-    }
-    // A jelre bökve leveszi, máshova bökve átteszi.
-    int near=(atlas_open==ATLAS_LOCAL?2:6)*256/chart_scale+1;
-    if(pin.set && abs(a-pin.x)<near && abs(b-pin.z)<near) pin.set=false;
-    else { pin.x=a; pin.z=b; pin.set=true; }
-}
-
-static void draw_atlas(const Hero *h,int local)
-{
-    static int drawn_stage=-1;
-    int x=h->x>>12,z=h->z>>12,a,b;
-    bool near=atlas_open==ATLAS_LOCAL && plan_here(x,z);
-    int shown_realm=atlas_shown(h),mine;
-    static const int16_t spots[5][2]={{68,48},{REALM_X+20,20},{REALM_X+20,REALM_TWO+20},{REALM_X+20,REALM_THREE+20},{ABYSS_X+20,20}};
-    if(!near) surface(&x,&z);
-    mine=realm(x,z);
-    bool away=!near && shown_realm!=mine; // Másik világ térképe: ott nem vagyok
-    if(away) { x=spots[shown_realm][0]; z=spots[shown_realm][1]; }
-    if(drawn_stage!=story_stage()) { drawn_stage=story_stage(); chart_of.w=0; }
-    Area full=near?plan_area(x,z):area_at(x,z),crop=full;
-    if(near) survey(full);
-    if(zoom>1)
-    {
-        int side=(full.w>full.h?full.w:full.h)/zoom;
-        if(side<8) side=8;
-        if(crop.w>side) crop.w=side;
-        if(crop.h>side) crop.h=side;
-        bool focus=pin.set && (unsigned)(pin.x-full.x)<(unsigned)full.w &&
-                   (unsigned)(pin.z-full.z)<(unsigned)full.h;
-        int cx=focus?pin.x:away?full.x+full.w/2:x;
-        int cz=focus?pin.z:away?full.z+full.h/2:z;
-        crop.x=fx_clamp(cx-crop.w/2,full.x,full.x+full.w-crop.w);
-        crop.z=fx_clamp(cz-crop.h/2,full.z,full.z+full.h-crop.h);
-    }
-    chart_make(crop,near);
-
-    wood(0,156);
-    const Settlement *town=settlement_at(x,z);
-    if(pen)
-    {
-        static const uint8_t inks[INK_COLORS]={UI_RED,UI_WHITE,BLUE};
-        card(4,2,34,14,GOLD);
-        ui_text_center(21,3,"Kész",NIGHT,false);
-        for(int i=0;i<INK_COLORS;i++)
-        {
-            card(41+i*20,2,17,14,i==pen_color?DEEP:SLATE);
-            ui_fill(46+i*20,6,7,6,inks[i]);
-        }
-        card(103,2,39,14,SLATE);
-        ui_text_center(122,3,"Töröl",ink_mine.count?PAPER:MUTE,false);
-    }
-    else
-    {
-        label(10,5,MINT,near && town?town->name:near?world_place_name(x,z):
-          realm(x,z)==REALM_SMOKE?"Túlfüst":realm(x,z)==REALM_EMBER?"Hamutál":realm(x,z)==REALM_DEEP?"Alvilág":
-          realm(x,z)==REALM_ABYSS?"Tengerfenék":"A világ");
-        card(110,2,32,14,SLATE);
-        ui_text_center(126,3,"Toll",PAPER,false);
-    }
-    for(int i=0;i<8;i++) ui_color(UI_FREE+i,sea_palette[i]);
-    ui_outline(CHART_X-4,CHART_Y-4,CHART+8,CHART+8,EDGE);
-    ui_outline(CHART_X-3,CHART_Y-3,CHART+6,CHART+6,GOLD);
-    ui_outline(CHART_X-2,CHART_Y-2,CHART+4,CHART+4,MUTE);
-    ui_outline(CHART_X-1,CHART_Y-1,CHART+2,CHART+2,NIGHT);
-    for(int y=0;y<CHART;y++) memcpy(ui_row(y+CHART_Y)+CHART_X,chart[y],CHART);
-    for(int i=0;i<ink_mine.count;i++) ink_draw(i);
-    for(int i=8;i<12 && !near && !realm(x,z);i+=2)
-        for(a=gates[i].x+3;a<gates[i+1].x;a+=6)
-            if((unsigned)(a-crop.x)<(unsigned)crop.w &&
-               (unsigned)(gates[i].z-crop.z)<(unsigned)crop.h)
-                ui_fill(chart_x(a),chart_y(gates[i].z),1,1,BLUE);
-    if(!near && !shown_realm)
-        for(int i=0;i<SKY_COUNT;i++)
-            chart_dot(sky_isles[i].x,sky_isles[i].z,2,MINT);
-    #define SHOWN(px,pz) ((unsigned)((px)-chart_of.x)<(unsigned)chart_of.w && (unsigned)((pz)-chart_of.z)<(unsigned)chart_of.h)
-    for(int i=0;i<gate_count;i++)
-    {
-        const Passage *g=&gates[i];
-        if(!SHOWN(g->x,g->z)) continue;
-        // A világtérképen a városi ajtók egymásra érnének.
-        if(!near && g->kind==PASS_DOOR && settlement_at(g->x,g->z)) continue;
-        chart_dot(g->x,g->z,near?3:2,!story_open(g)?MUTE:g->kind==PASS_HALL?PLUM:g->kind==PASS_FERRY?BLUE:
-                  g->kind==PASS_SMOKE?MINT:g->kind==PASS_EMBER?UI_RED:g->kind==PASS_CAVE?PAPER:GOLD);
-    }
-    const Journal *journal=&net_party()->rewards[local].journal;
-    if(near)
-        for(int i=0;i<town_count;i++)
-            if(npcs[i].shape!=LOOK_NONE && town_here(&npcs[i]) && SHOWN(npcs[i].x,npcs[i].z))
-            {
-                char role=town_role(&npcs[i],journal)[0];
-                chart_dot(npcs[i].x,npcs[i].z,2,role=='!'?GOLD:role=='?'?MINT:npcs[i].trade?BLUE:PAPER);
-            }
-    // Az út a játékostól a célig. Másik világban onnantól látszik, ahol a kapu kitesz.
-    int hx=h->x>>12,hz=h->z>>12,count=0;
-    if(guide_goal(local,&a,&b))
-    {
-        int start_x=hx,start_z=hz;
-        if(!near) surface(&start_x,&start_z);
-        count=route_trace(start_x,start_z,trail,TRAIL);
-    }
-    for(int i=0,last_x=-9,last_y=-9;i<count;i++)
-    {
-        if(!SHOWN(trail[i].x,trail[i].z)) continue;
-        int px=chart_x(trail[i].x),py=chart_y(trail[i].z);
-        if(abs(px-last_x)<4 && abs(py-last_y)<4) continue;
-        if(px>CHART_X+1 && py>CHART_Y+1 && px<CHART_X+CHART-2 && py<CHART_Y+CHART-2)
-        {
-            ui_fill(px-1,py-1,3,3,NIGHT);
-            ui_fill(px,py,2,2,UI_WHITE);
-        }
-        last_x=px;
-        last_y=py;
-    }
-    if(guide_goal(local,&a,&b) && !(away && realm(a,b)!=shown_realm))
-    {
-        if(near) waypoint(x,z,&a,&b);
-        else { surface(&a,&b); if(realm(a,b)!=realm(x,z)) waypoint(x,z,&a,&b); }
-        // Ami kívül esik, annak az iránya látszik a rajz szélén.
-        int px=fx_clamp(chart_x(a),CHART_X+4,CHART_X+CHART-5),py=fx_clamp(chart_y(b),CHART_Y+4,CHART_Y+CHART-5);
-        ui_outline(px-4,py-4,9,9,NIGHT);
-        ui_outline(px-3,py-3,7,7,ROSE);
-    }
-    bool player_visible=SHOWN(x,z);
-    #undef SHOWN
-    int px=fx_clamp(chart_x(x),CHART_X+8,CHART_X+CHART-9),py=fx_clamp(chart_y(z),CHART_Y+8,CHART_Y+CHART-9);
-    if(!away && player_visible) draw_arrow(px,py,h->yaw);
-
-    for(int i=0;i<2;i++)
-    {
-        bool can=i || plan_here(hx,hz),on=i!=near;
-        card(146+i*50,2,i?58:48,17,on?DEEP:SLATE);
-        ui_text_center(i?225:170,5,i?"Világ":"Itt",on?MINT:can?PAPER:MUTE,false);
-    }
-
-    static const struct { const char *name; uint8_t color; } key[]={
-        {"Küldetés",ROSE},{"Bejárat",GOLD},{"Dungeon",PLUM},{"Rév",BLUE},{"Zárva",MUTE}};
-    int y=24;
-    if(!near && !realm(x,z))
-    {
-        y=118; // A kétlapos névjegyzék kitölti a jelmagyarázat helyét.
-        card(146,21,108,14,SLATE);
-        label(151,23,GOLD,atlas_page?"Dél, szigetek  >":"Észak, közép  >");
-        for(int i=atlas_page*6;i<atlas_page*6+6;i++)
-        {
-            bool open=story_may_enter(lands[i].x,lands[i].z);
-            bool target=pin.set && pin.x==lands[i].x && pin.z==lands[i].z;
-            int row=37+(i%6)*13;
-            if(target) ui_fill(146,row-1,108,12,DEEP);
-            label(149,row,target?GOLD:open?MINT:MUTE,lands[i].name);
-        }
-    }
-    else
-    {
-        const Passage *selected=near && pin.set && !indoor(hz) &&
-            (unsigned)(pin.x-full.x)<(unsigned)full.w &&
-            (unsigned)(pin.z-full.z)<(unsigned)full.h ? near_gate(pin.x,pin.z):NULL;
-        bool directory=selected && selected->kind==PASS_DOOR && indoor(selected->tz);
-        if(directory)
-            label(150,y,GOLD,ui_text_width(selected->label)<=102?selected->label:"Kijelölt ház");
-        else label(150,y,MUTE,near?"A közelben:":"Települések:");
-        y+=12;
-        int shown=0;
-        if(near)
-        {
-            // A négy legközelebbi, közelségi sorrendben
-            for(int last=-1;shown<4;shown++)
-            {
-                int best=1<<30,found=-1;
-                for(int i=0;i<town_count;i++)
-                {
-                    int dx=npcs[i].x-(h->x>>12),dz=npcs[i].z-(h->z>>12),far=(dx*dx+dz*dz)*64+i;
-                    bool match=directory ? room_index(npcs[i].x,npcs[i].z)==room_index(selected->tx,selected->tz)
-                        : (unsigned)(npcs[i].x-chart_of.x)<(unsigned)chart_of.w &&
-                          (unsigned)(npcs[i].z-chart_of.z)<(unsigned)chart_of.h;
-                    if(match && npcs[i].shape!=LOOK_NONE && npcs[i].name[0] &&
-                       town_here(&npcs[i]) && far>last && far<best) { best=far; found=i; }
-                }
-                if(found<0) break;
-                const char *role=town_role(&npcs[found],journal);
-                label(150,y,PAPER,npcs[found].name);
-                label(150,y+10,*role=='!'?GOLD:*role=='?'?MINT:npcs[found].trade?BLUE:MUTE,role);
-                y+=21;
-                last=best;
-            }
-            if(directory && !shown) label(150,y,MUTE,"Üres épület");
-        }
-        else
-            for(int i=0;i<settlement_count;i++)
-                if(realm(settlements[i].x,settlements[i].z)==realm(x,z)) { label(150,y,PAPER,settlements[i].name); y+=11; }
-    }
-    for(int i=0;i<5 && y+3+i*11<118;i++)
-    {
-        ui_fill(150,y+6+i*11,5,5,NIGHT);
-        ui_fill(151,y+7+i*11,3,3,key[i].color);
-        label(160,y+3+i*11,key[i].color,key[i].name);
-    }
-    label(149,120,GOLD,"Zoom");
-    char factor[]="1x";
-    factor[0]+=zoom-1;
-    label(228,120,MINT,factor);
-    ui_fill(156,142,92,3,NIGHT);
-    ui_fill(156,142,1+13*(zoom-1),3,GOLD);
-    ui_fill(153+13*(zoom-1),137,7,13,MINT);
-}
-
 void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw)
 {
     view_yaw = camera_yaw;
@@ -2054,9 +1504,9 @@ void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw)
     {
         if(all || clock_frames%10==0) town_panel(local);
     }
-    else if(atlas_open)
+    else if(chart_open())
     {
-        if(all || clock_frames%10==0) draw_atlas(&heroes[local],local);
+        if(all || (chart_dirty() && clock_frames&1) || clock_frames%10==0) chart_draw(heroes,count,local,tracked);
     }
     else if (bag_shown)
         bag_draw(&heroes[local]);
