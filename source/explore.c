@@ -51,9 +51,12 @@
 #include "world_draw.h"
 #include "hero.h"
 #include "music.h"
+#include "names.h"
+#include "nameplate.h"
 #include "sfx.h"
 #include "spells.h"
 #include "story.h"
+#include "voice.h"
 #include "regions.h"
 
 #include "title.h"
@@ -792,6 +795,16 @@ static void update(Input input)
     spells_update(v,heroes,local);
 }
 
+// A társ neve, kasztja és szintje a feje fölött.
+static void mate_plate(const Hero *h,const PlayerPacket *a,int i)
+{
+    const Progress *p=&net_party()->rewards[i].progress;
+    char name[NAME_TEXT],job[32];
+    name_text(a->name,name);
+    snprintf(job,sizeof(job),"%s %d.",class_name(p->class_id),p->level);
+    nameplate_add(name,job,h->x,h->y+(h->mount?FX(2.4):h->pose.fallen?FX(0.8):FX(1.7)),h->z,RGB15(16,31,22),RGB15(20,25,22),0,false);
+}
+
 static void draw(void)
 {
     Hero *h=&heroes[local];
@@ -835,6 +848,7 @@ static void draw(void)
                 int set=i==local?set_full(h->equipment):a->work>>4;
                 if(set && other->pose.roll && frame%2==0)
                     effects_trail(other->x,other->y+FX(0.4),other->z,set_color(set),700);
+                if(i!=local && a->id) mate_plate(other,a,i);
                 if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work&WORK_MASK,frame);
             }
         }
@@ -874,7 +888,7 @@ static void draw(void)
     }
     world_draw_water(&shaken,frame);
     effects_draw();
-    if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); autosave_draw(); }
+    if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); autosave_draw(); nameplate_draw(frame,!painting && !solving); }
     glFlush(GL_WBUFFERING);
 }
 
@@ -1045,9 +1059,11 @@ void explore_run(void)
         cothread_yield_irq(IRQ_VBLANK);
         load_begin();
         gfx_paint_upload();
+        nameplate_upload();
         input_update(&input);
         net_update();
         music();
+        voice_update();
         if(scene!=PLAY)
         {
             menu(&input);

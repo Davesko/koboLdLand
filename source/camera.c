@@ -66,6 +66,7 @@ void camera_apply(const Camera *camera, int32_t x, int32_t y, int32_t z)
     gfx_set_view(camera->x, camera->z, camera->yaw);
     x -= fx_mul(cosLerp(camera->yaw), camera->shift * 3 / 4);
     z += fx_mul(sinLerp(camera->yaw), camera->shift * 3 / 4);
+    gfx_set_lookat((int32_t[]){ camera->x, camera->y, camera->z }, (int32_t[]){ x, y + LOOK_UP, z });
     gluLookAtf32(VIEW_X(camera->x), VIEW_Y(camera->y), VIEW_Z(camera->z),
                  VIEW_X(x), VIEW_Y(y + LOOK_UP), VIEW_Z(z), 0, FX_ONE, 0);
 }

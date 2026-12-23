@@ -18,6 +18,9 @@
 #include "guide.h"
 #include "kobold.h"
 #include "town.h"
+#include "talk.h"
+#include "folk.h"
+#include "nameplate.h"
 #include "hall_gate.h"
 #include "happen_ui.h"
 #include "live_draw.h"
@@ -40,6 +43,8 @@
 bool dialog_present(const char *who, int stage) { (void)who; (void)stage; return false; }
 bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
 bool talk_active(void) { return false; }
+const DialogLine *talk_line(void) { return NULL; }
+void voice_say(const char *who, const char *text) { (void)who; (void)text; }
 bool talk_next(void) { return false; }
 void talk_end(void) { }
 void talk_draw(const char *title) { (void)title; }
@@ -289,6 +294,30 @@ static void callings(void)
     save("kaszt_fegyverek");
 }
 
+// Névtáblák: hátulról nézve, ahogy a játékos látja a főteret és egy boltot.
+static void plates(void)
+{
+    for (int i = 0; i < folk_count; i++)
+        if (ui_text_width(folk_list[i].job) > 126 || ui_text_width(folk_list[i].name) > 126)
+            printf("TÚL SZÉLES: %s, %s\n", folk_list[i].name, folk_list[i].job), exit(1);
+    static const struct { const char *file; int x, z, back; } views[] = {
+        { "nevtabla_oszlop", 71, 47, 4 }, { "nevtabla_kampo", 66, 49, 4 }, { "nevtabla_kocsma", ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5, 3 },
+        { "nevtabla_kovacs", ROOM_LEFT(ROOM_SMITHY) + 9, ROOM_NORTH(ROOM_SMITHY) + 9, 3 } };
+    for (unsigned v = 0; v < sizeof(views) / sizeof(views[0]); v++)
+        for (int pass = 0; pass < 9; pass++) // Előbb elkészülnek a feliratok, képenként egy
+        {
+            at(views[v].x, views[v].z);
+            look_at(hero.x, hero.z, FX(2), views[v].back * FX_ONE);
+            town_draw(hero.x, hero.z, 20);
+            if (v == 0)
+                nameplate_add("Morzsa", "Harcos 12.", hero.x - FX(1.6), world_height(hero.x, hero.z) + FX(1.7), hero.z - FX(1), RGB15(16, 31, 22), RGB15(20, 25, 22), 0, false);
+            nameplate_draw(20, true);
+            nameplate_upload();
+            if (pass == 8)
+                save(views[v].file);
+        }
+}
+
 static void touch(int x, int y)
 {
     int index = 0;
@@ -346,6 +375,7 @@ void scenes(void)
 {
     world_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    plates();
     callings();
     dens();
     tavern();

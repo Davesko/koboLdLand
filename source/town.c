@@ -6,12 +6,15 @@
 #include "calling.h"
 #include "content.h"
 #include "craft_work.h"
+#include "folk.h"
 #include "gfx.h"
 #include "kobold.h"
 #include "market.h"
 #include "menu_style.h"
+#include "nameplate.h"
 #include "regions.h"
 #include "talk.h"
+#include "voice.h"
 #include "world.h"
 
 #define KOBOLD(breed, hair, skin, coat, body, head) \
@@ -368,19 +371,10 @@ const char *town_role(const Npc *npc,const Journal *journal)
     {
         const Progress *p=&reward(net_local_slot())->progress;
         return calling_ready(&calling_mine,p->class_id)?"? Jutalom":
-               calling_offered(&calling_mine,p->class_id,p->level)?"! Küldetés":"Kasztmester";
+               calling_offered(&calling_mine,p->class_id,p->level)?"! Küldetés":folk_job(npc->name);
     }
-    if(master(npc->trade)) return "Mester";
-    switch(npc->trade)
-    {
-        case TRADE_SMITH: return "Kovács";
-        case TRADE_PETS: return "Hátas";
-        case TRADE_DRINK: return "Ital";
-        case TRADE_CHEST: return "Raktár";
-        case TRADE_PAINT: return "Festék";
-        case TRADE_NONE: return "Beszéd";
-        default: return "Bolt";
-    }
+    const char *job=folk_job(npc->name);
+    return job?job:"Beszéd";
 }
 
 bool town_here(const Npc *npc)
@@ -459,6 +453,20 @@ int town_secret_count(void)
 
 // --- Párbeszéd -------------------------------------------------------------
 
+// A lakó hangján, amit épp mond: a jelenet sora, vagy a köszöntése.
+static void speak(void)
+{
+    if (talk_active())
+    {
+        const DialogLine *said = talk_line();
+        if (said && said->speaker)
+            voice_say(said->speaker, said->text);
+        return;
+    }
+    if (open && open->talk[0][0])
+        voice_say(open->name, open->talk[(visits[open - npcs] + 2) % 3][0]);
+}
+
 static int told; // A főszál állása, amikor utoljára jelenetet kerestünk
 
 void town_open(const Npc *npc)
@@ -469,6 +477,10 @@ void town_open(const Npc *npc)
     if (npc->secret >= 0)
         secrets |= 1 << npc->secret;
     talk_start(npc->name, main_stage(), !npc->talk[0][0]);
+    if (talk_active() && !talk_line()->speaker)
+        voice_say(npc->name, "Hm."); // Leírással kezdődik a jelenete, de felfigyel rád
+    else
+        speak();
 }
 
 // Leadott feladat után az ablak nyitva marad: az új szakasz jelenete a
@@ -478,7 +490,10 @@ bool town_follow(void)
     if (!open || talk_active() || told == main_stage())
         return false;
     told = main_stage();
-    return talk_start(open->name, told, false);
+    bool fresh = talk_start(open->name, told, false);
+    if (fresh)
+        speak();
+    return fresh;
 }
 
 bool town_talking(void)
@@ -534,6 +549,7 @@ int town_confirm(void)
     {
         if (!talk_next())
             town_skip(); // Vége: jön a feladat vagy a bolt
+        speak();
         return -1;
     }
     const NetReward *r = reward(net_local_slot());
@@ -851,12 +867,13 @@ void town_draw_one(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t
 
 void town_draw(int32_t x, int32_t z, int frame)
 {
-    // Egyszerre legfeljebb négy: a kobold sok lapból áll.
+    // Egyszerre legfeljebb négy: a kobold sok lapból áll. A névtáblát a nameplate rajzolja a végén.
     const Journal *journal = &reward(net_local_slot())->journal;
     enum { SHOWN = 4 };
     const Npc *close[SHOWN];
     int32_t far[SHOWN];
     int count = 0;
+    const Npc *talkable = town_near(x >> 12, z >> 12);
     for (int i = 0; i < town_count; i++)
     {
         int32_t dx = npcs[i].x * FX_ONE + FX_ONE / 2 - x, dz = npcs[i].z * FX_ONE + FX_ONE / 2 - z;
@@ -885,13 +902,10 @@ void town_draw(int32_t x, int32_t z, int frame)
         if(!next->name[0]) continue;
         char role=town_role(next,journal)[0];
         int icon=role=='!'?ICON_OFFER:role=='?'?ICON_REWARD:
-                 next->trade!=TRADE_NONE?ICON_SHOP:ICON_TALK;
-        rgb tint=icon==ICON_OFFER?RGB15(31,25,5):icon==ICON_REWARD?RGB15(9,31,13):
-                 icon==ICON_SHOP?RGB15(10,26,31):WHITE;
-        gfx_glow(true);
-        gfx_color(tint,31);
-        gfx_billboard(nx,floor_of(next,nx,nz)+FX(1.85)+sinLerp(frame*240&32767)/12,
-                      nz,FX(0.23),icon);
-        gfx_glow(false);
+                 next->trade!=TRADE_NONE?ICON_SHOP:0;
+        int32_t head=next->shape==LOOK_CHEST?FX(0.8):next->shape==LOOK_HARMONICA?FX(0.5):FX(1.65);
+        nameplate_add(next->name,folk_job(next->name),nx,floor_of(next,nx,nz)+head,nz,RGB15(31,30,25),
+                      next->line>=0?RGB15(31,22,10):next->trade!=TRADE_NONE?RGB15(14,27,31):RGB15(22,24,22),
+                      icon,next==talkable);
     }
 }

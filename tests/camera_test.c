@@ -20,6 +20,7 @@ int32_t gfx_origin[3];
 static int32_t clear_view = FX(9);
 void gfx_set_billboard(int16_t yaw) { (void)yaw; }
 void gfx_set_view(int32_t x, int32_t z, int16_t yaw) { (void)x; (void)z; (void)yaw; }
+void gfx_set_lookat(const int32_t eye[3], const int32_t to[3]) { (void)eye; (void)to; }
 int32_t world_height(int32_t x, int32_t z) { (void)x; (void)z; return 0; }
 int32_t world_clear_view(int32_t x, int32_t z, int32_t a, int32_t b, int32_t length)
 {

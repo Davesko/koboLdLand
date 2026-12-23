@@ -47,6 +47,13 @@ bool gfx_visible(int32_t x, int32_t z, int32_t margin);
 int32_t gfx_depth(int32_t x, int32_t z); // Milyen messze van a kamera előtt
 
 void gfx_set_light(int r, int g, int b); // 0-31
+// Feliratok a képernyő képpontjain, a világban elfoglalt mélységükkel. A gfx_set_lookat
+// után és a képkocka vetítésével használható. Hamis: a kamera mögött van.
+void gfx_set_lookat(const int32_t eye[3], const int32_t target[3]);
+bool gfx_project(int32_t x, int32_t y, int32_t z, int *px, int *py, int32_t *depth);
+void gfx_screen_quad(int px, int py, int w, int h, int32_t depth, int u, int v, int uw, int vh); // u, v: textúrapont
+void gfx_atlas(void); // Vissza a közös textúralapra
+
 void gfx_glow(bool on);                  // Igaz: a napszak nem sötétíti
 void gfx_haze(rgb color, int amount);    // Távoli tárgyak párája, 0: nincs
 void gfx_color(rgb tint, int shade);     // 0-31

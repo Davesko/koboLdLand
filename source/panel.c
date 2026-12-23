@@ -38,6 +38,7 @@
 #include "tree_panel.h"
 #include "sky.h"
 #include "ui.h"
+#include "voice.h"
 #include "world.h"
 
 #define MAP_FRAMES    3   // Ennyi képkockánként rajzolódik újra
@@ -215,7 +216,10 @@ bool panel_talk(const Npc *npc)
     if (npc->trade != TRADE_CHEST)
         town_open(npc);
     else if (chest_open())
+    {
         chest_shown = true;
+        voice_say(npc->name, ""); // Nyikorog
+    }
     else
         panel_notice("A ládát újabb játék mentette");
     panel_changed();

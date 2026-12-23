@@ -105,6 +105,71 @@ bool gfx_visible(int32_t x, int32_t z, int32_t margin)
     return depth > -margin && depth < GFX_FAR + margin && side < fx_mul(depth, FX(0.73)) + margin * 5 / 4;
 }
 
+// --- Feliratok ---------------------------------------------------------------
+
+#define FOCAL FX(180.5) // Egy mező ennyi képpont egy mezőről: 96 / tg(28 fok)
+
+static int32_t look_from[3], look_side[3], look_up[3], look_ahead[3];
+
+void gfx_set_lookat(const int32_t eye[3], const int32_t target[3])
+{
+    int32_t f[3];
+    for (int i = 0; i < 3; i++)
+    {
+        look_from[i] = eye[i];
+        f[i] = target[i] - eye[i];
+    }
+    int32_t flat = fx_length(f[0], f[2]);
+    if (!flat)
+        flat = 1;
+    int32_t length = fx_length(flat, f[1]);
+    look_side[0] = -f[2] * FX_ONE / flat;
+    look_side[2] = f[0] * FX_ONE / flat;
+    for (int i = 0; i < 3; i++)
+        look_ahead[i] = f[i] * FX_ONE / length;
+    look_up[0] = -fx_mul(look_side[2], look_ahead[1]);
+    look_up[1] = fx_mul(look_side[2], look_ahead[0]) - fx_mul(look_side[0], look_ahead[2]);
+    look_up[2] = fx_mul(look_side[0], look_ahead[1]);
+}
+
+bool gfx_project(int32_t x, int32_t y, int32_t z, int *px, int *py, int32_t *depth)
+{
+    int32_t dx = x - look_from[0], dy = y - look_from[1], dz = z - look_from[2];
+    int32_t w = fx_mul(dx, look_ahead[0]) + fx_mul(dy, look_ahead[1]) + fx_mul(dz, look_ahead[2]);
+    if (w < FX(0.4) || w > FX(15)) // A v16 legfeljebb 16 mezőig jó
+        return false;
+    int32_t side = fx_mul(dx, look_side[0]) + fx_mul(dz, look_side[2]);
+    int32_t up = fx_mul(dx, look_up[0]) + fx_mul(dy, look_up[1]) + fx_mul(dz, look_up[2]);
+    *px = 128 + (int)((int64_t)side * FOCAL / w >> 12);
+    *py = 96 - (int)((int64_t)up * FOCAL / w >> 12);
+    *depth = w;
+    return true;
+}
+
+void gfx_screen_quad(int px, int py, int w, int h, int32_t depth, int u, int v, int uw, int vh)
+{
+    // A kamera terében, így a vetítés pontosan a kért képpontokra viszi.
+    int32_t z = depth / 2;
+    v16 left = (px - 128) * z * 2 / 361, right = (px + w - 128) * z * 2 / 361;
+    v16 top = (96 - py) * z * 2 / 361, bottom = (96 - py - h) * z * 2 / 361;
+    glPushMatrix();
+    glLoadIdentity();
+    glBegin(GL_QUADS);
+    glTexCoord2t16(inttot16(u), inttot16(v + vh));
+    glVertex3v16(left, bottom, -z);
+    glTexCoord2t16(inttot16(u + uw), inttot16(v + vh));
+    glVertex3v16(right, bottom, -z);
+    glTexCoord2t16(inttot16(u + uw), inttot16(v));
+    glVertex3v16(right, top, -z);
+    glTexCoord2t16(inttot16(u), inttot16(v));
+    glVertex3v16(left, top, -z);
+    glEnd();
+    glPopMatrix(1);
+    gfx_count++;
+}
+
+void gfx_atlas(void) { glBindTexture(0, texture); }
+
 int32_t gfx_depth(int32_t x, int32_t z)
 {
     return fx_mul(x - eye_x, eye_sin) + fx_mul(z - eye_z, eye_cos);
