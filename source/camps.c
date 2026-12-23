@@ -385,9 +385,8 @@ void camps_tick(NetParty *p, bool dungeon)
         choose(p, first, close, found);
 }
 
-bool camps_room(NetParty *p, int need, uint8_t slots[])
+bool camps_room(NetParty *p, int first, int need, uint8_t slots[])
 {
-    int first = p->area >= 0 ? WAVE_COUNT : 0;
     for (;;)
     {
         int found = 0, worst = -1, far = UNSEEN * UNSEEN;

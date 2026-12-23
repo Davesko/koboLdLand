@@ -163,11 +163,15 @@ bool events_start(NetParty *p, int kind, int guide)
 {
     EventHost *h = &p->events;
     EventView *e = view_of(p);
-    if (!find_place(p, kind, guide) || !camps_room(p, EVENT_SLOTS, h->slot))
+    // Az első helyek a kazamatáé: oda esemény közben is bemehetnek.
+    uint8_t slots[EVENT_SLOTS];
+    if (!find_place(p, kind, guide) || !camps_room(p, WAVE_COUNT, EVENT_SLOTS, slots))
     {
         *e = (EventView){ 0 };
         return false;
     }
+    for (int k = 0; k < EVENT_SLOTS; k++)
+        SLOT(k) = slots[k];
     static const uint16_t length[HAPPEN_COUNT] = { 0, 240, 200, 240, 50 };
     e->kind = h->last = kind;
     e->phase = PHASE_FIGHT;

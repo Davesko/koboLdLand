@@ -977,6 +977,7 @@ static void test_events(void)
             assert(!e->kind && events_start(&party, kind, 0) && events_holds(&party, FOE(0)));
             assert(e->kind == kind && e->phase == PHASE_FIGHT && v->mobs[FOE(0)].hp);
             assert(!sanctuary(habitat(e->x/16, e->y/16)) && story_need(e->x/16, e->y/16) == 0);
+            for (int k = 0; k < EVENT_SLOTS; k++) assert(FOE(k) >= WAVE_COUNT);
             assert(kind != HAPPEN_GIANT || mob_elite(&v->mobs[FOE(0)]));
             int garas = v->rewards[0].garas, frames = 0;
             uint32_t xp = v->rewards[0].progress.xp;
@@ -1003,6 +1004,24 @@ static void test_events(void)
             tick(60*7);
             assert(!e->kind && !events_holds(&party, FOE(0)) && party.events.wait >= 230);
         }
+    // Esemény közben kazamatába mennek: a hullámot az esemény vége nem bántja.
+    begin(76);
+    memset(in, 0, sizeof(in));
+    join(0, CLASS_WARRIOR, ITEM_SWORD, 57*16, 158*16);
+    tick(20);
+    for (int m = 0; m < CAMP_SLOTS; m++) { party_remove_mob(&party, m); party.camps.camp[m] = -1; }
+    assert(events_start(&party, HAPPEN_GEESE, 0));
+    in[0].x = 12*16; in[0].y = HALL_Z*16 + 60;
+    int waves = 0;
+    for (int f = 0; f < 60*40 && (e->kind || !waves); f++)
+    {
+        keep_alive();
+        int before[WAVE_COUNT];
+        for (int m = 0; m < WAVE_COUNT; m++) before[m] = v->mobs[m].hp;
+        tick(1);
+        for (int m = 0; m < WAVE_COUNT; m++) { waves += before[m] > 0; assert(!before[m] || v->mobs[m].hp); }
+    }
+    assert(waves && !e->kind);
     // Magától is elindul, de városban és kazamatában nem.
     begin(77);
     memset(in, 0, sizeof(in));

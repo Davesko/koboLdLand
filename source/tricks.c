@@ -40,7 +40,7 @@ static int free_place(NetParty *p, int j)
 {
     uint8_t slot;
     if (p->camps.camp[j] >= 0)
-        return camps_room(p, 1, &slot) ? slot : -1;
+        return camps_room(p, p->area >= 0 ? WAVE_COUNT : 0, 1, &slot) ? slot : -1;
     bool event = events_holds(p, j);
     for (int m = 0; m < EVENT_SLOTS; m++)
     {

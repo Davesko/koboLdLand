@@ -70,8 +70,8 @@ void camps_reset(struct NetParty *party);
 // Kiválasztja az ébren lévőket. dungeon: az első WAVE_COUNT hely a kazamatáé.
 void camps_tick(struct NetParty *party, bool dungeon);
 bool camps_free(const struct NetParty *party, int mob); // Üres hely a mobs tömbben
-// Ennyi üres hely, ha kell, a legtávolabbi, senkitől sem látott tábor elaltatásával.
-bool camps_room(struct NetParty *party, int need, uint8_t slots[]);
+// Ennyi üres hely first-től, ha kell, a legtávolabbi, senkitől sem látott tábor elaltatásával.
+bool camps_room(struct NetParty *party, int first, int need, uint8_t slots[]);
 void camps_killed(struct NetParty *party, int mob);
 void camps_alert(struct NetParty *party, int mob, int player); // Megütötték
 void mob_tick(struct NetParty *party, int mob);
