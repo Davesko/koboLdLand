@@ -113,7 +113,7 @@ int inner_gate(int x,int z)
 int hall_players(int hall) { return hall==HALL_COUNT-1?2:1; }
 
 enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, SWAMP, GRAVES, GEESE,
-       NIGHT, LAVAFIELD, BLACK_ICE, DREAM, ASHTRAY, FIRST_HALL };
+       DARKWOOD, LAVAFIELD, BLACK_ICE, DREAM, ASHTRAY, FIRST_HALL };
 #define SOUTH 176 // Innen délre kezdődnek a sötét tájak
 int dungeon(int area) { return area>=FIRST_HALL ? area-FIRST_HALL+1 : 0; }
 int habitat(int x,int z)
@@ -130,7 +130,7 @@ int habitat(int x,int z)
     if(settlement_at(x,z) && !meadow) return TOWN;
     if(realm(x,z)) return ground==GROUND_WATER?SEA:realm(x,z)==REALM_SMOKE?DREAM:ASHTRAY;
     if(ground==GROUND_WATER) return SEA;
-    if(z>=SOUTH) return x<112?NIGHT:x<216?LAVAFIELD:BLACK_ICE;
+    if(z>=SOUTH) return x<112?DARKWOOD:x<216?LAVAFIELD:BLACK_ICE;
     if((x>=96 && x<128) || (x>=200 && x<224)) return COAST;
     int a=x/8,b=z/8;
     if((b==5 && (a==16 || a==24 || a==28)) || (b==8 && a==2) || (b==16 && a==8)
@@ -156,7 +156,7 @@ int resident(int area,int slot)
         [SWAMP]={MOB_SLIME,MOB_SPORE,MOB_SLIME},
         [GRAVES]={MOB_BONES,MOB_BONES,MOB_BONES},
         [GEESE]={MOB_GOOSE,MOB_GOOSE,MOB_GOOSE},
-        [NIGHT]={MOB_SHADE,MOB_WOLF,MOB_SHADE},
+        [DARKWOOD]={MOB_SHADE,MOB_WOLF,MOB_SHADE},
         [LAVAFIELD]={MOB_MAGMA,MOB_EMBER,MOB_MAGMA},
         [BLACK_ICE]={MOB_FROST,MOB_BONES,MOB_FROST},
         [DREAM]={MOB_WISP,MOB_WISP,MOB_WILD_PIANO},
