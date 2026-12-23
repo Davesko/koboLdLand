@@ -9,6 +9,7 @@
 #define LINES 263 // Egy képkocka ennyi képsor ideje, kioltással együtt
 #define FULL  240 // Efölött már fenyeget, hogy kicsúszik
 #define CALM  205
+#define SAFE  14  // Ennyi képsor maradjon a képváltás előtt
 
 static int last, spent, ease;
 
@@ -49,6 +50,8 @@ bool load_late(void)
     load_mark();
     return spent > LINES;
 }
+
+bool load_room(int lines) { return load_late() && spent + lines < 2 * LINES - SAFE; }
 
 int load_spent(void) { return spent; }
 

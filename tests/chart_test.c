@@ -160,7 +160,7 @@ static void test_town(void)
     for (int i = 0; i < mark_count; i++)
         inside += marks[i].place != NULL;
     CHECK(inside >= 5);
-    // Rábökve megnevezi, a cél az ajtó.
+    // Rábökve megmondja, mi az. Célt csak az Odavezet gomb tesz, és az is veszi le.
     const Mark *shop = NULL;
     for (int i = 0; i < mark_count && !shop; i++)
         if (marks[i].place && marks[i].px < KEYS_X - 8)
@@ -170,9 +170,23 @@ static void test_town(void)
     char name[32];
     snprintf(name, sizeof(name), "%s", shop->name);
     press(px + 2, py - 1);
-    CHECK(pin.set && pin.x == x && pin.z == z && strstr(caption, name));
+    CHECK(info.shown && !pin.set && strstr(info.title, name) && strstr(info.title, ",") && info.about[0]);
+    press(230, info_y() + INFO_H - 10);
+    CHECK(pin.set && pin.x == x && pin.z == z && !info.shown);
     press(px, py);
-    CHECK(!pin.set);
+    CHECK(info.shown && pin.set);
+    press(230, info_y() + INFO_H - 10);
+    CHECK(!pin.set && !info.shown);
+    press(px, py);
+    press(20, info_y() + 20); // A kártyára bökve becsukódik
+    CHECK(!info.shown && !pin.set);
+    // Minden jelnek van magyarázata, és kifér a kártyára.
+    for (int i = 0; i < mark_count; i++)
+    {
+        info_mark(&marks[i]);
+        CHECK(info.about[0] && ui_text_width(info.about) <= 238);
+    }
+    info.shown = false;
     // A lista ugyanezt szűri, és nincs rajta kétszer senki.
     Place p, q;
     int listed = 0;

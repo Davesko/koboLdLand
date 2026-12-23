@@ -354,6 +354,7 @@ static void find_camps(void)
     {
         int x, z;
         land_from_plan(wanted[i].x, wanted[i].z, &x, &z);
+        hunting_ground(&x, &z);
         beside(x, z, wanted[i].kind);
     }
     for (int cz = 0; cz < PLAN_DEPTH / 8; cz++)

@@ -14,6 +14,7 @@
 #include "list.h"
 #include "mafia_ui.h"
 #include "market.h"
+#include "marks.h"
 #include "menu_style.h"
 #include "nameplate.h"
 #include "regions.h"
@@ -398,6 +399,15 @@ Npc npcs[] = {
       { { "Nem láttam semmit. Kétszer sem.", "Harmadszor is a kék kabátos volt." },
         { "Itt mindenki zsebe közös.", "A te erszényed épp nálam van. Volt." },
         { "Tizenhat perben tanúskodtam.", "Mindig a rossz oldalon ültem." } } },
+    // Alsókorty főterén, a kihűlt oszloptól délre
+    { "Batyus Böbe", 71, 49, KOBOLD(EARED, DREADS, 3, 2, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), -1, TRADE_BAGS, -1,
+      { { "Minden belefér. A férjem is.", "Kedd óta keresem benne." },
+        { "Ez a zsák vízálló, tűzálló.", "Csak a cipzár nem. Meg az alja." },
+        { "Nagyobb kell? Mindenkinek azt mondják.", "Nekem bezzeg elhiszik." } } },
+    { "Hókusz Hubert", 65, 50, KOBOLD(HORNED, BEANIE, 5, 3, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_TOOLS, -1,
+      { { "A köpeny láthatatlanná tesz.", "Hármat adtam el. Egyet se láttam azóta." },
+        { "A patkó mindent odahúz hozzád.", "A volt nejemet is. Vigyázz vele." },
+        { "Az Ugrókő garantáltan előre visz.", "Hogy ott mi van, az a te bajod." } } },
 };
 const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 
@@ -412,7 +422,7 @@ void town_init(void)
 enum { SECRETS = 8 };
 
 static bool master(int trade) { return trade > TRADE_MASTER && trade < TRADE_MASTER + PROF_COUNT; }
-static bool seller(int trade) { return trade == TRADE_PETS || trade == TRADE_PAINT || trade >= TRADE_SHOP; }
+static bool seller(int trade) { return trade == TRADE_PETS || trade == TRADE_PAINT || trade == TRADE_BAGS || trade == TRADE_TOOLS || trade >= TRADE_SHOP; }
 
 static bool family_boss(int trade) { return trade >= TRADE_FAMILY && trade < TRADE_FAMILY + FAMILIES; }
 
@@ -692,6 +702,7 @@ int town_confirm(void)
     if (seller(open->trade))
     {
         market_open(open->trade == TRADE_PETS ? MARKET_PETS : open->trade == TRADE_PAINT ? MARKET_PAINT
+                    : open->trade == TRADE_BAGS ? MARKET_BAGS : open->trade == TRADE_TOOLS ? MARKET_TOOLS
                     : open->trade - TRADE_SHOP);
         return -1;
     }
@@ -817,12 +828,14 @@ void town_panel(int local)
     }
     else if (seller(open->trade))
     {
-        bool pets = open->trade == TRADE_PETS, paint = open->trade == TRADE_PAINT;
-        label(12, 66, GOLD, pets ? "Hátasok és kísérők" : paint ? "Festékek tégelyben" : shop_name(open->trade - TRADE_SHOP));
+        bool pets = open->trade == TRADE_PETS, paint = open->trade == TRADE_PAINT, bags = open->trade == TRADE_BAGS, tools = open->trade == TRADE_TOOLS;
+        label(12, 66, GOLD, pets ? "Hátasok és kísérők" : paint ? "Festékek tégelyben" : bags ? "Hátizsákok" : tools ? "Varázstárgyak" : shop_name(open->trade - TRADE_SHOP));
         label(12, 82, MUTE, pets ? "Földön járók, repülők, hasznos társak."
-              : paint ? "Páncélra, sisakra, csizmára, pajzsra." : "Tíz tárgy, mindegyik szinthez kötve.");
+              : paint ? "Páncélra, sisakra, csizmára, pajzsra."
+              : bags ? "Nagyobb táska: több hely a zsákmánynak." : tools ? "Nem fogynak el, csak pihennek egy kicsit." : "Tíz tárgy, mindegyik szinthez kötve.");
         label(12, 98, MINT, pets ? "A gyorsabb hátas drágább."
-              : paint ? "Festeni a Táska lapon, a babára bökve." : "A szám a tárgy szintje, alatta az ára.");
+              : paint ? "Festeni a Táska lapon, a babára bökve."
+              : bags ? "Ami a régiben van, átkerül az újba." : tools ? "Tedd valamelyik gombra a térkép mellett!" : "A szám a tárgy szintje, alatta az ára.");
         button = "A   Mutasd az árut";
     }
     else if (family_boss(open->trade))
@@ -1087,7 +1100,7 @@ void town_draw(int32_t x, int32_t z, int frame)
         if (!next->name[0])
             continue;
         char role = town_role(next, journal)[0];
-        int icon = role == '!' ? ICON_OFFER : role == '?' ? ICON_REWARD : next->trade != TRADE_NONE ? ICON_SHOP : 0;
+        int icon = role == '!' ? ICON_OFFER : role == '?' ? ICON_REWARD : next->trade != TRADE_NONE ? PLATE_MARK + mark_trade(next->trade) : 0;
         int32_t head = next->shape == LOOK_CHEST ? FX(0.8) : next->shape == LOOK_HARMONICA ? FX(0.5) : FX(1.65);
         nameplate_add(next->name, folk_job(next->name), nx, floor_of(next, nx, nz) + head, nz, RGB15(31, 30, 25),
                       next->line >= 0 || role == '!' || role == '?' ? RGB15(31, 22, 10) : next->trade != TRADE_NONE ? RGB15(14, 27, 31) : RGB15(22, 24, 22),

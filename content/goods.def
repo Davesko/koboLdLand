@@ -6,6 +6,7 @@
 //   OIL          a fegyverre kerül, az ütés hatást hagy
 //   BOMB         a célponthoz repül, érték: sebzés %
 //   GADGET       a földre kerül
+//   MAGIC        nem fogy el, az idő a pihenése (source/relics.c)
 //   RUNE, GEM    viselt tárgyra kerül, az idő helyén: nő-e a tárgy szintjével
 // Erősítésnél a hatás STAT_, az érték százalék (kritikusnál ezrelék).
 GOOD(1,  HEAL1,     "Erős gyógyital",   HEAL,  0,             55,  0,   BOTTLE, SKIN + 1,   "Az élet 55%-a")
@@ -66,3 +67,10 @@ GOOD(38, GEM_BLUE2, "Kék csillag",      GEM,   STAT_MANA,     17,  1,   CUT,   
 GOOD(39, REPEAT,    "Gizi repetája",    MEAL,  STAT_COUNT,    14,  900, LEG,    GOLD,       "Csapat: minden +14%")
 GOOD(48, RUNE_SMOKE2,"Köd rúnája",      RUNE,  STAT_MANA,     18,  1,   TABLET, RARITY + 2, "Nagy füst a tárgyra")
 GOOD(49, RUNE_EYE2, "Hajnal rúnája",    RUNE,  STAT_CRIT,     36,  0,   TABLET, RARITY + 4, "Kritikus +3,6%")
+// Varázstárgyak: egyszer kell megszerezni, a mentésben a Craft tartalékában vannak
+GOOD(58, HOPSTONE,  "Ugrókő",           MAGIC, 0,             5,   10,  HOPSTONE,  RARITY + 1, "Öt lépést ugrasz előre")
+GOOD(59, CLOAK,     "Semmiköpeny",      MAGIC, 0,             8,   45,  CLOAK,     RARITY + 3, "8 mp-ig egy szörny se lát")
+GOOD(60, FROSTCLOCK,"Jégóra",           MAGIC, STATUS_STUN,   3,   40,  FROSTCLOCK,RARITY + 2, "3 mp-re megfagy, ami közel van")
+GOOD(61, MAGNET,    "Mágnespatkó",      MAGIC, STATUS_SLOW,   40,  25,  MAGNET,    SKIN + 1,   "Magadhoz rántja a szörnyeket")
+GOOD(62, MIRROR,    "Dacos tükör",      MAGIC, STATUS_GUARD,  60,  35,  MIRROR,    IRON,       "6 mp-ig alig sebeznek")
+GOOD(63, DOWSER,    "Kincsinga",        MAGIC, 0,             0,   30,  DOWSER,    GOLD,       "Megjelöli a közeli ládát")

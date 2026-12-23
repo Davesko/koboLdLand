@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "marks.h"
 #include "ui.h"
 
 #define TEX_W  128
@@ -16,6 +17,7 @@ typedef struct
 {
     char name[32], job[32];
     uint8_t name_w, job_w;
+    int mark; // A foglalkozás előtti jel, vagy -1
     bool stale, ready;
     int used; // Melyik képben kellett utoljára
     int lift, shown; // Mennyivel csúszott a többi fölé, és melyik képben volt kint
@@ -38,11 +40,15 @@ static Plate plates[PLATES];
 static int count, clock_now = 1, written; // written: ebben a képben már készült egy új felirat
 
 // A betűk fehérek, körülöttük egy képpont sötét perem.
-static int write_line(uint8_t *to, int top, const char *text)
+static int write_line(uint8_t *to, int top, const char *text, int mark)
 {
     static uint8_t ink[LINE_H + 2][TEX_W];
     memset(ink, 0, sizeof(ink));
-    int w = ui_text_mask(ink[1] + 1, TEX_W, TEX_W - 2, text) + 1;
+    int left = mark >= 0 ? MARK_SIDE + 3 : 0;
+    for (int y = 0; y < MARK_SIDE && left; y++)
+        for (int x = 0; x < MARK_SIDE; x++)
+            ink[y + 3][x + 1] = mark_ink(mark, x, y);
+    int w = left + ui_text_mask(ink[1] + 1 + left, TEX_W, TEX_W - 2 - left, text) + 1;
     for (int y = 0; y < LINE_H + 1; y++)
         for (int x = 0; x < TEX_W; x++)
         {
@@ -59,12 +65,12 @@ static int write_line(uint8_t *to, int top, const char *text)
     return w > TEX_W ? TEX_W : w;
 }
 
-static int find(const char *name, const char *job)
+static int find(const char *name, const char *job, int mark)
 {
     int oldest = 0;
     for (int i = 0; i < PLATES; i++)
     {
-        if (labels[i].used && !strcmp(labels[i].name, name) && !strcmp(labels[i].job, job))
+        if (labels[i].used && labels[i].mark == mark && !strcmp(labels[i].name, name) && !strcmp(labels[i].job, job))
             return i;
         if (labels[i].used < labels[oldest].used)
             oldest = i;
@@ -74,11 +80,12 @@ static int find(const char *name, const char *job)
         return -1;
     written = clock_now;
     l->shown = 0;
+    l->mark = mark;
     snprintf(l->name, sizeof(l->name), "%s", name);
     snprintf(l->job, sizeof(l->job), "%s", job);
     memset(canvas[oldest], 0, sizeof(canvas[0]));
-    l->name_w = write_line(canvas[oldest], 0, name);
-    l->job_w = *job ? write_line(canvas[oldest], JOB_V, job) : 0;
+    l->name_w = write_line(canvas[oldest], 0, name, -1);
+    l->job_w = *job ? write_line(canvas[oldest], JOB_V, job, mark) : 0;
     l->stale = true;
     l->ready = false;
     return oldest;
@@ -87,10 +94,11 @@ static int find(const char *name, const char *job)
 void nameplate_add(const char *name, const char *job, int32_t x, int32_t y, int32_t z,
                    rgb name_tint, rgb job_tint, int icon, bool close)
 {
-    Plate p = { .icon = icon, .name_tint = name_tint, .job_tint = job_tint, .close = close };
+    int mark = icon >= PLATE_MARK ? icon - PLATE_MARK : -1;
+    Plate p = { .icon = mark >= 0 ? 0 : icon, .name_tint = name_tint, .job_tint = job_tint, .close = close };
     if (count == PLATES || !gfx_project(x, y, z, &p.x, &p.y, &p.depth) || p.x < -64 || p.x > 320 || p.y > 200)
         return;
-    p.label = find(name, job ? job : "");
+    p.label = find(name, job ? job : "", mark);
     if (p.label < 0)
         return;
     labels[p.label].used = clock_now;
@@ -161,7 +169,7 @@ void nameplate_draw(int frame, bool show)
         int u = (p->icon - ICON_OFFER) & 1, v = (p->icon - ICON_OFFER) >> 1;
         int bob = quest ? (sinLerp(frame * 240 & 32767) + FX_ONE) >> 12 : 0;
         gfx_color(p->icon == ICON_OFFER ? RGB15(31, 25, 5) : p->icon == ICON_REWARD ? RGB15(9, 31, 13)
-                  : p->icon == ICON_SHOP ? RGB15(10, 26, 31) : WHITE, 31);
+                  : WHITE, 31);
         gfx_screen_quad(p->x - size / 2, top + bob, size, size, p->depth,
                         (TILE_ROLES & 7) * 16 + u * 8, (TILE_ROLES >> 3) * 16 + v * 8, 8, 8);
     }

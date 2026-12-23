@@ -235,6 +235,8 @@ typedef struct NetParty {
     TavernBrain table;
     CasinoBrain casino;
     uint32_t purse[NET_MAX_PLAYERS]; // Ennyi zsetonnal érkezik
+    uint8_t foes; // Az új ellenfelek életének és ütésének százaléka, 0: 100
+    uint8_t owed; // A tempóból összegyűlt késés, százalék
 } NetParty;
 
 int bond_level(int bond);
@@ -242,6 +244,7 @@ bool boss_kind(int kind); // Egy csarnok ura
 int party_story(const HostPacket *v); // A legelőrébb járó játékos főszála nyitja a világot
 bool party_newer(uint16_t next, uint16_t old);
 void party_init(NetParty *party, uint32_t seed);
+bool party_beat(NetParty *party, const PlayerPacket inputs[NET_MAX_PLAYERS]); // Igaz, ha ebben a képkockában lépni kell: a view.live.pace szerint
 // A helyi játékos karaktere. A csatlakozókét a tick rakja össze a darabokból:
 // amíg nincs meg, nem kerülnek be a játékba.
 void party_welcome(NetParty *party, int i, const Carry *carry);

@@ -44,6 +44,7 @@ typedef struct
     uint16_t node_rest[TAKEN_MAX]; // Másodperc az újratermésig, a taken sorrendjében
     uint32_t brew[NET_MAX_PLAYERS], meal[NET_MAX_PLAYERS], trip[NET_MAX_PLAYERS], oil[NET_MAX_PLAYERS]; // Képkocka
     uint16_t gadget[NET_MAX_PLAYERS];
+    uint16_t hidden[NET_MAX_PLAYERS]; // Semmiköpeny: eddig nem látják a szörnyek
     Haul queue[NET_MAX_PLAYERS][HAUL_QUEUE];
     uint8_t queue_wait[NET_MAX_PLAYERS];
     uint8_t clock;

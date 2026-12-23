@@ -198,7 +198,7 @@ static int attack(Hero *hero, const Input *input)
     if (action >= 0)
     {
         hero->queued = false;
-        hero->recover = action == BASIC ? 22 : 26;
+        hero->recover = (action == BASIC ? 22 : 26) * 100 / (hero->pace ? hero->pace : 100); // Mint a gazdánál
         pose->attack = ATTACK_FRAMES;
     }
     return action;
@@ -247,6 +247,7 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     else if (moving)
         speed = pose->swimming ? SWIM_SPEED : pose->charge > 8 ? CHARGE_SPEED : RUN_SPEED;
 
+    speed = hero_pace(hero, speed);
     if (speed)
     {
         hero->x += fx_mul(sinLerp(direction), speed);

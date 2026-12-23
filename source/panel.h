@@ -25,6 +25,7 @@ typedef enum
 void panel_init(void);
 PanelAction panel_touch(Hero *hero, int x, int y, int *index);
 // Az italgomb: röviden nyomva igaz, hosszan a készleteket nyitja.
+int panel_good(void);
 bool panel_quick(bool touching);
 // A nyereg gombja ugyanígy: röviden fel vagy le, hosszan az állatok listája.
 bool panel_pal(bool touching); // Igaz, ha a társat el kell rakni vagy elő kell venni

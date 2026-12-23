@@ -836,3 +836,15 @@ a `data/world.bin`-t. A `make test` szól, ha elmaradt. A kódban a rajz mezőit
 A helyek rajza a `content/places.def`, a tájaké a
 `content/world.def` és a `content/pieces.def`. A történeti kapuk működnek,
 a főszál állása a karakterrel mentődik. A tartalmi terv marad a vilag/ alatt.
+
+### Játékmenet és térképgombok
+
+A Menü → Beállítások és térképgombok alatt a sor bal és jobb oldalával
+válthatsz. A tempó nyugodt (85%), közepes (92%, alapérték) vagy gyors (100%).
+Csapatban a gazda tempója és ellenfélerőssége számít. A gyűjtés, célzás,
+harci menüváltás, kamera, zene, életív és számkijelzés saját beállítás.
+
+A Gombok lapon mind a hat hely külön állítható. Választható a négy képesség,
+a táskában kijelölt gyorsital, konkrét használható készlet vagy varázstárgy,
+nyereg, társ, közös nyereg és társ, illetve üres hely. Az elrendezés a
+kobolddal mentődik. A műhely a térkép alatti szalagról érhető el.

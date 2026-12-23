@@ -442,6 +442,7 @@ void camps_alert(NetParty *p, int mob, int player)
     if (mob >= BOSS)
         return;
     const ArenaMob *hit = &p->view.mobs[mob];
+    p->craft.hidden[player] = 0; // Aki üt, azt már látják
     bool wild = p->camps.camp[mob] >= 0, social = !wild || mob_social(hit->kind);
     int helpers = 0, room = CAMP_SLOTS;
     if (wild && social && !mob_peaceful(hit->kind))
@@ -480,7 +481,12 @@ bool party_in_fight(const NetParty *p, int player)
 // A hídon csak a maffia jár át: a vadak a saját partjukon maradnak.
 static bool footing(const ArenaMob *m, int x, int z)
 {
-    return dry(x, z) || (mafia_family(m->kind) >= 0 && world_ground(x, z) == GROUND_BRIDGE);
+    bool gang = mafia_family(m->kind) >= 0;
+    // A fővárosba üldözés közben sem jön be vad. Aki mégis bent van, kimehet.
+    const Settlement *capital = &settlements[0];
+    if (!gang && !indoor(z) && settlement_at(x, z) == capital && settlement_at(m->x >> 4, m->y >> 4) != capital)
+        return false;
+    return dry(x, z) || (gang && world_ground(x, z) == GROUND_BRIDGE);
 }
 
 // Egy lépés a cél felé. Hamis, ha víz vagy láva állja az útját.
@@ -636,7 +642,7 @@ static void hunt(NetParty *p, int j)
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         const PlayerPacket *a = &v->players[i];
-        if (!playing(p, i) || !fighter_alive(&p->heroes[i]))
+        if (!playing(p, i) || !fighter_alive(&p->heroes[i]) || p->craft.hidden[i])
             continue;
         int d = distance2(a->x, a->y, m->x, m->y);
         if (d < best)
@@ -755,7 +761,7 @@ void mob_tick(NetParty *p, int j)
             else if (range > ROAD_SEEN && on_road(&p->view.players[who]))
                 range = ROAD_SEEN;
         }
-        if (who >= 0 && range >= 0 && d <= range * range && fighter_alive(&p->heroes[who]))
+        if (who >= 0 && range >= 0 && d <= range * range && fighter_alive(&p->heroes[who]) && !p->craft.hidden[who])
             camps_alert(p, j, who);
         else if (mind->leashed)
             patrol(p, j);

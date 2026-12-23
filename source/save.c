@@ -94,7 +94,7 @@ static void convert(SaveHero *h)
 {
     enum { OLD_CRAFT = 104, OLD_MATS = 39 };
     uint8_t *craft = (uint8_t *)&h->craft, *end = (uint8_t *)(h + 1);
-    int goods = offsetof(Craft, goods), tail = GOOD_END + 1;
+    int goods = offsetof(Craft, goods), tail = GOOD_OLD + 1;
     memmove(craft + sizeof(Craft), craft + OLD_CRAFT, end - craft - sizeof(Craft));
     memmove(craft + goods, craft + goods - (MAT_END - OLD_MATS), tail);
     memset(h->craft.mats + OLD_MATS, 0, MAT_END - OLD_MATS);
@@ -238,8 +238,13 @@ static bool clean_hero(SaveHero *h)
         c->skill = c->skill < 1 ? 1 : craft_skill_cap(c);
     for (int i = 0; i < MAT_END; i++)
         c->mats[i] = !craft_material(i) ? 0 : c->mats[i] > STACK_MAX ? STACK_MAX : c->mats[i];
-    for (int i = 0; i < GOOD_END; i++)
-        c->goods[i] = !craft_good(i) ? 0 : c->goods[i] > STACK_MAX ? STACK_MAX : c->goods[i];
+    c->goods[0] = 0;
+    for (int i = 1; i < GOOD_END; i++)
+    {
+        uint8_t *n = i < GOOD_OLD ? &c->goods[i] : &c->spare[i - GOOD_OLD];
+        int most = craft_good(i) ? craft_stack(GOOD_BASE + i) : 0;
+        *n = *n > most ? most : *n;
+    }
     if (!craft_good(c->quick))
         c->quick = 0;
     for (int i = 0; i < JUNK_END; i++)

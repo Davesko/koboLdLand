@@ -140,7 +140,7 @@ static void test_old_version(void)
     craft_choose(&h.craft, PROF_COOK);
     h.craft.mats[MAT_NOTE] = 5;
     h.craft.goods[1] = 7;
-    h.craft.goods[GOOD_END - 1] = 3;
+    h.craft.goods[GOOD_OLD - 1] = 3;
     h.craft.quick = 1;
     h.junk[JUNK_BOOT] = 4;
     h.carry.grade = 2;
@@ -157,7 +157,7 @@ static void test_old_version(void)
     // Visszaalakítás: a hús helye és a tartalék kimarad.
     uint8_t *body = file + HEAD, *craft = body + offsetof(SaveHero, craft);
     int goods = offsetof(Craft, goods);
-    memmove(craft + goods - 1, craft + goods, GOOD_END + 1);
+    memmove(craft + goods - 1, craft + goods, GOOD_OLD + 1);
     memmove(craft + 104, craft + sizeof(Craft), body + sizeof(SaveHero) - craft - sizeof(Craft));
     uint8_t *carry = body + offsetof(SaveHero, carry), *book = carry + offsetof(Carry, journal);
     memset(book, 0, CARRY - offsetof(Carry, journal));

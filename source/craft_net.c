@@ -83,6 +83,8 @@ static void gather(NetParty *p, int i, int index, int hits)
         if (item.base_id)
             party_give(p, i, &item);
         craft_haul(p, i, craft_gathered(rng_range(&p->rng, 0, GATHER_GROUPS - 1), node->tier), 2);
+        if (rng_chance(&p->rng, 1, 15)) // Néha egy varázstárgy is lapul az alján
+            craft_haul(p, i, GOOD_BASE + rng_range(&p->rng, GOOD_MAGIC_FIRST, GOOD_END - 1), 1);
         return;
     }
     bool chest = node->group == GROUP_NONE;
@@ -138,6 +140,33 @@ static void feed(NetParty *p, int i, int good)
     party_refresh(p, i);
 }
 
+// A varázstárgyak közül azok, amelyek a szörnyekre hatnak. A többit a játékos gépe intézi.
+static void magic(NetParty *p, int i, int good)
+{
+    enum { FREEZE = 96, PULL = 128 }; // Képpont
+    const PlayerPacket *a = &p->view.players[i];
+    int value = craft_good(good)->value;
+    if (good == G_CLOAK)
+        p->craft.hidden[i] = value * 60;
+    else if (good == G_MIRROR)
+        fighter_add_status(&p->heroes[i], STATUS_GUARD, value, 6 * 60);
+    else if (good == G_FROSTCLOCK)
+        party_blast(p, i, a->x, a->y, FREEZE, 5, STATUS_STUN, 0, value * 60);
+    else if (good == G_MAGNET)
+    {
+        for (int j = 0; j < MOB_COUNT; j++)
+        {
+            ArenaMob *m = &p->view.mobs[j];
+            if (j == BOSS || boss_kind(m->kind) || !fighter_alive(&p->enemy[j]) || mafia_peace(&p->view.live.mafia, j)
+                || near2(a->x, a->y, m->x, m->y) > PULL * PULL)
+                continue;
+            m->x = a->x + (m->x - a->x) / 4;
+            m->y = a->y + (m->y - a->y) / 4;
+        }
+        party_blast(p, i, a->x, a->y, PULL / 4 + 8, 20, STATUS_SLOW, value, 120);
+    }
+}
+
 static void use(NetParty *p, int i, int good)
 {
     const GoodDef *g = craft_good(good);
@@ -186,6 +215,9 @@ static void use(NetParty *p, int i, int good)
             seat->gadget_x = a->x;
             seat->gadget_y = a->y;
             p->craft.gadget[i] = g->seconds * 60;
+            break;
+        case GOOD_MAGIC:
+            magic(p, i, good);
             break;
     }
     r->potion_wait = craft_bomb_wait(good);
@@ -348,6 +380,7 @@ void craft_leave(NetParty *p, int i)
     memset(p->craft.queue[i], 0, sizeof(p->craft.queue[i]));
     p->craft.brew[i] = p->craft.meal[i] = p->craft.trip[i] = p->craft.oil[i] = 0;
     p->craft.gadget[i] = 0;
+    p->craft.hidden[i] = 0;
     p->craft.body[i] = 0;
     p->craft.queue_wait[i] = 0;
 }
@@ -391,6 +424,8 @@ void craft_tick(NetParty *p)
         if (over)
             party_refresh(p, i);
         gadget_tick(p, i);
+        if (h->hidden[i])
+            h->hidden[i]--;
         seat->gadget_left = steps(h->gadget[i]);
     }
 }

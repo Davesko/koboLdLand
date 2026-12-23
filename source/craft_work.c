@@ -12,6 +12,7 @@
 #include "packs.h"
 #include "jobs_ui.h"
 #include "panel.h"
+#include "prefs.h"
 #include "pocket.h"
 #include "regions.h"
 #include "sfx.h"
@@ -26,7 +27,9 @@ Gather craft_gather = { .node = -1 };
 static uint8_t seen_hauls;
 static bool synced, sure;
 static int use_wait, hurt_hp;
-static int book_owed; // Csillagokért járó garas, amiről a gazda még nem tud
+static int magic_wait[GOOD_END - GOOD_MAGIC_FIRST];
+int craft_magic;
+static int owed; // Eladásért és csillagokért járó garas, amiről a gazda még nem tud
 static char message[64];
 
 void craft_work_init(void)
@@ -35,8 +38,14 @@ void craft_work_init(void)
     craft_gather = (Gather){ .node = -1 };
     rng_init(&craft_rng, 4711);
     synced = sure = false;
-    use_wait = hurt_hp = book_owed = 0;
+    use_wait = hurt_hp = owed = craft_magic = 0;
+    memset(magic_wait, 0, sizeof(magic_wait));
 }
+
+void craft_owe(int garas) { owed += garas; }
+int craft_owed(void) { return owed; }
+int craft_magic_wait(int good) { return good >= GOOD_MAGIC_FIRST && good < GOOD_END ? magic_wait[good - GOOD_MAGIC_FIRST] : 0; }
+void craft_magic_ready(int good) { magic_wait[good - GOOD_MAGIC_FIRST] = 0; }
 
 static void tell(const char *text)
 {
@@ -116,10 +125,13 @@ static void next_round(bool hit)
         craft_gather.length = lengths[craft_gather.round];
         return;
     }
-    if (craft_gather.node >= GATHER_CORPSE) // Egy kör, a jó időzítés számít háromnak
-        net_craft_action(SKIN, craft_gather.node - GATHER_CORPSE, craft_gather.hits * 3 | craft_gather.serial << 2);
+    // Tetemnél egy kör van, ott a jó időzítés számít háromnak. Magától: közepes.
+    bool corpse = craft_gather.node >= GATHER_CORPSE;
+    int skill = prefs_pick(PREF_GATHER) ? 2 : corpse ? craft_gather.hits * 3 : craft_gather.hits;
+    if (corpse)
+        net_craft_action(SKIN, craft_gather.node - GATHER_CORPSE, skill | craft_gather.serial << 2);
     else
-        net_craft_action(GATHER, craft_gather.node & 255, craft_gather.hits | craft_gather.node >> 8 << 2);
+        net_craft_action(GATHER, craft_gather.node & 255, skill | craft_gather.node >> 8 << 2);
     feed_from(craft_gather.node >= GATHER_CORPSE ? "Nyúzás" : "Gyűjtés");
     craft_gather.node = -1;
 }
@@ -180,7 +192,7 @@ bool craft_work_input(const Hero *h, Input *input)
             input->pressed &= ~KEY_A;
             return true;
         }
-        *g = (Gather){ .node = node, .length = 60, .rounds = GATHER_ROUNDS,
+        *g = (Gather){ .node = node, .length = 60, .rounds = prefs_pick(PREF_GATHER) ? 1 : GATHER_ROUNDS,
                        .x = node_at(node)->x * FX_ONE + FX_ONE / 2, .z = node_at(node)->z * FX_ONE + FX_ONE / 2 };
         hurt_hp = h->fighter.hp;
         input->held &= ~KEY_A;
@@ -200,10 +212,10 @@ bool craft_work_input(const Hero *h, Input *input)
         g->node = -1;
         tell("Más elvitte előled");
     }
-    else if (input->pressed & KEY_A)
+    else if (input->pressed & KEY_A && !prefs_pick(PREF_GATHER))
         next_round(gather_now());
     else if (++g->frame > g->length)
-        next_round(false);
+        next_round(prefs_pick(PREF_GATHER));
     input->held &= KEY_TOUCH | KEY_L | KEY_R;
     input->pressed &= KEY_TOUCH;
     return true;
@@ -233,7 +245,7 @@ static void write_book(int mob)
     int star = book_note(mob);
     if (!star)
         return;
-    book_owed += book_garas(star);
+    owed += book_garas(star);
     snprintf(message, sizeof(message), star == 1 ? "Új a Szörnykönyvben: %s" : "Szörnykönyv, új csillag: %s",
              ui_name(content_mob(mob)->name));
     panel_notice(message);
@@ -299,10 +311,13 @@ void craft_work_update(Hero *h, int local)
     if (use_wait)
         use_wait--;
     calling_room = craft_free_slot(h) >= 0;
-    if (book_owed && !use_wait && !net_craft_busy() && v->rewards[local].hp)
+    for (unsigned i = 0; i < sizeof(magic_wait) / sizeof(magic_wait[0]); i++)
+        magic_wait[i] -= magic_wait[i] > 0;
+    if (owed && !use_wait && !net_craft_busy() && v->rewards[local].hp)
     {
-        net_craft_action(SELL, book_owed & 255, book_owed >> 8);
-        book_owed = 0;
+        int part = owed > 65535 ? 65535 : owed;
+        net_craft_action(SELL, part & 255, part >> 8);
+        owed -= part;
     }
     rng_range(&craft_rng, 0, 1); // A játékos ütemétől függjön, mi jön ki
     if (v->players[local].id)
@@ -330,7 +345,7 @@ const char *craft_work_hint(const Hero *h)
 {
     static char line[64];
     if (craft_gather.node >= 0)
-        return gather_now() ? "A: MOST!" : "Várj...";
+        return gather_now() && !prefs_pick(PREF_GATHER) ? "A: MOST!" : "Várj...";
     int node = node_here(h), corpse = corpse_here(h);
     if (corpse >= 0)
     {
@@ -344,7 +359,7 @@ const char *craft_work_hint(const Hero *h)
                  n->group == GROUP_CHEST ? "Láda kinyitása" : n->group == GROUP_NONE ? "Elrejtett jegyzet" : craft_kind_name(craft_gathered(n->group, n->tier)));
         return line;
     }
-    return craft_bench_near(h) ? "A: Műhely" : NULL;
+    return craft_bench_near(h) ? CRAFT_BENCH_HINT : NULL;
 }
 
 // --- Készletek ---------------------------------------------------------------
@@ -364,8 +379,18 @@ bool craft_use(const Hero *h, int good)
         tell("Tele az életed");
         return false;
     }
-    if (!craft_take(&craft_mine, GOOD_BASE + good, 1))
+    if (craft_magic_wait(good))
+    {
+        tell("Még pihen");
         return false;
+    }
+    if (g->kind == GOOD_MAGIC ? !craft_have(&craft_mine, GOOD_BASE + good) : !craft_take(&craft_mine, GOOD_BASE + good, 1))
+        return false;
+    if (g->kind == GOOD_MAGIC)
+    {
+        magic_wait[good - GOOD_MAGIC_FIRST] = g->seconds * 60;
+        craft_magic = good;
+    }
     net_craft_action(USE, good, 0);
     use_wait = craft_bomb_wait(good);
     if (use_wait > 60) // Amíg a gazda várakozása meg nem érkezik

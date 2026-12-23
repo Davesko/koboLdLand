@@ -238,6 +238,23 @@ static void painting(void)
     market_open(MARKET_PAINT);
     market_draw(&hero);
     sub("festekbolt");
+    market_key(&hero, &(Input){ .pressed = KEY_Y });
+    market_draw(&hero);
+    sub("eladas");
+    for (int i = 0; i < 9; i++)
+        market_key(&hero, &(Input){ .pressed = KEY_RIGHT });
+    market_draw(&hero);
+    sub("eladas_anyag");
+    hero.bag_size = 25;
+    craft_mine.spare[1] = 1;
+    market_open(MARKET_BAGS);
+    market_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    market_draw(&hero);
+    sub("taskabolt");
+    market_open(MARKET_TOOLS);
+    market_draw(&hero);
+    sub("varazsbolt");
+    hero.bag_size = 40;
 
     if (!paint_ui_open(&hero))
         abort();

@@ -57,6 +57,8 @@ enum { REALM_HOME, REALM_SMOKE, REALM_EMBER, REALM_DEEP, REALM_ABYSS };
 typedef struct { int16_t x,z,w,h; const char *name; } Settlement;
 extern const Settlement *const settlements; // A világ mezőin
 extern const int settlement_count;
+// A főváros falai közt nincs vad: ami oda esne, a nyugati kapu előtti rétre kerül.
+void hunting_ground(int *x,int *z);
 const Settlement *settlement_at(int x,int z); // NULL: vadon
 void regions_init(void);
 extern int boss_home_x,boss_home_y; // A Bányarém fekhelye, 1/16 mező // A plan_init előtt kell a kapuk helye, utána a világbeli helyek

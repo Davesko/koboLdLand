@@ -23,6 +23,7 @@ typedef struct
     TavernView tavern;
     MafiaView mafia;
     uint8_t pals[NET_MAX_PLAYERS]; // A társak élete, lásd pals.h
+    uint8_t pace; // A játék üteme százalékban, a gazda beállítása
 } LiveView;
 
 #endif

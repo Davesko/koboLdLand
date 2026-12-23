@@ -1,12 +1,13 @@
 #include "title.h"
 #include "menu_style.h"
+#include "prefs.h"
 #include <nds.h>
 
-static int cursor,volume=2;
-static bool settings,reverse;
+static int cursor;
+static bool settings;
 
-int title_volume(void) { return volume; }
-int title_camera(void) { return reverse?-1:1; }
+int title_volume(void) { return prefs_music(); }
+int title_camera(void) { return prefs_pick(PREF_TURN)?-1:1; }
 
 int title_update(const Input *in)
 {
@@ -25,8 +26,8 @@ int title_update(const Input *in)
             cursor=0;
         }
     } else if(k&(KEY_A|KEY_LEFT|KEY_RIGHT)) {
-        if(cursor==0) volume=(volume+((k&KEY_LEFT)?3:1))%4;
-        else if(cursor==1) reverse=!reverse;
+        if(cursor==0) prefs_next(PREF_MUSIC,k&KEY_LEFT?-1:1),prefs_keep(PREF_MUSIC);
+        else if(cursor==1) prefs_next(PREF_TURN,1),prefs_keep(PREF_TURN);
         else { settings=false; cursor=2; }
     }
     return -1;
@@ -36,7 +37,6 @@ void title_draw(void)
 {
     static const char *names[]={"Egyedül","Haverokkal","Beállítások"};
     static const char *prefs[]={"Zene","Kamera","Vissza"};
-    static const char *levels[]={"Ki","Halk","Közepes","Hangos"};
     static const char *hints[]={"Egy játékos","2-4 játékos","Zene és kamera"};
     wood(0,UI_HEIGHT);
     for(int i=0;i<2;i++) {
@@ -58,7 +58,7 @@ void title_draw(void)
             ui_fill(25+r,y+16+j,9-2*r,1,color);
         }
         label(44,y+14,on?PAPER:MUTE,settings?prefs[i]:names[i]);
-        const char *hint=settings?(i==0?levels[volume]:i==1?(reverse?"Fordított":"Normál"):"B"):hints[i];
+        const char *hint=settings?(i==0?prefs_value(PREF_MUSIC):i==1?prefs_value(PREF_TURN):"B"):hints[i];
         label(231-ui_text_width(hint),y+14,color,hint);
     }
     ui_text_center(128,171,settings?"Bal / jobb    B  Vissza":"A  Kiválasztás",MUTE,true);

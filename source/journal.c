@@ -165,6 +165,13 @@ void journal_init(void)
                 q->mob=0;
             }
             LAND_FIX(*q);
+            if(q->mob && q->mob!=KILL_EVENT)
+            {
+                int x=q->x,z=q->z;
+                hunting_ground(&x,&z);
+                q->x=x;
+                q->z=z;
+            }
             reward(q,line==LINE_MAIN);
             if(line==LINE_MAIN) continue;
             // Mellékfeladat csak oda szól, ahová már el lehet jutni.

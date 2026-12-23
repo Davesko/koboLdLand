@@ -13,6 +13,7 @@ void load_end(void);   // Amikor kész a kép
 int load_line(void);           // A mostani képsor, a háttérmunka méréséhez
 int load_since(int line);      // Azóta eltelt képsorok
 bool load_late(void);          // Igaz, ha ez a kép már kicsúszott a hatvanad másodpercből
+bool load_room(int lines);     // Kicsúszott, de ennyi munka még befér a következő képváltásig
 int load_spent(void);          // A legutóbbi kép képsorokban
 int load_ease(void);   // 0: bőven van idő, 31: spórolni kell
 
