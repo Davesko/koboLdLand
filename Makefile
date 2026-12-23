@@ -258,6 +258,10 @@ test:
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
 		-o build/radio_test tests/radio_test.c source/save.c source/names.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/radio_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/music_test tests/music_test.c source/songs.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+	$(V)./build/music_test
 
 clean:
 	@echo "  CLEAN"
