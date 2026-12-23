@@ -446,6 +446,8 @@ Az első teljes kontinens, 4 kaszt, 1–20. szint, 3 dungeon.
 ### 5. Hamuföld és Fagyperem
 Főleg új tartalom, kevés új kód.
 
+Az alphához hátralévő, kiosztható munka: [FELADATOK.md](FELADATOK.md).
+
 ## Első feladatok, három emberre osztva
 
 Külön modulokban vannak, így nem ütköznek.
