@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "folk.h"
 #include "gfx.h"
 #include "kobold.h"
 #include "market.h"
@@ -40,9 +41,14 @@ const char *ui_name(const char *name) { return name; }
 void gfx_box(const Box *b, rgb c) { (void)b; (void)c; }
 void gfx_translate(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
 bool gfx_visible(int32_t x, int32_t z, int32_t m) { (void)x; (void)z; (void)m; return true; }
-void gfx_glow(bool on) { (void)on; }
+static char voiced[64], plated[4096];
+void voice_say(const char *who, const char *text) { (void)text; snprintf(voiced, sizeof(voiced), "%s", who); }
+void nameplate_add(const char *name, const char *job, int32_t x, int32_t y, int32_t z, rgb a, rgb b, int icon, bool close)
+{
+    (void)x; (void)y; (void)z; (void)a; (void)b; (void)icon; (void)close;
+    snprintf(plated + strlen(plated), sizeof(plated) - strlen(plated), "%s/%s ", name, job ? job : "");
+}
 void gfx_color(rgb c, int s) { (void)c; (void)s; }
-void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t h, int t) { (void)x; (void)y; (void)z; (void)h; (void)t; }
 void kobold_draw(const KoboldLook *l, const Item *e, const KoboldPose *p, int32_t x, int32_t y,
                  int32_t z, int16_t yaw, int f)
 {
@@ -126,6 +132,36 @@ static void test_lines(void)
                 }
     }
     CHECK(slips == 1, "Vazul egyetlen káromkodása");
+}
+
+// Mindenkinek van foglalkozása és hangja, és a tábláján is ez látszik.
+static void test_folk(void)
+{
+    for (int i = 0; i < town_count; i++)
+    {
+        const Npc *npc = &npcs[i];
+        if (npc->shape == LOOK_NONE || !npc->name[0])
+            continue;
+        const char *job = folk_job(npc->name);
+        CHECK(job && job[0], npc->name);
+        check_text(job ? job : "");
+        packet.rewards[0].journal.stage[LINE_MAIN] = STAGES;
+        plated[0] = voiced[0] = 0;
+        town_draw(npc->x * FX_ONE + FX_ONE / 2, npc->z * FX_ONE + FX_ONE / 2, 0);
+        CHECK(strstr(plated, npc->name), npc->name);
+        if (!npc->talk[0][0] || npc->trade == TRADE_CHEST)
+            continue;
+        town_open(npc);
+        CHECK(voiced[0], npc->name);
+        while (town_talking() && !town_close()) {}
+    }
+    for (int i = 0; i < folk_count; i++) // Elgépelt név senkihez nem tartozna
+    {
+        bool used = find(folk_list[i].name);
+        for (int k = 0; k < dialog_line_count && !used; k++)
+            used = dialog_lines[k].speaker && !strcmp(dialog_lines[k].speaker, folk_list[i].name);
+        CHECK(used, folk_list[i].name);
+    }
 }
 
 static void test_places(void)
@@ -307,6 +343,7 @@ int main(void)
     world_init();
     test_lines();
     test_places();
+    test_folk();
     test_flow();
     test_deep_quests();
     if (failures)

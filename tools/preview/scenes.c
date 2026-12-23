@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "chart.h"
 #include "calling.h"
 #include "camera.h"
 #include "chest.h"
@@ -18,6 +19,9 @@
 #include "guide.h"
 #include "kobold.h"
 #include "town.h"
+#include "talk.h"
+#include "folk.h"
+#include "nameplate.h"
 #include "hall_gate.h"
 #include "happen_ui.h"
 #include "live_draw.h"
@@ -40,6 +44,8 @@
 bool dialog_present(const char *who, int stage) { (void)who; (void)stage; return false; }
 bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
 bool talk_active(void) { return false; }
+const DialogLine *talk_line(void) { return NULL; }
+void voice_say(const char *who, const char *text) { (void)who; (void)text; }
 bool talk_next(void) { return false; }
 void talk_end(void) { }
 void talk_draw(const char *title) { (void)title; }
@@ -53,7 +59,7 @@ void net_mate(int species, int hue, int level) { (void)species; (void)hue; (void
 const Passage *doors_here(int32_t x, int32_t z) { (void)x; (void)z; return NULL; }
 const char *drops_hint(void) { return NULL; }
 const char *quest_work_hint(const Hero *hero) { (void)hero; return NULL; }
-void name_text(const char name[NAME_LEN], char out[NAME_TEXT]) { (void)name; strcpy(out, "Morzsa"); }
+void name_text(const char name[NAME_LEN], char out[NAME_TEXT]) { snprintf(out, NAME_TEXT, "%.8s", *name ? name : "Morzsa"); }
 NetState net_state(void) { return NET_OFF; }
 bool net_give(const Item *item, int to) { (void)item; (void)to; return false; }
 bool autosave_now(const Hero *hero) { (void)hero; return true; }
@@ -289,6 +295,30 @@ static void callings(void)
     save("kaszt_fegyverek");
 }
 
+// Névtáblák: hátulról nézve, ahogy a játékos látja a főteret és egy boltot.
+static void plates(void)
+{
+    for (int i = 0; i < folk_count; i++)
+        if (ui_text_width(folk_list[i].job) > 126 || ui_text_width(folk_list[i].name) > 126)
+            printf("TÚL SZÉLES: %s, %s\n", folk_list[i].name, folk_list[i].job), exit(1);
+    static const struct { const char *file; int x, z, back; } views[] = {
+        { "nevtabla_oszlop", 71, 47, 4 }, { "nevtabla_kampo", 66, 49, 4 }, { "nevtabla_kocsma", ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5, 3 },
+        { "nevtabla_kovacs", ROOM_LEFT(ROOM_SMITHY) + 9, ROOM_NORTH(ROOM_SMITHY) + 9, 3 } };
+    for (unsigned v = 0; v < sizeof(views) / sizeof(views[0]); v++)
+        for (int pass = 0; pass < 9; pass++) // Előbb elkészülnek a feliratok, képenként egy
+        {
+            at(views[v].x, views[v].z);
+            look_at(hero.x, hero.z, FX(2), views[v].back * FX_ONE);
+            town_draw(hero.x, hero.z, 20);
+            if (v == 0)
+                nameplate_add("Morzsa", "Harcos 12.", hero.x - FX(1.6), world_height(hero.x, hero.z) + FX(1.7), hero.z - FX(1), RGB15(16, 31, 22), RGB15(20, 25, 22), 0, false);
+            nameplate_draw(20, true);
+            nameplate_upload();
+            if (pass == 8)
+                save(views[v].file);
+        }
+}
+
 static void touch(int x, int y)
 {
     int index = 0;
@@ -331,13 +361,58 @@ static void panels(void)
     touch(path[0][0], path[0][1]);
     for (int k = 0; k < 6; k++)
         for (int f = 0; f <= 10; f++)
-            panel_zoom_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = path[k][0] + (path[k + 1][0] - path[k][0]) * f / 10,
+            panel_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = path[k][0] + (path[k + 1][0] - path[k][0]) * f / 10,
                                       .touch_y = path[k][1] + (path[k + 1][1] - path[k][1]) * f / 10 });
     printf("Töréspontok: %d\n", ink_mine.count);
     panel_changed();
     panel_draw(heroes, 1, 0, 0);
     sub("terkep_rajz");
     panel_close();
+    ink_mine = (Ink){ 0 };
+    // A térkép: helyi és világ, szűrve, nagyítva, társakkal.
+    static const struct { int x, z; } mates[] = { { 0, 0 }, { 58, 40 }, { ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5 }, { 172, 372 } };
+    static const char *const names[] = { "", "Morzsa", "Pamacs", "Bika" };
+    for (int i = 1; i < 4; i++)
+    {
+        heroes[i] = hero;
+        heroes[i].x = mates[i].x * FX_ONE;
+        heroes[i].z = mates[i].z * FX_ONE;
+        heroes[i].look = look_folk(i, i, i, i);
+        packet.players[i].id = i + 1;
+        packet.rewards[i].hp = 100;
+        strncpy(packet.players[i].name, names[i], NAME_LEN);
+    }
+    #define SHOT(name) (panel_changed(), panel_draw(heroes, 4, 0, 0), sub(name))
+    #define TAP(x, y) (touch(x, y), panel_drag(&(Input){ 0 }))
+    SHOT("terkep_korong");
+    TAP(128, 70);
+    SHOT("terkep_varos");
+    TAP(200, 37 + 13 * 2 + 5);
+    SHOT("terkep_boltok");
+    TAP(230, 27);
+    TAP(200, 37 + 13 * 2 + 5);
+    SHOT("terkep_helyek");
+    TAP(180, 27);
+    TAP(200, 37 + 5);
+    TAP(225, 8);
+    SHOT("terkep_vilag");
+    TAP(200, 37 + 13 * 2 + 5);
+    SHOT("terkep_vilag_bolt");
+    TAP(200, 37 + 5);
+    TAP(143, 30);
+    TAP(143, 30);
+    SHOT("terkep_vilag_2");
+    touch(80, 80);
+    panel_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = 50, .touch_y = 60 });
+    panel_draw(heroes, 4, 0, 0);
+    sub("terkep_huzas");
+    panel_drag(&(Input){ 0 });
+    TAP(230, 27);
+    SHOT("terkep_vilag_huzva");
+    panel_close();
+    chart_hide(0);
+    for (int i = 1; i < 4; i++)
+        packet.players[i].id = 0;
     ink_mine = (Ink){ 0 };
     craft_mine.prof = 0;
 }
@@ -346,6 +421,7 @@ void scenes(void)
 {
     world_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    plates();
     callings();
     dens();
     tavern();

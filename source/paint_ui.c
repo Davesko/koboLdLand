@@ -306,7 +306,7 @@ void paint_ui_update(Hero *hero, const Input *input)
     else if (idle > 3 * REST)
         view += 90;
     else if (idle < REST)
-        view += (int16_t)(hero->yaw + 16384 + side_view() - view) / 8;
+        view += fx_turn(view, hero->yaw + 16384 + side_view()) / 8;
     if (k & KEY_B)
         paint_ui_close(hero, false);
     else if (k & (KEY_A | KEY_START))

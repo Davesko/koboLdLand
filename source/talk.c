@@ -21,6 +21,11 @@ bool talk_active(void)
     return line >= 0;
 }
 
+const DialogLine *talk_line(void)
+{
+    return line < 0 ? NULL : &dialog_lines[line];
+}
+
 bool talk_next(void)
 {
     int next = dialog_next(line);

@@ -259,7 +259,7 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     if (camera->locked && !pose->roll)
         direction = fx_heading(camera->target_x - hero->x, camera->target_z - hero->z);
     if (moving || camera->locked)
-        hero->yaw += (int16_t)(direction - hero->yaw) / 4;
+        hero->yaw += fx_turn(hero->yaw, direction) / 4;
 
     ground = world_floor(hero->x, hero->z, hero->y);
     bool deep = ground < SWIM_Y;

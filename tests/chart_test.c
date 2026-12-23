@@ -1,0 +1,322 @@
+// A nagy térkép: szűrő, nagyítás, húzás, jelek és társak. Futtatás: make test
+#include "chart.c"
+
+#include "gfx.h"
+#include "kobold.h"
+#include "story.h"
+
+static int failures;
+static HostPacket packet;
+
+#define CHECK(cond) \
+    do { if (!(cond)) { failures++; printf("HIBA %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+
+static uint8_t screen[UI_HEIGHT][UI_WIDTH];
+uint8_t *ui_row(int y) { CHECK(y >= 0 && y < UI_HEIGHT); return screen[y]; }
+void ui_color(int i, uint16_t c) { (void)i; (void)c; }
+void ui_fill(int x, int y, int w, int h, int color)
+{
+    CHECK(x >= 0 && y >= 0 && x + w <= UI_WIDTH && y + h <= UI_HEIGHT);
+    for (int j = 0; j < h; j++) memset(screen[y + j] + x, color, w);
+}
+void ui_outline(int x, int y, int w, int h, int c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
+int ui_text_width(const char *text) { return 5 * (int)strlen(text); }
+int ui_text(int x, int y, const char *text, int c, bool s) { (void)x; (void)y; (void)c; (void)s; return ui_text_width(text); }
+void ui_text_center(int x, int y, const char *text, int c, bool s) { (void)x; (void)y; (void)text; (void)c; (void)s; }
+void wood(int y, int h) { (void)y; (void)h; }
+void card(int x, int y, int w, int h, int c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
+void label(int x, int y, int c, const char *text) { (void)x; (void)y; (void)c; (void)text; }
+int minimap_ground_color(GroundId g) { return UI_GROUND + 2 * (g == GROUND_BRIDGE ? GROUND_PATH : g); }
+int minimap_prop_color(PropId p) { return p == PROP_NONE ? -1 : NIGHT; }
+bool story_open(const Passage *gate) { (void)gate; return true; }
+bool story_may_enter(int x, int z) { (void)x; (void)z; return true; }
+int story_stage(void) { return 0; }
+const HostPacket *net_party(void) { return &packet; }
+int net_local_slot(void) { return 0; }
+void route_update(int x, int z, int a, int b) { (void)x; (void)z; (void)a; (void)b; }
+int route_trace(int x, int z, RoutePoint *out, int max) { (void)x; (void)z; (void)out; (void)max; return 0; }
+
+
+// --- Amit a town és a craft_work hívna ---
+void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
+bool net_craft_busy(void) { return false; }
+void panel_notice(const char *text) { (void)text; }
+void panel_changed(void) { }
+bool panel_close(void) { return false; }
+void market_open(int kind) { (void)kind; }
+bool market_close(void) { return false; }
+void sfx_play(int sound, int32_t distance) { (void)sound; (void)distance; }
+void effects_burst(int32_t x, int32_t y, int32_t z, rgb c) { (void)x; (void)y; (void)z; (void)c; }
+void effects_dust(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
+const char *ui_name(const char *name) { return name; }
+void gfx_box(const Box *b, rgb c) { (void)b; (void)c; }
+void gfx_translate(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
+bool gfx_visible(int32_t x, int32_t z, int32_t m) { (void)x; (void)z; (void)m; return true; }
+void voice_say(const char *who, const char *text) { (void)who; (void)text; }
+void nameplate_add(const char *name, const char *job, int32_t x, int32_t y, int32_t z, rgb a, rgb b, int icon, bool close)
+{
+    (void)name; (void)job; (void)x; (void)y; (void)z; (void)a; (void)b; (void)icon; (void)close;
+}
+void kobold_draw(const KoboldLook *l, const Item *e, const KoboldPose *p, int32_t x, int32_t y, int32_t z, int16_t yaw, int f)
+{
+    (void)l; (void)e; (void)p; (void)x; (void)y; (void)z; (void)yaw; (void)f;
+}
+
+static Hero heroes[NET_MAX_PLAYERS];
+
+static void stand(int who, int x, int z)
+{
+    heroes[who].x = x * FX_ONE;
+    heroes[who].z = z * FX_ONE;
+}
+static void draw(void) { chart_draw(heroes, NET_MAX_PLAYERS, 0, 0); }
+static void press(int x, int y)
+{
+    chart_touch(&heroes[0], x, y);
+    chart_drag(&(Input){ 0 });
+    draw();
+}
+static void slide(int x, int y, int to_x, int to_y)
+{
+    chart_touch(&heroes[0], x, y);
+    for (int i = 1; i <= 8; i++)
+    {
+        chart_drag(&(Input){ .held = KEY_TOUCH, .touch_x = x + (to_x - x) * i / 8, .touch_y = y + (to_y - y) * i / 8 });
+        draw();
+    }
+    chart_drag(&(Input){ 0 });
+    draw();
+}
+static const Mark *find(const char *name)
+{
+    for (int i = 0; i < mark_count; i++)
+        if (!strcmp(marks[i].name, name))
+            return &marks[i];
+    return NULL;
+}
+static bool only(int color)
+{
+    for (int i = 0; i < mark_count; i++)
+        if (marks[i].color != color)
+            return false;
+    return mark_count > 0;
+}
+
+static void test_filter(void)
+{
+    chart_hide(0);
+    chart_filter(SEE_SHOP + 1); // Mindenből egy érintéssel csak a boltok
+    for (See k = 0; k < SEE_COUNT; k++)
+        CHECK(chart_sees(k) == (k == SEE_SHOP));
+    chart_filter(SEE_MATE + 1);
+    CHECK(chart_sees(SEE_SHOP) && chart_sees(SEE_MATE) && !chart_sees(SEE_HALL));
+    chart_filter(SEE_SHOP + 1);
+    chart_filter(SEE_MATE + 1); // Az utolsó is ki: üres térkép nem marad
+    CHECK(chart_hidden() == 0);
+    chart_hide(255);            // Hibás mentés sem rejthet el mindent
+    CHECK(chart_hidden() == 0);
+}
+
+static void test_town(void)
+{
+    stand(0, 68, 48);
+    chart_show(&heroes[0]);
+    draw();
+    CHECK(state == LOCAL && full.w == 64);
+    press(200, ROW_Y + (SEE_SHOP + 1) * ROW_H + 5);
+    CHECK(only(BLUE));
+    // A boltosok zöme bent van: az ajtajánál kell látszaniuk.
+    int inside = 0;
+    for (int i = 0; i < mark_count; i++)
+        inside += marks[i].place != NULL;
+    CHECK(inside >= 5);
+    // Rábökve megnevezi, a cél az ajtó.
+    const Mark *shop = NULL;
+    for (int i = 0; i < mark_count && !shop; i++)
+        if (marks[i].place && marks[i].px < KEYS_X - 8)
+            shop = &marks[i];
+    CHECK(shop != NULL);
+    int x = shop->x, z = shop->z, px = shop->px, py = shop->py;
+    char name[32];
+    snprintf(name, sizeof(name), "%s", shop->name);
+    press(px + 2, py - 1);
+    CHECK(pin.set && pin.x == x && pin.z == z && strstr(caption, name));
+    press(px, py);
+    CHECK(!pin.set);
+    // A lista ugyanezt szűri, és nincs rajta kétszer senki.
+    Place p, q;
+    int listed = 0;
+    while (place_at(&heroes[0], listed, &p))
+    {
+        CHECK(p.color == BLUE);
+        for (int i = 0; i < listed; i++)
+            CHECK(place_at(&heroes[0], i, &q) && q.name != p.name);
+        listed++;
+    }
+    CHECK(listed >= mark_count);
+    chart_hide(0);
+    draw();
+    CHECK(!only(BLUE));
+    chart_close();
+}
+
+static void test_view(void)
+{
+    static const int16_t where[][2] = { { 68, 48 }, { 3, 3 }, { 300, 500 }, { REALM_X + 20, 20 }, { ABYSS_X + 20, 20 } };
+    for (unsigned w = 0; w < sizeof(where) / sizeof(where[0]); w++)
+    {
+        stand(0, where[w][0], where[w][1]);
+        chart_world();
+        draw();
+        int steps = zoom_max();
+        CHECK(steps >= 2 && steps <= 9);
+        for (int k = 0; k <= steps; k++)
+        {
+            CHECK(zoom == k);
+            // Ide-vissza: a képpont mezője ugyanoda rajzolódik.
+            for (int y = CHART_Y; y < CHART_Y + CHART_H; y += 3)
+                for (int x = CHART_X; x < CHART_X + CHART_W; x += 3)
+                {
+                    int a, b, near = 1 + 256 / step;
+                    if (cell_at(x, y, &a, &b))
+                        CHECK(abs(point_x(a) - x) <= near && abs(point_y(b) - y) <= near);
+                }
+            CHECK(on_chart(point_x(where[w][0]), point_y(where[w][1])));
+            press(KEYS_X + 8, KEYS_Y + 8);
+        }
+        CHECK(zoom == steps);
+        // Húzásra követi a tollat, nem tesz le jelet, és nem megy ki a helyről.
+        int a, b, c, d;
+        if (cell_at(80, 80, &a, &b))
+        {
+            slide(80, 80, 60, 70);
+            CHECK(!pin.set && !slide_x && !slide_y);
+            bool edge = origin_x == (full.x + full.w) * 256 - CHART_W * step || origin_z == (full.z + full.h) * 256 - CHART_H * step
+                        || origin_x == full.x * 256 || origin_z == full.z * 256;
+            CHECK(edge || (cell_at(60, 70, &c, &d) && abs(a - c) <= 1 && abs(b - d) <= 1));
+        }
+        for (int i = 0; i < 40; i++)
+            slide(20, 30, 130, 140);
+        CHECK(origin_x <= full.x * 256 && origin_z <= full.z * 256);
+        press(KEYS_X + 8, KEYS_Y + 2 * KEY_STEP + 8); // Én
+        CHECK(follow && on_chart(point_x(where[w][0]), point_y(where[w][1])));
+        chart_close();
+    }
+}
+
+// Húzás közben más helyre kerül: az új hely képe jön, nem a régi csúszik tovább.
+static void test_switch(void)
+{
+    stand(0, 68, 48);
+    chart_world();
+    draw();
+    press(KEYS_X + 8, KEYS_Y + 8);
+    chart_touch(&heroes[0], 80, 80);
+    chart_drag(&(Input){ .held = KEY_TOUCH, .touch_x = 40, .touch_y = 50 });
+    draw();
+    CHECK(slide_x || slide_y);
+    stand(0, REALM_X + 20, 20);
+    draw();
+    chart_drag(&(Input){ 0 });
+    draw();
+    CHECK(follow && !slide_x && !slide_y && made.x == origin_x && made.z == origin_z);
+    CHECK(within(full, REALM_X + 20, 20) && on_chart(point_x(REALM_X + 20), point_y(20)));
+    chart_close();
+}
+
+// Az egész világot nézve településenként egy bolt jele látszik.
+static void test_overview(void)
+{
+    stand(0, 68, 48);
+    chart_hide(255 ^ 1 << SEE_SHOP);
+    chart_world();
+    draw();
+    CHECK(step > 256 && only(BLUE));
+    for (int i = 0; i < mark_count; i++)
+        for (int j = 0; j < i; j++)
+            CHECK(!settlement_at(marks[i].x, marks[i].z)
+                  || settlement_at(marks[i].x, marks[i].z) != settlement_at(marks[j].x, marks[j].z));
+    chart_hide(0);
+    chart_close();
+}
+
+static void test_mates(void)
+{
+    stand(0, 68, 48);
+    for (int i = 1; i < NET_MAX_PLAYERS; i++)
+        packet.players[i].id = i + 1;
+    memcpy(packet.players[1].name, "Anna", 4);
+    memcpy(packet.players[2].name, "Bela", 4);
+    memcpy(packet.players[3].name, "Cili", 4);
+    stand(1, 80, 60);
+    stand(2, ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5); // A kocsmában
+    stand(3, REALM_X + 30, 30);                                      // Túlfüstön
+    chart_world();
+    draw();
+    const Passage *tavern = &gates[inner_gate(ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5)];
+    const Mark *anna = find("Anna"), *bela = find("Bela"), *cili = find("Cili");
+    CHECK(anna && anna->x == 80 && anna->z == 60);
+    CHECK(bela && bela->x == tavern->x && bela->z == tavern->z);
+    CHECK(cili && !realm(cili->x, cili->z)); // Az odavezető portálnál
+    press(225, 8);                           // Túlfüst térképe
+    cili = find("Cili");
+    CHECK(cili && cili->x == REALM_X + 30 && !find("Anna"));
+    chart_close();
+    // Szobában csak az látszik, aki ugyanott van.
+    stand(0, ROOM_LEFT(ROOM_TAVERN) + 9, ROOM_NORTH(ROOM_TAVERN) + 9);
+    chart_show(&heroes[0]);
+    draw();
+    CHECK(find("Bela") && !find("Anna") && !find("Cili"));
+    chart_hide(1 << SEE_MATE);
+    draw();
+    CHECK(!find("Bela"));
+    chart_hide(0);
+    chart_close();
+}
+
+// Minden nagyításnál és minden sarokban elfér a jelek tömbje és a kép.
+static void test_everywhere(void)
+{
+    craft_mine.prof = PROF_SMITH;
+    for (int i = 0; i < settlement_count; i++)
+    {
+        stand(0, settlements[i].x + 1, settlements[i].z + 1);
+        chart_show(&heroes[0]);
+        draw();
+        CHECK(state == LOCAL);
+        for (int k = 0; k < 6; k++)
+            press(KEYS_X + 8, KEYS_Y + 8);
+        chart_close();
+    }
+    for (int k = 0; k < ROOM_COUNT; k++)
+    {
+        stand(0, ROOM_LEFT(k) + 7, ROOM_NORTH(k) + 7);
+        chart_show(&heroes[0]);
+        draw();
+        press(60, 80);
+        CHECK(!pin.set); // Bent nincs értelme jelet tenni
+        chart_close();
+    }
+    chart_world();
+    draw();
+    CHECK(mark_count < MARKS);
+    press(230, CHART_Y + 5);
+    press(200, ROW_Y + 5);
+    CHECK(pin.set && pin.x == lands[0].x && zoom == 2);
+    chart_close();
+}
+
+int main(void)
+{
+    world_init();
+    test_filter();
+    test_town();
+    test_view();
+    test_switch();
+    test_overview();
+    test_mates();
+    test_everywhere();
+    if (!failures)
+        printf("A térkép rendben: szűrő, nagyítás, húzás, társak\n");
+    return failures != 0;
+}
