@@ -115,6 +115,22 @@ lusta. A csapatban élők egymásnak is segítenek, a többi csak magáért harc
 vidéknek saját szinttartománya van, a belépéstől befelé erősödik. Minden vidéken él
 egy ritka, nevesített szörny is, a térképen ezüst pont jelzi.
 
+**Saját fogások [KIPRÓBÁLÁS ALATT]** (`source/tricks.c`) Több fajnak van olyan
+mozdulata, amire más a jó válasz:
+
+| Ellenfél | Fogása | Teendő |
+| --- | --- | --- |
+| Nyálka, Hiúz | Oda ugrik, ahol az előjelkor álltál | Lépj el |
+| Farkas, Dérfarkas | Félholtan egyszer társat hív | Üsd le vonyítás közben |
+| Borostyánbogár | Elölről páncélos | Kerülj mögé, amíg üt |
+| Behajtó liba | Találatkor garast lop | Győzd le, visszakapod |
+| Pöfeteg | Halála után felrobban | Fuss a körből |
+| Skorpió | Mérgez | Ne hagyd, hogy eltaláljon |
+| Homokjós | Közelről odébb tűnik | Utána pihen, akkor érd utol |
+
+Néhány tábornak **elit** vezére van, mindig ugyanazoknak. Nagyobb, erősebb, többet
+ér, és a tetemét kisjátékban ki lehet fosztani.
+
 **Főellenségek [KIPRÓBÁLÁS ALATT]** Az első a Bányarém a bánya előtt
 (`source/boss.c`). Minden nagy ütését szín jelzi előre a talajon:
 
@@ -317,6 +333,29 @@ gyengébb. Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbr
 Típusok: ölj meg, gyűjts, kísérj, beszélj, főellenség. A történet fő
 küldetésláncon halad, a mellékküldetések adják a farmolás célját. A csoport
 közös ölései mindenkinél számítanak.
+
+**Érintős kisjátékok [KIPRÓBÁLÁS ALATT]** (`source/quest_game.c`) Egyes küldetések
+végén a legyőzött ellenfél teteménél vagy egy helyszínen az alsó képernyőn kell
+dolgozni. **[ELDÖNTVE]** A kisjáték mindig a küldetés történetéhez illik, és ahol
+lehet, a megoldás kulcsa a felső képernyőn látszik:
+
+| Kisjáték | Mit kell csinálni | Fent |
+| --- | --- | --- |
+| Gatyahalászat | Kidörgölni a gatyát a nyálkából, mielőtt visszafolyik | Átlátszik, hol van |
+| Hideg szív | Kikalapálni a szívet a jégből | Dereng a helye |
+| Aláírásra kész | Összerakni a csontvázat | Melyik színű csont hova való |
+| Idegen poggyász | Bőrönd számzára | A kód |
+| Csúszós bőr | Egyenletes tempóban lehúzni | A tetem |
+| Sorompófestés | Kifesteni a sorompót | A minta |
+| Alvó vendég | Kicsenni a kulcsot | Kinyitja-e a szemét |
+
+A nyom követése (tollak) is küldetéstípus.
+
+**Világesemények [KIPRÓBÁLÁS ALATT]** (`source/events.c`) A nyílt világban
+időnként történik valami a játékosok közelében, egyszerre egy: kirabolt szekér,
+amit utána el kell kísérni, három hullám behajtó liba, magányos elit óriás, vagy
+menekülő kincsvakond. A térképen villogó pont jelzi, és minden közeli résztvevő
+kap érte jutalmat.
 
 ## Világ [JAVASLAT]
 

@@ -170,6 +170,11 @@ egy fokozattal fejleszti a fegyvert. Az ellenfelek
 állandó táborokban élnek, egyszerre legfeljebb négy csapat ébren.
 A csoport együtt utazzon.
 
+Ha a legyőzött ellenfél teteménél a szalag kisjátékot ajánl, A indítja, és az
+érintőceruzával kell megoldani. A segítség a felső képernyőn látszik. A B
+abbahagyja, a tetem ilyenkor megmarad. Kisjáték közben a harc nem áll meg.
+A térkép villogó pontja világeseményt jelez.
+
 ## Mesterségek
 
 - Alsókortyban hét mester tanít, az első mesterség ingyenes. Egyszerre egy lehet.
