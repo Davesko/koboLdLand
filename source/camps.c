@@ -4,18 +4,18 @@
 #include <string.h>
 
 #include "net_party.h"
+#include "nodes.h"
+#include "packs.h"
 #include "regions.h"
 #include "world.h"
 
-#define SPACING   16  // Mező: ekkora négyzetenként egy tábor
+#define SPACING   10  // Mező: ekkora négyzetenként egy tábor
 #define WAKE      (15 * 16)
 #define SLEEP     (20 * 16)
 #define UNSEEN    (13 * 16) // Ezen túl biztosan nem látszik
-#define NOTICE    (5 * 16)
 #define HELP      (7 * 16)
 #define LEASH     (13 * 16)
 #define LOSE      (11 * 16)
-#define ROAM      40
 
 static Camp camps[CAMP_MAX];
 static int count;
@@ -52,6 +52,10 @@ static bool good_place(int x, int z)
     for (int i = 0; i < gate_count; i++)
         if (distance2(x, z, gates[i].x, gates[i].z) < 5 * 5)
             return false;
+    // Műhelynél senki ne zavarja a munkát.
+    for (int i = 0; i < station_count; i++)
+        if (distance2(x, z, stations[i].x, stations[i].z) < 10 * 10)
+            return false;
     for (int i = -2; i <= 2; i++)
         if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL
             || world_prop(x, z + i) == PROP_CAVE_WALL)
@@ -59,31 +63,90 @@ static bool good_place(int x, int z)
     return true;
 }
 
+// Ki lakja a helyet: a vidék fajai közül, a súlyuk szerint. Mindig ugyanaz.
+static void settle(Camp *c, uint32_t r)
+{
+    int total = 0, slot = 0;
+    for (int i = 0; region_pack(c->area, i); i++)
+        total += region_pack(c->area, i)->weight;
+    for (int left = r % total; left >= region_pack(c->area, slot)->weight; slot++)
+        left -= region_pack(c->area, slot)->weight;
+    const Pack *pack = region_pack(c->area, slot);
+    c->kind = pack->kind;
+    c->count = pack->min + (r >> 12) % (pack->max - pack->min + 1);
+    c->level = region_level(c->area, c->x, c->z);
+}
+
+static void add_place(int x, int z, uint32_t r)
+{
+    camps[count] = (Camp){ .x = x, .z = z, .area = habitat(x, z) };
+    settle(&camps[count++], r);
+}
+
+// Ahova egy küldetés szörnyért küld, ott lakjon is ilyen.
+static void promise(int x, int z, int kind)
+{
+    int best = -1, best_d = 11 * 11 + 1;
+    for (int i = 0; i < count; i++)
+    {
+        int d = distance2(x, z, camps[i].x, camps[i].z);
+        const Pack *own = NULL;
+        for (int k = 0; region_pack(camps[i].area, k); k++)
+            if (region_pack(camps[i].area, k)->kind == kind)
+                own = region_pack(camps[i].area, k);
+        if (d <= 11 * 11 && camps[i].kind == kind)
+            return;
+        // Zöldhon közepén két faj is kell: a másikét ne vegye el.
+        if (own && d < best_d && !(kind == MOB_WOLF && camps[i].kind == MOB_SLIME && d < 5 * 5))
+        {
+            best_d = d;
+            best = i;
+        }
+    }
+    if (best < 0)
+        return;
+    for (int k = 0; region_pack(camps[best].area, k); k++)
+        if (region_pack(camps[best].area, k)->kind == kind)
+            camps[best].count = region_pack(camps[best].area, k)->max;
+    camps[best].kind = kind;
+}
+
 static void find_places(void)
 {
     // Kis helyek, amiket a rács kihagyna, de küldetés vezet oda.
-    static const int16_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { IN_ROOM(MINE, 7, 8) },
-        {104,176}, {108,240}, {108,280} };
-    enum { FIXED_COUNT=sizeof(fixed)/sizeof(fixed[0]) };
+    static const int16_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { IN_ROOM(MINE, 7, 8) }, { 108, 42 },
+                                        { 104, 176 }, { 108, 240 }, { 108, 280 },
+                                        { 103, 232 }, { 113, 231 }, { 101, 245 }, { 114, 248 }, // Borostyánlépcső
+                                        { 100, 277 }, { 113, 271 }, { 112, 288 } };             // Vihartű
+    enum { FIXED = sizeof(fixed) / sizeof(fixed[0]) };
+    static const struct { int16_t x, z; uint8_t kind; } wanted[] = {
+        { 52, 52, MOB_SLIME }, { 52, 52, MOB_WOLF }, { 44, 132, MOB_GOOSE }, { 12, 100, MOB_BONES },
+        { 108, 44, MOB_REEF_CRAB }, { 172, 52, MOB_LAVA_GIANT }, { 260, 52, MOB_WARDEN_ICE }, { 58, 203, MOB_SHADE },
+        { 166, 203, MOB_MAGMA }, { 250, 187, MOB_FROST }, { 52, 108, MOB_SLIME }, { 60, 108, MOB_SPORE },
+        { 362, 72, MOB_WILD_PIANO }, { 362, 233, MOB_STUB }, { 104, 176, MOB_LANTERN }, { 108, 240, MOB_SANDMAGE },
+        { 108, 240, MOB_SCARAB }, { 108, 280, MOB_THUNDERBIRD }, { 108, 280, MOB_RIMEWOLF },
+    };
     count = 0;
-    for (int i = 0; i < FIXED_COUNT; i++)
-        camps[count++] = (Camp){ fixed[i][0], fixed[i][1], habitat(fixed[i][0], fixed[i][1]) };
+    for (int i = 0; i < FIXED; i++)
+        add_place(fixed[i][0], fixed[i][1], 0);
     for (int gz = 0; gz * SPACING + 8 < OUTDOOR_DEPTH; gz++)
         for (int gx = 0; gx * SPACING + 8 < REGION_WIDTH; gx++)
-            for (int i = 0; i < 16 && count < CAMP_MAX; i++)
+            for (int i = 0; i < 12 && count < CAMP_MAX; i++)
             {
                 uint32_t r = scramble(gx * 7919 + gz * 104729 + i * 31 + 5);
-                int x = gx * SPACING + 5 + (int)(r % 7), z = gz * SPACING + 5 + (int)(r / 7 % 7);
+                int x = gx * SPACING + 3 + (int)(r % 4), z = gz * SPACING + 3 + (int)(r / 7 % 4);
                 if (!good_place(x, z))
                     continue;
                 bool crowded = false;
-                for (int k = 0; k < FIXED_COUNT; k++)
+                for (int k = 0; k < FIXED; k++)
                     crowded |= distance2(x, z, camps[k].x, camps[k].z) < 10 * 10;
                 if (crowded)
                     continue;
-                camps[count++] = (Camp){ x, z, habitat(x, z) };
+                add_place(x, z, scramble(r + 99));
                 break;
             }
+    for (unsigned i = 0; i < sizeof(wanted) / sizeof(wanted[0]); i++)
+        promise(wanted[i].x, wanted[i].z, wanted[i].kind);
 }
 
 int camp_count(void)
@@ -125,54 +188,87 @@ static int camp_distance(const NetParty *p, int camp, int *who)
     return nearest_player(p, camps[camp].x * 16, camps[camp].z * 16, who);
 }
 
+int camp_slot(const NetParty *p, int camp, int member)
+{
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        if (p->camps.camp[m] == camp && p->camps.member[m] == member)
+            return m;
+    return -1;
+}
+
+static bool awake(const NetParty *p, int camp)
+{
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        if (p->camps.camp[m] == camp)
+            return true;
+    return false;
+}
+
+static int all_dead(const Camp *c) { return (1 << c->count) - 1; }
+
 void camps_reset(NetParty *p)
 {
     camp_count();
     memset(&p->camps, 0, sizeof(p->camps));
-    for (int g = 0; g < GROUP_COUNT; g++)
-        p->camps.active[g] = -1;
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        p->camps.camp[m] = -1;
 }
 
-static void put_to_sleep(NetParty *p, int group)
+static void put_to_sleep(NetParty *p, int camp)
 {
-    int camp = p->camps.active[group];
     // A kihűlt óra akkor támasztja fel őket, amikor már senki sem látja.
-    if (camp >= 0 && !p->camps.timer[camp])
+    if (!p->camps.timer[camp])
         p->camps.dead[camp] = 0;
-    p->camps.active[group] = -1;
-    for (int m = group * GROUP_SIZE; m < (group + 1) * GROUP_SIZE; m++)
-        party_remove_mob(p, m);
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        if (p->camps.camp[m] == camp)
+        {
+            p->camps.camp[m] = -1;
+            party_remove_mob(p, m);
+        }
 }
 
-static void wake_up(NetParty *p, int group, int camp)
+static bool free_slot(const NetParty *p, int m)
 {
-    static const int8_t place[GROUP_SIZE][2] = { { 0, -10 }, { -22, 10 }, { 22, 10 } };
+    return p->camps.camp[m] == -1 && !p->camps.rest[m];
+}
+
+// A vidék nevesített szörnye néha elfoglal egy tábort.
+static int rare_guest(NetParty *p, const Camp *c)
+{
+    int kind = region_rare(c->area);
+    if (!kind || c->level < 4 || p->camps.rare_rest[c->area] || p->camps.dead[c - camps]
+        || !rng_chance(&p->rng, 1, RARE_CHANCE))
+        return 0;
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        if (p->view.mobs[m].hp && p->view.mobs[m].kind == kind)
+            return 0;
+    return kind;
+}
+
+static void wake_up(NetParty *p, int first, int camp)
+{
+    // A falka szorosan áll, a magának élők szétszórva.
+    static const int8_t place[PACK_MAX][2] = { { 0, -10 }, { -10, 6 }, { 10, 7 }, { -4, 14 }, { 13, -9 } };
     const Camp *c = &camps[camp];
-    int who = 0;
-    camp_distance(p, camp, &who);
-    p->camps.active[group] = camp;
-    for (int m = 0; m < GROUP_SIZE; m++)
+    int rare = rare_guest(p, c), n = rare ? 1 : c->count, slot = first;
+    int spread = c->count == 1 ? 0 : mob_social(c->kind) ? 2 : 4;
+    for (int k = 0; k < n; k++)
     {
-        int slot = group * GROUP_SIZE + m, kind = resident(c->area, m);
-        if (!kind || p->camps.dead[camp] & 1 << m)
+        if (p->camps.dead[camp] & 1 << k)
             continue;
-        int level = p->view.rewards[who].progress.level;
-        if (kind == MOB_LYNX || kind == MOB_WARDEN_ICE)
-            level += 3;
-        party_add_mob(p, slot, kind, level, c->x * 16 + 8 + place[m][0],
-                      c->z * 16 + 8 + place[m][1]);
+        while (slot < CAMP_SLOTS && !free_slot(p, slot))
+            slot++;
+        if (slot >= CAMP_SLOTS)
+            return;
+        party_place_mob(p, slot, rare ? rare : c->kind, c->level + (rare ? 2 : k & 1),
+                        c->x * 16 + 8 + place[k][0] * spread, c->z * 16 + 8 + place[k][1] * spread);
+        p->camps.camp[slot] = camp;
+        p->camps.member[slot] = k;
         p->minds[slot].leashed = true;
         p->minds[slot].wait = rng_range(&p->rng, 20, 200);
     }
-    tame_wake(p, group);
-}
-
-static bool cleared(const NetParty *p, int group)
-{
-    for (int m = group * GROUP_SIZE; m < (group + 1) * GROUP_SIZE; m++)
-        if (p->view.mobs[m].hp)
-            return false;
-    return true;
+    if (!rare)
+        tame_wake(p, camp);
 }
 
 // Akik elég közel vannak az ébredéshez. Egyszer kell végignézni a sok tábort, nem
@@ -197,82 +293,110 @@ static int find_close(const NetParty *p, int16_t close[CLOSE_MAX])
     return found;
 }
 
+static bool calm(const NetParty *p, int camp)
+{
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        if (p->camps.camp[m] == camp && p->minds[m].state != MOB_PATROL)
+            return false;
+    return true;
+}
+
+// Felébreszti a legközelebbi tábort, amelyiknek van és csinálható hely. Csak
+// olyat altat el érte, amelyiket senki sem láthatja, és nem verekszik.
 static void choose(NetParty *p, int first, const int16_t close[], int close_count)
 {
+    int room = 0, far[CAMP_SLOTS];
+    for (int m = first; m < CAMP_SLOTS; m++)
+    {
+        room += free_slot(p, m);
+        far[m] = p->camps.camp[m] < 0 || !calm(p, p->camps.camp[m]) ? 0 : camp_distance(p, p->camps.camp[m], NULL);
+    }
     int best = -1, best_d = WAKE * WAKE;
     for (int i = 0; i < close_count; i++)
     {
-        int c = close[i];
-        if (p->camps.dead[c] == (1 << GROUP_SIZE) - 1)
+        int c = close[i], d = camp_distance(p, c, NULL), could = room;
+        if (d >= best_d || p->camps.dead[c] == all_dead(&camps[c]) || awake(p, c))
             continue;
-        bool awake = false;
-        for (int g = 0; g < GROUP_COUNT; g++)
-            awake |= p->camps.active[g] == c;
-        int d = awake ? 1 << 30 : camp_distance(p, c, NULL);
-        if (d < best_d)
-        {
-            best_d = d;
-            best = c;
-        }
+        for (int m = first; m < CAMP_SLOTS; m++)
+            could += far[m] > UNSEEN * UNSEEN && far[m] > d;
+        if (could < camps[c].count - __builtin_popcount(p->camps.dead[c]))
+            continue;
+        best_d = d;
+        best = c;
     }
     if (best < 0)
         return;
-
-    int free = -1, far = UNSEEN * UNSEEN;
-    for (int g = first; g < GROUP_COUNT; g++)
+    int need = camps[best].count - __builtin_popcount(p->camps.dead[best]);
+    while (room < need)
     {
-        if (g == p->happen.group && g)
-            continue; // Egy eseményé
-        int camp = p->camps.active[g];
-        if (camp < 0)
-        {
-            free = g;
-            break;
-        }
-        // Betelt: csak olyat vált le, amelyiket senki sem láthatja.
-        int d = cleared(p, g) ? 1 << 29 : camp_distance(p, camp, NULL);
-        if (d > far && d > best_d)
-        {
-            far = d;
-            free = g;
-        }
+        int worst = -1;
+        for (int m = first; m < CAMP_SLOTS; m++)
+            if (p->camps.camp[m] >= 0 && far[m] > UNSEEN * UNSEEN && far[m] > best_d
+                && (worst < 0 || far[m] > far[worst]))
+                worst = m;
+        if (worst < 0)
+            return;
+        put_to_sleep(p, p->camps.camp[worst]);
+        room = 0;
+        for (int m = first; m < CAMP_SLOTS; m++)
+            room += free_slot(p, m);
     }
-    if (free < 0)
-        return;
-    put_to_sleep(p, free);
-    wake_up(p, free, best);
+    wake_up(p, first, best);
 }
 
-int camps_lend(NetParty *p)
+int camps_lend(NetParty *p, int n)
 {
-    for (int g = GROUP_COUNT - 1; g > 0; g--)
+    for (int first = CAMP_SLOTS - n; first >= WAVE_COUNT; first--)
     {
-        int camp = p->camps.active[g];
-        if (camp >= 0 && !cleared(p, g) && camp_distance(p, camp, NULL) <= UNSEEN * UNSEEN)
+        bool good = true;
+        for (int m = first; m < first + n; m++)
+        {
+            int camp = p->camps.camp[m];
+            good &= free_slot(p, m) || (camp >= 0 && calm(p, camp) && camp_distance(p, camp, NULL) > UNSEEN * UNSEEN);
+        }
+        if (!good)
             continue;
-        put_to_sleep(p, g);
-        return g;
+        for (int m = first; m < first + n; m++)
+        {
+            if (p->camps.camp[m] >= 0)
+                put_to_sleep(p, p->camps.camp[m]);
+            p->camps.camp[m] = CAMP_LENT;
+        }
+        return first;
     }
     return 0;
+}
+
+void camps_return(NetParty *p, int first, int n)
+{
+    for (int m = first; m < first + n; m++)
+        if (p->camps.camp[m] == CAMP_LENT)
+            p->camps.camp[m] = -1;
 }
 
 void camps_tick(NetParty *p, bool dungeon)
 {
     CampState *s = &p->camps;
-    // Az első csoport helye azonnal kell a kazamata hullámának, később már azt törölné.
-    if (dungeon && s->active[0] >= 0)
-        put_to_sleep(p, 0);
+    int first = dungeon ? WAVE_COUNT : 0;
+    // Az első helyek azonnal kellenek a kazamata hullámának, később már azt törölné.
+    for (int m = 0; m < CAMP_SLOTS; m++)
+    {
+        if (s->rest[m])
+            s->rest[m]--;
+        if (m < first && s->camp[m] >= 0)
+            put_to_sleep(p, s->camp[m]);
+    }
     if (++s->clock >= 60)
     {
         s->clock = 0;
+        for (unsigned i = 0; i < sizeof(s->rare_rest) / sizeof(s->rare_rest[0]); i++)
+            if (s->rare_rest[i])
+                s->rare_rest[i]--;
         for (int c = 0; c < count; c++)
         {
             if (!s->timer[c] || --s->timer[c])
                 continue;
-            bool awake = false;
-            for (int g = 0; g < GROUP_COUNT; g++)
-                awake |= s->active[g] == c;
-            if (!awake && camp_distance(p, c, NULL) > UNSEEN * UNSEEN)
+            if (!awake(p, c) && camp_distance(p, c, NULL) > UNSEEN * UNSEEN)
                 s->dead[c] = 0;
             else
                 s->timer[c] = 1; // Amíg ott állnak, nem jelenik meg az orruk előtt
@@ -280,43 +404,58 @@ void camps_tick(NetParty *p, bool dungeon)
     }
     if (s->clock % 6)
         return;
-    for (int g = dungeon; g < GROUP_COUNT; g++)
-        if (s->active[g] >= 0 && camp_distance(p, s->active[g], NULL) > SLEEP * SLEEP)
-            put_to_sleep(p, g);
+    for (int m = first; m < CAMP_SLOTS; m++)
+        if (s->camp[m] >= 0 && camp_distance(p, s->camp[m], NULL) > SLEEP * SLEEP)
+            put_to_sleep(p, s->camp[m]);
     int16_t close[CLOSE_MAX];
     int found = find_close(p, close);
-    for (int i = 0; i < GROUP_COUNT; i++)
-        choose(p, dungeon, close, found);
+    for (int i = 0; i < 4; i++)
+        choose(p, first, close, found);
 }
 
 void camps_killed(NetParty *p, int mob)
 {
-    int camp = mob < GROUP_COUNT * GROUP_SIZE ? p->camps.active[mob / GROUP_SIZE] : -1;
+    int camp = mob < CAMP_SLOTS ? p->camps.camp[mob] : -1;
     if (camp < 0)
         return;
-    p->camps.dead[camp] |= 1 << mob % GROUP_SIZE;
+    int kind = p->view.mobs[mob].kind;
+    if (mob_rare(kind))
+    {
+        p->camps.dead[camp] = all_dead(&camps[camp]);
+        p->camps.rare_rest[camps[camp].area] = RARE_REST;
+    }
+    else
+        p->camps.dead[camp] |= 1 << p->camps.member[mob];
     p->camps.timer[camp] = CAMP_RESPAWN;
+    p->camps.camp[mob] = -1;
+    p->camps.rest[mob] = 90;
 }
 
-// Az egész csapat egyszerre támad.
+// Akit megütöttek, az támad. Hogy a fajtársai is, az a fajon múlik. A kazamata
+// őrei mindig együtt mozdulnak.
 void camps_alert(NetParty *p, int mob, int player)
 {
     if (mob >= BOSS)
         return;
     const ArenaMob *hit = &p->view.mobs[mob];
-    int first = mob / GROUP_SIZE * GROUP_SIZE;
-    for (int m = first; m < first + GROUP_SIZE; m++)
+    bool wild = p->camps.camp[mob] >= 0, social = !wild || mob_social(hit->kind);
+    int helpers = 0;
+    for (int m = 0; m < CAMP_SLOTS; m++)
     {
         const ArenaMob *other = &p->view.mobs[m];
         MobBrain *mind = &p->minds[m];
-        if (!other->hp || mind->state == MOB_HUNT
-            || (m != mob && distance2(other->x, other->y, hit->x, hit->y) > HELP * HELP))
+        if (!other->hp || mind->state == MOB_HUNT)
+            continue;
+        if (m != mob && (!social || (p->camps.camp[m] >= 0) != wild
+                         || (wild && mob_base(other->kind) != mob_base(hit->kind))
+                         || distance2(other->x, other->y, hit->x, hit->y) > HELP * HELP))
             continue;
         mind->state = MOB_HUNT;
         mind->blocked = 0;
         p->target[m] = player;
         if (p->swing[m] < 25)
-            p->swing[m] = 25 + 14 * (m - first); // Ne egyszerre üssenek
+            p->swing[m] = 25 + 14 * helpers; // Ne egyszerre üssenek
+        helpers++;
     }
 }
 
@@ -390,8 +529,9 @@ static void patrol(NetParty *p, int j)
         return;
     mind->blocked = 0;
     mind->wait = rng_range(&p->rng, 60, 260);
-    int x = mind->home_x + (int)rng_range(&p->rng, 0, 2 * ROAM) - ROAM;
-    int y = mind->home_y + (int)rng_range(&p->rng, 0, 2 * ROAM) - ROAM;
+    int roam = mob_roam(m->kind);
+    int x = mind->home_x + (int)rng_range(&p->rng, 0, 2 * roam) - roam;
+    int y = mind->home_y + (int)rng_range(&p->rng, 0, 2 * roam) - roam;
     if (dry(x >> 4, y >> 4) && !sanctuary(habitat(x >> 4, y >> 4)))
     {
         mind->goal_x = x;
@@ -401,12 +541,14 @@ static void patrol(NetParty *p, int j)
 
 static bool quick(int kind)
 {
-    return kind == MOB_HART || kind == MOB_RIMEWOLF || kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE || kind == MOB_SHADE;
+    kind = mob_base(kind);
+    return kind == MOB_HART || kind == MOB_RIMEWOLF || kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE
+           || kind == MOB_SHADE;
 }
 
 int mob_reach(int kind)
 {
-    switch (kind)
+    switch (mob_base(kind))
     {
         case MOB_SANDMAGE: return 78;
         case MOB_LANTERN: case MOB_THUNDERBIRD: return 62;
@@ -558,7 +700,7 @@ void mob_tick(NetParty *p, int j)
         go_home(p, j);
     else
     {
-        int who = -1, range = mind->leashed ? NOTICE : 380;
+        int who = -1, range = mind->leashed ? mob_notice(m->kind) : 380;
         int d = nearest_player(p, m->x, m->y, &who);
         if (who >= 0 && d <= range * range && fighter_alive(&p->heroes[who]))
             camps_alert(p, j, who);

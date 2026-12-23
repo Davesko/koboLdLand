@@ -8,6 +8,7 @@
 
 #include "fx.h"
 #include "net_party.h"
+#include "pets.h"
 #include "regions.h"
 #include "world.h"
 
@@ -60,24 +61,28 @@ static int wielder(int weapon)
     return cls;
 }
 
-// Három szívós, elkábult ellenfél a bánya csapatából.
+// Három szívós, elkábult ellenfél a bányában. Más tábor közben nem ébred.
 static int camp_mobs(void)
 {
     in[0].x = in[1].x = (ROOM_LEFT(ROOM_MINE) + 7) * 16;
     in[0].y = in[1].y = (ROOM_NORTH(ROOM_MINE) + 9) * 16;
-    tick(20);
-    int g = 0;
-    while (g < GROUP_COUNT && party.camps.active[g] != 2)
-        g++;
-    assert(g < GROUP_COUNT);
-    for (int m = g * GROUP_SIZE; m < (g + 1) * GROUP_SIZE; m++)
+    for (int m = 0; m < CAMP_SLOTS; m++)
     {
-        party.enemy[m].stats.value[STAT_HP] = party.enemy[m].hp = v->mobs[m].max_hp = 30000;
-        party.enemy[m].statuses[STATUS_STUN] = (StatusEffect){ 0, 20000 };
-        v->mobs[m].x = in[0].x + 12 * (m - g * GROUP_SIZE);
-        v->mobs[m].y = in[0].y;
+        party_remove_mob(&party, m);
+        party.camps.camp[m] = CAMP_LENT;
     }
-    return g * GROUP_SIZE;
+    party.happen.wait = 60000;
+    tick(20);
+    for (int m = 6; m < 9; m++)
+    {
+        party_add_mob(&party, m, MOB_SLIME, 18, in[0].x + 12 * (m - 6), in[0].y);
+        party.enemy[m].stats.value[STAT_HP] = party.enemy[m].hp = v->mobs[m].hp = v->mobs[m].max_hp = 30000;
+        party.enemy[m].statuses[STATUS_STUN] = (StatusEffect){ 0, 20000 };
+        party.minds[m].leashed = true;
+        party.minds[m].home_x = in[0].x;
+        party.minds[m].home_y = in[0].y;
+    }
+    return 6;
 }
 
 static void setup(int weapon)
@@ -371,6 +376,73 @@ static void test_tricks(void)
     tick(1500);
 }
 
+// Fokozat csapatban: a próbák és a trükkök egymás után jönnek, ami nem fér az
+// életbe, az páncél, és legendás ráadás csak csapatban jár.
+static void test_mixed(void)
+{
+    for (int group = 0; group < 2; group++)
+    {
+        int legends = 0;
+        for (int run = 0; run < 12; run++)
+        {
+            cx = (32 * 2 + 12) * 16;
+            team(4, CLASS_WARRIOR, ITEM_SWORD, 50, 832, 744);
+            party.rng.state += run * 977;
+            for (int i = 0; i < 4; i++)
+            {
+                v->rewards[i].grade = 9;
+                put(i, 30 * i - 45, 60);
+                in[i].pose = group ? POSE_GROUP : 0;
+            }
+            party.wish = 10;
+            tick(1);
+            assert(v->live.grade.grade == 10 && v->trial.mode == (group ? TRIAL_GROUP : TRIAL_STORY));
+            for (int t = 0; t < 4000 && v->wave < 2; t++)
+            {
+                for (int m = 0; m < WAVE_COUNT; m++)
+                    party.enemy[m].hp = 0;
+                v->hall.done = v->hall.need;
+                full();
+                tick(1);
+            }
+            assert(v->mobs[0].kind == hall_boss(2) && v->mobs[0].max_hp <= 60000);
+            assert(!group || (v->mobs[0].max_hp == 60000 && party.tough > 0 && party.tough < 80));
+            int tricks = 0, trials = 0;
+            for (int t = 0; t < (run ? 0 : 60 * 60); t++)
+            {
+                full();
+                tick(1);
+                bool trial = v->trial.captive || v->trial.cast;
+                assert(!(trial && v->live.trick.kind)); // Sosem egyszerre
+                assert(!v->mobs[0].hp || v->hall.shield || party.enemy[0].statuses[STATUS_GUARD].value == party.tough);
+                tricks += v->live.trick.kind != 0;
+                trials += trial;
+                if (v->trial.captive && v->trial.captive != 1) // Az első mindig segít
+                {
+                    in[0].x = in[v->trial.captive - 1].x;
+                    in[0].y = in[v->trial.captive - 1].y;
+                }
+                if (v->trial.cast)
+                {
+                    trial_struck(&party, 0);
+                    trial_struck(&party, 1);
+                }
+            }
+            assert(run || (tricks && !trials == !group));
+            for (int i = 0; i < 4; i++)
+                memset(party.gifts[i], 0, sizeof(party.gifts[i]));
+            for (int i = 0; i < 4; i++)
+                grades_reward(&party, i, 0);
+            for (int i = 0; i < 4; i++)
+            {
+                assert(party.gifts[i][0].rarity >= RARITY_HEROIC && !party.gifts[i][1].base_id);
+                legends += party.gifts[i][0].rarity == RARITY_LEGENDARY;
+            }
+        }
+        assert(group ? legends > 10 : !legends);
+    }
+}
+
 static void test_grades(void)
 {
     // Egymás utáni heteken mindig más pár jön, és a kettő sosem ugyanaz.
@@ -474,8 +546,7 @@ static void test_tame(void)
         assert(*beast_name(kind) && *beast_text(kind) && !boss_kind(kind) && !giant_kind(kind) && kind < 240);
         bool lives = false;
         for (int c = 0; c < camp_count(); c++)
-            for (int m = 0; m < GROUP_SIZE; m++)
-                lives |= resident(camp_at(c)->area, m) == kind;
+            lives |= camp_at(c)->kind == kind;
         assert(lives);
     }
     assert(species >= 20);
@@ -492,8 +563,7 @@ static void test_tame(void)
 
     // Addig ébreszti a tábort, amíg ritka nem akad benne.
     int camp = 3;
-    while (!beast_skill(resident(camp_at(camp)->area, 0)) || !beast_skill(resident(camp_at(camp)->area, 1))
-           || !beast_skill(resident(camp_at(camp)->area, 2)))
+    while (!beast_skill(camp_at(camp)->kind) || camp_at(camp)->count < 2)
         camp++;
     team(4, CLASS_WARRIOR, ITEM_SWORD, 20, camp_at(camp)->x * 16, camp_at(camp)->z * 16);
     TameView *t = &v->live.tame;
@@ -569,11 +639,12 @@ static void run_event(HappenKind kind)
     team(4, CLASS_WARRIOR, ITEM_SWORD, 20, brawl ? 76 * 16 : camp_at(camp)->x * 16 + 8, brawl ? 58 * 16 : camp_at(camp)->z * 16 + 8);
     tick(20);
     for (int m = 0; m < BOSS; m++)
-        party_remove_mob(&party, m); // Legyen szabad csoport
+        party_remove_mob(&party, m); // Legyen szabad hely
+    camps_reset(&party);
     assert(!e->kind && events_start(&party, kind, 0) && e->kind == kind && *happen_name(kind));
     assert(!events_start(&party, kind, 0));
-    int group = party.happen.group;
-    assert(!group == (kind == HAPPEN_MERCHANT));
+    int first = party.happen.first;
+    assert(!first == (kind == HAPPEN_MERCHANT));
     for (int i = 0; i < 4; i++)
     {
         in[i].x = e->x + 10 * i;
@@ -605,19 +676,22 @@ static void run_event(HappenKind kind)
     {
         full();
         tick(1);
-        assert(party.camps.active[group] < 0); // A tábor nem foglalja vissza
+        for (int m = first; m < first + HAPPEN_PACK && e->kind; m++)
+            assert(party.camps.camp[m] == CAMP_LENT); // Tábor nem foglalja el
         if (e->state == HAPPEN_RUN && last != e->wave)
         {
             last = e->wave;
             waves++;
         }
-        for (int m = group * GROUP_SIZE; t % 90 == 89 && m < (group + 1) * GROUP_SIZE; m++)
+        for (int m = first; t % 90 == 89 && m < first + HAPPEN_PACK; m++)
             party.enemy[m].hp = 0;
     }
     assert(e->state == HAPPEN_WON && waves == (kind == HAPPEN_GIANT ? 0 : HAPPEN_WAVES));
     assert(v->rewards[2].garas >= garas + 170 && v->rewards[2].drops != drops);
     tick(8 * 60);
-    assert(!e->kind && !party.happen.group);
+    assert(!e->kind && !party.happen.first);
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        assert(party.camps.camp[m] != CAMP_LENT); // Mind visszakerült
 }
 
 static void test_events(void)
@@ -632,6 +706,7 @@ static void test_events(void)
     team(1, CLASS_WARRIOR, ITEM_SWORD, 20, camp_at(camp)->x * 16 + 8, camp_at(camp)->z * 16 + 8);
     for (int m = 0; m < BOSS; m++)
         party_remove_mob(&party, m);
+    camps_reset(&party);
     assert(events_start(&party, HAPPEN_CARAVAN, 0));
     in[0].x = e->x + 9 * 16;
     in[0].y = e->y;
@@ -642,7 +717,7 @@ static void test_events(void)
         if (e->state == HAPPEN_RUN)
         {
             in[0].x = e->x + 20 * 16;
-            for (int m = party.happen.group * GROUP_SIZE; m < (party.happen.group + 1) * GROUP_SIZE; m++)
+            for (int m = party.happen.first; m < party.happen.first + HAPPEN_PACK; m++)
                 party.minds[m].state = MOB_PATROL;
         }
     }
@@ -805,6 +880,7 @@ int main(void)
     test_powers();
     test_tricks();
     test_grades();
+    test_mixed();
     test_tame();
     test_events();
     test_den();

@@ -35,9 +35,12 @@ static int tier_of(int x, int z)
     switch (habitat(x, z))
     {
         case GREEN: return 0;
-        case GROVE: case COAST: case SWAMP: case GRAVES: case GEESE: case DARKWOOD: case GOLDWOOD: return 1;
-        case FIRE: case LAVAFIELD: case DREAM: case DESERT: case DEPTHS: return 2;
-        case ICE: case BLACK_ICE: case ASHTRAY: case JUNGLE: case ABYSS: return 3;
+        case GROVE: case COAST: case SWAMP: case GRAVES: case GEESE: case DARKWOOD: case GOLDWOOD:
+        case HARTWOOD: return 1;
+        case FIRE: case LAVAFIELD: case DREAM: case DESERT: case DEPTHS:
+        case AMBER: return 2;
+        case ICE: case BLACK_ICE: case ASHTRAY: case JUNGLE: case ABYSS:
+        case STORMPEAK: return 3;
         default:    return -1;
     }
 }

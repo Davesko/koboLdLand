@@ -184,7 +184,7 @@ DEPS		:= $(OBJS:.o=.d)
 # tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
 # könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
 # gyorsítótárban.
-ARM_MODULES	:= camera camps effects fx gfx ground nodes panel route ui world world_draw
+ARM_MODULES	:= camera camps effects fx gfx ground minimap nodes panel route ui world world_draw
 
 $(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
 
@@ -234,9 +234,9 @@ dump: $(DUMP)
 # A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
 HOSTCC		?= cc
 # A gazda szabályai: minden, amire a net_party.c épít.
-PARTY_C		= source/net_party.c source/carry.c source/den.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/events.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+PARTY_C		= source/net_party.c source/carry.c source/den.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 
-RULES_C		:= source/combat.c source/content.c source/craft.c source/look.c source/loot.c source/paint.c source/rng.c \
+RULES_C		:= source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
 
 test:
@@ -269,7 +269,7 @@ test:
 	$(V)./build/craft_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \

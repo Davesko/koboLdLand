@@ -354,6 +354,46 @@ A boltosok és kocsmárosok a `source/town.c`-ben vannak, mind egy szóból él�
 **Miért libák a behajtók?** Mert a verőlegényeket le lehetett itatni. A liba
 józanul is ilyen.
 
+### A mesterek ügyei
+
+Mindegyik mesternek nyolclépéses küldetéssora van (`content/duties.def`), a saját
+bajáról:
+
+| Mester | Mit akar | A végén |
+| --- | --- | --- |
+| **Doktor Bugyborék** | Igazi diplomát | Feneketlen lombik |
+| **Süket Kázmér** | Hallani még egyszer a saját kalapácsát. Végig ordít | Vasfő gyűrűje |
+| **Öltés Rozi** | Befejezni a menyasszonyi ruhát valakinek, aki már nincs | Aranytű |
+| **Véső Ödön** | Megfejteni egy szent követ, ami végül étlap | Beszélő tábla |
+| **Csillogó Barna** | Visszalopni, amit egyszer ellopott | Gyémántkéz gyűrűje |
+| **Zaftos Gizi** | Olyat főzni, amit valaki kétszer is kér | Nagy Fakanál |
+| **Nyolcujjú Edit** | Gépet, ami visszaadja a két ujját | Zsebgépezet |
+
+### Akiket név szerint ismernek
+
+Vidékenként egy ritka szörny (`source/packs.c`). Hamis koronát hordanak, mert
+valaki egyszer azt mondta nekik, hogy ők a főnökök.
+
+| Vidék | Név | Vidék | Név |
+| --- | --- | --- | --- |
+| Zöldhon | Öreg Farkas | Gyöngyzátony | Ollós Olga |
+| Hamuföld | Izzadó Ignác | Fagyperem | Dermedt Dénes |
+| Spóraliget | Kalapos Karcsi | Csatornamocsár | Nyúlós Nándi |
+| Fizetős temető | Végrehajtó Vendel | Libatelep | Főlúd |
+| Éjerdő | Álmatlan Aladár | Lángtorok | Sistergő Sári |
+| Feketejég | Fagyos Flórián | Túlfüst | Hamis Zongora |
+| Hamutál | Slukk Samu | Aranyerdő | Tuskó Tihamér |
+| Szomjas-sivatag | Fullánk Ferenc | Pöfetegdzsungel | Pukkancs |
+| Alvilág | Vén Csaholó | Tengerfenék | Vaksi Lámpás |
+| Szarvasliget | Agancsos Ágoston | Borostyánlépcső | Borostyán Borbála |
+| Vihartű | Viharvert Viktor | | |
+
+### A négy készlet
+
+A főellenségek a Nagy Buli munkaruháit őrzik: a **Kidobó** (lemez), a **Behajtó**
+(lánc), az **Éjszakás** (bőr) és a **Füstpap** (szövet) holmiját. Aki mind a négy
+darabot viseli, a készlet színében húz csíkot guruláskor.
+
 ## Petek a demóban
 
 | Pet | Milyen | Passzív | Aktív |

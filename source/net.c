@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "sets.h"
 #include "paint.h"
 #include "pets.h"
 #include "wire.h"
@@ -178,6 +179,8 @@ static void next_piece(void)
         next_part = first;
 }
 
+static uint8_t full_set; // SET_, a gazdának a work felső bitjeiben
+
 void net_gear(const Item *items, bool swapped)
 {
     Stats gear={0};
@@ -185,6 +188,8 @@ void net_gear(const Item *items, bool swapped)
     me.ring=items[SLOT_RING].base_id;
     me.amulet=items[SLOT_AMULET].base_id;
     for (int i=1;i<SLOT_COUNT;i++) item_add_stats(&items[i], &gear);
+    sets_add(items,&gear);
+    full_set=set_full(items);
     for (int i=0;i<STAT_COUNT;i++) me.gear[i]=gear.value[i];
     if(swapped)
     {
@@ -206,7 +211,7 @@ void net_pose(int16_t yaw, int16_t height, uint8_t pose)
 void net_craft(int prof, int rank, int work)
 {
     me.craft = prof | rank << 4;
-    me.work = work;
+    me.work = work | full_set << 4;
 }
 
 void net_craft_action(int action, int arg, int arg2)

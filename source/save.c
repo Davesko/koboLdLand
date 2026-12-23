@@ -207,6 +207,9 @@ static bool clean_hero(SaveHero *h)
         c->goods[i] = !craft_good(i) ? 0 : c->goods[i] > STACK_MAX ? STACK_MAX : c->goods[i];
     if (!craft_good(c->quick))
         c->quick = 0;
+    for (int i = 0; i < JUNK_END; i++)
+        h->junk[i] = !junk_def(i) ? 0 : h->junk[i] > STACK_MAX ? STACK_MAX : h->junk[i];
+    duty_clean(&h->duty, c);
     return true;
 }
 

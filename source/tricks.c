@@ -327,7 +327,8 @@ void tricks_tick(NetParty *p)
         // Csapás közben és amíg védik, nem kezd bele.
         if (p->tricks.wait)
             p->tricks.wait--;
-        else if (!p->view.hall.shield && !p->view.mobs[0].warning && hall_present(p))
+        else if (!p->view.hall.shield && !p->view.mobs[0].warning && hall_present(p)
+                 && !p->view.trial.captive && !p->view.trial.cast) // A fogoly nem tudna felelni rá
             begin(p);
         return;
     }

@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "duties.h"
 #include "net_party.h"
 #include "pets.h"
 #include "shops.h"
@@ -24,7 +25,7 @@ void craft_haul(NetParty *p, int i, int kind, int n)
     Haul *queue = p->craft.queue[i];
     for (int k = 0; k < HAUL_QUEUE; k++)
     {
-        if (queue[k].kind == kind && queue[k].n && n && queue[k].n + n <= STACK_MAX)
+        if (queue[k].kind == kind && kind < HAUL_KILL && queue[k].n && n && queue[k].n + n <= STACK_MAX)
         {
             queue[k].n += n;
             return;
@@ -54,32 +55,6 @@ static void deliver(NetParty *p, int i)
     memmove(queue, queue + 1, (HAUL_QUEUE - 1) * sizeof(Haul));
     queue[HAUL_QUEUE - 1] = (Haul){ 0 };
     p->craft.queue_wait[i] = 16;
-}
-
-void craft_loot(NetParty *p, int i, int kind)
-{
-    static const struct { uint8_t mob, mat, pct; } drops[] = {
-        { MOB_WOLF, MAT_HIDE, 70 }, { MOB_SLIME, MAT_SLIME, 65 }, { MOB_SPORE, MAT_SLIME, 45 },
-        { MOB_SPORE, MAT_SPOTCAP, 40 }, { MOB_REEF_CRAB, MAT_BONE, 45 }, { MOB_REEF_CRAB, MAT_HIDE, 45 },
-        { MOB_EMBER, MAT_EMBER_ORE, 40 }, { MOB_LAVA_GIANT, MAT_LAVAEYE, 100 }, { MOB_LAVA_GIANT, MAT_THICKHIDE, 80 },
-        { MOB_LYNX, MAT_THICKHIDE, 70 }, { MOB_WARDEN_ICE, MAT_FROSTGLASS, 100 }, { MOB_GOOSE, MAT_FEATHER, 90 },
-        { MOB_BONES, MAT_BONE, 90 }, { MOB_MINE_BRUTE, MAT_GOLDNUGGET, 100 },
-        { MOB_SHADE, MAT_DUST2, 60 }, { MOB_MAGMA, MAT_THICKHIDE, 60 }, { MOB_MAGMA, MAT_EMBER_ORE, 30 },
-        { MOB_FROST, MAT_FROSTGLASS, 45 }, { MOB_WISP, MAT_DUST3, 60 }, { MOB_WILD_PIANO, MAT_GOLDNUGGET, 40 },
-        { MOB_WILD_PIANO, MAT_BONE, 100 }, { MOB_STUB, MAT_DUST4, 100 }, { MOB_STUB, MAT_ASHBLOOM, 80 },
-        { MOB_STUMP, MAT_SPOTCAP, 45 }, { MOB_STUMP, MAT_HIDE, 35 }, { MOB_SCORPION, MAT_THICKHIDE, 65 },
-        { MOB_PUFFER, MAT_SLIME, 80 }, { MOB_PUFFER, MAT_DUST2, 35 }, { MOB_BAT, MAT_HIDE, 60 },
-        { MOB_BAT, MAT_EMBER_ORE, 25 }, { MOB_ANGLER, MAT_FROSTGLASS, 30 }, { MOB_ANGLER, MAT_BONE, 60 },
-    };
-    int prof = p->view.players[i].craft & 15;
-    for (unsigned k = 0; k < sizeof(drops) / sizeof(drops[0]); k++)
-        if (drops[k].mob == kind && rng_chance(&p->rng, drops[k].pct, 100))
-            craft_haul(p, i, drops[k].mat, craft_master_of(prof, craft_material(drops[k].mat)->group) ? 2 : 1);
-    bool great = boss_kind(kind) || kind == MOB_MINE_BRUTE;
-    if (great)
-        craft_haul(p, i, MAT_BOSSHEART, 1);
-    if (rng_chance(&p->rng, great ? 50 : 4, 100))
-        craft_haul(p, i, MAT_SCROLL, 1);
 }
 
 static void gather(NetParty *p, int i, int index, int hits)
@@ -292,6 +267,26 @@ bool craft_act(NetParty *p, int i)
             r->garas = r->garas > price ? r->garas - price : 0;
             return true;
         }
+        case SELL:
+        {
+            int price = r->garas + (a->arg | a->arg2 << 8);
+            r->garas = price > GARAS_MAX ? GARAS_MAX : price;
+            return true;
+        }
+        case DUTY:
+            if (!duty_def(a->arg, a->arg2))
+                return true;
+            party_gain(p, i, xp_to_next(r->progress.level) * duty_xp_pct(a->arg2) / 100, duty_garas(a->arg2));
+            if (duty_prize(a->arg, a->arg2))
+            {
+                Item item;
+                item_make(&p->rng, duty_prize(a->arg, a->arg2), RARITY_HEROIC, r->progress.level, &item);
+                party_give(p, i, &item);
+            }
+            return true;
+        case SKIN:
+            corpse_skin(p, i, a->arg, a->arg2 >> 2, a->arg2 & 3);
+            return true;
         case GIFT:
             // Üres kézzel nem ajándékoz: a feladó gépe már levonta.
             if (friend_near(p, i, to) && (craft_material(a->arg) || craft_good(a->arg - GOOD_BASE)) && a->arg2 >> 2)

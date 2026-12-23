@@ -28,6 +28,9 @@
 #include "flock.h"
 #include "grades.h"
 #include "happen_ui.h"
+#include "guide.h"
+#include "hall_gate.h"
+#include "sets.h"
 #include "market.h"
 #include "paint.h"
 #include "paint_ui.h"
@@ -153,6 +156,12 @@ static int talk(Hero *h,Input *input)
     int action=-1;
     static bool quiet; // Az ablakot záró A ne legyen ütés, amíg fel nem engedi
     if(!(input->held&KEY_A)) quiet=false;
+    if(guide_shown())
+    {
+        guide_key(input);
+        input->pressed&=KEY_TOUCH;
+        input->held&=KEY_TOUCH;
+    }
     if(market_shown())
     {
         // A pultnál a nyilak válogatnak, a B visszalép a beszélgetéshez.
@@ -292,6 +301,9 @@ static void jump(Hero *h,int x,int z)
 static bool pass(Hero *h,const Passage *gate)
 {
     if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); return false; }
+    // Dungeon előtt választani kell: Történet vagy Csapat.
+    if(gate->kind==PASS_HALL && !hall_gate_shown()) { hall_gate_open(gate); return true; }
+    hall_gate_close();
     jump(h,gate->tx,gate->tz);
     panel_notice(indoor(gate->z)?world_place_name(gate->tx,gate->tz):gate->label);
     return true;
@@ -313,7 +325,8 @@ static bool enter(Hero *h,const Passage *gate)
 {
     if(den_gate(gate)) { den_knock(gate,step_in); return true; }
     const NetReward *r=&net_party()->rewards[local];
-    if(gate->kind!=PASS_HALL || r->progress.level<GRADE_LEVEL || !story_open(gate)) return pass(h,gate);
+    // Előbb Történet vagy Csapat, utána a fokozat: a kérése csak pár másodpercig él.
+    if(gate->kind!=PASS_HALL || !hall_gate_shown() || r->progress.level<GRADE_LEVEL || !story_open(gate)) return pass(h,gate);
     static const char *const names[]={"Rendes csarnok","I. fokozat","II. fokozat","III. fokozat","IV. fokozat","V. fokozat",
         "VI. fokozat","VII. fokozat","VIII. fokozat","IX. fokozat","X. fokozat"};
     const GradeView *g=&net_party()->live.grade;
@@ -413,6 +426,7 @@ static void tell_event(const NetReward *r)
         case EVENT_TEAM:  panel_notice("Csapatkombó!"); break;
         case EVENT_BREAK: panel_notice("Félbeszakítva!"); break;
         case EVENT_DODGE: panel_notice("Szép kitérés, +füst"); break;
+        case EVENT_FREE:  panel_notice("Kiszabadítottak!"); break;
     }
 }
 
@@ -451,6 +465,7 @@ static int walking(int i)
     if(i==local) return b?MATE_WALK(b->species,b->hue,b->level):stable_mine.pet;
     return a->mate?MATE_WALK(a->mate,a->mate_hue,a->mate_level):a->pet&15;
 }
+static bool trial_held_here(const HostPacket *v) { return v->trial.captive==local+1; }
 
 static void update(Input input)
 {
@@ -462,8 +477,21 @@ static void update(Input input)
         input=(Input){0};
         panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
+    if(trial_held_here(v))
+    {
+        input=(Input){0};
+        h->pose.charge=0;
+    }
     int action=talk(h,&input);
     const Passage *gate=near_gate(h->x>>12,h->z>>12);
+    if(hall_gate_shown())
+    {
+        // A kapunál: a nyilak választanak, az A belép.
+        if(!gate || gate->kind!=PASS_HALL || enemy_near(h)) { hall_gate_close(); panel_changed(); }
+        else if(hall_gate_key(&input)) enter(h,gate);
+        input.held&=KEY_TOUCH;
+        input.pressed&=KEY_TOUCH;
+    }
     if(gate && !h->aloft && input.pressed&KEY_A && !town_talking() && !craft_panel_busy() && !enemy_near(h) && enter(h,gate))
     {
         input.held&=~KEY_A;
@@ -547,7 +575,7 @@ static void update(Input input)
         h->z=before_z;
     }
     gate=h->aloft?NULL:doors_walked(h->x,h->z);
-    if(gate && (h->pose.moving || h->pose.roll)) { if(enter(h,gate)) strike=-1; }
+    if(gate && !hall_gate_shown() && (h->pose.moving || h->pose.roll)) { if(enter(h,gate)) strike=-1; }
     if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); den_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
@@ -565,7 +593,7 @@ static void update(Input input)
     world_stream(h->x,h->z,1);
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
-    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0));
+    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
     flock_update(h,v,local);
     den_update(h,v,local);
     net_pets(h->mount,stable_mine.pet);
@@ -684,7 +712,10 @@ static void draw(void)
             {
                 const PlayerPacket *a=&net_party()->players[i];
                 int own=craft_gather.node>=0 || craft_panel_busy();
-                if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
+                int set=i==local?set_full(h->equipment):a->work>>4;
+                if(set && other->pose.roll && frame%2==0)
+                    effects_trail(other->x,other->y+FX(0.4),other->z,set_color(set),700);
+                if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work&WORK_MASK,frame);
             }
         }
         if(scene==PLAY) stable_draw(other,i,walking(i),frame);
@@ -712,6 +743,7 @@ static void draw(void)
         }
         town_draw(h->x,h->z,frame);
         craft_draw_world(h->x,h->z,&v->craft,frame);
+        craft_draw_corpses(h->x,h->z,v->corpses,frame);
         creature_ground(&v->boss,frame);
         hall_draw(v,frame);
         live_draw(v,heroes,frame);

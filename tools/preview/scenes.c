@@ -10,9 +10,11 @@
 #include "den_ui.h"
 #include "flock.h"
 #include "gfx.h"
+#include "hall_gate.h"
 #include "happen_ui.h"
 #include "live_draw.h"
 #include "menu_style.h"
+#include "regions.h"
 #include "tavern_ui.h"
 #include "world.h"
 #include "world_draw.h"
@@ -26,6 +28,8 @@ void craft_master_offer(int prof, char *first, char *second, char *button, int s
 }
 void craft_master_accept(int prof) { (void)prof; }
 void craft_master_leave(void) { }
+Craft craft_mine;
+bool craft_master_duty(int prof) { (void)prof; return false; }
 bool dialog_present(const char *who, int stage) { (void)who; (void)stage; return false; }
 bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
 bool talk_active(void) { return false; }
@@ -165,6 +169,10 @@ static void events(void)
     sub("kereskedo_ablak");
     choice_close();
     packet.live.happen = (HappenView){ 0 };
+    hall_gate_open(&gates[HALL_GATE]);
+    hall_gate_draw();
+    sub("csarnokkapu");
+    hall_gate_close();
 }
 
 void scenes(void)

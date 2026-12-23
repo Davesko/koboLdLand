@@ -8,6 +8,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define HAPPEN_PACK 3 // Ennyi szörnye lehet egyszerre
+
 typedef enum { HAPPEN_NONE, HAPPEN_BRAWL, HAPPEN_CARAVAN, HAPPEN_GIANT, HAPPEN_MERCHANT, HAPPENS } HappenKind;
 typedef enum { HAPPEN_CALL, HAPPEN_RUN, HAPPEN_WON, HAPPEN_LOST } HappenState;
 
@@ -24,7 +26,7 @@ typedef struct
 // Nem megy át a hálózaton.
 typedef struct
 {
-    uint8_t group;  // A lefoglalt táborhely, 0: egyik sem
+    uint8_t first;  // Az első lefoglalt szörnyhely, 0: egyik sem
     uint8_t clock;
     uint16_t wait;  // Másodperc a következőig
     uint16_t left;  // Másodperc a végéig

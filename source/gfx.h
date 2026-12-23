@@ -44,6 +44,7 @@ void gfx_translate(int32_t x, int32_t y, int32_t z); // Világkoordinátába tol
 #define GFX_FAR FX(32) // Kint eddig látni, a köd épp előtte zár
 void gfx_set_view(int32_t x, int32_t z, int16_t yaw);
 bool gfx_visible(int32_t x, int32_t z, int32_t margin);
+int32_t gfx_depth(int32_t x, int32_t z); // Milyen messze van a kamera előtt
 
 void gfx_set_light(int r, int g, int b); // 0-31
 void gfx_glow(bool on);                  // Igaz: a napszak nem sötétíti

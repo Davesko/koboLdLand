@@ -8,6 +8,7 @@
 
 #include "craft.h"
 #include "craft_game.h"
+#include "duties.h"
 #include "fx.h"
 #include "menu_style.h"
 
@@ -101,14 +102,14 @@ static void test_tables(void)
     uint8_t made[GOOD_END] = { 0 };
     for (int p = PROF_ALCHEMIST; p < PROF_COUNT; p++)
     {
-        int n = craft_recipe_count(p), sources[4] = { 0 }, taught = 1;
+        int n = craft_recipe_count(p), sources[5] = { 0 }, taught = 1;
         assert(n >= 12 && n <= RECIPES_EACH);
         assert(craft_recipe(p, 0)->skill == 1 && craft_recipe(p, 0)->source == FROM_TEACH);
         for (int i = 0; i < n; i++)
         {
             const RecipeDef *r = craft_recipe(p, i);
             sources[r->source]++;
-            assert(i == 0 || r->skill >= craft_recipe(p, i - 1)->skill);
+            assert(r->source == FROM_QUEST || i == 0 || r->skill >= craft_recipe(p, i - 1)->skill);
             assert(r->out != OUT_GOOD || craft_good(r->id));
             assert(r->out != OUT_ITEM || (content_item(r->id) && content_item(r->id)->min_level <= 10));
             if (r->out == OUT_GOOD)
@@ -123,7 +124,7 @@ static void test_tables(void)
                 assert(!r->need[k].n || craft_material(r->need[k].mat));
         }
         assert(SKILL_CAP - taught < 65);
-        assert(sources[FROM_DROP] && sources[FROM_HIDDEN] && sources[FROM_TRY]);
+        assert(sources[FROM_DROP] && sources[FROM_HIDDEN] && sources[FROM_TRY] && sources[FROM_QUEST] == 2);
     }
     for (int id = 1; id < GOOD_END; id++)
         assert(!craft_good(id) || made[id]);
@@ -172,6 +173,69 @@ static void test_levelling(void)
         }
         printf("%-16s %3d munka, %4d anyag, %4d garas a 300. szintig\n", craft_prof_name(p), crafts, mats, price);
         assert(crafts > 330 && crafts < 600);
+    }
+}
+
+// A küldetéssor: nyolc lépés, mindegyik teljesíthető azon a szinten, amikor kapható.
+static void test_duties(void)
+{
+    for (int p = PROF_ALCHEMIST; p < PROF_COUNT; p++)
+    {
+        Craft c = { 0 };
+        craft_choose(&c, p);
+        duty_mine = (Duty){ 0 };
+        assert(!duty_def(p, DUTY_STEPS));
+        for (int s = 0; s < DUTY_STEPS; s++)
+        {
+            const DutyDef *d = duty_def(p, s);
+            char text[96];
+            assert(d && d->prof == p && d->count > 0 && d->count < STACK_MAX);
+            assert(s == 0 || duty_skill(s) > duty_skill(s - 1));
+            assert(d->type != DUTY_KILL || content_mob(d->what));
+            assert((d->type != DUTY_GATHER && d->type != DUTY_DELIVER) || strcmp(craft_kind_name(d->what), "?"));
+            if (d->type == DUTY_CRAFT)
+            {
+                const RecipeDef *r = craft_recipe(p, d->what);
+                assert(r && r->source == FROM_TEACH && r->skill <= duty_skill(s));
+            }
+            if (d->type == DUTY_DELIVER && d->what >= GOOD_BASE)
+            {
+                bool can = false;
+                for (int i = 0; i < craft_recipe_count(p); i++)
+                {
+                    const RecipeDef *r = craft_recipe(p, i);
+                    can |= r->out == OUT_GOOD && r->id == d->what - GOOD_BASE && r->source == FROM_TEACH
+                           && r->skill <= duty_skill(s);
+                }
+                assert(can);
+            }
+            assert(strlen(duty_target(d)) + strlen(duty_verb(d)) < 45);
+            duty_reward(p, s, text, sizeof(text));
+            assert(strlen(text) < 64);
+            c.rank = duty_skill(s) / RANK_STEP; // Ennyi rang kell hozzá, és annyi lépés már megvan
+            assert(s >= duty_rank_steps(c.rank));
+            c.skill = duty_skill(s) - 1;
+            assert(!s || !duty_offered(&duty_mine, &c));
+            c.skill = duty_skill(s);
+            assert(duty_offered(&duty_mine, &c) && !duty_ready(&duty_mine, &c));
+            duty_note(&c, d->type, d->what, 99); // Elvállalás előtt nem számít
+            duty_mine.taken = 1;
+            assert(!duty_ready(&duty_mine, &c));
+            if (d->type == DUTY_DELIVER)
+                craft_add(&c, d->what, d->count);
+            else
+            {
+                duty_note(&c, d->type, d->what + 1, 1);
+                assert(!duty_mine.count);
+                duty_note(&c, d->type, d->what, d->count);
+            }
+            assert(duty_ready(&duty_mine, &c));
+            duty_finish(&duty_mine, &c);
+            assert(duty_mine.step == s + 1 && !duty_mine.taken && c.skill > duty_skill(s));
+            assert(d->type != DUTY_DELIVER || !craft_have(&c, d->what));
+            assert(duty_recipe(p, s) < 0 || craft_knows(&c, duty_recipe(p, s)));
+        }
+        assert(content_item(duty_prize(p, DUTY_STEPS - 1)) && !duty_offered(&duty_mine, &c));
     }
 }
 
@@ -245,6 +309,7 @@ int main(void)
     rng_init(&rng, 5);
     test_tables();
     test_making();
+    test_duties();
     test_games();
     test_levelling();
     puts("A mesterségek próbája sikerült.");

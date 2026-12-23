@@ -9,6 +9,7 @@
 #define GRADE_HP     18 // Fokozatonként ennyi százalékkal több
 #define GRADE_ATTACK 9
 #define GRADE_GARAS  30
+#define GRADE_CAP    60000 // Ennél több élet nem fér a csomagba, lásd spawn_wave
 #define RAIN_WAIT    420
 
 void grades_week(NetParty *p, uint32_t week)
@@ -70,8 +71,15 @@ void grades_mob(NetParty *p, int slot)
     int grade = p->view.live.grade.grade;
     Fighter *f = &p->enemy[slot];
     int hp = f->stats.value[STAT_HP] * (100 + grade * GRADE_HP) / 100;
-    if (hp > 65000) // A csomagban 16 bites
-        hp = 65000;
+    if (slot == 0)
+        p->tough = 0;
+    if (hp > GRADE_CAP)
+    {
+        // A csomagban 16 bites: ami nem fér bele, annyival kevesebbet sebeznek rajta.
+        if (slot == 0)
+            p->tough = 100 - 100 * GRADE_CAP / hp;
+        hp = GRADE_CAP;
+    }
     f->stats.value[STAT_HP] = f->hp = hp;
     f->stats.value[STAT_ATTACK] += f->stats.value[STAT_ATTACK] * grade * GRADE_ATTACK / 100;
     p->view.mobs[slot].hp = p->view.mobs[slot].max_hp = hp;
@@ -103,11 +111,13 @@ void grades_reward(NetParty *p, int i, int j)
     if (r->progress.level >= GRADE_LEVEL && r->grade < grade)
         r->grade = grade;
     // Egy ráadás tárgy: a fokozattal nő az esély a legendásra, és több
-    // példányból a legjobbat kapja.
+    // példányból a legjobbat kapja. Legendás csak csapatban jár, ahogy a
+    // főellenségek nevesített zsákmánya is.
     Item best;
     if (!loot_roll(&p->rng, content_mob(MOB_MINE_BRUTE), level, r->progress.class_id, &best))
         return;
-    int rarity = rng_chance(&p->rng, 10 + grade * 7, 100) ? RARITY_LEGENDARY : RARITY_HEROIC;
+    bool group = p->view.trial.mode == TRIAL_GROUP;
+    int rarity = group && rng_chance(&p->rng, 10 + grade * 7, 100) ? RARITY_LEGENDARY : RARITY_HEROIC;
     int base = best.base_id;
     item_make(&p->rng, base, rarity, level, &best);
     for (int k = 0; k < grade / 2; k++)
@@ -130,7 +140,8 @@ void grades_tick(NetParty *p)
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         const PlayerPacket *a = &p->view.players[i];
-        if (a->id && a->zone == p->view.zone && habitat(a->x / 16, a->y / 16) == p->area)
+        if (a->id && a->zone == p->view.zone && habitat(a->x / 16, a->y / 16) == p->area
+            && !trial_held(p, i)) // A fogoly nem tud elugrani
             zone_add(p, ZONE_FUSE, a->x, a->y, 30, 64, 0);
     }
 }

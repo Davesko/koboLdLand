@@ -54,6 +54,7 @@ struct NetParty;
 
 int hall_boss(int index);
 int hall_index(int kind);
+int hall_guard(int hall, int i);                  // MOB_, i: 0-2
 int hall_goal(int hall, int wave);            // hall: 0-tól
 void hall_point(int goal, int i, int *x, int *z); // Eltérés a középtől
 int hall_present(const struct NetParty *party);   // Hányan vannak a csarnokban

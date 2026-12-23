@@ -9,6 +9,7 @@
 #include "paint.h"
 #include "panel.h"
 #include "pets.h"
+#include "pocket.h"
 #include "sfx.h"
 #include "stable.h"
 #include "story.h"
@@ -22,18 +23,25 @@
 #define ROW_H   11
 #define LIST_Y  39
 #define BUTTON_Y 131
+#define CHIP_X 124
+#define CHIP_W 62
+#define BAG_COLUMNS 10
+#define BAG_W 24
+#define BAG_H 18
 
 static int open = -1, chosen;
+static bool selling, sure; // Az Eladás lap. sure: ritka tárgyat kétszer kell megnyomni
 static bool flock; // Az istállóban a kísérők lapja
 static Item stock[SHOP_SLOTS];
 
-static bool shop(void) { return open < SHOP_COUNT; }
-static bool paints(void) { return open == MARKET_PAINT; } // A cellák a festékek 1-től
+static bool shop(void) { return !selling && open < SHOP_COUNT; }
+static bool paints(void) { return !selling && open == MARKET_PAINT; } // A cellák a festékek 1-től
 
 void market_open(int kind)
 {
     open = kind;
     chosen = 0;
+    selling = sure = false;
     if (shop())
         for (int i = 0; i < SHOP_SLOTS; i++)
             stock[i] = shop_item(kind, i);
@@ -56,7 +64,7 @@ static int animal(void)
 
 int market_preview(void)
 {
-    return market_shown() && !shop() && !paints() ? animal() : 0;
+    return market_shown() && !selling && !shop() && !paints() ? animal() : 0;
 }
 
 static int purse(void) { return net_party()->rewards[net_local_slot()].garas; }
@@ -100,8 +108,57 @@ static void buy_paint(void)
     }
 }
 
+// Az istálló kivételével mindenki vesz: a táska tárgyait egyenként, a limlomot egyben.
+static bool buyer(void) { return open != MARKET_STABLE; }
+
+static void swap(void)
+{
+    if (!buyer())
+        return;
+    selling = !selling;
+    sure = false;
+    chosen = 0;
+    panel_changed();
+}
+
+static void sell(Hero *hero)
+{
+    Item *item = &hero->bag[chosen];
+    if (!item->base_id || net_craft_busy())
+        return;
+    if (item->rarity >= RARITY_RARE && !sure)
+    {
+        sure = true;
+        return;
+    }
+    int price = item_value(item);
+    net_craft_action(SELL, price & 255, price >> 8);
+    hero_drop(hero, chosen);
+    sure = false;
+    sfx_play(SFX_READY, 0);
+}
+
+static void sell_junk(void)
+{
+    int price = pocket_value();
+    if (!price || net_craft_busy())
+        return;
+    if (price > 65535)
+        price = 65535;
+    net_craft_action(SELL, price & 255, price >> 8);
+    pocket_empty();
+    sfx_play(SFX_READY, 0);
+    panel_changed();
+}
+
 static void press(Hero *hero)
 {
+    if (selling)
+    {
+        sell(hero);
+        panel_changed();
+        return;
+    }
     if (shop())
         buy(hero);
     else if (paints())
@@ -129,6 +186,27 @@ static void turn(int page)
 void market_touch(Hero *hero, int x, int y)
 {
     panel_changed();
+    if (y < 20 && x >= CHIP_X && x < CHIP_X + CHIP_W)
+    {
+        swap();
+        return;
+    }
+    if (selling)
+    {
+        int column = (x - 8) / BAG_W, row = (y - GRID_Y) / BAG_H;
+        if (y >= BUTTON_Y && x < 58)
+            market_close();
+        else if (y >= BUTTON_Y && x < 150)
+            sell_junk();
+        else if (y >= BUTTON_Y)
+            press(hero);
+        else if (x >= 8 && y >= GRID_Y && column < BAG_COLUMNS && row * BAG_COLUMNS + column < hero->bag_size)
+        {
+            chosen = row * BAG_COLUMNS + column;
+            sure = false;
+        }
+        return;
+    }
     if (y >= BUTTON_Y)
     {
         if (x < 82)
@@ -162,9 +240,13 @@ void market_touch(Hero *hero, int x, int y)
 
 void market_key(Hero *hero, const Input *input)
 {
-    bool grid = shop() || paints();
-    int count = paints() ? PAINT_COLORS - 1 : shop() ? SHOP_SLOTS : flock ? PET_COUNT : MOUNT_COUNT;
-    int down = grid ? COLUMNS : 1;
+    if (input->pressed & KEY_Y)
+        swap();
+    if (selling && input->pressed & KEY_X)
+        sell_junk();
+    bool grid = selling || shop() || paints();
+    int count = selling ? hero->bag_size : paints() ? PAINT_COLORS - 1 : shop() ? SHOP_SLOTS : flock ? PET_COUNT : MOUNT_COUNT;
+    int down = selling ? BAG_COLUMNS : grid ? COLUMNS : 1;
     int step = (input->pressed & KEY_DOWN ? down : 0) - (input->pressed & KEY_UP ? down : 0);
     if (grid)
         step += !!(input->pressed & KEY_RIGHT) - !!(input->pressed & KEY_LEFT);
@@ -177,6 +259,7 @@ void market_key(Hero *hero, const Input *input)
     if (step)
     {
         chosen = (chosen + step + count) % count;
+        sure = false;
         panel_changed();
     }
     if (input->pressed & KEY_A)
@@ -299,14 +382,65 @@ static void draw_stable(const Hero *hero)
         button("A   Ezt nyergelem", stable_mine.mount != chosen + 1);
 }
 
+static void draw_selling(const Hero *hero)
+{
+    char text[64];
+    for (int i = 0; i < hero->bag_size; i++)
+    {
+        int x = 8 + i % BAG_COLUMNS * BAG_W, y = GRID_Y + i / BAG_COLUMNS * BAG_H;
+        ui_fill(x, y, BAG_W - 1, BAG_H - 1, i == chosen ? DEEP : INK);
+        ui_outline(x, y, BAG_W - 1, BAG_H - 1, i == chosen ? GOLD : UI_INK);
+        if (hero->bag[i].base_id)
+            bag_icon_small(&hero->bag[i], x + 3, y);
+    }
+    const Item *item = &hero->bag[chosen];
+    card(5, 98, 246, 32, INK);
+    if (item->base_id)
+    {
+        const ItemDef *def = content_item(item->base_id);
+        Stats gives = { 0 };
+        item_add_stats(item, &gives);
+        label(11, 103, GOLD, ui_name(def->name));
+        snprintf(text, sizeof(text), "%d. %s", hero_item_level(item), ui_name(content_rarity(item->rarity)->name));
+        label(244 - ui_text_width(text), 103, UI_RAMP(RAMP_RARITY + item->rarity, 2), text);
+        snprintf(text, sizeof(text), "Támadás %d   Páncél %d", gives.value[STAT_ATTACK], gives.value[STAT_ARMOR]);
+        label(11, 116, PAPER, text);
+        bool mine = class_can_use(content_class(hero->progress.class_id), def);
+        label(244 - ui_text_width(mine ? "neked való" : "más kasztnak"), 116, mine ? ROSE : MUTE,
+              mine ? "neked való" : "más kasztnak");
+    }
+    else
+    {
+        snprintf(text, sizeof(text), "Limlom a zsebedben: %d darab", pocket_count());
+        label(11, 103, MINT, text);
+        label(11, 116, MUTE, "Jelölj ki egy tárgyat, ha azt is eladnád.");
+    }
+    card(5, BUTTON_Y, 51, 23, SLATE);
+    ui_text_center(30, BUTTON_Y + 6, "B Vissza", PAPER, false);
+    int junk = pocket_value();
+    card(58, BUTTON_Y, 91, 23, junk ? GOLD : SLATE);
+    snprintf(text, sizeof(text), "X Limlom: %d g", junk);
+    ui_text_center(103, BUTTON_Y + 6, text, junk ? NIGHT : MUTE, false);
+    card(151, BUTTON_Y, 100, 23, item->base_id ? GOLD : SLATE);
+    snprintf(text, sizeof(text), sure ? "A Biztos? %d g" : "A Eladom: %d g", item->base_id ? item_value(item) : 0);
+    ui_text_center(201, BUTTON_Y + 6, text, item->base_id ? NIGHT : MUTE, false);
+}
+
 void market_draw(const Hero *hero)
 {
     char text[32];
     wood(0, 156);
-    label(9, 8, GOLD, shop() ? shop_name(open) : paints() ? "Pacás Pista festékei" : open == MARKET_PETS ? "Nyihaha és Társa" : "Állataim");
+    label(9, 8, GOLD, selling ? "Eladás" : shop() ? shop_name(open) : paints() ? "Pacás Pista festékei" : open == MARKET_PETS ? "Nyihaha és Társa" : "Állataim");
     snprintf(text, sizeof(text), "%d garas", purse());
     label(246 - ui_text_width(text), 8, PAPER, text);
-    if (paints())
+    if (buyer())
+    {
+        card(CHIP_X, 3, CHIP_W, 18, SLATE);
+        ui_text_center(CHIP_X + CHIP_W / 2, 7, selling ? "Y Vétel" : "Y Eladás", MINT, false);
+    }
+    if (selling)
+        draw_selling(hero);
+    else if (paints())
         draw_paints();
     else if (shop())
         draw_shop(hero);

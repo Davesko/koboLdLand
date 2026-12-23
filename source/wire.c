@@ -10,13 +10,14 @@ enum { PART_PLAYERS, PART_FIGHT, PART_MOBS, PART_SLOW, PART_CRAFT, PART_LIVE };
 #define SLOW   (sizeof(NetReward) - FAST)
 #define REST   offsetof(HostPacket, zone)
 #define TAIL   offsetof(HostPacket, craft)
+#define LIVE   offsetof(HostPacket, live)
 #define ROOM   sizeof(((WirePacket *)0)->data)
 
 _Static_assert(PUBLIC * NET_MAX_PLAYERS <= ROOM, "Játékosok");
 _Static_assert(FAST * NET_MAX_PLAYERS <= ROOM, "Harc");
 _Static_assert(TAIL - REST <= ROOM, "Ellenfelek");
 _Static_assert(SLOW * NET_MAX_PLAYERS <= ROOM, "Jutalmak");
-_Static_assert(sizeof(CraftView) <= ROOM, "Mesterségek");
+_Static_assert(LIVE - TAIL <= ROOM, "Mesterségek, próbák, tetemek");
 _Static_assert(sizeof(LiveView) <= ROOM, "Élő világ");
 
 static void copy(uint8_t **wire, void *state, int size, bool pack)
@@ -39,7 +40,7 @@ static void move(HostPacket *view, int part, uint8_t *wire, bool pack)
     if (part == PART_MOBS)
         copy(&wire, (uint8_t *)view + REST, TAIL - REST, pack);
     if (part == PART_CRAFT)
-        copy(&wire, &view->craft, sizeof(view->craft), pack);
+        copy(&wire, (uint8_t *)view + TAIL, LIVE - TAIL, pack);
     if (part == PART_LIVE)
         copy(&wire, &view->live, sizeof(view->live), pack);
 }

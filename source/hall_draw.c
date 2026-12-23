@@ -103,6 +103,50 @@ static void draw_blow(const HallView *h, int boss_x, int boss_z, int left)
     }
 }
 
+// A fogoly rácsai, a készülő nagy varázslat, és a bőszült főellenség izzása.
+static void draw_trial(const HostPacket *v, int cx, int frame)
+{
+    const TrialView *t = &v->trial;
+    const ArenaMob *boss = &v->mobs[0];
+    int bx = boss->x - cx * 16, bz = boss->y - HALL_Z * 16;
+    if (t->captive && t->captive <= NET_MAX_PLAYERS)
+    {
+        const PlayerPacket *a = &v->players[t->captive - 1];
+        int x = a->x - cx * 16, z = a->y - HALL_Z * 16;
+        glPolyFmt(FLOOR_SOLID);
+        for (int i = 0; i < 6; i++)
+        {
+            int angle = (i * 32768 / 6 + frame * 60) & 32767;
+            floor_pillar(x + sinLerp(angle) * 11 / FX_ONE, z + cosLerp(angle) * 11 / FX_ONE, 0, 2, TILE_GEM, RGB15(20, 8, 31));
+        }
+        // Ide kell állni, és belül látszik, mennyi van még hátra.
+        glPolyFmt(FLOOR_FLAT(16, 46));
+        floor_ring(x, z, TRIAL_HOLD - 3, TRIAL_HOLD, 90, WHITE);
+        if (t->wake)
+            floor_ring(x, z, 0, TRIAL_HOLD * t->wake / TRIAL_WAKE, 80, SAFE);
+    }
+    if (t->cast)
+    {
+        // Összehúzódó kör: amikor a főellenséghez ér, vége.
+        int left = t->cast * 5 + 14;
+        glPolyFmt(FLOOR_FLAT(20, 46));
+        floor_ring(bx, bz, left - 5, left, 110, RGB15(31, 8, 28));
+        floor_ring(bx, bz, 0, 14 + (frame >> 2 & 3), 100, __builtin_popcount(t->hands) ? RGB15(31, 25, 6) : RGB15(28, 6, 31));
+        for (int i = 0; i < 4; i++)
+        {
+            int angle = (i * 8192 - frame * 220) & 32767;
+            glPolyFmt(FLOOR_SOLID);
+            floor_pillar(bx + sinLerp(angle) * 26 / FX_ONE, bz + cosLerp(angle) * 26 / FX_ONE,
+                   20 + (frame + i * 9) % 30, 3, TILE_GEM, RGB15(31, 12, 30));
+        }
+    }
+    if (t->fight && !t->rage)
+    {
+        glPolyFmt(FLOOR_FLAT(14, 46));
+        floor_ring(bx, bz, 12, 22 + (frame >> 1 & 7), 95, RGB15(31, 5, 2));
+    }
+}
+
 void hall_draw(const HostPacket *v, int frame)
 {
     int x = gfx_origin[0] >> 12, z = gfx_origin[2] >> 12;
@@ -121,6 +165,8 @@ void hall_draw(const HostPacket *v, int frame)
     if (v->hall.blow && boss->warning)
         draw_blow(&v->hall, boss->x - cx * 16, boss->y - HALL_Z * 16, boss->warning);
     live_trick_draw(v, cx, frame);
+    if (v->trial.fight)
+        draw_trial(v, cx, frame);
     gfx_glow(false);
     glPopMatrix(1);
 }

@@ -15,13 +15,16 @@ static int distance2(int x, int y, int a, int b)
     return (x - a) * (x - a) + (y - b) * (y - b);
 }
 
-void tame_wake(NetParty *p, int group)
+void tame_wake(NetParty *p, int camp)
 {
     TameView *t = &p->view.live.tame;
     if (t->slot || rng_range(&p->rng, 1, RARE_ONE_IN) != 1)
         return;
-    int j = group * GROUP_SIZE + rng_range(&p->rng, 0, GROUP_SIZE - 1);
-    if (!p->view.mobs[j].hp || !beast_skill(p->view.mobs[j].kind))
+    int j = -1, n = 0;
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        if (p->camps.camp[m] == camp && rng_range(&p->rng, 0, n++) == 0)
+            j = m;
+    if (j < 0 || !p->view.mobs[j].hp || !beast_skill(p->view.mobs[j].kind))
         return;
     t->slot = j + 1;
     t->hue = rng_range(&p->rng, 1, TAME_HUES);

@@ -191,6 +191,11 @@ bool item_unique(int id)
     return (id >= ITEM_STOOL && id <= ITEM_STAMP) || (id >= ITEM_SUNEDGE && id <= ITEM_QUAKE);
 }
 
+bool item_plain(int id)
+{
+    return id && (id < ITEM_ROOT || (id >= ITEM_BRASS_HEAD && id <= ITEM_SUN_SHIELD && !item_unique(id)));
+}
+
 int weapon_family(int id)
 {
     const ItemDef *item = content_item(id);

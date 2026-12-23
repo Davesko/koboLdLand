@@ -2,6 +2,7 @@
 // nevek. Futtatás: make test
 
 #include <assert.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -98,6 +99,21 @@ static void test_start(void)
     }
 }
 
+// Hibás zseb és küldetés nem jut be a játékba.
+static void test_pocket(void)
+{
+    assert(save_open(folder));
+    SaveHero h = kobold("Zsebes", CLASS_ROGUE, 5);
+    craft_choose(&h.craft, PROF_SMITH);
+    h.junk[JUNK_BOOT] = 200;
+    h.junk[JUNK_END - 1] = 9; // Nincs ilyen limlom
+    h.duty = (Duty){ .step = 77, .taken = 1 };
+    assert(save_write(4, &h) && save_open(folder));
+    const SaveHero *back = save_hero(4);
+    assert(back->junk[JUNK_BOOT] == STACK_MAX && !back->junk[JUNK_END - 1] && !back->duty.step && !back->duty.taken);
+    assert(save_delete(4));
+}
+
 static void test_round(void)
 {
     assert(save_open(folder) && save_ready() && !save_count() && save_free() == 0);
@@ -113,6 +129,8 @@ static void test_round(void)
     h.craft.skill = 80;
     h.craft.rank = 1;
     craft_add(&h.craft, MAT_COPPER, 7);
+    h.junk[JUNK_CHEWED] = 12;
+    h.duty = (Duty){ .step = 3, .taken = 1, .count = 5 };
     Rng rng;
     rng_init(&rng, 5);
     for (int i = 0; i < SAVE_BAG; i++)
@@ -301,6 +319,32 @@ static void test_old(void)
     assert(save_delete(1));
 }
 
+// A limlomzsebes, de társak és odú előtti mentés: ami új, az üres, a többi megmarad.
+static void test_before_den(void)
+{
+    enum { OLD = offsetof(SaveHero, flock), HEAD = 16 };
+    static uint8_t file[HEAD + OLD];
+    SaveHero h = kobold("Zsebes", CLASS_MAGE, 20);
+    h.junk[3] = 7;
+    h.flock = (Flock){ .list = { { MOB_WOLF, 1, 5, 0, 0 } }, .active = 1 };
+    h.den.owned = 5;
+    assert(save_write(1, &h));
+    FILE *f = fopen(path("kobold2a.sav"), "rb");
+    assert(fread(file, 1, sizeof(file), f) == sizeof(file));
+    fclose(f);
+    file[6] = OLD & 255;
+    file[7] = OLD >> 8;
+    uint32_t sum = crc(crc(0, file, 12), file + HEAD, OLD);
+    memcpy(file + 12, &sum, 4);
+    f = fopen(path("kobold2a.sav"), "wb");
+    fwrite(file, 1, sizeof(file), f);
+    fclose(f);
+    assert(save_open(folder) && save_state(1) == SAVE_OK);
+    const SaveHero *s = save_hero(1);
+    assert(s->carry.level == 20 && s->junk[3] == 7 && !s->flock.list[0].species && !s->den.owned);
+    assert(save_delete(1));
+}
+
 static void test_pieces(void)
 {
     Carry c = carry_new(CLASS_ROGUE, 22), got;
@@ -359,10 +403,12 @@ int main(void)
 
     assert(mkdtemp(folder));
     test_round();
+    test_pocket();
     test_power();
     test_broken();
     test_clean();
     test_old();
+    test_before_den();
     test_pieces();
     char command[64];
     unlink(path("lada_a.sav"));

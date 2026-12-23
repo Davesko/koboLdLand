@@ -56,7 +56,7 @@ int beast_next(int level);           // Ennyi pont kell a következő szintig
 bool beast_grow(Beast *beast, int points, int limit); // Igaz, ha szintet lépett
 void flock_clean(Flock *flock);      // Mentésből jött adat
 
-void tame_wake(struct NetParty *p, int group); // Tábor ébredt: lehet benne ritka
+void tame_wake(struct NetParty *p, int camp);  // Tábor ébredt: lehet benne ritka
 void tame_guard(struct NetParty *p);           // A szörnyek léptetése előtt
 void tame_killed(struct NetParty *p, int j);
 void tame_catch(struct NetParty *p, int i);

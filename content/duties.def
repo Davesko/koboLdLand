@@ -1,0 +1,77 @@
+// DUTY(mesterség, típus, mi, mennyi, cím, a mester szavai két sorban)
+// Mesterségenként nyolc lépés, ebben a sorrendben. A kellő szint, az XP, a garas
+// és a jutalom lépésenként közös: source/duties.c.
+//   GATHER   ennyit szedjen össze az elvállalás után: MAT_
+//   CRAFT    ennyit készítsen a receptből: a recept sorszáma a mesterségen belül, 0-tól
+//   KILL     ennyit győzzön le: MOB_ (a nevesített is számít)
+//   DELIVER  ennyit adjon oda a mesternek: MAT_ vagy GOOD_BASE + G_
+
+// --- Doktor Bugyborék: meg akarja szerezni az igazi diplomát
+DUTY(ALCHEMIST, GATHER,  MAT_GREENBEARD, 12, "Az első szakáll", "Hozz zöldszakállt. Nem a bácsiról,", "az már panaszt tett.")
+DUTY(ALCHEMIST, KILL,    MOB_SLIME, 8, "Nyálkaminta", "Ismernünk kell az alapanyagot.", "Üsd meg, és figyeld, mit mond.")
+DUTY(ALCHEMIST, CRAFT,   3, 3, "Dühkezelés", "A páciens túl nyugodt volt.", "Főzz valamit, ami segít rajta.")
+DUTY(ALCHEMIST, DELIVER, GOOD_BASE + G_STONESKIN, 3, "Vizsgadarab", "A diplomabizottság kövér és kényes.", "Vigyünk nekik kőbőrt, ha odacsapnának.")
+DUTY(ALCHEMIST, GATHER,  MAT_ASHBLOOM, 16, "Hamuból virág", "Ez csak ott nő, ahol már minden leégett.", "Mint a rendelőm.")
+DUTY(ALCHEMIST, KILL,    MOB_PUFFER, 10, "Spórakúra", "A pöfeteg lehelete gyógyít vagy öl.", "Tízből megtudjuk, melyik.")
+DUTY(ALCHEMIST, CRAFT,   10, 4, "Tisztánlátás", "Sasszemmel talán el tudom olvasni", "a saját receptjeimet.")
+DUTY(ALCHEMIST, DELIVER, MAT_BOSSHEART, 1, "A diploma szíve", "Az igazi doktorsághoz szív is kell.", "Másé is jó.")
+
+// --- Süket Kázmér: hallani szeretné még egyszer a saját kalapácsát
+DUTY(SMITH, GATHER,  MAT_COPPER, 12, "HOZZ RÉZTÉSZTÁT!", "RÉZÉRCET MONDTAM! AZT HOZZÁL!", "MIÉRT, MIT ÉRTETTÉL?")
+DUTY(SMITH, CRAFT,   1, 3, "Kesztyűs kéz", "HÁROM PÁR KESZTYŰ! AZ EGYIK AZ ENYÉM!", "A TÖBBI IS!")
+DUTY(SMITH, KILL,    MOB_REEF_CRAB, 8, "Ollózás", "A RÁK PÁNCÉLJÁT NÉZD! NINCS RAJTA VARRÁS!", "ÜSD, AMÍG ELÁRULJA!")
+DUTY(SMITH, DELIVER, MAT_EMBER_ORE, 12, "A hangos érc", "A PARÁZSÉRC PATTOG, AZT MONDJÁK!", "HADD TARTSAM A FÜLEMHEZ!")
+DUTY(SMITH, CRAFT,   7, 3, "Harangszó", "A BUZOGÁNY A LEGSZEBBEN SZÓLÓ SZERSZÁM!", "KETTŐ ÜTI EGYMÁST, A HARMADIK TARTALÉK!")
+DUTY(SMITH, KILL,    MOB_MAGMA, 10, "Élő kohó", "A MAGMAKÍGYÓBAN MELEGEBB VAN, MINT ITT!", "HOZZ BELŐLE HÍREKET!")
+DUTY(SMITH, DELIVER, MAT_FROST_ORE, 16, "A csend érce", "A DÉRÉRC NÉMA. MINT A FELESÉGEM VOLT.", "ABBÓL LESZ A NAGY KALAPÁCS!")
+DUTY(SMITH, DELIVER, MAT_BOSSHEART, 1, "A Nagy Kalapács", "EGY SZÍV KELL A FEJÉBE!", "HALLOD? HALLOM! HALLOM, HOGY DOBOG!")
+
+// --- Öltés Rozi: menyasszonyi ruhát varr valakinek, aki már nincs
+DUTY(TAILOR, GATHER,  MAT_FLAX, 12, "Méretvétel", "Lenszál kell. Sok.", "Te nagyobb vagy, mint amilyennek látszol.")
+DUTY(TAILOR, KILL,    MOB_WOLF, 8, "Béleltet kérek", "Az erdőben szaladgál a bélés.", "Hozd be, mielőtt megfázik.")
+DUTY(TAILOR, CRAFT,   4, 3, "Fejek és csuklyák", "Az őrségnek kell három csuklya.", "Kettőnek van feje, a harmadik reménykedik.")
+DUTY(TAILOR, DELIVER, MAT_SPIDERSILK, 14, "Fátyolanyag", "Valaki egyszer fátylat rendelt nálam.", "Nem jött el érte. Azért megvarrom.")
+DUTY(TAILOR, CRAFT,   7, 3, "Próbaruha", "Három próbababán nézem meg.", "Ne kérdezd, kire.")
+DUTY(TAILOR, KILL,    MOB_SHADE, 10, "Éjkék", "A lidércben van az a kék, amit keresek.", "Az ő szeme volt ilyen.")
+DUTY(TAILOR, DELIVER, MAT_FROSTSILK, 16, "Az utolsó réteg", "Dérselyem. Hideg, mint az az éjszaka.", "Ne nézz így, varrj.")
+DUTY(TAILOR, DELIVER, MAT_ANGELHAIR, 2, "Az utolsó öltés", "Angyalszőrrel varrom el a végét.", "Aztán a kabátot neked adom. Élj benne.")
+
+// --- Véső Ödön: megfejtene egy követ, amin talán csak étlap van
+DUTY(RUNECARVER, GATHER,  MAT_DUST1, 12, "Halkan szedd", "A halk port ne kérdezd semmiről.", "Válaszol, és akkor itt ülünk estig.")
+DUTY(RUNECARVER, KILL,    MOB_BONES, 8, "Tanúkihallgatás", "A csontvázak még beszélték a régi nyelvet.", "Kopogtasd meg őket.")
+DUTY(RUNECARVER, CRAFT,   1, 4, "Írásgyakorlat", "Négy kéregrúna, helyesírási hiba nélkül.", "A sógorom kotkodácsol, ha látja.")
+DUTY(RUNECARVER, DELIVER, MAT_DUST2, 14, "Suttogó tanú", "A kő első sora: A NAP... valami.", "Ha ráfújom a port, megsúgja.")
+DUTY(RUNECARVER, CRAFT,   6, 3, "Mutatópálca", "Bot kell, amivel rámutatok a hibáidra.", "Három, mert sok van.")
+DUTY(RUNECARVER, KILL,    MOB_WISP, 12, "Füstbe írt szó", "A kő második sora: ...LEVESE. Hatalmas!", "A füstszellemek tudják a harmadikat.")
+DUTY(RUNECARVER, DELIVER, GOOD_BASE + G_RUNE_HEART2, 3, "Három óriás", "Három óriásrúna kell a kő köré.", "Ha felrobban, legalább megértettük.")
+DUTY(RUNECARVER, DELIVER, MAT_GODSHARD, 2, "A nap levese", "Megvan: A NAP LEVESE: ISTENI SZILÁNK.", "Hozz kettőt. Éhes vagyok.")
+
+// --- Csillogó Barna: visszalopná, amit egyszer ellopott
+DUTY(JEWELER, GATHER,  MAT_QUARTZ, 12, "Csillog, tehát van", "Kavicskvarc. A vevő nem tudja.", "Te sem tudtad az előbb.")
+DUTY(JEWELER, CRAFT,   1, 3, "Három ujjra", "Három gyűrű egy ügyfélnek.", "Négy ujja volt. Eggyel tartozott.")
+DUTY(JEWELER, KILL,    MOB_GOOSE, 12, "Lefoglalt áru", "A libák elvitték a kirakatomat.", "Hivatalosan. Te menj nem hivatalosan.")
+DUTY(JEWELER, DELIVER, MAT_MOSSTONE, 14, "Majdnem smaragd", "Egyszer elloptam egy nyakláncot.", "Ebből csinálom meg a párját.")
+DUTY(JEWELER, CRAFT,   6, 3, "A másolat", "Kell három jó másolat, hogy tudjam,", "melyik volt az igazi.")
+DUTY(JEWELER, KILL,    MOB_SCORPION, 10, "Csípős alku", "A nyaklánc a sivatagban van elásva.", "A skorpiók őrzik. Én tettem oda őket.")
+DUTY(JEWELER, DELIVER, MAT_FROSTGLASS, 16, "Hideg fény", "A foglalata fagyüveg volt.", "Aki viselte, sosem fázott. Csak én.")
+DUTY(JEWELER, DELIVER, MAT_TEARDIAMOND, 2, "Visszaadom", "Könnygyémánt kell a közepébe.", "Aztán leteszem az ajtaja elé, és szaladok.")
+
+// --- Zaftos Gizi: olyat főzne, amit valaki kétszer is kér
+DUTY(COOK, GATHER,  MAT_SPOTCAP, 12, "Pöttyös alap", "A pöttyös gomba finom.", "A pötty nélküli az, amelyik már végzett valakivel.")
+DUTY(COOK, KILL,    MOB_SPORE, 8, "Friss legyen", "A manó kalapja a legjobb rész.", "Vedd le róla udvariasan.")
+DUTY(COOK, CRAFT,   3, 4, "Leves a sornak", "Négy adag csontleves a sorban állóknak.", "Kilenc napja állnak, bármit megesznek.")
+DUTY(COOK, DELIVER, MAT_BONE, 14, "Alaplé", "Ebből három napig főzöm a levet.", "Aki az ablak alatt lakik, elköltözött.")
+DUTY(COOK, CRAFT,   6, 4, "Tüzes próba", "Ha valaki kér még egyet a raguból,", "megvan a nagy receptem.")
+DUTY(COOK, KILL,    MOB_STUMP, 10, "Tűzifa, ami jön", "A tuskómanó lassan ég, és közben énekel.", "Hozz tízet a kemence alá.")
+DUTY(COOK, DELIVER, MAT_ICEBEET, 16, "Hideg tányér", "Az első férjem hidegen szerette.", "Azóta ő is hideg.")
+DUTY(COOK, DELIVER, MAT_TRUFFLE, 2, "Repetát!", "Szarvasgomba. Ettől még Kázmér is", "azt mondta egyszer: KÉREK MÉG.")
+
+// --- Nyolcujjú Edit: gépet épít, ami visszaadja a két ujját
+DUTY(TINKER, CRAFT,   0, 6, "Hangpróba", "Csinálj petárdát. Ha megvan utána", "mind a tíz ujjad, felveszlek.")
+DUTY(TINKER, GATHER,  MAT_IRON, 12, "Vázszerkezet", "Vas kell a gépembe.", "Hogy mit csinál? Integet.")
+DUTY(TINKER, KILL,    MOB_EMBER, 10, "Gyújtózsinór", "A parázsdog a legolcsóbb öngyújtó.", "Csak vissza kell szoktatni a kutyáról.")
+DUTY(TINKER, DELIVER, GOOD_BASE + G_FLASHBANG, 4, "Fényes ötlet", "Négy villanó kell a szemének.", "Kettő a szeme, kettő a tartalék szeme.")
+DUTY(TINKER, CRAFT,   6, 4, "Hajtómű", "A gép motorja hordóbomba.", "Négy ütemű. Négy hordó.")
+DUTY(TINKER, KILL,    MOB_ANGLER, 8, "Lámpa a mélyből", "A lámpáshal körtéje sosem ég ki.", "A halat kapcsold le előbb.")
+DUTY(TINKER, DELIVER, MAT_FROST_ORE, 16, "Hűtés", "Múltkor túlmelegedett, és elköltözött.", "Most hidegen tartjuk.")
+DUTY(TINKER, DELIVER, MAT_GOLDNUGGET, 2, "A tizedik ujj", "Aranyból lesz a két ujja.", "Kezet fogunk vele. Te mész előre.")

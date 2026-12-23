@@ -76,7 +76,6 @@ int story_need(int x,int z); // A főszál ennyi leadott feladata után járhat�
 const char *waypoint(int x,int z,int *tx,int *tz);
 int dungeon(int area); // 0: nem dungeon, különben 1-től a csarnok sorszáma
 int habitat(int x,int z);
-int resident(int area,int slot);
 // A vidékek, ahogy a habitat() adja. Innen felfelé a csarnokok.
 enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, SWAMP, GRAVES, GEESE,
        DARKWOOD, LAVAFIELD, BLACK_ICE, DREAM, ASHTRAY,
