@@ -136,7 +136,7 @@ static void draw_loot(const Hero *h, int kind)
     label(LOOT_X + 6, 27, GOLD, ui_name(content_mob(kind)->name));
     if (!halls && region_rare(land) == kind)
         label(LOOT_X + 149 - ui_text_width("ritka"), 27, PLUM, "ritka");
-    for (int i = 0; i < count; i++, y += ROW_H - (count > 11))
+    for (int i = 0; i < count; i++, y += ROW_H - (count > 9))
     {
         const ItemDef *item = d[i].type == DROP_ITEM ? content_item(d[i].what) : NULL;
         bool mine = !item || class_can_use(content_class(h->progress.class_id), item);
@@ -163,9 +163,9 @@ void guide_draw(const Hero *h)
     else
         region_levels(land, &low, &high);
     card(4, 3, 40, 18, SLATE);
-    ui_text_center(24, 7, "<", PAPER, false);
+    ui_text_center(24, 7, "Előző", PAPER, false);
     card(212, 3, 40, 18, SLATE);
-    ui_text_center(232, 7, ">", PAPER, false);
+    ui_text_center(232, 7, "Másik", PAPER, false);
     snprintf(text, sizeof(text), "%s   %d-%d. szint", name, low, high);
     ui_text_center(128, 7, text, GOLD, true);
 
@@ -187,5 +187,5 @@ void guide_draw(const Hero *h)
     card(4, 135, LIST_W, 18, SLATE);
     ui_text_center(50, 139, "B   Vissza", PAPER, false);
     draw_loot(h, list[chosen]);
-    label(LOOT_X + 6, 143, MUTE, halls && !chosen ? "Fegyver, szív, arany: Csapat" : "Zöld: anyag   Piros: más kaszté");
+    label(LOOT_X + 6, 140, MUTE, halls && !chosen ? "Fegyver, szív, arany: Csapat" : "Zöld: anyag   Piros: más kaszté");
 }

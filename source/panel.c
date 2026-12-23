@@ -1187,7 +1187,7 @@ static void draw_duty_row(int y)
     if(duty_mine.taken) snprintf(buf,sizeof(buf),"%d/%d",duty_progress(&duty_mine,&craft_mine),d->count);
     else if(duty_offered(&duty_mine,&craft_mine)) snprintf(buf,sizeof(buf),"új");
     else snprintf(buf,sizeof(buf),"%d. szint",duty_skill(duty_mine.step));
-    label(247-ui_text_width(buf),y+4,duty_ready(&duty_mine,&craft_mine)?GOLD:duty_mine.taken?MINT:MUTE,buf);
+    label(duty_mine.taken || duty_offered(&duty_mine,&craft_mine)?226:247-ui_text_width(buf),y+4,duty_ready(&duty_mine,&craft_mine)?GOLD:duty_mine.taken?MINT:MUTE,buf);
 }
 
 static void draw_duty(void)
@@ -1202,7 +1202,7 @@ static void draw_duty(void)
         label(244-ui_text_width(buf),31,MUTE,buf);
         label(12,45,PAPER,d->story[0]);
         label(12,57,PAPER,d->story[1]);
-        duty_goal(d,buf,sizeof(buf));
+        snprintf(buf,sizeof(buf),"%s: %d %s",duty_verb(d),d->count,ui_name(duty_target(d)));
         label(12,72,MINT,buf);
         duty_reward(craft_mine.prof,duty_mine.step,buf,sizeof(buf));
         label(12,86,GOLD,buf);

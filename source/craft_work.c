@@ -360,7 +360,8 @@ void craft_master_offer(int prof, char *first, char *second, char *button, int s
     }
     else if (craft_master_duty(prof))
     {
-        duty_goal(duty_def(prof, duty_mine.step), first, size);
+        const DutyDef *d = duty_def(prof, duty_mine.step);
+        snprintf(first, size, "%s: %d %s", duty_verb(d), d->count, ui_name(duty_target(d)));
         duty_reward(prof, duty_mine.step, second, size);
         snprintf(button, size, duty_mine.taken ? "A   Kész, itt van" : "A   Elvállalom");
     }

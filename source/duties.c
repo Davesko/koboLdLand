@@ -92,13 +92,17 @@ bool duty_offered(const Duty *d, const Craft *c)
     return duty_def(c->prof, d->step) && !d->taken && c->skill >= duty_skill(d->step);
 }
 
-void duty_goal(const DutyDef *def, char *out, int size)
+const char *duty_verb(const DutyDef *def)
 {
     static const char *verbs[] = { "Gyűjts", "Készíts", "Győzz le", "Hozz nekem" };
-    const char *name = def->type == DUTY_KILL ? content_mob(def->what)->name
-                       : def->type == DUTY_CRAFT ? craft_recipe_name(craft_recipe(def->prof, def->what))
-                                                 : craft_kind_name(def->what);
-    snprintf(out, size, "%s: %d %s", verbs[def->type], def->count, name);
+    return verbs[def->type];
+}
+
+const char *duty_target(const DutyDef *def)
+{
+    return def->type == DUTY_KILL ? content_mob(def->what)->name
+           : def->type == DUTY_CRAFT ? craft_recipe_name(craft_recipe(def->prof, def->what))
+                                     : craft_kind_name(def->what);
 }
 
 void duty_reward(int prof, int step, char *out, int size)

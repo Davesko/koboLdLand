@@ -185,11 +185,10 @@ static void test_duties(void)
                 }
                 assert(can);
             }
-            duty_goal(d, text, sizeof(text));
-            assert(strlen(text) < 60);
+            assert(strlen(duty_target(d)) + strlen(duty_verb(d)) < 45);
             duty_reward(p, s, text, sizeof(text));
             assert(strlen(text) < 64);
-            c.rank = (duty_skill(s) - 1) / RANK_STEP; // Ennyi rang kell hozzá, és annyi lépés már megvan
+            c.rank = duty_skill(s) / RANK_STEP; // Ennyi rang kell hozzá, és annyi lépés már megvan
             assert(s >= duty_rank_steps(c.rank));
             c.skill = duty_skill(s) - 1;
             assert(!s || !duty_offered(&duty_mine, &c));

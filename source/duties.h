@@ -41,7 +41,8 @@ void duty_note(const Craft *craft, int type, int what, int n); // Történt vala
 int duty_progress(const Duty *duty, const Craft *craft);
 bool duty_ready(const Duty *duty, const Craft *craft);
 bool duty_offered(const Duty *duty, const Craft *craft); // Elvállalható
-void duty_goal(const DutyDef *def, char *out, int size);
+const char *duty_verb(const DutyDef *def);
+const char *duty_target(const DutyDef *def); // A képernyőre ui_name() kell köré
 void duty_reward(int prof, int step, char *out, int size);
 void duty_finish(Duty *duty, Craft *craft); // Elviszi a leadottat, ad receptet és szintet
 

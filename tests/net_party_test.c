@@ -1,5 +1,6 @@
 #include "net_party.h"
 #include "drop_table.h"
+#include "duties.h"
 #include "packs.h"
 #include "sets.h"
 #include "pets.h"
@@ -265,6 +266,30 @@ static void test_crafts(void)
     in[0].arg2 = 300 >> 8;
     press(0, SELL);
     assert(v->rewards[0].garas == 330);
+
+    // A mester küldetése: XP, garas, és a sor végén a mesterség jutalma.
+    uint32_t xp = v->rewards[0].progress.xp;
+    int level = v->rewards[0].progress.level;
+    in[0].arg = PROF_SMITH;
+    in[0].arg2 = 0;
+    press(0, DUTY);
+    assert(v->rewards[0].garas == 330 + duty_garas(0));
+    assert(v->rewards[0].progress.xp > xp || v->rewards[0].progress.level > level);
+    in[0].arg2 = DUTY_STEPS - 1;
+    press(0, DUTY);
+    tick(30);
+    assert(v->rewards[0].last_drop.base_id == ITEM_IRON_RING);
+    int before = v->rewards[0].garas;
+    in[0].arg2 = DUTY_STEPS;
+    press(0, DUTY);
+    assert(v->rewards[0].garas == before);
+    // A legyőzött faj a küldetéseknek: a ritka is az alapfajnak számít.
+    int kills = v->craft.seats[0].hauls;
+    party_add_mob(&party, 0, MOB_OLD_WOLF, 10, in[0].x + 10, in[0].y);
+    party.enemy[0].hp = 0;
+    tick(1);
+    party_remove_mob(&party, 0);
+    assert(collect(0, HAUL_KILL) == MOB_WOLF && v->craft.seats[0].hauls != kills);
 
     // Ajándék és fizetés
     in[0].arg = MAT_IRON;

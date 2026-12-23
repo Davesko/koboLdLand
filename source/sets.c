@@ -8,13 +8,13 @@ static const struct
     uint8_t stat[2], value[2];
     uint16_t color;
 } sets[SET_COUNT] = {
-    [SET_PLATE] = { "Kidobó", "2 db: élet és páncél", "4 db: gurulás után pajzs véd",
+    [SET_PLATE] = { "Kidobó", "2 db: élet, páncél", "4 db: gurulás után pajzs",
                     { STAT_HP, STAT_ARMOR }, { 16, 4 }, 0x7e94 },
-    [SET_MAIL] = { "Behajtó", "2 db: támadás és élet", "4 db: gurulás után nagyobb ütés",
+    [SET_MAIL] = { "Behajtó", "2 db: támadás és élet", "4 db: gurulás után erő",
                    { STAT_ATTACK, STAT_HP }, { 2, 10 }, 0x02bf },
-    [SET_LEATHER] = { "Éjszakás", "2 db: kritikus és ügyesség", "4 db: a gurulás sebez és lassít",
+    [SET_LEATHER] = { "Éjszakás", "2 db: krit, ügyesség", "4 db: sebző gurulás",
                       { STAT_CRIT, STAT_AGI }, { 40, 3 }, 0x3b8a },
-    [SET_CLOTH] = { "Füstpap", "2 db: értelem és füst", "4 db: a gurulás füstöt ad és gyógyít",
+    [SET_CLOTH] = { "Füstpap", "2 db: értelem, füst", "4 db: gyógyító gurulás",
                     { STAT_INT, STAT_MANA }, { 4, 14 }, 0x7d79 },
 };
 

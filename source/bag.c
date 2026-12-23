@@ -424,7 +424,7 @@ static void draw_info(const Hero *hero)
     {
         // Két darabig a kisebb, utána a nagyobb hatást hirdeti.
         int worn = set_worn(hero->equipment, set);
-        snprintf(text, sizeof(text), "%d/4  %s", worn, set_text(set, worn >= 2));
+        snprintf(text, sizeof(text), "%d/4 %s", worn, set_text(set, worn >= 2));
         ui_text(9, 142, text, UI_LIFE_DARK, false);
     }
     else if (!item && !notice && pocket_count())
