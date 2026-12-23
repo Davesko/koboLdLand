@@ -89,11 +89,14 @@ static void check_text(const char *text)
 static void test_lines(void)
 {
     CHECK(dialog_lines[0].scene, "az első sor jelenet");
+    const DialogLine *scene = dialog_lines;
+    int slips = 0;
     for (int i = 0; i < dialog_line_count; i++)
     {
         const DialogLine *line = &dialog_lines[i];
         if (line->scene)
         {
+            scene = line;
             CHECK(line->scene > 0 && line->scene < 64, line->who);
             CHECK(find(line->who), line->who);
             CHECK(dialog_next(i) >= 0, "üres jelenet");
@@ -107,13 +110,18 @@ static void test_lines(void)
         if (!line->speaker)
             continue;
         check_text(line->speaker);
-        // A demo csattanója: Vazul soha nem káromkodik.
+        // Vazul soha nem káromkodik, csak a befejezés legutolsó szavaként.
         static const char *swears[] = { "bazmeg", "basz", "BAZMEG", "szar", "kurv", "fasz",
                                         "geci", "picsá", "segg" };
         if (!strcmp(line->speaker, "Tiszta Vazul"))
             for (unsigned j = 0; j < sizeof(swears) / sizeof(swears[0]); j++)
-                CHECK(!strstr(line->text, swears[j]), line->text);
+                if (strstr(line->text, swears[j]))
+                {
+                    slips++;
+                    CHECK(scene->first == STAGES && dialog_next(i) < 0, line->text);
+                }
     }
+    CHECK(slips == 1, "Vazul egyetlen káromkodása");
 }
 
 static void test_places(void)
@@ -218,6 +226,28 @@ static void test_flow(void)
         town_close();
         CHECK(market < 0, "a pult is bezárul");
     }
+
+    // Leadott feladat után az új szakasz jelenete megelőzi a következő feladatot.
+    dialog_remember(0);
+    static const int clues[] = { 4, 5, 7, 9, 10, 11, 13, 14 };
+    for (unsigned i = 0; i < sizeof(clues) / sizeof(clues[0]); i++)
+    {
+        packet.rewards[0].journal.stage[LINE_MAIN] = clues[i] - 1;
+        for (int again = 0; again < 20; again++) // A korábbiakat végighallgatja
+        {
+            town_open(mama);
+            if (!talk_active())
+                break;
+            town_skip();
+            town_close();
+        }
+        CHECK(!town_follow(), "amíg nincs előrelépés, nem szól közbe");
+        packet.rewards[0].journal.stage[LINE_MAIN] = clues[i];
+        CHECK(town_follow() && play() > 1, "új nyom Mamánál");
+        CHECK(!town_follow() && town_talking(), "egyszer szól, utána jön a feladat");
+        town_close();
+    }
+    packet.rewards[0].journal.stage[LINE_MAIN] = 0;
 
     // Bódog csak a bánya után ül be a kocsmába.
     const Npc *bodog = find("Pernye Bódog");

@@ -25,7 +25,7 @@ static const Quest quests[LINES][STAGES]={
         // Innen nyitva a Parázskapu
         VISIT("A világ hamutálja","Valaki elnyomott egy istent. Nézd meg, hol.","Menj át a Parázskapun a Vulkánszájban.",348,242,2600,200,GIFT_GEAR),
         KILL("Aki elnyomta","Félig szívott óriások. Bosszúsak.","Győzz le 2 Csikkgólemet a Hamutálban.",STUB,2,362,233,5200,350,GIFT_UNIQUE),
-        SQUAD("Az a csúnya szó","Mama elsápadt. Egyedül ne menj oda.","Ketten vagy hárman: A Záróra.",MOB_CLOSING,1,60,62,9000,912,GIFT_UNIQUE),
+        KILL("Az a csúnya szó","Mama elsápadt. A kecske kiment.","Győzd le A Zárórát.",CLOSING,1,60,62,9000,912,GIFT_UNIQUE),
     },
     [LINE_ROADS]={
         VISIT("Volt tüzed, bazmeg","Csikk szerint a Lángoszlop csak sértett.","Nézd meg a Főtéren a Lángoszlopot.",69,42,150,15,0),

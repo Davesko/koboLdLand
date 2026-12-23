@@ -147,7 +147,8 @@ static int talk(Hero *h,Input *input)
     if(town_talking())
     {
         quiet=true;
-        if(npc && (input->pressed&KEY_B) && town_skip()) panel_changed();
+        if(town_follow()) panel_changed();
+        else if(npc && (input->pressed&KEY_B) && town_skip()) panel_changed();
         else if(!npc || (input->pressed&KEY_B)) panel_close();
         else if(input->pressed&KEY_A) { action=town_confirm(); panel_changed(); }
         input->held&=KEY_TOUCH;

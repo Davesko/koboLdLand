@@ -69,7 +69,6 @@ bool indoor(int z);
 bool in_hall(int z);
 int inner_x(int x);          // A csarnok közepe
 int inner_gate(int x,int z); // A szoba vagy a csarnok külső kapuja
-int hall_players(int hall);  // 0-tól számozva: legalább ennyien kellenek hozzá
 int story_need(int x,int z); // A főszál ennyi leadott feladata után járható be a táj
 #define SOUTH 176          // Otthon innen délre kezdődnek a sötét tájak
 #define FAR_SOUTH 320      // Innen délre pedig az Aranyerdő, a sivatag és a dzsungel

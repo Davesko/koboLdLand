@@ -717,7 +717,11 @@ int main(void)
     assert(story_need(68,48)==0 && story_need(148,43)==4 && story_need(244,43)==8);
     assert(story_need(OBSERVATORY_X,OBSERVATORY_Z)==8 && story_need(TAVERN_X,TAVERN_Z)==0);
     // Végigvisz minden csarnokot: feladat, őrség, főellenség, jutalom.
-    for(int d=0;d<HALL_COUNT;d++) {
+    // A Zárórát egyedül és ketten is: ott mások a kövek és a főellenség ereje.
+    int lone_hp=0;
+    for(int run=0;run<=HALL_COUNT;run++) {
+        int d=run<HALL_COUNT?run:HALL_COUNT-1;
+        bool pair=run==HALL_COUNT;
         static const int top[]={18,23,28,21,25,30,20,24,50};
         int cx=(32*d+12)*16, cz=HALL_Z*16;
         assert(inner_gate(32*d+12,HALL_Z)==HALL_GATE+d*2);
@@ -726,15 +730,13 @@ int main(void)
         solo[0]=(PlayerPacket){.id=1,.class_id=CLASS_MAGE,.zone=2,
             .weapon=ITEM_STAFF,.x=cx,.y=cz+120,.amulet=ITEM_COAL,.ring=ITEM_STAR};
         party_tick(&party,solo);
-        if(hall_players(d)>1) {
-            // Egyedül el sem indul.
-            for(int t=0;t<600;t++) party_tick(&party,solo);
-            assert(v->hall.goal==GOAL_WAIT && !v->mobs[0].hp && !v->wave);
+        if(pair) {
             solo[1]=solo[0];
             solo[1].id=2;
             welcome(1);
             party_tick(&party,solo);
         }
+        else solo[1]=(PlayerPacket){0};
         party.heroes[0].mana=0;
         solo[0].action=EVADE;
         ++solo[0].attack;
@@ -750,7 +752,7 @@ int main(void)
                 int point=v->hall.goal==GOAL_RUNES?v->hall.order>>(v->hall.done*2)&3:t/20%HALL_POINTS;
                 for(int i=0;i<2;i++) {
                     int dx,dz;
-                    hall_point(v->hall.goal,v->hall.goal==GOAL_PLATES?i:point,&dx,&dz);
+                    hall_point(v->hall.goal,v->hall.goal==GOAL_PLATES?(pair?i:t/20&1):point,&dx,&dz);
                     solo[i].x=cx+dx; solo[i].y=cz+dz;
                     party.heroes[i].hp=party.heroes[i].stats.value[STAT_HP];
                 }
@@ -761,6 +763,10 @@ int main(void)
         }
         assert(v->mobs[0].kind==MOB_MOTHER+d && !v->mobs[1].hp);
         assert(v->mobs[0].level>=content_mob(MOB_MOTHER+d)->min_level && v->mobs[0].level<=top[d]);
+        if(d==HALL_COUNT-1) {
+            if(pair) assert(v->mobs[0].max_hp>lone_hp*2);
+            else lone_hp=v->mobs[0].max_hp;
+        }
         solo[0].x=solo[1].x=cx; solo[0].y=solo[1].y=cz+120;
         if(d>=6) {
             // A segítői védik, haláluk után újra sebezhető.
@@ -779,7 +785,7 @@ int main(void)
         if(d<6) assert(got==(d<3?ITEM_ROOT+d:ITEM_ORB));
         else assert(item_unique(got) && class_can_use(content_class(CLASS_MAGE),content_item(got)));
         assert(item_valid(&v->rewards[0].last_drop));
-        assert(hall_players(d)==1 || v->bond>=10);
+        assert(!pair || v->bond>=10);
         solo[0].x=solo[1].x=52*16; solo[0].y=solo[1].y=44*16;
         party_tick(&party,solo);
         assert(!v->wave && v->hall.goal==GOAL_NONE);

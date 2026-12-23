@@ -6,6 +6,8 @@ az 1. szinttől kb. a 10.-ig. Egyedül és hárman is játszható. **[JAVASLAT]*
 A világ, a szereplők és a hangnem: [VILAG.md](VILAG.md). **Durva, 18+.**
 
 Ami ezekből már a játékban is elhangzik: [dialogs.def](../content/dialogs.def).
+A játékban a „Befejezés” nem a Bányarém után, hanem a teljes főszál végén jön, mert
+Vazul káromkodása elárulná a tettest. Lásd: [VILAG.md](VILAG.md), „A nyomozás”.
 
 ## Röviden
 
