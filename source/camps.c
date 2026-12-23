@@ -62,9 +62,11 @@ static bool good_place(int x, int z)
 static void find_places(void)
 {
     // Kis helyek, amiket a rács kihagyna, de küldetés vezet oda.
-    static const int16_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { IN_ROOM(MINE, 7, 8) } };
+    static const int16_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { IN_ROOM(MINE, 7, 8) },
+        {104,176}, {108,240}, {108,280} };
+    enum { FIXED_COUNT=sizeof(fixed)/sizeof(fixed[0]) };
     count = 0;
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < FIXED_COUNT; i++)
         camps[count++] = (Camp){ fixed[i][0], fixed[i][1], habitat(fixed[i][0], fixed[i][1]) };
     for (int gz = 0; gz * SPACING + 8 < OUTDOOR_DEPTH; gz++)
         for (int gx = 0; gx * SPACING + 8 < REGION_WIDTH; gx++)
@@ -75,7 +77,7 @@ static void find_places(void)
                 if (!good_place(x, z))
                     continue;
                 bool crowded = false;
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < FIXED_COUNT; k++)
                     crowded |= distance2(x, z, camps[k].x, camps[k].z) < 10 * 10;
                 if (crowded)
                     continue;
@@ -383,13 +385,15 @@ static void patrol(NetParty *p, int j)
 
 static bool quick(int kind)
 {
-    return kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE || kind == MOB_SHADE;
+    return kind == MOB_HART || kind == MOB_RIMEWOLF || kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE || kind == MOB_SHADE;
 }
 
 int mob_reach(int kind)
 {
     switch (kind)
     {
+        case MOB_SANDMAGE: return 78;
+        case MOB_LANTERN: case MOB_THUNDERBIRD: return 62;
         case MOB_EMBER: case MOB_SPORE: return 68;
         case MOB_WISP: case MOB_FROST: return 60;
         default: if (giant_kind(kind)) return 36;

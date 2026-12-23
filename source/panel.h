@@ -6,6 +6,8 @@
 #include "hero.h"
 #include "town.h"
 
+void panel_zoom_drag(const Input *input);
+
 typedef enum
 {
     PANEL_NONE,

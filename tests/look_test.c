@@ -76,6 +76,39 @@ static int count(const uint8_t *art, int face, int color)
     return n;
 }
 
+static void test_wardrobe(void)
+{
+    int painted=0;
+    for(int id=ITEM_BRASS_HEAD;id<=ITEM_SUN_SHIELD;id++)
+    {
+        Item worn[SLOT_COUNT]={0},bag[1]={0};
+        const ItemDef *def=content_item(id);
+        assert(def);
+        Item *part=&worn[def->slot];
+        item_make(&rng,id,RARITY_HEROIC,30,part);
+        Gear g=gear_of(part);
+        assert(g.size<=3 && g.tile<=TILE_STRANDS && g.pads<PADS_COUNT);
+        if(def->slot==SLOT_WEAPON)
+        {
+            assert(weapon_perk(id)->perk && paint_place(part)<0);
+            continue;
+        }
+        assert(paint_place(part)>=0 && paint_slot(paint_place(part))==def->slot);
+        uint8_t art[PAINT_BYTES]={0};
+        memset(&paint_mine,0,sizeof(paint_mine));
+        paint_mine.stock[7]=PAINT_FACES;
+        for(int face=0;face<PAINT_FACES;face++) paint_put(art,face,face,15-face,7);
+        assert(paint_commit(part,art,worn,bag,1));
+        Item upgraded;
+        item_make(&rng,id,RARITY_LEGENDARY,32,&upgraded);
+        item_keep_extras(&upgraded,part);
+        assert(item_valid(&upgraded) && item_seed(&upgraded)==item_seed(part));
+        assert(paint_art(&upgraded) && !memcmp(art,paint_art(&upgraded),sizeof(art)));
+        painted++;
+    }
+    assert(painted==52);
+}
+
 static void test_paint(void)
 {
     static uint8_t before[PAINT_BYTES], now[PAINT_BYTES];
@@ -161,6 +194,7 @@ int main(void)
     rng_init(&rng, 42);
     test_look();
     test_gear();
+    test_wardrobe();
     test_paint();
     puts("Külső: minden rendben");
     return 0;

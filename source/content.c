@@ -188,7 +188,7 @@ const Perk *weapon_perk(int id)
 
 bool item_unique(int id)
 {
-    return id >= ITEM_STOOL && id <= ITEM_STAMP;
+    return (id >= ITEM_STOOL && id <= ITEM_STAMP) || (id >= ITEM_SUNEDGE && id <= ITEM_QUAKE);
 }
 
 int weapon_family(int id)

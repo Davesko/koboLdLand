@@ -67,7 +67,7 @@ void gfx_begin_frame(void)
     gfx_count = 0;
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    gluPerspectivef32(degreesToAngle(56), 4 * FX_ONE / 3, FX(0.15), FX(18));
+    gluPerspectivef32(degreesToAngle(56), 4 * FX_ONE / 3, FX(0.15), FX(21));
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glBindTexture(0, texture);
@@ -228,6 +228,12 @@ void gfx_paint_upload(void)
 
 void gfx_paint_use(int who) { painter = who; }
 
+bool gfx_face_painted(int place, int face)
+{
+    return (unsigned)painter < GFX_PAINTERS && (unsigned)place < PAINT_PLACES &&
+           (unsigned)face < PAINT_FACES && (painted[painter] & (1u << (place*PAINT_FACES+face)));
+}
+
 void gfx_paint_box(const Box *box, int place, const int8_t faces[5])
 {
     if (painter < 0 || !(painted[painter] >> place * PAINT_FACES & ((1 << PAINT_FACES) - 1)))
@@ -288,14 +294,22 @@ ITCM_CODE void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t half, int 
     int h = half >> 1;
     int rx = fx_mul(right_x, h), rz = fx_mul(right_z, h);
 
+    int u=0,v=0,size=16;
+    if(tile>=ICON_OFFER && tile<=ICON_TALK)
+    {
+        u=((tile-ICON_OFFER)&1)*8;
+        v=((tile-ICON_OFFER)>>1)*8;
+        size=8;
+        tile=TILE_ROLES;
+    }
     glBegin(GL_QUADS);
-    gfx_uv(tile, 0, 16);
+    gfx_uv(tile, u, v+size);
     glVertex3v16(vx - rx, vy - h, vz - rz);
-    gfx_uv(tile, 16, 16);
+    gfx_uv(tile, u+size, v+size);
     glVertex3v16(vx + rx, vy - h, vz + rz);
-    gfx_uv(tile, 16, 0);
+    gfx_uv(tile, u+size, v);
     glVertex3v16(vx + rx, vy + h, vz + rz);
-    gfx_uv(tile, 0, 0);
+    gfx_uv(tile, u, v);
     glVertex3v16(vx - rx, vy + h, vz - rz);
     glEnd();
 }
