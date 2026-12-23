@@ -40,10 +40,10 @@
 #define NOTICE_FRAMES 100
 
 // A Mentés gomb a Menü fül alján
-#define SAVE_X 178
-#define SAVE_Y 128
-#define SAVE_W 70
-#define SAVE_H 20
+#define SAVE_BTN_X 178
+#define SAVE_BTN_Y 128
+#define SAVE_BTN_W 70
+#define SAVE_BTN_H 20
 
 enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
 
@@ -421,7 +421,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         }
         else
         {
-            bool save=active_tab==TAB_MENU && save_ready() && x>=SAVE_X && x<SAVE_X+SAVE_W && y>=SAVE_Y && y<SAVE_Y+SAVE_H;
+            bool save=active_tab==TAB_MENU && save_ready() && x>=SAVE_BTN_X && x<SAVE_BTN_X+SAVE_BTN_W && y>=SAVE_BTN_Y && y<SAVE_BTN_Y+SAVE_BTN_H;
             panel_close();
             if(save) return PANEL_SAVE;
         }
@@ -1508,8 +1508,8 @@ static void book(const Hero *hero,int local)
         label(12,139,save_ready()?MUTE:ROSE,save_ready()?"5 percenként magától is ment":"Nincs SD-kártya: semmi nem marad meg!");
         if(save_ready())
         {
-            card(SAVE_X,SAVE_Y,SAVE_W,SAVE_H,GOLD);
-            ui_text_center(SAVE_X+SAVE_W/2,SAVE_Y+5,"Mentés",NIGHT,false);
+            card(SAVE_BTN_X,SAVE_BTN_Y,SAVE_BTN_W,SAVE_BTN_H,GOLD);
+            ui_text_center(SAVE_BTN_X+SAVE_BTN_W/2,SAVE_BTN_Y+5,"Mentés",NIGHT,false);
         }
     }
 }
