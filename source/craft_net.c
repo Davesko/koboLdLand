@@ -198,7 +198,7 @@ static int nearest_mob(const NetParty *p, int x, int y, int range)
     {
         const ArenaMob *m = &p->view.mobs[j];
         int d = near2(x, y, m->x, m->y);
-        if (fighter_alive(&p->enemy[j]) && d < best)
+        if (fighter_alive(&p->enemy[j]) && d < best && !mafia_peace(&p->view.live.mafia, j))
         {
             best = d;
             found = j;

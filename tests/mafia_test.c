@@ -115,37 +115,56 @@ static void test_peace(void)
 
 static void test_walk(void)
 {
-    // Végigkíséri a bandát: a párja mindig a közelben van, és halad.
-    meet(0);
-    int from = party.mafia.done[0], moved = 0, worst = 0;
+    // Végigkíséri mindet: a párja mindig a közelben van, és halad.
+    int all = 0, far = 0;
+    for (int g = 0; g < GANGS; g++)
+    {
+    meet(g);
+    int from = party.mafia.done[g], moved = 0, worst = 0;
     for (int s = 0; s < 150; s++)
     {
         const ArenaMob *m = &party.view.mobs[view->first];
         move(0, m->x / 16 + (s & 1 ? 9 : -9), m->y / 16);
         ticks(60);
-        assert(view->gang == 1);
+        party.heroes[0].hp = party.heroes[0].stats.value[STAT_HP];
+        assert(view->gang == g + 1);
         int x, z;
-        mafia_spot(mafia_route(0), party.mafia.done[0], &x, &z);
+        mafia_spot(mafia_route(g), party.mafia.done[g], &x, &z);
         int off = fx_length((m->x / 16 - x) * 16, (m->y / 16 - z) * 16) / 16;
         worst = off > worst ? off : worst;
-        moved += abs(party.mafia.done[0] - from);
-        from = party.mafia.done[0];
+        moved += abs(party.mafia.done[g] - from);
+        from = party.mafia.done[g];
     }
-    printf("150 mp alatt %d mezőt mentek, legfeljebb %d mezőre az úttól\n", moved / 4, worst);
-    assert(moved / 4 > 40 && worst < 12);
+    if (moved / 4 <= 40 || worst >= 12)
+        printf("%d. banda: %d mező, %d mezőre az úttól\n", g, moved / 4, worst);
+    all += moved / 4 > 40 && worst < 12;
+    far = worst > far ? worst : far;
+    }
+    printf("%d banda halad rendesen, legfeljebb %d mezőre az úttól\n", all, far);
+    assert(all == GANGS);
 }
 
 static void test_feud(void)
 {
-    meet(0);
-    int family = mafia_route(0)->family;
-    act(TIES, 1 << family, TIES_KNOWN);
-    move(0, party.view.mobs[view->first].x / 16 + 7, party.view.mobs[view->first].y / 16);
-    ticks(150);
-    if (sanctuary(habitat(in[0].x / 16, in[0].y / 16)))
-        assert(view->state == GANG_CALM); // Városban béke van
-    else
-        assert(view->state == GANG_FIGHT && view->foes == 1);
+    // Mind a tizenkettő: a városban béke van, kint támadnak.
+    int calm = 0, angry = 0;
+    for (int g = 0; g < GANGS; g++)
+    {
+        meet(g);
+        act(TIES, 1 << mafia_route(g)->family, TIES_KNOWN);
+        move(0, party.view.mobs[view->first].x / 16 + 7, party.view.mobs[view->first].y / 16);
+        bool safe = sanctuary(habitat(in[0].x / 16, in[0].y / 16));
+        for (int k = 0; k < 150 && view->state == GANG_CALM; k++)
+        {
+            party.heroes[0].hp = party.heroes[0].stats.value[STAT_HP];
+            ticks(1);
+        }
+        assert(safe ? view->state == GANG_CALM : view->state == GANG_FIGHT && view->foes == 1);
+        calm += safe;
+        angry += !safe;
+    }
+    printf("Haragban: %d támadott kint, %d békén hagyott menedékben\n", angry, calm);
+    assert(angry >= 3);
     // Aki megsérti őket, azt helyben megverik. Ez mindenhol igaz.
     meet(1);
     int serial = view->serial;

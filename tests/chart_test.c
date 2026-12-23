@@ -8,6 +8,7 @@
 #include "../source/list.h"
 #include "journal.h"
 #include "kobold.h"
+#include "packs.h"
 #include "story.h"
 
 static int failures;
@@ -412,6 +413,31 @@ static void every_node_gathers(void)
     }
 }
 
+// A főnökökhöz oda lehet menni, és a városban nem támadhat meg senki.
+static void test_bosses(void)
+{
+    int bosses = 0, all = 0;
+    for (int i = 0; i < town_count; i++)
+    {
+        const Npc *n = &npcs[i];
+        const Settlement *s = indoor(n->z) ? NULL : settlement_at(n->x, n->z);
+        if (!s || strcmp(s->name, "Zsebváros"))
+            continue;
+        all++;
+        bosses += n->trade >= TRADE_FAMILY && n->trade < TRADE_FAMILY + FAMILIES;
+        assert(sanctuary(habitat(n->x, n->z)));
+        int32_t x = n->x * FX_ONE + FX_ONE / 2, z = n->z * FX_ONE + FX_ONE / 2;
+        assert(world_free(x, z, FX(0.35)));
+        int room = 0;
+        for (int d = 0; d < 9; d++)
+            room += d != 4 && world_free(x + (d % 3 - 1) * FX_ONE, z + (d / 3 - 1) * FX_ONE, FX(0.35));
+        assert(room >= 5);
+        for (int k = 0; k < town_count; k++) // Egymást sem takarják
+            assert(k == i || abs(npcs[k].x - n->x) + abs(npcs[k].z - n->z) > 3);
+    }
+    assert(bosses == FAMILIES && all == 5);
+}
+
 int main(void)
 {
     world_init();
@@ -419,6 +445,7 @@ int main(void)
     every_node_gathers();
     journal_init();
     town_init();
+    test_bosses();
     test_filter();
     test_town();
     test_view();

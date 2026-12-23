@@ -453,12 +453,14 @@ static void lock_target(const Hero *h,const Input *input)
     if(next)
     {
         int found=-1,best=LOCK_FAR;
+        // Békés maffiózót csak akkor fog be, ha más nincs a közelben: őt megütni harag.
+        bool foes=enemy_within(h,LOCK_FAR);
         for(int k=1;k<=MOB_COUNT;k++)
         {
             int j=locked<0?k-1:(locked+k)%MOB_COUNT;
             const ArenaMob *m=&v->mobs[j];
             int d=fx_length(m->x*256-h->x,m->y*256-h->z);
-            if(!m->hp || d>=best) continue;
+            if(!m->hp || d>=best || (foes && mafia_peace(&v->live.mafia,j))) continue;
             found=j;
             if(locked>=0) break;
             best=d;

@@ -112,7 +112,7 @@ static int prey(const NetParty *p, int i)
     {
         const ArenaMob *m = &p->view.mobs[j];
         int d = distance2(a->x, a->y, m->x, m->y);
-        if (m->hp && d < best && (m->state & MOB_ANGRY || a->lock == j + 1)
+        if (m->hp && d < best && !mafia_peace(&p->view.live.mafia, j) && (m->state & MOB_ANGRY || a->lock == j + 1)
             && !(p->view.live.tame.tired && p->view.live.tame.slot == j + 1))
         {
             best = d;

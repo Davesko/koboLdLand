@@ -643,10 +643,18 @@ static void families(void)
     look_at(hero.x, hero.z, FX(7), FX(12));
     town_draw(hero.x, hero.z, 20);
     save("maffia_varos");
-    at(84, 118);
-    look_at(hero.x, hero.z, FX(2.6), FX(5));
-    town_draw(hero.x, hero.z, 20);
-    save("maffia_fonok");
+    static const uint8_t bosses[5][2] = { { 86, 117 }, { 84, 130 }, { 97, 117 }, { 97, 130 }, { 90, 121 } };
+    for (int i = 0; i < 5; i++)
+    {
+        char name[32];
+        at(bosses[i][0], bosses[i][1]);
+        hero.z += FX(1);
+        look_at(hero.x, hero.z, FX(2.4), FX(3.4));
+        town_draw(hero.x, hero.z, 20);
+        snprintf(name, sizeof(name), "maffia_lako_%d", i);
+        save(name);
+    }
+    at(86, 117);
     packet.rewards[0].garas = 900;
     ties_mine = (MafiaTies){ .trust = { 32, -48, 61 }, .guard = 14, .guard_of = FAMILY_SOCK };
     errand_mine = (Errand){ 0 };

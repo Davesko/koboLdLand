@@ -76,7 +76,7 @@ static int neighbours(const NetParty *p, int j, int range, bool self, int out[],
     for (int k = 0; k < MOB_COUNT; k++)
     {
         const ArenaMob *m = &p->view.mobs[k];
-        if ((k == j && !self) || !fighter_alive(&p->enemy[k]))
+        if ((k == j && !self) || !fighter_alive(&p->enemy[k]) || mafia_peace(&p->view.live.mafia, k))
             continue;
         int d = distance2(at->x, at->y, m->x, m->y), at_n = n;
         if (d > range * range)
