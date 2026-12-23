@@ -1,4 +1,4 @@
-// A kerek térkép alapja: a játékos körüli föld, amerre a kobold néz, az van fent.
+// A kerek térkép alapja: a játékos körüli föld, amerre a kamera néz, az van fent.
 //
 // Az alap északnak állva készül el, és csak akkor újra, ha a játékos eltávolodott
 // a közepétől. Kirajzoláskor ebből forgatunk ki egy korongot.
@@ -17,12 +17,12 @@
 int minimap_prop_color(PropId prop); // Felülről. Negatív: nem látszik a térképen.
 int minimap_ground_color(GroundId ground);
 
-// Hol áll és merre néz a játékos (20.12). Igaz, ha az alap új rajzra vár.
+// Hol áll a játékos (20.12), és merre néz a kamera. Igaz, ha az alap új rajzra vár.
 // built: épített hely, ott a tárgyak alaprajza látszik jelek helyett.
 bool minimap_look(int32_t x, int32_t z, int16_t yaw, bool built);
 bool minimap_step(void);    // Az alap következő része. Hamis, ha már kész volt.
 void minimap_show(void);    // A korong a képernyőre
-int16_t minimap_yaw(void);  // Amerre a térkép teteje mutat: lágyan követi a koboldot
+int16_t minimap_yaw(void);  // Amerre a térkép teteje mutat: a kamera iránya
 
 void minimap_point(int32_t x, int32_t z, int *dx, int *dy); // Világból képpont a középtől
 void minimap_world(int dx, int dy, int32_t *x, int32_t *z); // És vissza

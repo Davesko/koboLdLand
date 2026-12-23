@@ -969,7 +969,7 @@ void explore_run(void)
             load_mark();
             if(paint_ui_shown()) { paint_ui_draw(&heroes[local]); ui_flush(); }
             else if(quest_game_shown()) { quest_game_draw(); ui_flush(); }
-            else panel_draw(heroes,NET_MAX_PLAYERS,local);
+            else panel_draw(heroes,NET_MAX_PLAYERS,local,camera.yaw);
             sky_update();
         }
         else draw_menu(&input);

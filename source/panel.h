@@ -44,6 +44,6 @@ bool panel_chest(void);          // A láda van nyitva
 bool panel_fighting(void);       // Harcban vagyok
 int panel_tracked(void);         // A követett küldetésszál, a mentésbe
 void panel_track(int line);
-void panel_draw(const Hero heroes[], int count, int local);
+void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw);
 
 #endif

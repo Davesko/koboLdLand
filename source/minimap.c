@@ -159,10 +159,7 @@ static void draw_marks(void)
 bool minimap_look(int32_t x, int32_t z, int16_t heading, bool built)
 {
     int px = x >> 10, pz = z >> 10;
-    int16_t turn = (int16_t)((heading - yaw) * 2) / 2; // A rövidebbik irányba
-    bool far = !known || fx_clamp(px - me_x / PIXEL, -40, 40) != px - me_x / PIXEL
-               || fx_clamp(pz - me_z / PIXEL, -40, 40) != pz - me_z / PIXEL;
-    yaw = far || (turn > -200 && turn < 200) ? heading : (yaw + turn / 2) & 32767;
+    yaw = heading; // A kamera magától is lágyan fordul
     me_x = x;
     me_z = z;
     int dx = px - base_x, dz = pz - base_z;
