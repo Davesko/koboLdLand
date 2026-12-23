@@ -30,6 +30,7 @@
 #include "world.h"
 #include "world_draw.h"
 #include "hero.h"
+#include "music.h"
 #include "sfx.h"
 #include "spells.h"
 #include "story.h"
@@ -656,6 +657,21 @@ static void draw_menu(const Input *input)
     ui_flush();
 }
 
+static void music(void)
+{
+    static SongId place=SONG_NONE;
+    if(scene!=PLAY)
+    {
+        place=SONG_NONE;
+        music_update(SONG_TABORTUZ,false,title_volume());
+        return;
+    }
+    const Hero *h=&heroes[local];
+    int x=h->x>>12,z=h->z>>12;
+    place=song_walk(place,x,z);
+    music_update(song_boss(net_party(),x,z)?SONG_FOELLENSEG:place,sky_phase()==3,title_volume());
+}
+
 void explore_run(void)
 {
     boot_step("SD-kártya olvasása");
@@ -668,7 +684,7 @@ void explore_run(void)
     route_init();
     boot_step("Hangok és zene");
     stage();
-    title_init();
+    music_init();
     sfx_init();
     Input input={0};
     for(;;)
@@ -676,7 +692,7 @@ void explore_run(void)
         cothread_yield_irq(IRQ_VBLANK);
         input_update(&input);
         net_update();
-        title_music(scene!=PLAY);
+        music();
         if(scene!=PLAY)
         {
             menu(&input);
