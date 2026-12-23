@@ -105,6 +105,8 @@ const char *happen_hint(const Hero *hero, const HostPacket *v)
             snprintf(text, sizeof(text), "%d/%d. turnus, még %d mp", e->wave + 1, HAPPEN_WAVES, left);
             return text;
         case HAPPEN_MOLE:
+            if (e->state == HAPPEN_CALL)
+                return "Kincsvakond! Kapd el!";
             snprintf(text, sizeof(text), "Kincsvakond, még %d mp", left);
             return text;
         case HAPPEN_MERCHANT:

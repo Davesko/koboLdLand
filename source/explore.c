@@ -497,7 +497,7 @@ static void update(Input input)
         if(!(input.held&KEY_A)) worked=false;
         if(worked) input.held&=~KEY_A;
         action=talk(h,&input);
-        if(!town_talking() && !craft_panel_busy() && !town_near(h->x>>12,h->z>>12) && quest_work_input(h,&input))
+        if(!town_talking() && !hall_gate_shown() && !craft_panel_busy() && !town_near(h->x>>12,h->z>>12) && quest_work_input(h,&input))
         {
             input.held&=~KEY_A;
             input.pressed&=~KEY_A;

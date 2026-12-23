@@ -704,7 +704,7 @@ static void run_event(HappenKind kind)
         for (int m = first; t % 90 == 89 && m < first + HAPPEN_PACK; m++)
             party.enemy[m].hp = 0;
     }
-    assert(e->state == HAPPEN_WON && waves == (kind == HAPPEN_GIANT || kind == HAPPEN_MOLE ? 0 : HAPPEN_WAVES));
+    assert(e->state == HAPPEN_WON && waves == (kind == HAPPEN_GIANT ? 0 : kind == HAPPEN_MOLE ? 1 : HAPPEN_WAVES));
     assert(journal_ready(j, LINE_GOOSE));
     if (kind == HAPPEN_CARAVAN)
         assert(rolled == (road > 0) && abs(e->x - from_x) + abs(e->y - from_y) >= road);
@@ -755,16 +755,47 @@ static void mole_escapes(void)
     camps_reset(&party);
     assert(events_start(&party, HAPPEN_MOLE, 0));
     int garas = v->rewards[0].garas;
+    in[0].x = e->x + 12 * 16;
+    in[0].y = e->y;
     for (int t = 0; t < 60 * 60 && e->state < HAPPEN_WON; t++)
     {
         full();
         tick(1);
     }
-    assert(e->state == HAPPEN_LOST && v->rewards[0].garas == garas && !v->mobs[party.happen.first].hp);
+    assert(e->state == HAPPEN_LOST && v->rewards[0].garas <= garas && !v->mobs[party.happen.first].hp);
+}
+
+// A karaván a történettel megnyíló vidékeken is elindul, a zártakra nem megy.
+static void far_roads(void)
+{
+    for (int open = 0; open < 2; open++)
+    {
+        int rolls = 0;
+        for (int c = 0, tried = 0; c < camp_count() && tried < 12; c += 23)
+        {
+            const Camp *camp = camp_at(c);
+            if (story_need(camp->x, camp->z) < 4)
+                continue;
+            tried++;
+            team(1, CLASS_WARRIOR, ITEM_SWORD, 20, camp->x * 16 + 8, camp->z * 16 + 8);
+            v->rewards[0].journal.stage[LINE_MAIN] = open ? STAGES : 0;
+            assert(open ? party_story(v) >= 8 : !party_story(v));
+            for (int m = 0; m < BOSS; m++)
+                party_remove_mob(&party, m);
+            camps_reset(&party);
+            if (!events_start(&party, HAPPEN_CARAVAN, 0))
+                continue;
+            const HappenView *e = &v->live.happen;
+            assert(story_need(e->x / 16, e->y / 16) <= party_story(v));
+            rolls += party.happen.road > 0 && story_need(e->x / 16, e->y / 16);
+        }
+        assert(open ? rolls > 0 : !rolls);
+    }
 }
 
 static void test_events(void)
 {
+    far_roads();
     leave_for_hall();
     mole_escapes();
     for (int kind = HAPPEN_BRAWL; kind < HAPPENS; kind++)

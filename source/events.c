@@ -14,12 +14,13 @@
 #define REST_MAX 240
 #define NEAR     (28 * 16) // Ennyin belül részese az eseménynek
 #define ARRIVE   (11 * 16)
+#define MOLE_TIME 50
 #define ROAD_MIN 6  // Mező
 #define ROAD_MAX 16
 #define TAVERN_FRONT_X (76 * 16 + 8)
 #define TAVERN_FRONT_Y (46 * 16)
 
-static const uint16_t lengths[HAPPENS] = { 0, 150, 170, 240, 180, 150, 50 };
+static const uint16_t lengths[HAPPENS] = { 0, 150, 170, 240, 180, 150, 180 };
 
 static int distance2(int x, int y, int a, int b)
 {
@@ -127,22 +128,26 @@ static void spawn_wave(NetParty *p)
     }
 }
 
-static bool open_ground(int x, int z)
+// Ahova a történet már beenged.
+static bool unlocked(const NetParty *p, int x, int z) { return story_need(x, z) <= party_story(&p->view); }
+
+static bool open_ground(const NetParty *p, int x, int z)
 {
     GroundId g = world_ground(x, z);
     return g != GROUND_WATER && g != GROUND_LAVA && world_prop(x, z) == PROP_NONE && !near_gate(x, z)
-           && !sanctuary(habitat(x, z)) && !story_need(x, z);
+           && !sanctuary(habitat(x, z)) && unlocked(p, x, z);
 }
 
 // A nyolc irány közül a leghosszabb szabad út a karavánnak.
-static void find_road(HappenBrain *b, int x, int z)
+static void find_road(NetParty *p, int x, int z)
 {
+    HappenBrain *b = &p->happen;
     static const int8_t ways[8][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
     int best = ROAD_MIN - 1;
     for (int k = 0; k < 8; k++)
     {
         int n = 0;
-        while (n < ROAD_MAX && open_ground(x + ways[k][0] * (n + 1), z + ways[k][1] * (n + 1)))
+        while (n < ROAD_MAX && open_ground(p, x + ways[k][0] * (n + 1), z + ways[k][1] * (n + 1)))
             n++;
         if (n <= best)
             continue;
@@ -165,7 +170,8 @@ static bool place(NetParty *p, int who, int low, int high, int16_t *x, int16_t *
         const Camp *camp = camp_at(c);
         int d = distance2(a->x, a->y, camp->x * 16, camp->z * 16);
         Area there = area_at(camp->x, camp->z);
-        if (d < low * low * 256 || d > high * high * 256 || here.x != there.x || here.z != there.z)
+        if (d < low * low * 256 || d > high * high * 256 || here.x != there.x || here.z != there.z
+            || !unlocked(p, camp->x, camp->z))
             continue;
         bool awake = false;
         for (int m = 0; m < CAMP_SLOTS; m++)
@@ -222,7 +228,7 @@ bool events_start(NetParty *p, HappenKind kind, int who)
     {
         b->from_x = x;
         b->from_y = y;
-        find_road(b, x / 16, y / 16);
+        find_road(p, x / 16, y / 16);
     }
     return true;
 }
@@ -339,6 +345,12 @@ static void second(NetParty *p)
         spawn_wave(p);
         return;
     }
+    // A vakond akkor kap észbe, amikor közel érnek hozzá.
+    if (e->kind == HAPPEN_MOLE && e->state == HAPPEN_CALL && around(p, 14 * 16))
+    {
+        e->state = HAPPEN_RUN;
+        b->left = MOLE_TIME;
+    }
     if (fight && e->state == HAPPEN_RUN)
     {
         // A karavánt az pusztítja, aki mellette áll.
@@ -370,7 +382,7 @@ static void second(NetParty *p)
         finish(p, true);
         return;
     }
-    if (e->kind == HAPPEN_MOLE && !b->left)
+    if (e->kind == HAPPEN_MOLE && e->state == HAPPEN_RUN && !b->left)
     {
         clear_mobs(p); // Elásta magát
         finish(p, false);
