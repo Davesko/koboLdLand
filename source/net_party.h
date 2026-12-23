@@ -11,8 +11,7 @@
 #include "loot.h"
 #include "skills.h"
 
-#define WAVE_COUNT GROUP_SIZE                 // Kazamatában egy hullám, a mobs elején
-#define BOSS       (GROUP_COUNT * GROUP_SIZE) // A Bányarém helye a mobs tömbben
+#define BOSS       CAMP_SLOTS // A Bányarém helye a mobs tömbben
 #define MOB_COUNT  (BOSS + 1)
 
 // CLAIM + szál: küldetésjutalom. ACCEPT + szál: küldetés elvállalása. LEARN + hely: pont a képességfára.
@@ -183,6 +182,7 @@ int mob_reach(int kind); // Eddig ér el az ütése
 bool mob_has(const ArenaMob *mob, StatusId status); // Rá lehet-e épülni
 // A gazda szabályaihoz, a camps és a boss használja.
 void party_add_mob(NetParty *party, int slot, int kind, int level, int x, int y);
+void party_place_mob(NetParty *party, int slot, int kind, int level, int x, int y); // Pontosan ezen a szinten
 void party_remove_mob(NetParty *party, int slot);
 void party_mana(NetParty *party, int i, int pct);
 void party_event(NetParty *party, int i, int event);

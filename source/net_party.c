@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "packs.h"
 #include "pets.h"
 #include "regions.h"
 #include "world.h"
@@ -29,6 +30,7 @@ int bond_level(int bond)
 bool boss_kind(int kind) { return kind>=MOB_MOTHER && kind<=MOB_CLOSING; }
 bool giant_kind(int kind)
 {
+    kind=mob_base(kind);
     return kind==MOB_LAVA_GIANT || kind==MOB_WARDEN_ICE || kind==MOB_WILD_PIANO || kind==MOB_STUB;
 }
 int party_story(const HostPacket *v)
@@ -84,15 +86,20 @@ static void equip(NetParty *p, int i, bool reset)
 
 void party_refresh(NetParty *p, int i) { equip(p, i, false); }
 
+// A játékoshoz igazított szintnek a faj határain belül kell maradnia.
 void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
+{
+    const MobDef *def = content_mob(kind);
+    party_place_mob(p, slot, kind, fx_clamp(level, def->min_level, def->max_level), x, y);
+}
+
+void party_place_mob(NetParty *p, int slot, int kind, int level, int x, int y)
 {
     const MobDef *def = content_mob(kind);
     Stats stats;
     int count = 0;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         count += p->view.players[i].id != 0;
-    if (level < def->min_level) level = def->min_level;
-    if (level > def->max_level) level = def->max_level;
     stats_for_mob(def, level, &stats);
     // Hogy legyen idő jelezni, kitérni és egymásra építeni.
     int tough = boss_kind(kind) ? TOUGH_PCT * 3/4 : giant_kind(kind) ? TOUGH_PCT / 2 : TOUGH_PCT;
@@ -428,7 +435,7 @@ static void reward_party(NetParty *p, int j)
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0);
         gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
              pets_coins(p->view.players[i].pet&15,mob->xp_pct/40+rng_range(&p->rng,0,level/4)));
-        journal_update(&r->journal,0,0,kind,friends);
+        journal_update(&r->journal,0,0,mob_base(kind),friends);
         craft_loot(p,i,kind);
         if (r->kills < 3)
             ++r->kills;

@@ -221,32 +221,6 @@ int habitat(int x,int z)
     return GREEN;
 }
 bool sanctuary(int area) { return area==TOWN || area==SEA || area==LAIR; }
-int resident(int area,int slot)
-{
-    static const uint8_t groups[FIRST_HALL][3]={
-        [GREEN]={MOB_SLIME,MOB_WOLF,MOB_SLIME},
-        [COAST]={MOB_REEF_CRAB,MOB_SPORE,MOB_REEF_CRAB},
-        [FIRE]={MOB_EMBER,MOB_EMBER,MOB_LAVA_GIANT},
-        [ICE]={MOB_LYNX,MOB_LYNX,MOB_WARDEN_ICE},
-        [GROVE]={MOB_SLIME,MOB_SPORE,MOB_SPORE},
-        [CAVERN]={MOB_SPORE,MOB_EMBER,MOB_EMBER},
-        [SWAMP]={MOB_SLIME,MOB_SPORE,MOB_SLIME},
-        [GRAVES]={MOB_BONES,MOB_BONES,MOB_BONES},
-        [GEESE]={MOB_GOOSE,MOB_GOOSE,MOB_GOOSE},
-        [DARKWOOD]={MOB_SHADE,MOB_WOLF,MOB_SHADE},
-        [LAVAFIELD]={MOB_MAGMA,MOB_EMBER,MOB_MAGMA},
-        [BLACK_ICE]={MOB_FROST,MOB_BONES,MOB_FROST},
-        [DREAM]={MOB_WISP,MOB_WISP,MOB_WILD_PIANO},
-        [ASHTRAY]={MOB_MAGMA,MOB_STUB,MOB_EMBER},
-        [GOLDWOOD]={MOB_STUMP,MOB_WOLF,MOB_STUMP},
-        [DESERT]={MOB_SCORPION,MOB_SCORPION,MOB_BONES},
-        [JUNGLE]={MOB_PUFFER,MOB_SPORE,MOB_PUFFER},
-        [DEPTHS]={MOB_BAT,MOB_BAT,MOB_SPORE},
-        [ABYSS]={MOB_ANGLER,MOB_REEF_CRAB,MOB_ANGLER},
-    };
-    return area<FIRST_HALL?groups[area][slot]:0;
-}
-
 int story_need(int x,int z)
 {
     if(indoor(z)) {

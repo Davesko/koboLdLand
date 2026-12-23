@@ -10,6 +10,7 @@
 #include "bag.h"
 #include "chest.h"
 #include "names.h"
+#include "packs.h"
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "drops.h"
@@ -810,12 +811,20 @@ static void draw_map(const Hero heroes[], int count, int local)
     {
         if(!v->mobs[i].hp) continue;
         minimap_point(v->mobs[i].x*256,v->mobs[i].y*256,&x,&z);
-        if(x<=-46 || x>=46 || z<=-46 || z>=46 || x*x+z*z>=46*46) continue;
+        bool rare=mob_rare(v->mobs[i].kind);
+        int far=fx_length(x,z);
+        if(rare && far>MAP_RADIUS-5) {
+            // A ritka szörny ezüst pontja a korong széléről is hívogat.
+            x=x*(MAP_RADIUS-5)/far;
+            z=z*(MAP_RADIUS-5)/far;
+        }
+        else if(x<=-46 || x>=46 || z<=-46 || z>=46 || x*x+z*z>=46*46) continue;
         if(i==v->players[local].lock-1)
             for(int a=-5;a<=5;a++)
                 for(int b=-5;b<=5;b++)
                     if(a*a+b*b<=29 && a*a+b*b>10 && on_map(x+a,z+b)) ui_row(MAP_Y+z+b)[MAP_X+x+a]=UI_WHITE;
-        draw_dot(x,z,v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
+        if(rare) draw_spot(x,z,UI_WHITE);
+        else draw_dot(x,z,v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
     }
     // A saját mesterségem lelőhelyei a térképen.
     for(int i=0;i<node_count();i++)
@@ -847,7 +856,7 @@ static void draw_map(const Hero heroes[], int count, int local)
         waypoint(at_x,at_z,&tx,&tz);
         for(int i=0;i<MOB_COUNT && q && !pin.set;i++) {
             const ArenaMob *m=&v->mobs[i];
-            if(m->hp && m->kind==q->mob && journal_taken(journal,tracked)
+            if(m->hp && mob_base(m->kind)==q->mob && journal_taken(journal,tracked)
                && fx_length(m->x-(heroes[local].x>>8),m->y-(heroes[local].z>>8))<256) {
                 tx=m->x/16;
                 tz=m->y/16;

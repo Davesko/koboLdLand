@@ -248,11 +248,11 @@ test:
 	$(V)./build/look_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/net_party_test tests/net_party_test.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/net_party_test tests/net_party_test.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/net_party_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/boss_test tests/boss_test.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/boss_test tests/boss_test.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/boss_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O2 \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
@@ -268,11 +268,11 @@ test:
 	$(V)./build/save_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/radio_test tests/radio_test.c source/save.c source/names.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/radio_test tests/radio_test.c source/save.c source/names.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/radio_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/music_test tests/music_test.c source/songs.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/music_test tests/music_test.c source/songs.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/music_test
 
 clean:

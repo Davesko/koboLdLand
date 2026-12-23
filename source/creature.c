@@ -4,6 +4,7 @@
 #include "gfx.h"
 #include "ground.h"
 #include "hall_draw.h"
+#include "packs.h"
 #include "regions.h"
 #include "spells.h"
 #include "world.h"
@@ -335,7 +336,7 @@ static void angler(bool warning, int frame)
 // Az életcsíkja magassága.
 static int bar_height(int kind)
 {
-    switch (kind)
+    switch (mob_base(kind))
     {
         case MOB_WOLF: case MOB_LYNX: return 37;
         case MOB_SPORE: return 32;
@@ -358,7 +359,7 @@ static int bar_height(int kind)
 static void resident_draw(int kind, bool warning, int frame)
 {
     rgb alert = RGB15(31, 20, 4);
-    switch (kind)
+    switch (mob_base(kind))
     {
         case MOB_WOLF:       wolf(RGB15(17, 18, 22), warning, frame); break;
         case MOB_LYNX:       wolf(RGB15(12, 24, 30), warning, frame); break;
@@ -565,7 +566,8 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         z -= cosLerp(spots[index].yaw) * flash / 40;
     }
     int32_t y = world_height(x, z);
-    if (m->kind == MOB_SPORE || m->kind == MOB_EMBER || m->kind == MOB_WISP || m->kind == MOB_FROST)
+    int base = mob_base(m->kind);
+    if (base == MOB_SPORE || base == MOB_EMBER || base == MOB_WISP || base == MOB_FROST)
         y += FX(0.4) + sinLerp((frame * 320) & 32767) / 7; // Lebeg
 
     tint = flash > 2 ? WHITE : m->state & MOB_SLOWED ? RGB15(8, 20, 31) : RGB15(8, 29, 4);
