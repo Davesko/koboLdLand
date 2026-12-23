@@ -178,6 +178,11 @@ const Settlement *settlement_at(int x,int z)
     return NULL;
 }
 
+void hunting_ground(int *x,int *z)
+{
+    if(settlement_at(*x,*z)==&settlements[0]) *x=settlements[0].x-18;
+}
+
 const Passage *near_gate(int x,int z)
 {
     // Képkockánként többen is ugyanarra a mezőre kérdeznek rá.
@@ -291,9 +296,7 @@ int habitat(int x,int z)
     bool town=settlement_at(x,z);
     land_to_plan(x,z,&x,&z);
     if(x>=58 && x<78 && z<18) return LAIR;
-    // A főváros keretének sarkában még rét van, a tábort kivéve.
-    bool meadow=x>=40 && x<56 && z>=32 && z<64 && !(x>=48 && z>=40 && z<48);
-    if(town && !meadow) return TOWN;
+    if(town) return TOWN; // A főváros rétje is védett: a falak közt nincs szörny
     if(plan_realm(x,z)==REALM_ABYSS) return ABYSS;
     if(plan_realm(x,z)==REALM_DEEP) return ground==GROUND_WATER?SEA:DEPTHS;
     if(plan_realm(x,z)) return ground==GROUND_WATER?SEA:plan_realm(x,z)==REALM_SMOKE?DREAM:ASHTRAY;

@@ -72,6 +72,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     flock_mine = last.flock;
     den_mine = last.den;
     casino_day = last.gift_day;
+    prefs_load(&last.prefs);
     rng_init(&craft_rng, 4711 + last.saves * 7919);
     dialog_remember(0, last.heard);
     for (int i = 1; i < DIALOG_WORDS; i++)
@@ -145,6 +146,7 @@ static void snapshot(const Hero *h)
     now.den = den_mine;
     now.chips = net_chips();
     now.gift_day = casino_day;
+    now.prefs = prefs_mine;
     now.mounts = stable_mine.mounts;
     now.pets = stable_mine.pets;
     now.mount = stable_mine.mount;

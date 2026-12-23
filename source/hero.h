@@ -42,7 +42,10 @@ typedef struct
     SkillBar skills;
     uint8_t potions;
     uint16_t potion_wait; // Hátralévő képkockák a következő italig
+    uint8_t pace; // A játék üteme százalékban, 0: teljes
 } Hero;
+
+static inline int hero_pace(const Hero *hero, int speed) { return hero->pace ? speed * hero->pace / 100 : speed; }
 
 void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, KoboldLook look);
 void hero_load(Hero *hero, const SaveHero *saved); // Mentett felszerelés, táska, szint

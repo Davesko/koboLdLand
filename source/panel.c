@@ -1,6 +1,7 @@
 #include "panel.h"
 #include "baked.h"
 #include "land.h"
+#include "load.h"
 #include "regions.h"
 #include "menu_style.h"
 
@@ -35,6 +36,7 @@
 #include "market.h"
 #include "minimap.h"
 #include "pets.h"
+#include "prefs.h"
 #include "quest_share.h"
 #include "quest_work.h"
 #include "rests.h"
@@ -347,7 +349,7 @@ void panel_battle(bool struck)
     static bool fought;
     bool fight = panel_fighting(), first = fight && !fought;
     fought = fight;
-    if (!first && !(struck && panel_danger()))
+    if (prefs_pick(PREF_HOME) || (!first && !(struck && panel_danger())))
         return;
     while (panel_close()) {} // Amit utána ütés nélkül maga nyit ki, az nyitva maradhat
 }
@@ -420,6 +422,12 @@ static void open_maps(void)
         choice_row(k,name,side,hint,true);
     }
     if(!n) choice_row(0,"Üres a tok","",level<MAP_FIRST?"A 35. szinttől a csarnokok urai ejtik.":"Csarnok ura, kincsvakond, nevesített ejti.",false);
+}
+
+// A műhely a szalagról nyílik. Lelőhelynél és harcban a szalag mást jelent.
+static bool bench_here(const Hero *hero)
+{
+    return craft_bench_near(hero) && !hero->mount && craft_gather.node<0 && !panel_danger();
 }
 
 PanelAction panel_touch(Hero *hero, int x, int y, int *index)
@@ -590,6 +598,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
         int shared=y>=132?quest_share_accept():-1;
         if(shared>=0) { tracked=shared; panel_notice("Közösen csináljátok"); return PANEL_NONE; }
+        if(y>=132 && bench_here(hero)) { panel_craft(PAGE_RECIPES); return PANEL_NONE; }
         if(y>=132) touch_tab(TAB_QUESTS);
         else
         {
@@ -822,8 +831,9 @@ static void draw_ring(int life, int smoke)
 {
     for (int i = 0; i < ring_count; i++)
     {
-        int value = ring[i].right ? smoke : life;
-        int bright = ring[i].right ? UI_SMOKE : UI_LIFE;
+        bool left = !ring[i].right != prefs_pick(PREF_RING); // Az élet oldala
+        int value = left ? life : smoke;
+        int bright = left ? UI_LIFE : UI_SMOKE;
         int color = ring[i].level >= value ? UI_EMPTY
                     : ring[i].level >= value - 2 ? UI_WHITE : bright;
         // Vékony sötét perem alul, hogy domborúnak hasson.
@@ -1187,10 +1197,14 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         char status[16];
         ui_background(SHEET_PLAY,58,0,56,13);
         ui_background(SHEET_PLAY,143,0,56,13);
-        snprintf(status,sizeof(status),"%d HP",hero->fighter.hp);
-        ui_text(67,1,status,ROSE,true);
-        snprintf(status,sizeof(status),"%d MP",hero->fighter.mana);
-        ui_text(189-ui_text_width(status),1,status,MINT,true);
+        int form=prefs_pick(PREF_NUMBERS);
+        for(int i=0;i<2 && form<2;i++) // Élet, füst
+        {
+            int have=i?hero->fighter.mana:hero->fighter.hp,most=stats->value[i?STAT_MANA:STAT_HP];
+            if(form) snprintf(status,sizeof(status),"%d%%",most>0?(have*100+most-1)/most:0);
+            else snprintf(status,sizeof(status),"%d %s",have,i?"MP":"HP");
+            ui_text(i!=prefs_pick(PREF_RING)?189-ui_text_width(status):67,1,status,i?MINT:ROSE,true);
+        }
     }
     const char *text = notice_left ? notice : world_place_name(hero->x >> 12, hero->z >> 12);
     const Journal *journal=&net_party()->rewards[local].journal;
@@ -1278,20 +1292,26 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     else if (all || strcmp(text,drawn_text))
     {
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
-        if(sing_offered() || shared || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
+        if(sing_offered() || shared || (!strcmp(text,CRAFT_BENCH_HINT) && bench_here(hero)) || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
         // Átjárónál a szalag gomb: aranykeret jelzi, hogy meg lehet érinteni.
         if(gate && text==line && story_open(gate)) ui_outline(58,135,140,20,GOLD);
     }
     snprintf(drawn_text,sizeof(drawn_text),"%s",text);
 
-    int phase = clock_frames % MAP_FRAMES;
+    // Ha a gép alig bírja, ritkábban fordul a kistérkép.
+    static int phase, phases = MAP_FRAMES;
+    if (all || ++phase >= phases)
+    {
+        phase = 0;
+        phases = load_ease() > 12 ? MAP_FRAMES + 2 : MAP_FRAMES;
+    }
     if (all || phase == 0)
         minimap_look(hero->x, hero->z, view_yaw, chart_plan_here(hero->x >> 12, hero->z >> 12));
     minimap_step();
-    if (all || phase == MAP_FRAMES - 1)
+    if (all || phase == phases - 1)
         draw_map(heroes, count, local);
     else
-        minimap_turn(52); // A fele most, a másik a következő képkockában
+        minimap_turn(104 / (phases - 1)); // A fele most, a másik a következő képkockában
 }
 
 static void draw_tree(const NetReward *r)

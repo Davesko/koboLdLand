@@ -3,6 +3,7 @@
 #include "sets.h"
 #include "paint.h"
 #include "pets.h"
+#include "prefs.h"
 #include "wire.h"
 #include <stddef.h>
 #include <stdio.h>
@@ -755,7 +756,10 @@ static void host_tick(void)
         party_welcome(&party, local_slot, &mine);
         party.purse[local_slot] = chips;
     }
-    party_tick(&party, known);
+    party.view.live.pace = prefs_pace();
+    party.foes = prefs_foes() == 100 ? 0 : prefs_foes();
+    if (party_beat(&party, known))
+        party_tick(&party, known);
 }
 
 static void remember(void)

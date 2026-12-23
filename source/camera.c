@@ -22,7 +22,8 @@ static void place(Camera *camera, int32_t x, int32_t y, int32_t z)
 {
     // Ház vagy fal elé gyorsan behúzódik, utána lassan enged vissza.
     int32_t s = sinLerp(camera->yaw), c = cosLerp(camera->yaw);
-    int32_t away = DISTANCE + fx_mul(FAR_BACK - DISTANCE, camera->air);
+    int32_t usual = camera->zoom ? DISTANCE * camera->zoom / 100 : DISTANCE;
+    int32_t away = usual + fx_mul(FAR_BACK - usual, camera->air);
     bool open = camera->air && y > world_rough(x, z) + CLEAR_SKY;
     int32_t clear = open ? away : world_clear_view(x, z, -s, -c, away);
     if (clear < NEAREST)

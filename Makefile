@@ -293,7 +293,7 @@ test:
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/mafia_ties.c source/jobs.c source/errands.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/prefs.c source/mafia_ties.c source/jobs.c source/errands.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
@@ -301,7 +301,7 @@ test:
 	$(V)./build/save_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/radio_test tests/radio_test.c source/save.c source/names.c source/wire.c $(PARTY_C)
+		-o build/radio_test tests/radio_test.c source/prefs.c source/save.c source/names.c source/wire.c $(PARTY_C)
 	$(V)./build/radio_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O2 \
 		-fsanitize=address,undefined -Isource -Icontent \
@@ -371,7 +371,7 @@ test-chart:
 	@$(MKDIR) -p build
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/chart_test tests/chart_test.c source/town.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/talk.c $(PARTY_C)
+		-o build/chart_test tests/chart_test.c source/prefs.c source/town.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/talk.c $(PARTY_C)
 	$(V)./build/chart_test
 
 test: test-ink
@@ -409,6 +409,15 @@ test-rests:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/rests_test tests/rests_test.c $(PARTY_C)
 	$(V)./build/rests_test
+
+test: test-arrive
+.PHONY: test-arrive
+test-arrive:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/arrive_test tests/arrive_test.c source/arrive.c $(PARTY_C)
+	$(V)./build/arrive_test
 
 test: test-mafia
 .PHONY: test-mafia

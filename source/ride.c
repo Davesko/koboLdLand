@@ -131,7 +131,7 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
     int right = !!(input->held & KEY_RIGHT) - !!(input->held & KEY_LEFT);
     int forward = !!(input->held & KEY_UP) - !!(input->held & KEY_DOWN);
     bool moving = right || forward;
-    int wanted = moving ? WALK * def->speed / 100 : 0;
+    int wanted = moving ? hero_pace(hero, WALK * def->speed / 100) : 0;
     // A földön kicsit lassabb, amelyik repülni szokott.
     if (def->flies && !hero->aloft)
         wanted = wanted * 2 / 3;

@@ -12,6 +12,7 @@ typedef struct
     int16_t yaw;    // Erre néz
     bool locked;    // Célpontra rögzítve
     int32_t target_x, target_z;
+    uint8_t zoom; // A beállított távolság százaléka, 0: 100
     int32_t back; // Ilyen messze van a hőstől
     bool aloft;       // Repül: messzebbről nézi, és a házak nem húzzák közel
     int32_t air;      // Mennyire állt át repülésre, 0-1,0

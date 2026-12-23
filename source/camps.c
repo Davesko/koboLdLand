@@ -480,7 +480,12 @@ bool party_in_fight(const NetParty *p, int player)
 // A hídon csak a maffia jár át: a vadak a saját partjukon maradnak.
 static bool footing(const ArenaMob *m, int x, int z)
 {
-    return dry(x, z) || (mafia_family(m->kind) >= 0 && world_ground(x, z) == GROUND_BRIDGE);
+    bool gang = mafia_family(m->kind) >= 0;
+    // A fővárosba üldözés közben sem jön be vad. Aki mégis bent van, kimehet.
+    const Settlement *capital = &settlements[0];
+    if (!gang && !indoor(z) && settlement_at(x, z) == capital && settlement_at(m->x >> 4, m->y >> 4) != capital)
+        return false;
+    return dry(x, z) || (gang && world_ground(x, z) == GROUND_BRIDGE);
 }
 
 // Egy lépés a cél felé. Hamis, ha víz vagy láva állja az útját.

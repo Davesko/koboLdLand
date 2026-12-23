@@ -115,6 +115,11 @@ void party_place_mob(NetParty *p, int slot, int kind, int level, int x, int y)
     }
     stats.value[STAT_HP] = stats.value[STAT_HP] * tough / 100;
     stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * fierce / 100;
+    if (p->foes)
+    {
+        stats.value[STAT_HP] = stats.value[STAT_HP] * p->foes / 100 + 1;
+        stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * p->foes / 100 + 1;
+    }
     if (boss_kind(kind))
         count = trial_size(p);
     if (count > 1)
@@ -1281,6 +1286,40 @@ static void show_state(NetParty *p, int j)
     if (st[STATUS_MARK].frames_left) m->state |= MOB_MARKED;
     if (st[STATUS_STUN].frames_left) m->state |= MOB_STUNNED;
     if (p->combo[j]) m->state |= MOB_OPEN;
+}
+
+// Lassabb tempónál néha kimarad egy lépés, így minden együtt lassul. Művelet
+// sosem várakozik miatta.
+bool party_beat(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
+{
+    int pace = p->view.live.pace;
+    if (!pace || pace >= 100)
+        return true;
+    if (p->owed < 100)
+        p->owed += 100 - pace;
+    if (p->owed < 100)
+        return true;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        if (in[i].id != p->view.players[i].id || (in[i].id && in[i].attack != p->view.players[i].attack))
+            return true;
+    p->owed -= 100;
+    // A helyük és a festésük, rajzuk darabjai ilyenkor is továbbmennek a társaknak.
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        const PlayerPacket *a = &in[i];
+        PlayerPacket *old = &p->view.players[i];
+        if (!a->id || a->x > REGION_WIDTH * 16 || a->y > WORLD_END * 16)
+            continue;
+        old->x = a->x;
+        old->y = a->y;
+        old->yaw = a->yaw;
+        old->height = a->height;
+        old->pose = a->pose;
+        old->page = a->page;
+        old->part = a->part;
+        memcpy(old->piece, a->piece, sizeof(old->piece));
+    }
+    return false;
 }
 
 void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])

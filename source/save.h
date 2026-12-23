@@ -22,6 +22,7 @@
 #include "look.h"
 #include "mafia_ties.h"
 #include "paint.h"
+#include "prefs.h"
 #include "tame.h"
 
 // 2: vadhús az anyagok végén, a Craft 104 helyett 112 bájt
@@ -66,11 +67,12 @@ typedef struct
     uint32_t chips;          // Kaszinózseton
     uint16_t gift_day;       // Melyik napon kapott ingyenzsetont
     uint16_t spare2;
+    Prefs prefs;             // Beállítások és a gombok helye
 } SaveHero;
 
 _Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Calling) == 4, "A zseb mérete a mentés része");
 _Static_assert(sizeof(Craft) == 112, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1152 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8 + 2 * BOOK_MORE + sizeof(MafiaTies) + sizeof(Errand) + 24 + 8, "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1152 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8 + 2 * BOOK_MORE + sizeof(MafiaTies) + sizeof(Errand) + 24 + 8 + 32, "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

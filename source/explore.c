@@ -5,6 +5,7 @@
 #include <nds.h>
 #include "arena_creator.h"
 #include "beasts.h"
+#include "arrive.h"
 #include "autosave.h"
 #include "banner.h"
 #include "boot.h"
@@ -46,6 +47,7 @@
 #include "quest_work.h"
 #include "panel.h"
 #include "pets.h"
+#include "prefs.h"
 #include "ride.h"
 #include "route.h"
 #include "stable.h"
@@ -309,13 +311,8 @@ static void work(Hero *h,Input *input,int *action)
         input->pressed&=KEY_TOUCH;
     }
     craft_panel_update(h,input);
-    if(!h->mount && !town_talking() && !craft_work_input(h,input) && input->pressed&KEY_A && !h->pose.charge
-       && craft_bench_near(h) && !camera.locked && !panel_danger())
-    {
-        panel_craft(PAGE_RECIPES);
-        input->held&=~KEY_A;
-        input->pressed&=~KEY_A;
-    }
+    // A műhelyt a szalag érintése nyitja (panel_touch), nem az A: az mindig ütés marad.
+    if(!h->mount && !town_talking()) craft_work_input(h,input);
     if(panel_quick(input->touching))
     {
         if(craft_mine.quick) craft_use(h,craft_mine.quick);
@@ -361,7 +358,12 @@ static bool pass(Hero *h,const Passage *gate)
     // Dungeon előtt választani kell: Történet vagy Csapat.
     if(gate->kind==PASS_HALL && !hall_gate_shown()) { hall_gate_open(gate); return true; }
     hall_gate_close();
-    jump(h,gate->tx,gate->tz);
+    int x=gate->tx,z=gate->tz;
+    world_stream(x*FX_ONE,z*FX_ONE,WORLD_ALL);
+    int16_t yaw=arrive_facing(&x,&z);
+    jump(h,x,z);
+    h->yaw=yaw;
+    camera_init(&camera,h->x,h->y,h->z,yaw); // Az ajtó mögöttünk marad
     panel_notice(indoor(gate->z)?world_place_name(gate->tx,gate->tz):gate->label);
     return true;
 }
@@ -467,6 +469,7 @@ static void lock_target(const Hero *h,const Input *input)
         next=hold_x && hold_x<LOCK_HOLD;
         hold_x=0;
     }
+    if(prefs_pick(PREF_LOCK) && locked<0 && input->pressed&KEY_A && enemy_near(h)) next=true;
     if(next)
     {
         int found=-1,best=LOCK_FAR;
@@ -752,6 +755,7 @@ static void update(Input input)
         }
     }
     lock_target(h,&input);
+    h->pace=v->live.pace;
     int32_t before_x=h->x,before_z=h->z;
     bool flight=wayhouse_flying();
     int strike=flight?-1:hero_update(h,&input,&camera);
@@ -811,6 +815,8 @@ static void update(Input input)
     net_aim(aim_x,aim_y);
     world_stream(h->x,h->z,1);
     camera.aloft=h->aloft;
+    static const uint8_t zoom[]={100,135,78};
+    camera.zoom=zoom[prefs_pick(PREF_VIEW)];
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
     net_pose(h->yaw,h->y>>6,h->pose.moving|(h->pose.charge>4?POSE_CHARGE:0)|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
@@ -1193,14 +1199,18 @@ static void music(void)
 
 // Ha a kép nem készült el egy hatvanad másodperc alatt, a játék ettől még nem lassulhat
 // le: a kimaradt lépést rajz nélkül pótolja. A hálózat is így kapja meg a maga ütemét.
+// Csak akkor, ha a pótlás belefér a következő képváltásig: különben a kép akadna.
+static int step_cost; // Egy lépés ideje képsorokban
 static void catch_up(Input input)
 {
+    int started=load_line();
     input.pressed=0; // Egy gombnyomás csak egyszer számít
     net_update();
     update(input);
     sky_update();
     effects_update(heroes[local].x,heroes[local].z,frame);
     frame++;
+    step_cost=load_since(started);
 }
 
 // L + R + START: a gép terhelése az alsó képernyőn, hogy igazi konzolon is mérhető legyen.
@@ -1285,7 +1295,8 @@ void explore_run(void)
         effects_update(heroes[local].x,heroes[local].z,frame);
         draw();
         frame++;
-        if(load_late() && scene==PLAY && playing) catch_up(input);
+        if(scene==PLAY && playing && load_room(step_cost)) catch_up(input);
+        else if(step_cost) step_cost--; // Hogy egy nehéz pillanat után újra próbálja
         load_end();
         meter();
     }

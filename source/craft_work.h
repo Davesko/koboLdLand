@@ -31,6 +31,7 @@ void gather_window(int *from, int *to); // A kör ezredében
 
 void craft_work_init(void);
 // Az A gomb lelőhelynél. Igaz, ha elvette a gombokat.
+#define CRAFT_BENCH_HINT "Bökj ide: Műhely"
 bool craft_work_input(const Hero *hero, Input *input);
 void craft_work_update(Hero *hero, int local); // A gazda csomagja után
 const char *craft_work_hint(const Hero *hero); // Mit lehet itt az A gombbal, vagy NULL

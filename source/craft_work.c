@@ -12,6 +12,7 @@
 #include "packs.h"
 #include "jobs_ui.h"
 #include "panel.h"
+#include "prefs.h"
 #include "pocket.h"
 #include "regions.h"
 #include "sfx.h"
@@ -116,10 +117,13 @@ static void next_round(bool hit)
         craft_gather.length = lengths[craft_gather.round];
         return;
     }
-    if (craft_gather.node >= GATHER_CORPSE) // Egy kör, a jó időzítés számít háromnak
-        net_craft_action(SKIN, craft_gather.node - GATHER_CORPSE, craft_gather.hits * 3 | craft_gather.serial << 2);
+    // Tetemnél egy kör van, ott a jó időzítés számít háromnak. Magától: közepes.
+    bool corpse = craft_gather.node >= GATHER_CORPSE;
+    int skill = prefs_pick(PREF_GATHER) ? 2 : corpse ? craft_gather.hits * 3 : craft_gather.hits;
+    if (corpse)
+        net_craft_action(SKIN, craft_gather.node - GATHER_CORPSE, skill | craft_gather.serial << 2);
     else
-        net_craft_action(GATHER, craft_gather.node & 255, craft_gather.hits | craft_gather.node >> 8 << 2);
+        net_craft_action(GATHER, craft_gather.node & 255, skill | craft_gather.node >> 8 << 2);
     feed_from(craft_gather.node >= GATHER_CORPSE ? "Nyúzás" : "Gyűjtés");
     craft_gather.node = -1;
 }
@@ -180,7 +184,7 @@ bool craft_work_input(const Hero *h, Input *input)
             input->pressed &= ~KEY_A;
             return true;
         }
-        *g = (Gather){ .node = node, .length = 60, .rounds = GATHER_ROUNDS,
+        *g = (Gather){ .node = node, .length = 60, .rounds = prefs_pick(PREF_GATHER) ? 1 : GATHER_ROUNDS,
                        .x = node_at(node)->x * FX_ONE + FX_ONE / 2, .z = node_at(node)->z * FX_ONE + FX_ONE / 2 };
         hurt_hp = h->fighter.hp;
         input->held &= ~KEY_A;
@@ -200,10 +204,10 @@ bool craft_work_input(const Hero *h, Input *input)
         g->node = -1;
         tell("Más elvitte előled");
     }
-    else if (input->pressed & KEY_A)
+    else if (input->pressed & KEY_A && !prefs_pick(PREF_GATHER))
         next_round(gather_now());
     else if (++g->frame > g->length)
-        next_round(false);
+        next_round(prefs_pick(PREF_GATHER));
     input->held &= KEY_TOUCH | KEY_L | KEY_R;
     input->pressed &= KEY_TOUCH;
     return true;
@@ -330,7 +334,7 @@ const char *craft_work_hint(const Hero *h)
 {
     static char line[64];
     if (craft_gather.node >= 0)
-        return gather_now() ? "A: MOST!" : "Várj...";
+        return gather_now() && !prefs_pick(PREF_GATHER) ? "A: MOST!" : "Várj...";
     int node = node_here(h), corpse = corpse_here(h);
     if (corpse >= 0)
     {
@@ -344,7 +348,7 @@ const char *craft_work_hint(const Hero *h)
                  n->group == GROUP_CHEST ? "Láda kinyitása" : n->group == GROUP_NONE ? "Elrejtett jegyzet" : craft_kind_name(craft_gathered(n->group, n->tier)));
         return line;
     }
-    return craft_bench_near(h) ? "A: Műhely" : NULL;
+    return craft_bench_near(h) ? CRAFT_BENCH_HINT : NULL;
 }
 
 // --- Készletek ---------------------------------------------------------------

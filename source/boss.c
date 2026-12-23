@@ -77,6 +77,11 @@ static int fit(NetParty *p)
     Stats stats;
     stats_for_mob(mob, level, &stats);
     stats.value[STAT_HP] = stats.value[STAT_HP] * HP_PCT / 100;
+    if (p->foes)
+    {
+        stats.value[STAT_HP] = stats.value[STAT_HP] * p->foes / 100;
+        stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * p->foes / 100;
+    }
     fighter_init(&p->enemy[BOSS], &stats, level);
     return level;
 }
