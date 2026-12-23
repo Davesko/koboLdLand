@@ -28,6 +28,7 @@
 #include "happen_ui.h"
 #include "guide.h"
 #include "hall_gate.h"
+#include "ink.h"
 #include "market.h"
 #include "minimap.h"
 #include "pets.h"
@@ -797,6 +798,13 @@ static RoutePoint trail[200];
 
 void panel_guide(const Hero *hero,int local)
 {
+    int who=ink_news();
+    if(who>=0 && who!=local && net_party()->players[who].id && !notice_left && !chart_open())
+    {
+        static char text[40];
+        snprintf(text,sizeof(text),"%.8s rajzolt a térképre",net_party()->players[who].name);
+        panel_notice(text);
+    }
     if(chart_guide(hero,local,tracked)) { panel_notice("Megérkeztél a jelhez"); changed=true; }
 }
 

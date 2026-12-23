@@ -61,6 +61,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     book_mine = last.book;
     maps_mine = last.maps;
     ink_mine = last.ink;
+    ink_renew();
     rest_found = last.found[0] | 1; // A fővárosból mindig van járat
     paint_mine = last.paint;
     flock_mine = last.flock;

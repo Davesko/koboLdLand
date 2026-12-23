@@ -745,7 +745,7 @@ static void collect(const Hero *hero)
         if (r->town < 0 || !within(full, r->x, r->z))
             continue;
         bool found = rest_found >> r->town & 1;
-        Mark *m = add_mark(r->x, r->z, MARK_BIRD, found ? MINT : PAPER, found ? "Reptetőmester" : "Reptetőmester, még nem jártál itt", NULL, false);
+        Mark *m = add_mark(r->x, r->z, MARK_BIRD, found ? MINT : PAPER, found ? "Reptetőmester" : "Reptetőmester, ide még nincs járatod", NULL, false);
         if (!m)
             continue;
         m->place = settlements[r->town].name;
@@ -825,10 +825,11 @@ static void ink_dot(int x, int y, int color)
 }
 
 // Az i. szakasz. Ami kilóg a rajzból, azt a pontonkénti vágás hagyja el.
-static void ink_draw(int i)
+static void ink_draw(int who, int i)
 {
     int from[2], to[2], color;
-    ink_line(i, from, to, &color);
+    if (!ink_line(who, i, from, to, &color))
+        return;
     int x = point_x(from[0]), y = point_y(from[1]), dx = point_x(to[0]) - x, dy = point_y(to[1]) - y;
     if ((x < CHART_X && x + dx < CHART_X) || (y < CHART_Y && y + dy < CHART_Y)
         || (x >= CHART_X + CHART_W && x + dx >= CHART_X + CHART_W) || (y >= CHART_Y + CHART_H && y + dy >= CHART_Y + CHART_H))
@@ -944,7 +945,7 @@ void chart_drag(const Input *input)
     if (stylus == WRITING)
     {
         if (cell_at(x, y, &a, &b) && ink_to(a, b, 1 + 2 * step / 256))
-            ink_draw(ink_mine.count - 1);
+            ink_draw(INK_ME, ink_mine.count - 1);
         return;
     }
     if (stylus == HELD && abs(x - from_x) <= TAP && abs(y - from_y) <= TAP)
@@ -1283,8 +1284,12 @@ static void draw_goal(const Hero *h, int local, int tracked)
 static void draw_marks(const Hero heroes[], int count, int local, int tracked)
 {
     const Hero *h = &heroes[local];
+    // A társak rajza a sajátom alatt. A Csapat szűrő azt is elrejti.
+    for (int who = 0; who < NET_MAX_PLAYERS && chart_sees(SEE_MATE); who++)
+        for (int i = 0; i < ink_count(who) && who != local && net_party()->players[who].id; i++)
+            ink_draw(who, i);
     for (int i = 0; i < ink_mine.count; i++)
-        ink_draw(i);
+        ink_draw(INK_ME, i);
     collect(h);
     for (int i = mark_count - 1; i >= 0; i--) // A fontosabb kerül felülre
         chart_icon(marks[i].px, marks[i].py, marks[i].icon, marks[i].color, on_chart);

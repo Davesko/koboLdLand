@@ -91,7 +91,8 @@ typedef struct {
     uint8_t craft;        // Mesterség + rang * 16
     uint8_t work;         // WORK_
     // A 0. lapon a karakter egy darabja, lásd carry.h. A többin a festése: a cím
-    // (page - 1) * 256 + part, darabonként négy bájt a PAINT_ helyek oldalain.
+    // (page - 1) * 256 + part, darabonként négy bájt a PAINT_ helyek oldalain. Az
+    // INK_PAGE laptól a térképre írt rajza, lásd ink.h.
     uint8_t part, piece[PIECE];
     uint8_t mate, mate_hue, mate_level; // A szelíd társa, lásd tame.h. 0: nincs
     uint8_t den;          // Kinek az odújában van: hely + 1, lásd den.h

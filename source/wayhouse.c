@@ -119,17 +119,24 @@ void wayhouse_open(Hero *hero)
         choice_row(ROW_SHOP, "Mutasd az árut", "bolt", "Ami az úton lepottyant a szekerekről.", true);
         return;
     }
-    for (int i = 0; i < rest_count(); i++)
+    // Előbb a saját földrész, utána a tengeren túliak.
+    static const char *const lands[4] = { "A szigetek", "Nyugat", "Kelet", "Észak" };
+    int home = continent(r->x, r->z);
+    for (int k = 0; k < 2 * rest_count(); k++)
     {
+        int i = k % rest_count();
         const Rest *to = rest_at(i);
-        if (!rest_linked(at, i))
+        int land = continent(to->x, to->z);
+        if (!rest_linked(at, i) || (land != home) != (k >= rest_count()))
             continue;
         const Settlement *s = &settlements[to->town];
         bool found = rest_found >> to->town & 1, free = story_may_enter(to->x, to->z), rich = me->garas >= rest_fare(at, i);
         snprintf(side, sizeof(side), "%d garas", rest_fare(at, i));
+        char hint[72];
+        snprintf(hint, sizeof(hint), land == home ? "Felszállás most. A madár tudja az utat." : "%s, a tengeren túl. Hosszú út lesz.", lands[land & 3]);
         choice_row(ROW_FLY + i, found ? s->name : "Ismeretlen hely", found ? side : "",
                    !found ? "Előbb jussál el oda a saját lábadon." : !free ? "Oda még nem enged a történet."
-                   : rich ? "Felszállás most. A madár tudja az utat." : "Ennyi garasod nincs.",
+                   : rich ? hint : "Ennyi garasod nincs.",
                    found && free && rich);
     }
 }
