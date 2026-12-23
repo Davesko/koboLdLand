@@ -15,6 +15,11 @@ void flock_update(const Hero *hero, const HostPacket *view, int local);
 bool flock_offer(const Hero *hero, const HostPacket *view); // Elfáradt ritka vad van elérhető közelben
 bool flock_catch(void);                 // Az A gomb mellette
 void flock_open(void);                  // A lista ablaka
+// A Társ gomb: elrakja, aki kint van, vagy előveszi, aki legutóbb kint volt.
+void flock_toggle(void);
+bool flock_any(void);                   // Van legalább egy szelíd vagy bolti állatom
+int flock_state(const HostPacket *view, int local); // A kint lévő élete, lásd pals.h. 0: nincs kint
+int flock_level(const Hero *hero);      // A kint lévő szintje, a kiírt életéhez
 const char *flock_hint(const Hero *hero, const HostPacket *view); // Kiírandó sor, vagy NULL
 
 #endif

@@ -27,6 +27,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index);
 // Az italgomb: röviden nyomva igaz, hosszan a készleteket nyitja.
 bool panel_quick(bool touching);
 // A nyereg gombja ugyanígy: röviden fel vagy le, hosszan az állatok listája.
+bool panel_pal(bool touching); // Igaz, ha a társat el kell rakni vagy elő kell venni
 bool panel_mount(bool touching);
 void panel_craft(int page); // A mesterség lapjára ugrik, PAGE_
 bool panel_close(void); // Vissza a harci nézetre. Hamis, ha már ott volt.

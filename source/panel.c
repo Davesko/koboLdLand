@@ -17,6 +17,7 @@
 #include "choice.h"
 #include "den_ui.h"
 #include "flock.h"
+#include "doors.h"
 #include "happen_ui.h"
 #include "guide.h"
 #include "hall_gate.h"
@@ -43,6 +44,7 @@
 #define SKILL_H       51
 #define QUICK_Y       113
 #define QUICK_H       39
+#define PAL_Y         (QUICK_Y + 18) // Akinek van állata, annak a nyereg gombja kettéosztva
 #define TAB_Y         157
 #define NOTICE_FRAMES 100
 
@@ -95,6 +97,7 @@ static int aim_dx, aim_dy;       // Térképi képpont
 static bool crafting;           // A Tudás fülön a mesterség látszik
 static bool gifting;            // A Csapat fülön az ajándék
 static int saddle_hold;         // Mióta nyomja a nyereg gombját
+static int pal_hold;            // Mióta nyomja a Társ gombot
 static int quick_hold;          // Mióta nyomja az italgombot
 static bool sure;                // Az újraosztás első nyomása megvolt
 static const char *notice, *signal_text;
@@ -102,7 +105,7 @@ static int notice_left;
 static int clock_frames;
 
 // A legutóbb kirajzolt állapot: csak a változás rajzolódik újra.
-static int drawn_skill[SKILL_SLOTS], drawn_life, drawn_smoke, drawn_potion, drawn_sky;
+static int drawn_skill[SKILL_SLOTS], drawn_life, drawn_smoke, drawn_potion, drawn_sky, drawn_pal;
 static char drawn_text[64];
 
 static void find_ring(void)
@@ -250,6 +253,24 @@ bool panel_quick(bool touching)
     {
         quick_hold=0;
         panel_craft(PAGE_GOODS);
+    }
+    return false;
+}
+
+// Röviden elrak vagy elővesz, hosszan a választó nyílik.
+bool panel_pal(bool touching)
+{
+    if(!pal_hold) return false;
+    if(!touching)
+    {
+        pal_hold=0;
+        return true;
+    }
+    if(++pal_hold>QUICK_FRAMES)
+    {
+        pal_hold=0;
+        if(!flock_mine.last || flock_mine.last>FLOCK_PET) market_pets();
+        else flock_open();
     }
     return false;
 }
@@ -521,7 +542,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     bool left = x < 3 + BUTTON_W;
     if (!left && x < 199)
     {
-        if(y>=132 && near_gate(hero->x>>12,hero->z>>12)) return PANEL_PASSAGE;
+        if(y>=132 && !hero->aloft && doors_here(hero->x,hero->z)) return PANEL_PASSAGE;
         const Npc *npc=town_near(hero->x>>12,hero->z>>12);
         if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
         if(y>=132) touch_tab(TAB_QUESTS);
@@ -540,7 +561,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
             quick_hold = 1; // Elengedéskor dől el, panel_quick()
             return PANEL_NONE;
         }
-        saddle_hold = 1;
+        if(flock_any() && y >= PAL_Y) pal_hold = 1;
+        else saddle_hold = 1;
         return PANEL_NONE;
     }
     *index = (y >= 56 ? 2 : 0) + !left;
@@ -711,9 +733,37 @@ static void draw_gather(void)
         ui_fill(66 + i * 8, 136, 6, 3, i < craft_gather.hits ? GOLD : i < craft_gather.round ? ROSE : UI_INK);
 }
 
-static void draw_pet(const Hero *hero)
+// A társ élete, vagy hogy elő lehet venni.
+static void draw_pal(int state, int level)
+{
+    int x = 199 + 27;
+    char text[16];
+    ui_fill(199 + 5, PAL_Y - 1, BUTTON_W - 10, 1, GOLD);
+    if (!state)
+    {
+        ui_text_center(x, PAL_Y + 5, "Társ elő", PAPER, true);
+        return;
+    }
+    if (pal_rest(state))
+        snprintf(text, sizeof(text), "Pihen %d", pal_rest(state));
+    else
+        snprintf(text, sizeof(text), "%d HP", pal_life(state, level));
+    ui_text_center(x, PAL_Y + 1, text, pal_rest(state) || state < 30 ? ROSE : MINT, true);
+    int wide = BUTTON_W - 14, full = pal_rest(state) ? 0 : (state * (wide - 2) + PAL_FULL - 1) / PAL_FULL;
+    ui_fill(199 + 7, PAL_Y + 12, wide, 5, UI_INK);
+    ui_fill(199 + 8, PAL_Y + 13, wide - 2, 3, UI_EMPTY);
+    ui_fill(199 + 8, PAL_Y + 13, full, 3, state < 30 ? ROSE : UI_LIFE);
+}
+
+static void draw_pet(const Hero *hero, int state)
 {
     ui_background(SHEET_PLAY,199,QUICK_Y,BUTTON_W,QUICK_H);
+    if (flock_any())
+    {
+        ui_text_center(199 + 27, QUICK_Y + 5, hero->mount ? "Leszáll" : "Nyereg", hero->mount ? MINT : PAPER, true);
+        draw_pal(state, flock_level(hero));
+        return;
+    }
     ui_sprite(32, SHEET_QUICK, 32, 32, 199 + 11, QUICK_Y + 3, RAMP_GOLD);
     if (!hero->mount) ui_darken(199 + 4, QUICK_Y + 4, BUTTON_W - 8, QUICK_H - 8);
     ui_text_center(199 + 27, QUICK_Y + 23, hero->mount ? "Leszáll" : "Nyereg", hero->mount ? MINT : PAPER, true);
@@ -921,7 +971,7 @@ static void draw_map(const Hero heroes[], int count, int local)
         if(abs(n->x-at_x)>13 || abs(n->z-at_z)>13) continue;
         cell_point(n->x,n->z,&x,&z);
         if(x<-47 || x>47 || z<-47 || z>47 || x*x+z*z>=47*47 || craft_node_taken(&v->craft,i)) continue;
-        bool chest=n->group==GROUP_CHEST && stable_mine.pet==PET_MOLE; // A vakond kiszagolja
+        bool chest=n->group==GROUP_CHEST && stable_mine.pet==PET_MOLE && !pal_rest(net_party()->live.pals[net_local_slot()]); // A vakond kiszagolja
         if(!chest && !craft_master_of(craft_mine.prof,n->group)) continue;
         for(int k=-2;k<=2;k++)
             for(int j=-2+(k<0?-k:k);j<=2-(k<0?-k:k);j++)
@@ -1008,8 +1058,11 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     if (all)
     {
         ui_background(SHEET_PLAY,0,0,UI_WIDTH,156);
-        draw_pet(hero);
     }
+    int pal = flock_state(net_party(), local);
+    if (all || pal != drawn_pal)
+        draw_pet(hero, pal);
+    drawn_pal = pal;
     for (int i = 0; i < SKILL_SLOTS; i++)
     {
         int state = skill_state(hero, i);
@@ -1054,7 +1107,13 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     const Journal *journal=&net_party()->rewards[local].journal;
     bool ready=journal_ready(journal,tracked);
     if(!notice_left && ready) text="Napló: jutalom vár";
-    const Passage *gate=near_gate(hero->x>>12,hero->z>>12);
+    const Passage *gate=hero->aloft?NULL:doors_here(hero->x,hero->z);
+    bool danger=false; // Ilyenkor az A üt, belépni érintéssel lehet
+    for(int i=0;i<MOB_COUNT && gate;i++)
+    {
+        const ArenaMob *m=&net_party()->mobs[i];
+        danger|=m->hp && fx_length(m->x*256-hero->x,m->y*256-hero->z)<FX(6);
+    }
     const Npc *npc=town_near(hero->x>>12,hero->z>>12);
     const char *hint;
     static char line[64];
@@ -1097,7 +1156,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     }
     else if(gate)
     {
-        snprintf(line,sizeof(line),"A: %s",indoor(gate->z)?"Kilépés":gate->label);
+        snprintf(line,sizeof(line),"%s: %s",danger?"Bökj ide":"A",indoor(gate->z)?"Kilépés":gate->label);
         text=line;
     }
     else if(npc)
@@ -1115,7 +1174,11 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         text = "";
     }
     else if (all || strcmp(text,drawn_text))
+    {
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
+        // Átjárónál a szalag gomb: aranykeret jelzi, hogy meg lehet érinteni.
+        if(gate && text==line && story_open(gate)) ui_outline(58,135,140,20,GOLD);
+    }
     snprintf(drawn_text,sizeof(drawn_text),"%s",text);
 
     int phase = clock_frames % MAP_FRAMES;
