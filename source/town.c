@@ -407,8 +407,18 @@ bool town_goal(const Journal *journal, int line, int *x, int *z)
     if (!quest)
         return false;
     bool taken = journal_taken(journal, line) && !journal_ready(journal,line);
-    *x = taken ? quest->x : town_giver(line)->x;
-    *z = taken ? quest->z : town_giver(line)->z;
+    *x = town_giver(line)->x;
+    *z = town_giver(line)->z;
+    if (!taken)
+        return true;
+    journal_spot(journal, line, x, z);
+    // A futó világesemény helye, ha arra vár.
+    const EventView *event = &net_party()->craft.event;
+    if (quest->mob == KILL_EVENT && event->kind)
+    {
+        *x = event->x / 16;
+        *z = event->y / 16;
+    }
     return true;
 }
 

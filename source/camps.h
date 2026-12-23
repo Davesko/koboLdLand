@@ -60,6 +60,7 @@ const Camp *camp_at(int index);
 void camps_reset(struct NetParty *party);
 // Kiválasztja az ébren lévőket. dungeon: az első csoport a kazamatáé.
 void camps_tick(struct NetParty *party, bool dungeon);
+void camps_yield(struct NetParty *party); // Az utolsó csoport helyét átadja egy eseménynek
 void camps_killed(struct NetParty *party, int mob);
 void camps_alert(struct NetParty *party, int mob, int player); // Megütötték
 void mob_tick(struct NetParty *party, int mob);

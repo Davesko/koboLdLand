@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "search.h"
 #include "tricks.h"
 #include "pets.h"
 #include "regions.h"
@@ -263,6 +264,7 @@ void party_init(NetParty *p, uint32_t seed)
     p->view.zone = 1;
     p->area = -1;
     camps_reset(p);
+    events_reset(p);
 }
 
 void party_welcome(NetParty *p, int i, const Carry *carry)
@@ -399,7 +401,7 @@ static int unique_for(NetParty *p,int class_id,int level)
     return pick;
 }
 
-static void gain(NetParty *p,int i,int xp,int garas)
+void party_gain(NetParty *p,int i,int xp,int garas)
 {
     NetReward *r=&p->view.rewards[i];
     r->garas=fx_clamp(r->garas+garas,0,GARAS_MAX);
@@ -452,10 +454,11 @@ static void reward_party(NetParty *p, int j)
         bool elite=mob_elite(&p->view.mobs[j]);
         // Közös harcért több XP jár, a kötelékkel még több.
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0);
-        gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
+        party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
              pets_coins(p->view.players[i].pet&15,relic?50*(1+hall_index(kind)):(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
         journal_update(&r->journal,0,0,kind,friends);
         craft_loot(p,i,kind);
+        search_leave_body(p,i,&p->view.mobs[j]);
         if (r->kills < 3)
             ++r->kills;
     }
@@ -1050,7 +1053,7 @@ static void act(NetParty *p, int i)
     PlayerPacket *a = &v->players[i];
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
-    if(craft_act(p,i)) return;
+    if(craft_act(p,i) || search_act(p,i)) return;
     if(a->action>=ACCEPT)
     {
         if(a->action<ACTION_END) journal_take(&r->journal,a->action-ACCEPT);
@@ -1060,7 +1063,7 @@ static void act(NetParty *p, int i)
     {
         const Quest *q=journal_claim(&r->journal,a->action-CLAIM);
         if(!q) return;
-        gain(p,i,q->xp,q->garas);
+        party_gain(p,i,q->xp,q->garas);
         Item item={0};
         int level=r->progress.level;
         if(q->gift==GIFT_UNIQUE)
@@ -1251,7 +1254,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if(p->area>=0)
             for(int m=0;m<WAVE_COUNT;m++) party_remove_mob(p,m);
         if(change) for(int m=0;m<BOSS;m++) party_remove_mob(p,m);
-        if(change) camps_reset(p);
+        if(change) { camps_reset(p); events_reset(p); }
         p->area=area;
         v->wave=v->respawn=0;
         v->hall=(HallView){0};
@@ -1294,6 +1297,8 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     }
     if (p->area>=0) hall_settle(p);
     craft_tick(p);
+    search_tick(p);
+    events_tick(p);
     pets_tick(p);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)

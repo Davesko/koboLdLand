@@ -6,6 +6,7 @@
 #include "camps.h"
 #include "carry.h"
 #include "craft_net.h"
+#include "events.h"
 #include "hall.h"
 #include "journal.h"
 #include "loot.h"
@@ -31,6 +32,7 @@ enum
     GATHER, PAY, GIFT, GIVE,
     BUY,   // arg: bolt, arg2: hely a pulton
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
+    SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
     ACTION_END,
 };
 
@@ -156,6 +158,7 @@ typedef struct NetParty {
     uint16_t pet_clock[NET_MAX_PLAYERS];
     CampState camps;
     CraftHost craft;
+    EventHost events;
     MobBrain minds[MOB_COUNT];
     Shot shots[NET_MAX_PLAYERS][SHOTS];
     SkillBook books[NET_MAX_PLAYERS];
@@ -193,6 +196,7 @@ void party_elite(NetParty *party, int slot); // A most betett ellenfelet elitté
 void party_remove_mob(NetParty *party, int slot);
 void party_mana(NetParty *party, int i, int pct);
 void party_event(NetParty *party, int i, int event);
+void party_gain(NetParty *party, int i, int xp, int garas);
 void party_refresh(NetParty *party, int i); // Változott az erősítése
 bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el, és ő sem üt
 bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van

@@ -4,9 +4,16 @@
 #include <stddef.h>
 
 // A térképi célok mezőben, a hálózati pozíciók 1/16 mezőben vannak.
-#define VISIT(title,story,goal,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false}
-#define KILL(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count,xp,x,z,garas,gift,false}
-#define SQUAD(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,mob,count,xp,x,z,garas,gift,true}
+#define VISIT(title,story,goal,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false,GAME_NONE,NULL}
+#define KILL(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count,xp,x,z,garas,gift,false,GAME_NONE,NULL}
+// Az összeszámolt ellenfelek után az utolsó tetemet át is kell kutatni.
+#define LOOT(title,story,goal,mob,count,game,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count+1,xp,x,z,garas,gift,false,GAME_##game,NULL}
+#define PLAY(title,story,goal,game,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false,GAME_##game,NULL}
+#define TRAIL(title,story,goal,trail,xp,garas,gift) {title,story,goal,0,sizeof(trail)/sizeof(trail[0]),xp,trail[0][0],trail[0][1],garas,gift,false,GAME_NONE,trail}
+#define SQUAD(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,mob,count,xp,x,z,garas,gift,true,GAME_NONE,NULL}
+
+// Kampó nyomai a tótól a Libatelepig.
+static const int16_t feathers[][2]={{44,120},{40,126},{45,133},{40,140},{44,148}};
 
 static const Quest quests[LINES][STAGES]={
     [LINE_MAIN]={
@@ -33,7 +40,7 @@ static const Quest quests[LINES][STAGES]={
         VISIT("Az elhagyott bánya","A budi tizenöt lépésre van. Számold meg.","Keresd meg északon a bányát.",68,4,800,40,0),
         VISIT("A negyedik tárna","Fény pislákol. Vagy valaki imádkozik.","Lépj be a Harmadik Műszakba.",MINE_X,MINE_Z-1,450,40,GIFT_GEAR),
         VISIT("Temetésen a halott fizet","Egy sírban részletfizetés folyik.","Látogasd meg a Fizetős temetőt.",12,100,700,50,0),
-        VISIT("Sorompó a semmiben","Kerülhetnéd. De akkor hol a tisztelet?","Menj el a Vámsorompóhoz.",68,132,800,60,0),
+        PLAY("Sorompó a semmiben","Kerülhetnéd. De így nem is látszik.","Fesd át a Vámsorompót!",PAINT,68,132,800,60,0),
         VISIT("Gyöngyvám","A révész elvesztette az iránytűjét. Kétszer.","Ússz ki a Gyöngyzátony tüzéhez.",108,44,720,60,GIFT_GEAR),
         VISIT("Lávafürdő","Aki ásít, azt hazaküldik szégyenében.","Járj a lávatavaknál Hamuföldön.",164,102,1500,80,0),
         VISIT("Dérfalva","Itt mindenki ugyanazt a táncot járja.","Juss el Dérfalvára.",252,124,2000,120,GIFT_GEAR),
@@ -45,16 +52,16 @@ static const Quest quests[LINES][STAGES]={
     },
     [LINE_HUNT]={
         KILL("Forog az erdő","A farkasok csendet kérnek. Kissé harapnak.","Győzz le 3 Farkast.",WOLF,3,52,52,300,40,0),
-        KILL("Rendezetlen iratok","A csontvázak még tartoznak a temetésért.","Győzz le 4 Adós csontvázat.",BONES,4,12,100,650,60,GIFT_GEAR),
+        LOOT("Rendezetlen iratok","A csontváz aláírna, csak szétesett a keze.","4 Adós csontváz. Egyet rakj is össze!",BONES,4,BONES,12,100,650,60,GIFT_GEAR),
         KILL("Nehéz műszak","A helyettes is lekéste a budit.","Győzz le 2 Bányarémet.",MINE_BRUTE,2,68,10,900,100,0),
-        KILL("Ollótörés","A rákok idegen poggyászban pózolnak.","Győzz le 3 Zátonyollót.",REEF_CRAB,3,108,44,800,70,0),
+        LOOT("Ollótörés","A rákok idegen poggyászban pózolnak.","3 Zátonyolló. Nyisd ki a bőröndjüket!",REEF_CRAB,3,LOCK,108,44,800,70,0),
         KILL("Zúgó panasz","Apálykor járható a híd. Lakójával együtt.","Győzd le Zúgót a Mélyharangban.",TIDE,1,116,68,2600,160,GIFT_GEAR),
         KILL("Hamu és vas","A titán a hivatali időt sem tartja be.","Teríts le egy Kohótitánt.",LAVA_GIANT,1,172,52,950,90,0),
         KILL("A hetedik kalapács","Hat kalapácsát elhagyta. Kérvényt nem írt.","Győzd le az Üllőkirályt.",ANVIL,1,172,44,2400,180,GIFT_GEAR),
         KILL("Négy izzó út","Az utak mentén csap fel a tűz.","Győzd le az Izzóőrt.",CINDER,1,180,60,3500,200,0),
-        KILL("A fagy őre","A kapu őrének jégből van a szíve.","Teríts le 2 Jégőrt.",WARDEN_ICE,2,260,52,2600,200,GIFT_UNIQUE),
+        LOOT("A fagy őre","A kapu őrének jégbe fagyott a szíve.","2 Jégőr. Az egyik szívét olvaszd ki!",WARDEN_ICE,2,ICE,260,52,2600,200,GIFT_UNIQUE),
         KILL("Rossz alvók","Az Éjlidérc nem gonosz. Csak kialvatlan.","Győzz le 5 Éjlidércet az Éjerdőben.",SHADE,5,58,203,2300,160,GIFT_GEAR),
-        KILL("Csúszós üzlet","Bőrnek jó volna. Csak leég a cipész.","Győzz le 5 Magmakígyót a Lángtorokban.",MAGMA,5,166,203,3000,220,GIFT_GEAR),
+        LOOT("Csúszós üzlet","Bőrnek jó volna. Csak leég a cipész.","5 Magmakígyó. Egyet nyúzz is meg!",MAGMA,5,PEEL,166,203,3000,220,GIFT_GEAR),
         KILL("Hideg fogadtatás","A flotta legénysége még szolgálatban van.","Győzz le 5 Jégkísértetet.",FROST,5,250,187,3600,260,GIFT_UNIQUE),
         KILL("Az arany hátán","A páncél alatt él a valódi bogár.","Győzz le 3 Borostyánbogarat.",SCARAB,3,108,240,3100,250,GIFT_GEAR),
         KILL("Homokóra","A jós már megírta a jelentésedet.","Győzz le 2 Homokjóst.",SANDMAGE,2,108,240,3800,290,GIFT_UNIQUE),
@@ -67,10 +74,11 @@ static const Quest quests[LINES][STAGES]={
         SQUAD("Utolsó kör","A céhből eddig senki nem jött vissza.","Egy társsal: A Záróra.",MOB_CLOSING,1,60,62,8000,500,GIFT_UNIQUE),
         SQUAD("Hídőrség","Ketten keljetek át a Szélhídon.","Egy társsal: 3 Dérfarkas.",MOB_RIMEWOLF,3,108,280,4200,300,GIFT_GEAR),
         SQUAD("A vihar szeme","A villám tollat hagyott a hóban.","Egy társsal: 2 Viharsólyom.",MOB_THUNDERBIRD,2,108,280,5100,450,GIFT_UNIQUE),
+        SQUAD("Bajban a szomszéd","Akit kirabolnak, az utána fizet. Néha.","Egy társsal: győztes világesemény.",KILL_EVENT,1,52,60,5600,500,GIFT_UNIQUE),
     },
     [LINE_VELVET]={
-        KILL("Férfi a gatyában","Egy vendég gatyáját megette a rét.","Győzz le 3 Nyálkát.",SLIME,3,52,108,450,50,0),
-        VISIT("Csak bőgni járok","Egy vendég a Dőlt toronynál hagyta magát.","Nézd meg a Dőlt tornyot.",12,124,700,60,0),
+        LOOT("Férfi a gatyában","Egy vendég gatyáját megette egy nyálka.","3 Nyálka. Halászd ki a gatyát!",SLIME,3,SCRUB,52,108,450,50,0),
+        PLAY("Csak bőgni járok","Egy vendég a Dőlt toronynál aludt el.","Lopd vissza tőle a szobakulcsot!",SNEAK,12,124,700,60,0),
         KILL("Csendes estét","A spóramanók az ablak alatt szerenádoznak.","Győzz le 4 Spóramanót.",SPORE,4,60,108,900,80,GIFT_GEAR),
         KILL("Pontos könyvelés","A Fővámos a szomorúságot is megvámolta.","Győzd le a Fővámost.",TOLLMAN,1,68,108,1800,180,0),
         KILL("Diszkréció","A Gúnár mindent látott, és mindent leírt.","Győzd le a Gúnárt.",GANDER,1,44,140,2800,250,GIFT_UNIQUE),
@@ -80,9 +88,10 @@ static const Quest quests[LINES][STAGES]={
     },
     [LINE_GOOSE]={
         VISIT("Gá.","Gá.","Gá? (Valami tó. Talán.)",44,116,300,1,0),
-        VISIT("Gá!","Gá, gá.","Gá... (Libatelep?)",44,148,400,2,0),
+        TRAIL("Gá!","Gá, gá.","Gá... (Kövesd a tollakat?)",feathers,400,2,0),
         KILL("Gá gá gá","Gá.","Gá! (Rákokra mutat. 2 darab.)",REEF_CRAB,2,108,44,700,3,GIFT_GEAR),
         VISIT("...","Kampó könnyezik.","(Egy sírra néz a temetőben.)",12,100,1200,3412,GIFT_UNIQUE),
+        {"Gá, gá!","Kampó megtörli a szemét. Szolgálatban van.","Gá! (Segíts egy világeseményben.)",KILL_EVENT,1,1500,52,60,4,GIFT_GEAR,false,GAME_NONE,NULL},
     },
 };
 
@@ -111,14 +120,38 @@ bool journal_take(Journal *j,int line)
     return true;
 }
 
+void journal_spot(const Journal *j,int line,int *x,int *z)
+{
+    const Quest *q=journal_current(j,line);
+    if(!q) return;
+    int step=j->count[line]<q->count?j->count[line]:q->count-1;
+    *x=q->trail && journal_taken(j,line)?q->trail[step][0]:q->x;
+    *z=q->trail && journal_taken(j,line)?q->trail[step][1]:q->z;
+}
+
+int journal_game(const Journal *j,int line)
+{
+    const Quest *q=journal_current(j,line);
+    return journal_taken(j,line) && j->count[line]==q->count-1?q->game:GAME_NONE;
+}
+
+bool journal_solve(Journal *j,int line)
+{
+    if(!journal_game(j,line)) return false;
+    ++j->count[line];
+    return true;
+}
+
 void journal_update(Journal *j,int x,int z,int kill,int mates)
 {
     for(int i=0;i<LINES;i++)
     {
         const Quest *q=journal_current(j,i);
-        if(!journal_taken(j,i) || j->count[i]>=q->count || (q->squad && !mates)) continue;
-        if(kill?(q->mob!=kill && q->mob!=KILL_ANY):q->mob!=0) continue;
-        int dx=x-q->x*16,dz=z-q->z*16;
+        if(!journal_taken(j,i) || j->count[i]>=q->count || (q->squad && !mates) || journal_game(j,i)) continue;
+        if(kill?(q->mob!=kill && (q->mob!=KILL_ANY || kill==KILL_EVENT)):q->mob!=0) continue;
+        int to_x=0,to_z=0;
+        journal_spot(j,i,&to_x,&to_z);
+        int dx=x-to_x*16,dz=z-to_z*16;
         if(kill || dx*dx+dz*dz<=48*48) ++j->count[i];
     }
 }

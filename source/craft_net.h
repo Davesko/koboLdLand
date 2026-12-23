@@ -18,15 +18,25 @@ typedef struct
     uint8_t gadget, gadget_left;           // G_ azonosító, 0: nincs lerakva
     uint8_t brew, meal, trip, oil;         // G_ azonosítók
     uint8_t brew_left, meal_left, trip_left, oil_left; // 4 másodpercenként fogy
-    uint8_t spare;
+    uint8_t body; // MOB_ azonosító: átkutatható tetem, csak ő látja, 0: nincs
     Haul haul[HAULS];
     int16_t gadget_x, gadget_y;
+    int16_t body_x, body_y;
+    uint8_t body_level, body_left; // body_level: MOB_ELITE bittel, mint az ArenaMob
 } CraftSeat;
+
+// A nyílt világ éppen futó eseménye, lásd events.c.
+typedef struct
+{
+    uint8_t kind, phase, value, left; // left: 4 másodpercenként fogy
+    int16_t x, y;
+} EventView;
 
 typedef struct
 {
     CraftSeat seats[NET_MAX_PLAYERS];
     uint8_t taken[NODE_MAX / 8]; // Üres lelőhelyek bitjei
+    EventView event;
 } CraftView;
 
 #define HAUL_QUEUE 8
@@ -38,6 +48,7 @@ typedef struct
     Haul queue[NET_MAX_PLAYERS][HAUL_QUEUE];
     uint8_t queue_wait[NET_MAX_PLAYERS];
     uint8_t clock;
+    uint16_t body[NET_MAX_PLAYERS]; // Képkocka, amíg a tetem megmarad
 } CraftHost;
 
 #define CRAFT_UNIT   (4 * 60) // Egy lépés a _left mezőkben

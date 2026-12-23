@@ -200,7 +200,7 @@ static int find_close(const NetParty *p, int16_t close[CLOSE_MAX])
     return found;
 }
 
-static void choose(NetParty *p, int first, const int16_t close[], int close_count)
+static void choose(NetParty *p, int first, int last, const int16_t close[], int close_count)
 {
     int best = -1, best_d = WAKE * WAKE;
     for (int i = 0; i < close_count; i++)
@@ -222,7 +222,7 @@ static void choose(NetParty *p, int first, const int16_t close[], int close_coun
         return;
 
     int free = -1, far = UNSEEN * UNSEEN;
-    for (int g = first; g < GROUP_COUNT; g++)
+    for (int g = first; g < last; g++)
     {
         int camp = p->camps.active[g];
         if (camp < 0)
@@ -274,8 +274,10 @@ void camps_tick(NetParty *p, bool dungeon)
     int16_t close[CLOSE_MAX];
     int found = find_close(p, close);
     for (int i = 0; i < GROUP_COUNT; i++)
-        choose(p, dungeon, close, found);
+        choose(p, dungeon, GROUP_COUNT - events_busy(p), close, found);
 }
+
+void camps_yield(NetParty *p) { put_to_sleep(p, GROUP_COUNT - 1); }
 
 void camps_killed(NetParty *p, int mob)
 {
