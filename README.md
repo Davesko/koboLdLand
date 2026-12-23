@@ -172,7 +172,8 @@ A csoport együtt utazzon.
 
 Ha a legyőzött ellenfél teteménél a szalag kisjátékot ajánl, A indítja, és az
 érintőceruzával kell megoldani. A segítség a felső képernyőn látszik. A B
-abbahagyja, a tetem ilyenkor megmarad. Kisjáték közben a harc nem áll meg.
+abbahagyja, a tetem ilyenkor megmarad. Csak akkor
+kezdhető, ha nincs ellenfél a közelben, és ha közben megtámadnak, megszakad.
 A térkép villogó pontja világeseményt jelez.
 
 ## Mesterségek
