@@ -28,6 +28,11 @@ static const struct { Phase sky; uint8_t zenith,horizon,light; } moods[MOODS] = 
     [MOOD_BLACK]   = { { RGB15(1, 7, 10), RGB15(5, 10, 17), RGB15(16, 20, 28) }, 30, 30, 29 },
     [MOOD_SMOKE]   = { { RGB15(12, 6, 19), RGB15(20, 14, 26), RGB15(27, 24, 31) }, 31, 31, 31 },
     [MOOD_ASHTRAY] = { { RGB15(5, 3, 4), RGB15(14, 6, 4), RGB15(28, 18, 13) }, 31, 31, 31 },
+    [MOOD_GOLD]    = { { RGB15(13, 15, 24), RGB15(31, 21, 11), RGB15(31, 26, 19) }, 14, 20, 14 },
+    [MOOD_DESERT]  = { { RGB15(9, 20, 29), RGB15(31, 26, 16), RGB15(31, 30, 25) }, 14, 20, 14 },
+    [MOOD_JUNGLE]  = { { RGB15(6, 15, 20), RGB15(13, 25, 21), RGB15(22, 29, 27) }, 22, 24, 20 },
+    [MOOD_DEEP]    = { { RGB15(4, 3, 7), RGB15(3, 3, 6), RGB15(25, 23, 26) }, 31, 31, 31 },
+    [MOOD_ABYSS]   = { { RGB15(2, 12, 20), RGB15(3, 13, 20), RGB15(17, 26, 30) }, 31, 31, 31 },
     [MOOD_ROOM]    = { { RGB15(6, 5, 9), RGB15(3, 3, 6), RGB15(31, 26, 21) }, 31, 31, 31 },
     [MOOD_CAVE]    = { { RGB15(5, 4, 8), RGB15(2, 2, 4), RGB15(26, 22, 20) }, 31, 31, 31 },
 };
@@ -166,10 +171,10 @@ static void church(int32_t dx, int32_t dz, int far, rgb horizon, int frame)
 
 static void skyline(const Camera *camera, rgb horizon, rgb zenith)
 {
-    enum { CHURCH, VOLCANO, CIGAR };
+    enum { CHURCH, VOLCANO, CIGAR, TREE };
     static const struct { int16_t x, z; uint8_t shape, near, far; } sights[] = {
         { 76, 77, CHURCH, 0, 90 }, { 168, 232, VOLCANO, 18, 120 }, { 400, 90, CIGAR, 14, 110 },
-        { 400, 250, CIGAR, 14, 110 },
+        { 400, 250, CIGAR, 14, 110 }, { 212, 425, VOLCANO, 24, 100 }, { 42, 362, TREE, 24, 110 },
     };
     int x = gfx_origin[0] >> 12, z = gfx_origin[2] >> 12;
     int32_t church_x = sights[0].x * FX_ONE + FX_ONE / 2, church_z = sights[0].z * FX_ONE + FX_ONE / 2;
@@ -194,6 +199,12 @@ static void skyline(const Camera *camera, rgb horizon, rgb zenith)
         {
             slab(&s, 0, 18, 5, 0, 13, color);
             slab(&s, 0, 5, 6, 13, 14, gfx_mix(color, RGB15(31, 12, 2), 24));
+        }
+        else if (sights[i].shape == TREE)
+        {
+            slab(&s, 0, 3, 2, 0, 9, gfx_mix(color, 0, 6));
+            slab(&s, 0, 13, 9, 8, 14, gfx_mix(color, RGB15(31, 15, 3), 12));
+            slab(&s, 0, 9, 3, 14, 19, gfx_mix(color, RGB15(31, 19, 4), 12));
         }
         else
         {
@@ -227,8 +238,8 @@ void sky_draw(const Camera *camera)
     glClearColor(horizon & 31, (horizon >> 5) & 31, (horizon >> 10) & 31, 31);
     glFogColor(horizon & 31, (horizon >> 5) & 31, (horizon >> 10) & 31, 31);
 
-    if (indoor(gfx_origin[2] >> 12))
-        return; // Bent nincs ég
+    if (indoor(gfx_origin[2] >> 12) || at == MOOD_DEEP || at == MOOD_ABYSS)
+        return; // Bent, a barlangban és a tenger alatt nincs ég
 
     glPushMatrix();
     gfx_translate(camera->x, camera->y, camera->z);

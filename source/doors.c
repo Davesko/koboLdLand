@@ -22,7 +22,7 @@ const Passage *doors_walked(int32_t x, int32_t z)
     // Bent délre van a kijárat, kint északra a ház fala vagy a portál.
     if (indoor(gate->z))
         return dz > FX(0.35) ? gate : NULL;
-    int32_t from = gate->kind == PASS_DOOR ? -FX(0.45) : -FX(0.9);
+    int32_t from = gate->kind == PASS_DOOR || gate->kind == PASS_CAVE ? -FX(0.45) : -FX(0.9);
     return dz < from && dz > -FX(2) ? gate : NULL;
 }
 
@@ -91,7 +91,7 @@ void doors_draw(int32_t x, int32_t z, int frame)
             // Lábtörlő a küszöb előtt, fölötte a nyíl.
             int step = indoor(g->z) ? 12 : g->kind == PASS_DOOR ? -8 : -14;
             lit(0, 0, step, 17, 1, 9, 32, TILE_PLAIN, gfx_mix(color, 0, 6 + (sinLerp((frame * 300) & 32767) >> 10)));
-            if (g->kind == PASS_DOOR)
+            if (g->kind == PASS_DOOR || g->kind == PASS_CAVE)
             {
                 glTranslatef32(0, 0, step * UNIT);
                 arrow(58, frame, color);

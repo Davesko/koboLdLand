@@ -612,6 +612,15 @@ static int plan_color(PropId prop)
         case PROP_BUTT: return PAPER;
         case PROP_DRIFT: return UI_SMOKE;
         case PROP_RUG: return UI_LIFE_DARK;
+        case PROP_PALM: case PROP_CACTUS: case PROP_KELP: case PROP_TRAP_FLOWER: return UI_SMOKE_DARK;
+        case PROP_GOLD_TREE: case PROP_GIANT_TREE: case PROP_PYRAMID: return UI_GOLD;
+        case PROP_CAVE_WALL: return NIGHT;
+        case PROP_STALAGMITE: case PROP_MENHIR: case PROP_CAVE_MOUTH: return SLATE;
+        case PROP_GLOW_SHROOM: return MINT;
+        case PROP_TEMPLE: case PROP_PALACE: return PLUM;
+        case PROP_MUD_HOUSE: return UI_LIFE_DARK;
+        case PROP_COLOSSUS: return PAPER;
+        case PROP_CORAL: return ROSE;
         default: return -1;
     }
 }
@@ -664,6 +673,11 @@ static int map_mark(PropId prop, GroundId ground)
     switch (prop)
     {
         case PROP_TREE:         return ground == GROUND_SNOW ? 1 : 0;
+        case PROP_GOLD_TREE: case PROP_PALM: case PROP_GIANT_TREE: case PROP_KELP: return 0;
+        case PROP_GLOW_SHROOM: case PROP_CORAL: return 2;
+        case PROP_CACTUS: case PROP_STALAGMITE: case PROP_MENHIR: case PROP_COLOSSUS: return 3;
+        case PROP_MUD_HOUSE: case PROP_TEMPLE: case PROP_PALACE: case PROP_PYRAMID: return 4;
+        case PROP_CAVE_MOUTH: return 7;
         case PROP_BIG_MUSHROOM: return 2;
         case PROP_ROCK:         return 3;
         case PROP_HOUSE: case PROP_TALL_HOUSE: case PROP_BARREL_HOUSE: case PROP_BOOT_HOUSE:
@@ -713,6 +727,7 @@ static void draw_ground(int px, int pz)
             row_cell = cell_z;
             for (int i = 0; i < CELLS; i++)
             {
+                if (world_prop(first + i, cell_z) == PROP_CAVE_WALL) { ground[i] = NIGHT; continue; }
                 int id = world_ground(first + i, cell_z);
                 ground[i] = UI_GROUND + 2 * (id == GROUND_BRIDGE ? GROUND_PATH : id);
             }
@@ -726,7 +741,8 @@ static void draw_ground(int px, int pz)
             int x = px + dx, z = pz + dy;
             // Ritkás pöttyök, hogy ne legyen egyszínű.
             int spot = ((x * 7 + z * 13) & 15) < 3 && ((x ^ z) & 3) == 1;
-            row[dx] = ground[(x >> 2) - first] + spot;
+            int color = ground[(x >> 2) - first];
+            row[dx] = color == NIGHT ? color : color + spot;
         }
     }
 }
@@ -1336,7 +1352,7 @@ static void draw_atlas(const Hero *h,int local)
     static const struct { const char *name; int16_t x,z; } lands[]={
         {"Zöldhon",68,48},{"Hamuföld",148,48},{"Fagyperem",244,48},
         {"Éjerdő",51,236},{"Lángtorok",168,240},{"Feketejég",240,226},
-        {"Túlfüst",348,82},{"Hamutál",348,242}};
+        {"Aranyerdő",52,372},{"Szomjas-sivatag",172,372},{"Pöfetegdzsungel",268,452}};
     static int drawn_stage=-1;
     int x=h->x>>12,z=h->z>>12,a,b;
     bool near=atlas_open==ATLAS_LOCAL && plan_here(x,z);
@@ -1347,7 +1363,8 @@ static void draw_atlas(const Hero *h,int local)
     wood(0,156);
     const Settlement *town=settlement_at(x,z);
     label(10,5,MINT,near && town?town->name:near?world_place_name(x,z):
-          realm(x,z)==REALM_SMOKE?"Túlfüst":realm(x,z)==REALM_EMBER?"Hamutál":"A világ");
+          realm(x,z)==REALM_SMOKE?"Túlfüst":realm(x,z)==REALM_EMBER?"Hamutál":realm(x,z)==REALM_DEEP?"Alvilág":
+          realm(x,z)==REALM_ABYSS?"Tengerfenék":"A világ");
     ui_outline(CHART_X-1,CHART_Y-1,CHART+2,CHART+2,NIGHT);
     for(int y=0;y<CHART;y++) memcpy(ui_row(y+CHART_Y)+CHART_X,chart[y],CHART);
     for(int i=8;i<12 && !near && !realm(x,z);i+=2)
@@ -1361,7 +1378,7 @@ static void draw_atlas(const Hero *h,int local)
         // A világtérképen a városi ajtók egymásra érnének.
         if(!near && g->kind==PASS_DOOR && settlement_at(g->x,g->z)) continue;
         chart_dot(g->x,g->z,near?3:2,!story_open(g)?MUTE:g->kind==PASS_HALL?PLUM:g->kind==PASS_FERRY?BLUE:
-                  g->kind==PASS_SMOKE?MINT:g->kind==PASS_EMBER?UI_RED:GOLD);
+                  g->kind==PASS_SMOKE?MINT:g->kind==PASS_EMBER?UI_RED:g->kind==PASS_CAVE?PAPER:GOLD);
     }
     const Journal *journal=&net_party()->rewards[local].journal;
     if(near)
@@ -1385,11 +1402,10 @@ static void draw_atlas(const Hero *h,int local)
         {"Küldetés",ROSE},{"Bejárat",GOLD},{"Dungeon",PLUM},{"Rév",BLUE},{"Zárva",MUTE}};
     int y=21;
     if(!near && !realm(x,z))
-        for(int i=0;i<8;i++,y+=11)
+        for(int i=0;i<9;i++,y+=10)
         {
             bool open=story_may_enter(lands[i].x,lands[i].z);
-            // A portálvilágok neve az első átlépésig titok.
-            label(150,y,open?MINT:MUTE,open || i<6?lands[i].name:"? ? ?");
+            label(150,y,open?MINT:MUTE,lands[i].name);
         }
     else
     {

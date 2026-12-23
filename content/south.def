@@ -1,0 +1,75 @@
+// A déli földrészek darabjai, a world.def 41. sorától. Ugyanaz a forma, mint a
+// pieces.def-ben, de itt minden betű újra kiosztható. Ami itt nincs meg (l, n),
+// az a pieces.def-ből jön.
+
+// Aranyerdő: Éjerdőtől délre mindig ősz van
+PIECE('f', GOLD_FOREST, "Aranyerdő", GRASS, 2,
+      ".4...4..", "....4..4", "4.......", "...4..4.", ".4...4..", "....4...", "4.....4.", "..4..4..")
+PIECE('g', GOLD_DEEP, "Rozsdás sűrű", GRASS, 1,
+      "4..4..4.", "..4...4.", ".4..4..4", "4....4..", "..4.m..4", ".4..4...", "4..4..4.", ".4...4..")
+PIECE('d', GOLD_GLADE, "Avarpuszta", GRASS, 3,
+      "........", ".4....m.", "........", "...m....", "......4.", ".R......", "....4...", "........")
+PIECE('h', HERMIT, "Remetelak", GRASS, 0,
+      ".4....4.", "........", "...o....", "......CC", ".....FCC", ".J......", "4......4", "...4....")
+PIECE('c', TILTED_STONES, "Kőkör", GRASS, 0,
+      "...[....", ".[....[.", "........", "[...*...", ".......[", ".[......", "....[.[.", "........")
+PIECE('o', ORCHARD, "Almáskert", GRASS, 0,
+      ".T..T..T", "........", "........", ".T..T..T", "........", "......J.", ".T..T..T", "........")
+PIECE('p', PUMPKINS, "Töklápolda", GRASS, 0,
+      "YYYYYYY.", ".C.C.C..", ".C.C.C..", ".C.CDC..", ".C.C.C..", ".C.C.C..", "YYYY.YY.", "........")
+PIECE('|', GOLD_NS, "Avarút", GRASS, 0,
+      ".4.pp..4", "...pp...", "4..pp.4.", "...pp...", ".4.pp...", "...pp..4", "...pp.4.", "4..pp...")
+PIECE('-', GOLD_EW, "Avarút", GRASS, 0,
+      ".4...4..", "...4...4", "........", "pppppppp", "pppppppp", "........", "4...4...", "..4...4.")
+PIECE('+', GOLD_CROSS, "Avarút", GRASS, 0,
+      ".4.pp.4.", "...pp...", "..Qpp...", "pppppppp", "pppppppp", "...pp...", ".4.pp..4", "...pp...")
+
+// Szomjas-sivatag: a Lángtoroktól délre
+PIECE('s', DUNES, "Szomjas-sivatag", SAND, 3,
+      "........", ".....3..", "........", "..R.....", "........", "........", "......r.", ".3......")
+PIECE('S', HIGH_DUNES, "Vándorló dűnék", SAND, 3,
+      "........", "........", "...3....", "........", "........", ".....R..", "........", "........")
+PIECE('k', CACTI, "Kaktuszos", SAND, 1,
+      ".3...3..", "........", "...3...3", ".R......", "....3...", ".3....3.", "...R....", "3....3..")
+PIECE('r', DRY_BONES, "Szomjanhalók völgye", SAND, 1,
+      "..r.....", "......A.", ".J......", "....r...", "........", ".A....R.", "...3....", "......r.")
+PIECE('R', RED_ROCKS, "Vörös sziklák", ROCK, 3,
+      "R...R...", "..R....y", ".....R..", ".y......", "....R..R", "R.......", "...y..R.", ".R......")
+PIECE('O', OASIS, "Kis oázis", SAND, 0,
+      "..2...2.", ".wwww...", "2wwwww2.", ".wwwww..", "..www.2.", ".2......", "....K...", "........")
+PIECE('C', CARAVAN, "Elakadt karaván", SAND, 0,
+      "........", ".K...J..", ".....JJ.", "...F....", "........", ".J....K.", "...3....", "........")
+PIECE('N', SAND_NS, "Homokút", SAND, 0,
+      "...pp...", ".3.pp...", "...pp.R.", "...pp...", "...pp...", "J..pp...", "...pp.3.", "...pp...")
+PIECE('E', SAND_EW, "Homokút", SAND, 0,
+      "....3...", "........", "........", "pppppppp", "pppppppp", ".....R..", ".3......", "........")
+PIECE('X', SAND_CROSS, "Homokút", SAND, 0,
+      "...pp...", ".2.pp...", "..Qpp...", "pppppppp", "pppppppp", "...pp...", "...pp.2.", "...pp...")
+
+// Pöfetegdzsungel: a Feketejégtől délre
+PIECE('j', JUNGLE, "Pöfetegdzsungel", MOSS, 1,
+      ".M...T..", "...m...M", "T....}..", "..M.....", ".....M.T", ".T......", "...M..m.", "T....T..")
+PIECE('J', JUNGLE_DEEP, "Húsevő sűrű", MOSS, 1,
+      "T.M..}.T", "..T...M.", ".}...T..", "M..T....", "..M..}.T", "T....M..", ".}.T....", "...M..T.")
+PIECE('K', CRYSTAL_GROVE, "Kristályliget", MOSS, 0,
+      ".*..M...", "....*..7", "..7.....", "*.....*.", "...*....", ".M...7..", "...7..*.", ".*....M.")
+PIECE('w', BOG, "Zümmögő láp", MOSS, 0,
+      "...M..}.", ".www....", "wwwwww..", ".wwwwww.", "..wwww.7", "7..ww...", "......M.", ".}..m...")
+PIECE('t', JUNGLE_RUIN, "Benőtt romok", MOSS, 0,
+      ".|....|.", "........", "...[..M.", "........", ".|....|.", "...}....", "....*...", ".M....T.")
+PIECE('i', JUNGLE_NS, "Indaösvény", MOSS, 0,
+      ".M.pp.T.", "...pp...", "}..pp..M", "...pp...", ".T.pp...", "...pp.}.", ".m.pp...", "M..pp..T")
+PIECE('e', JUNGLE_EW, "Indaösvény", MOSS, 0,
+      ".M...}..", "....T...", ".m......", "pppppppp", "pppppppp", "......m.", ".T..M...", "...}...T")
+PIECE('x', JUNGLE_CROSS, "Indaösvény", MOSS, 0,
+      ".T.pp.M.", "...pp...", "..Qpp...", "pppppppp", "pppppppp", "...pp...", ".M.pp.}.", "...pp...")
+
+// A szárazföldek közti tengeren
+PIECE('v', GOLD_RUIN, "Benőtt vadászlak", GRASS, 0,
+      ".4...4..", "..WWWW..", "..W].W.4", "..W.....", "4..J.W..", "..W.WW..", ".....m..", ".4....4.")
+PIECE('u', SAND_RUIN, "Betemetett kamra", SAND, 0,
+      "........", ".|WWW|..", "..W].W..", "..W..W..", ".....r..", ".|...|..", "...3....", "........")
+PIECE('V', JUNGLE_CACHE, "Indás kincseskút", MOSS, 0,
+      ".M...T..", "..|..|..", "}..]..M.", "..|..|..", ".......}", ".T.[....", "M.....T.", "...m....")
+PIECE('B', PILE_BRIDGE, "Cölöphíd", SAND, 0,
+      "wwwwwwww", "wwwwwwww", "wwwwwwww", "bbbbbbbb", "bbbbbbbb", "wwwwwwww", "wwwwwwww", "wwwwwwww")

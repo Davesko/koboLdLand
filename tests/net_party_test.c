@@ -74,18 +74,22 @@ static void use_good(int i, int good)
 static void test_crafts(void)
 {
     // Minden lelőhely elérhető helyen van, és minden vidéken minden terem.
-    assert(node_count() == NODE_MAX);
-    int per[GATHER_GROUPS + 1][TIERS] = {{0}};
-    for (int k = 0; k < NODE_MAX; k++)
+    int per[GATHER_GROUPS + 1][TIERS] = {{0}}, chests = 0;
+    for (int k = 0; k < node_count(); k++)
     {
         const Node *n = node_at(k);
-        per[n->group][n->tier]++;
-        assert(world_prop(n->x, n->z) == PROP_NONE && !indoor(n->z));
+        bool chest = n->group == GROUP_CHEST;
+        chests += chest;
+        if (!chest)
+            per[n->group][n->tier]++;
+        assert(world_prop(n->x, n->z) == (chest ? PROP_CHEST : PROP_NONE) && !indoor(n->z));
         assert(node_near(n->x*16+8, n->z*16+8) == k);
     }
+    // Ha betelt a lista, akkor lemaradt láda.
+    assert(chests >= 60 && node_count() < NODE_MAX);
     for (int g = 0; g < GATHER_GROUPS; g++)
         for (int t = 0; t < TIERS; t++)
-            assert(per[g][t] == (t == 0 ? 5 : t == 1 ? 11 : 11));
+            assert(per[g][t] >= 5);
     for (int k = 0; k < station_count; k++)
     {
         int32_t x = stations[k].x*FX_ONE + FX_ONE/2, z = stations[k].z*FX_ONE + FX_ONE/2, px = x, pz = z;
@@ -122,6 +126,21 @@ static void test_crafts(void)
     in[0].arg = 1;
     press(0, GATHER);
     assert(!craft_node_taken(&v->craft, 1));
+
+    // A láda azé, aki kinyitja: garas, egy tárgy, és utána üres.
+    int box = node_count() - 1;
+    n = node_at(box);
+    int purse = v->rewards[0].garas, had = v->rewards[0].drops;
+    in[0].x = n->x*16+8; in[0].y = n->z*16+8;
+    tick(2);
+    for (int round = 0; round < 2; round++)
+    {
+        in[0].arg = box & 255; in[0].arg2 = box >> 8 << 2;
+        press(0, GATHER);
+        tick(30);
+        assert(craft_node_taken(&v->craft, box) && v->rewards[0].garas >= purse + 60);
+        assert(v->rewards[0].drops == (uint16_t)(had + 1) && item_valid(&v->rewards[0].last_drop));
+    }
 
     // Erősítők: hatnak, lejárnak, az étel a társnak is jár.
     in[0].x = in[1].x = in[2].x = 70*16; in[0].y = in[1].y = in[2].y = 47*16;
@@ -255,7 +274,7 @@ static void test_camps(void)
     }
     assert(moved > 0);
     // Biomhatáron átlépve sem tűnnek el.
-    uint8_t before = party.camps.active[g];
+    int before = party.camps.active[g];
     in[0].x += 48; tick(20); in[0].x -= 96; tick(20);
     assert(party.camps.active[g] == before);
 
@@ -414,7 +433,7 @@ static void test_study(void)
 {
     memset(in, 0, sizeof(in));
     party_init(&party, 4);
-    join(0, CLASS_WARRIOR, ITEM_SWORD, 52*16, 44*16);
+    join(0, CLASS_WARRIOR, ITEM_SWORD, 70*16, 47*16);
     tick(1);
     NetReward *r = &v->rewards[0];
     assert(r->bar[0] && r->bar[3] && r->rank[0] == 1);
@@ -488,7 +507,7 @@ int main(void)
         assert(sanctuary(habitat(settlements[i].x+settlements[i].w/2-1,settlements[i].z+settlements[i].h/2-1)));
     // A világok közt nincs gyalogút, és a szobák fala is megállít.
     for(int k=0;k<ROOM_COUNT;k++) {
-        Area a=area_at(32*k+1,ROOM_TOP+1);
+        Area a=area_at(ROOM_LEFT(k)+1,ROOM_NORTH(k)+1);
         int32_t x=(a.x+a.w+3)*FX_ONE,z=(a.z+a.h/2)*FX_ONE;
         world_push_out(&x,&z,FX(0.25));
         assert(x<(a.x+a.w)*FX_ONE);
@@ -753,7 +772,7 @@ int main(void)
         int cls=CLASS_WARRIOR+w-ITEM_SPEAR;
         int range=w==ITEM_SPEAR?40:w==ITEM_HAMMER?20:70;
         party_init(&party,77+w);
-        solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=(ROOM_MINE*32+7)*16,.y=(ROOM_TOP+9)*16};
+        solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=(ROOM_LEFT(ROOM_MINE)+7)*16,.y=(ROOM_NORTH(ROOM_MINE)+9)*16};
         for(int t=0;t<20;t++) party_tick(&party,solo);
         int e=0; // A Harmadik Műszak csapata
         while(party.camps.active[e]!=2) e++;

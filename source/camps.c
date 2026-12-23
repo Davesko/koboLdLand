@@ -53,7 +53,8 @@ static bool good_place(int x, int z)
         if (distance2(x, z, gates[i].x, gates[i].z) < 5 * 5)
             return false;
     for (int i = -2; i <= 2; i++)
-        if (!dry(x + i, z) || !dry(x, z + i))
+        if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL
+            || world_prop(x, z + i) == PROP_CAVE_WALL)
             return false;
     return true;
 }

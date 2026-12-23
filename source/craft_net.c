@@ -65,6 +65,9 @@ void craft_loot(NetParty *p, int i, int kind)
         { MOB_SHADE, MAT_DUST2, 60 }, { MOB_MAGMA, MAT_THICKHIDE, 60 }, { MOB_MAGMA, MAT_EMBER_ORE, 30 },
         { MOB_FROST, MAT_FROSTGLASS, 45 }, { MOB_WISP, MAT_DUST3, 60 }, { MOB_WILD_PIANO, MAT_GOLDNUGGET, 40 },
         { MOB_WILD_PIANO, MAT_BONE, 100 }, { MOB_STUB, MAT_DUST4, 100 }, { MOB_STUB, MAT_ASHBLOOM, 80 },
+        { MOB_STUMP, MAT_SPOTCAP, 45 }, { MOB_STUMP, MAT_HIDE, 35 }, { MOB_SCORPION, MAT_THICKHIDE, 65 },
+        { MOB_PUFFER, MAT_SLIME, 80 }, { MOB_PUFFER, MAT_DUST2, 35 }, { MOB_BAT, MAT_HIDE, 60 },
+        { MOB_BAT, MAT_EMBER_ORE, 25 }, { MOB_ANGLER, MAT_FROSTGLASS, 30 }, { MOB_ANGLER, MAT_BONE, 60 },
     };
     int prof = p->view.players[i].craft & 15;
     for (unsigned k = 0; k < sizeof(drops) / sizeof(drops[0]); k++)
@@ -83,6 +86,25 @@ static void gather(NetParty *p, int i, int index, int hits)
     const PlayerPacket *a = &p->view.players[i];
     if (!node || near2(a->x, a->y, node->x * 16 + 8, node->z * 16 + 8) > 48 * 48)
         return;
+    if (node->group == GROUP_CHEST)
+    {
+        // Láda: garas, egy biztos tárgy, és némi anyag a tájról.
+        if (craft_node_taken(&p->view.craft, index))
+            return;
+        set_taken(p, index, true);
+        p->craft.node_rest[index] = CHEST_REST;
+        NetReward *r = &p->view.rewards[i];
+        int coins = r->garas + 60 + r->progress.level * 8 + rng_range(&p->rng, 0, 90);
+        r->garas = coins > 65000 ? 65000 : coins;
+        Item item = { 0 };
+        for (int k = 0; k < 40 && !item.base_id; k++)
+            loot_roll(&p->rng, content_mob(node->tier > 1 ? MOB_WARDEN_ICE : MOB_LAVA_GIANT), r->progress.level + node->tier,
+                      r->progress.class_id, &item);
+        if (item.base_id)
+            party_give(p, i, &item);
+        haul(p, i, craft_gathered(rng_range(&p->rng, 0, GATHER_GROUPS - 1), node->tier), 2);
+        return;
+    }
     bool chest = node->group == GROUP_NONE;
     int kind = chest ? MAT_NOTE : craft_gathered(node->group, node->tier);
     if (craft_node_taken(&p->view.craft, index))
@@ -260,7 +282,7 @@ bool craft_act(NetParty *p, int i)
             use(p, i, a->arg);
             return true;
         case GATHER:
-            gather(p, i, a->arg, a->arg2);
+            gather(p, i, a->arg | a->arg2 >> 2 << 8, a->arg2 & 3);
             return true;
         case PAY:
         {

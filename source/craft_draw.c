@@ -43,6 +43,22 @@ static void draw_node(const Node *n, bool taken, int frame)
 {
     rgb stone = RGB15(20, 19, 19), leaf = RGB15(9, 20, 7);
     int t = n->tier;
+    if (n->group == GROUP_CHEST)
+    {
+        static const rgb metal[TIERS] = { RGB15(22, 22, 25), RGB15(28, 23, 8), RGB15(31, 17, 5), RGB15(12, 27, 31) };
+        gfx_box(&(Box){ 0, -2, 0, 15, 13, 10, 32, TILE_PLANKS, TILE_LOG, TILE_LOG }, RGB15(28, 20, 13));
+        for (int k = -1; k <= 1; k += 2)
+            part(k * 10, -2, 0, 2, 14, 11, 32, TILE_PLATE, metal[t]);
+        glPushMatrix();
+        glTranslatef32(0, 11 * UNIT, -10 * UNIT);
+        glRotateXi(taken ? -3600 : 0);
+        gfx_box(&(Box){ 0, 0, 10, 16, 7, 11, 24, TILE_PLANKS, TILE_LOG, TILE_LOG }, RGB15(31, 22, 13));
+        part(0, -4, 21, 3, 6, 1, 32, TILE_PLATE, metal[t]);
+        glPopMatrix(1);
+        if (!taken) // Résnyire kiszűrődik belőle a fény
+            lit(0, 10, 0, 15, 1 + (frame >> 4 & 1), 11, 32, TILE_PLAIN, RGB15(31, 27, 9));
+        return;
+    }
     if (taken) // Csak a csonkja maradt
     {
         part(0, -1, 0, 8, 4, 8, 20, TILE_ROCK, RGB15(14, 13, 12));

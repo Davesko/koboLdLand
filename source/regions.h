@@ -3,34 +3,51 @@
 #include <stdbool.h>
 #include <stdint.h>
 // A világ egyetlen nagy rács. Bal oldalon az otthoni kontinensek, jobb oldalon
-// egymás alatt a két portálvilág, a kültér alatt a szobák, legalul a csarnokok.
-enum {
-    REGION_WIDTH=480, OUTDOOR_DEPTH=320, HOME_WIDTH=304,
-    REALM_X=320, REALM_DEPTH=152, REALM_TWO=168,
-    ROOM_TOP=328,
-    HALL_TOP=360, HALL_Z=372, HALL_DOOR=381, WORLD_END=384,
-    HALL_COUNT=9, HALL_GATE=12 // Az első csarnok kapuja a gates[] tömbben
-};
+// egymás alatt a két portálvilág és az Alvilág, a szélén a Tengerfenék. A kültér alatt több sorban a
+// szobák, legalul a csarnokok.
 
-// ROOM(név, szélesség, magasság). A k. szoba bal felső sarka 32*k, ROOM_TOP,
-// a rajza a places.def-ben van. Az ajtaja a déli fal közepén áll.
+// ROOM(név, szélesség, magasság). Soronként 15 szoba van, 32 mezőnként egy, a
+// rajzuk a places.def-ben van. Az ajtajuk a déli fal közepén áll. Új szoba csak
+// a lista végére kerülhet.
 #define ROOM_LIST(ROOM) \
     ROOM(TAVERN,24,16) ROOM(FORGE,24,16) ROOM(OBSERVATORY,16,16) ROOM(MINE,24,24) \
     ROOM(OFFICE,16,16) ROOM(VELVET,24,16) ROOM(TOBACCO,16,16) ROOM(GUILD,16,16) \
     ROOM(SMITHY,16,16) ROOM(CATHEDRAL,24,24) ROOM(CASINO,24,16) ROOM(ARCHIVE,24,16) \
-    ROOM(SEWER,24,24) ROOM(BALLROOM,24,16) ROOM(SHIPBAR,16,16)
+    ROOM(SEWER,24,24) ROOM(BALLROOM,24,16) ROOM(SHIPBAR,16,16) \
+    ROOM(TAILOR,16,16) ROOM(BOWYER,16,16) ROOM(MAGIC,16,16) ROOM(BAKERY,16,16) \
+    ROOM(JEWELER,16,16) ROOM(FLAT,16,16) ROOM(SQUAT,16,16) ROOM(BATH,24,16) \
+    ROOM(FIRE_TEMPLE,24,24) ROOM(FIRE_SMITH,16,16) ROOM(FIRE_INN,24,16) ROOM(FIRE_GOODS,16,16) \
+    ROOM(ICE_TEMPLE,24,24) ROOM(ICE_SMITH,16,16) ROOM(ICE_INN,24,16) ROOM(FURRIER,16,16) \
+    ROOM(HUT,16,16) ROOM(WITCH,16,16) ROOM(CRYPT,24,16) ROOM(LAVA_SMITH,16,16) \
+    ROOM(GOLD_INN,24,16) ROOM(GOLD_BOWS,16,16) ROOM(OLD_TREE,24,24) ROOM(GOLD_SMITH,16,16) \
+    ROOM(PALACE,24,24) ROOM(SAND_SMITH,16,16) ROOM(SAND_TEMPLE,24,24) ROOM(BAZAAR,24,16) \
+    ROOM(SAND_INN,24,16) ROOM(PYRAMID,24,24) \
+    ROOM(DEEP_INN,24,16) ROOM(DEEP_SMITH,16,16) ROOM(LOST_TEMPLE,24,24) ROOM(JUNGLE_SHOP,16,16) \
+    ROOM(SMOKE_SHOP,16,16) ROOM(EMBER_SHOP,16,16)
 #define ROOM(name,w,h) ROOM_##name,
 enum { ROOM_LIST(ROOM) ROOM_COUNT };
 #undef ROOM
-#define ROOM(name,w,h) name##_X=32*ROOM_##name+(w)/2, name##_Z=ROOM_TOP+(h)-2,
+enum {
+    REGION_WIDTH=640, OUTDOOR_DEPTH=512, HOME_WIDTH=304,
+    REALM_X=320, REALM_DEPTH=152, REALM_TWO=168, REALM_THREE=336, DEEP_DEPTH=176,
+    REALM_WIDTH=160, ABYSS_X=496, ABYSS_WIDTH=144, ABYSS_DEPTH=176,
+    ROOM_TOP=520, ROOMS_ACROSS=15,
+    HALL_TOP=ROOM_TOP+(ROOM_COUNT+ROOMS_ACROSS-1)/ROOMS_ACROSS*32,
+    HALL_Z=HALL_TOP+12, HALL_DOOR=HALL_TOP+21, WORLD_END=HALL_TOP+24,
+    HALL_COUNT=9, HALL_GATE=12 // Az első csarnok kapuja a gates[] tömbben
+};
+#define ROOM_LEFT(k) (32*((k)%ROOMS_ACROSS))
+#define ROOM_NORTH(k) (ROOM_TOP+32*((k)/ROOMS_ACROSS))
+#define ROOM(name,w,h) name##_X=ROOM_LEFT(ROOM_##name)+(w)/2, name##_Z=ROOM_NORTH(ROOM_##name)+(h)-2,
 enum { ROOM_LIST(ROOM) ROOM_DOORS_END }; // Az ajtók helye: TAVERN_X, TAVERN_Z...
 #undef ROOM
-#define IN_ROOM(name,dx,dz) 32*ROOM_##name+(dx), ROOM_TOP+(dz)
+#define IN_ROOM(name,dx,dz) ROOM_LEFT(ROOM_##name)+(dx), ROOM_NORTH(ROOM_##name)+(dz)
+int room_index(int x,int z); // ROOM_..., kint és csarnokban -1
 
 typedef struct { int x,z,w,h; } Area;
 Area area_at(int x,int z); // A szoba, csarnok vagy világ, amelyikben a hely van
-int realm(int x,int z);    // 0: otthon, 1: Túlfüst, 2: Hamutál. Szobában 0.
-enum { REALM_HOME, REALM_SMOKE, REALM_EMBER };
+int realm(int x,int z);    // 0: otthon, 1: Túlfüst, 2: Hamutál, 3: Alvilág, 4: Tengerfenék. Szobában 0.
+enum { REALM_HOME, REALM_SMOKE, REALM_EMBER, REALM_DEEP, REALM_ABYSS };
 
 // Települések: ott az alsó kijelző az egész hely térképét mutatja.
 typedef struct { int16_t x,z,w,h; const char *name; } Settlement;
@@ -38,7 +55,7 @@ extern const Settlement settlements[];
 extern const int settlement_count;
 const Settlement *settlement_at(int x,int z); // NULL: vadon
 
-enum { PASS_DOOR, PASS_FERRY, PASS_HALL, PASS_SMOKE, PASS_EMBER };
+enum { PASS_DOOR, PASS_FERRY, PASS_HALL, PASS_SMOKE, PASS_EMBER, PASS_CAVE };
 typedef struct {
     int x,z,tx,tz;
     const char *label;
@@ -55,17 +72,19 @@ int inner_gate(int x,int z); // A szoba vagy a csarnok külső kapuja
 int hall_players(int hall);  // 0-tól számozva: legalább ennyien kellenek hozzá
 int story_need(int x,int z); // A főszál ennyi leadott feladata után járható be a táj
 #define SOUTH 176          // Otthon innen délre kezdődnek a sötét tájak
+#define FAR_SOUTH 320      // Innen délre pedig az Aranyerdő, a sivatag és a dzsungel
 const char *waypoint(int x,int z,int *tx,int *tz);
 int dungeon(int area); // 0: nem dungeon, különben 1-től a csarnok sorszáma
 int habitat(int x,int z);
 int resident(int area,int slot);
 // A vidékek, ahogy a habitat() adja. Innen felfelé a csarnokok.
 enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, SWAMP, GRAVES, GEESE,
-       DARKWOOD, LAVAFIELD, BLACK_ICE, DREAM, ASHTRAY, FIRST_HALL };
+       DARKWOOD, LAVAFIELD, BLACK_ICE, DREAM, ASHTRAY,
+       GOLDWOOD, DESERT, JUNGLE, DEPTHS, ABYSS, FIRST_HALL };
 bool sanctuary(int area);
 
 // A hely fénye, ködje és részecskéi.
 enum { MOOD_CLEAR, MOOD_FIRE, MOOD_ICE, MOOD_NIGHT, MOOD_LAVA, MOOD_BLACK, MOOD_SMOKE,
-       MOOD_ASHTRAY, MOOD_ROOM, MOOD_CAVE, MOODS };
+       MOOD_ASHTRAY, MOOD_GOLD, MOOD_DESERT, MOOD_JUNGLE, MOOD_DEEP, MOOD_ABYSS, MOOD_ROOM, MOOD_CAVE, MOODS };
 int mood(int x,int z);
 #endif

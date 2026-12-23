@@ -365,10 +365,10 @@ static void portal(bool ember, int x, int z, int frame)
 static void books(int x, int z, int seed)
 {
     // Kocsmában üveg, máshol könyv és számla áll a polcon.
-    int room = x / 32;
+    int room = room_index(x, z);
     bool bottles = room == ROOM_TAVERN || room == ROOM_SHIPBAR || room == ROOM_TOBACCO;
     static const rgb covers[4] = { RGB15(27, 9, 8), RGB15(9, 17, 26), RGB15(28, 23, 9), RGB15(12, 22, 12) };
-    if (room == ROOM_ARCHIVE && z != ROOM_TOP)
+    if (room == ROOM_ARCHIVE && z % 32 != ROOM_TOP % 32)
         part(0, 0, 0, 16, 84, 9, 32, TILE_LOG, RGB15(24, 18, 14));
     else
         part(0, 0, -4, 16, 84, 9, 32, TILE_LOG, RGB15(26, 20, 15));
@@ -433,7 +433,7 @@ static void altar(void)
 
 static bool draw_inside(PropId prop, int x, int z, int seed, int frame)
 {
-    int room = x / 32;
+    int room = room_index(x, z);
     switch (prop)
     {
         case PROP_BAR:

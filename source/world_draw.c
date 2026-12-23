@@ -1,5 +1,7 @@
 #include "world_draw.h"
 
+#include "wilds.h"
+
 #include <nds.h>
 
 #include "gfx.h"
@@ -51,15 +53,48 @@ static int ground_tile(GroundId ground, int x, int z)
     }
 }
 
+// A délvidékek ugyanazokat a csempéket más színben kapják.
+static int scenery; // MOOD_ az éppen rajzolt darabon
+static rgb land(int ground)
+{
+    if (ground == GROUND_PATH || ground == GROUND_LAVA)
+        return WHITE;
+    switch (scenery)
+    {
+        case MOOD_GOLD:   return RGB15(31, 23, 11);
+        case MOOD_DESERT: return ground == GROUND_ROCK ? RGB15(31, 20, 13) : RGB15(31, 28, 22);
+        case MOOD_JUNGLE: return RGB15(17, 31, 25);
+        case MOOD_ABYSS:  return RGB15(17, 26, 31);
+        default:          return WHITE;
+    }
+}
+
 // Egy lap a darabon belül, x0..x1 és z0..z1 mező. A mátrix már a darab sarkán áll.
 static void ground_quad(const Chunk *chunk, int tile, int x0, int z0, int x1, int z1)
 {
+    rgb tint = land(chunk->ground[z0][x0]);
     const uint8_t corner[4][4] = { { x0, z1, 0, 16 }, { x1, z1, 16, 16 }, { x1, z0, 16, 0 }, { x0, z0, 0, 0 } };
     for (int i = 0; i < 4; i++)
     {
         int x = corner[i][0], z = corner[i][1];
-        gfx_color(WHITE, chunk->shade[z][x]);
+        gfx_color(tint, chunk->shade[z][x]);
         gfx_uv(tile, corner[i][2], corner[i][3]);
+        glVertex3v16(x * FX_ONE / 2, chunk->height[z][x] >> 1, z * FX_ONE / 2);
+    }
+    gfx_count++;
+}
+
+// Fél mező: a corner sarok (0: ÉK, 1: DK, 2: DNy, 3: ÉNy) háromszöge. Négyszögként
+// megy ki, két egybeeső csúccsal, hogy ne kelljen új glBegin.
+static void ground_half(const Chunk *chunk, int tile, int lx, int lz, int corner)
+{
+    static const uint8_t around[4][2] = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { 0, 0 } };
+    for (int i = 0; i < 4; i++)
+    {
+        const uint8_t *at = around[(corner + 1 - (i > 2 ? 2 : i)) & 3];
+        int x = lx + at[0], z = lz + at[1];
+        gfx_color(land(chunk->ground[lz][lx]), chunk->shade[z][x]);
+        gfx_uv(tile, at[0] * 16, at[1] * 16);
         glVertex3v16(x * FX_ONE / 2, chunk->height[z][x] >> 1, z * FX_ONE / 2);
     }
     gfx_count++;
@@ -69,7 +104,15 @@ static void draw_ground(const Chunk *chunk, int lx, int lz)
 {
     int x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
     GroundId ground = chunk->ground[lz][lx];
-    int tile = ground_tile(ground, x, z);
+    int tile = ground_tile(ground, x, z), cut = chunk->cut[lz][lx];
+    if (cut)
+    {
+        // A sarok háromszöge a szomszéd talajé, a másik fele a sajátja.
+        int corner = (cut - 1) & 3;
+        ground_half(chunk, tile, lx, lz, corner + 2);
+        ground_half(chunk, ground_tile((cut - 1) / 4, x, z), lx, lz, corner);
+        return;
+    }
     if (indoor(z) && !in_hall(z) && ground == GROUND_PATH)
         tile = TILE_PLANKS;
     gfx_glow(ground == GROUND_LAVA);
@@ -80,6 +123,9 @@ static void draw_ground(const Chunk *chunk, int lx, int lz)
 static void draw_block(const Chunk *chunk, int lx, int lz)
 {
     const uint8_t *a = &chunk->ground[lz][lx], *b = &chunk->ground[lz + 1][lx];
+    const uint8_t *p = &chunk->prop[lz][lx], *q = &chunk->prop[lz + 1][lx];
+    if (p[0] == PROP_CAVE_WALL && p[1] == PROP_CAVE_WALL && q[0] == PROP_CAVE_WALL && q[1] == PROP_CAVE_WALL)
+        return; // A szikla belsejében nincs padló
     if (depth > COARSE || chunk->water == 2)
     {
         bool wet = chunk->water == 1;
@@ -216,7 +262,7 @@ static void draw_town(PropId prop,int x,int z,int seed)
         case PROP_WALL: plain_box(0,-6,0,16,48+(x+z&1)*6,16,32,TILE_ROCK,RGB15(27,26,25)); break;
         case PROP_LAMP:
             plain_box(0,-2,0,2,44,2,28,TILE_LOG,WHITE);
-            lit(0,40,0,5,11,5,16,TILE_GEM,indoor(z) && x/32==ROOM_VELVET?RGB15(31,5,8):
+            lit(0,40,0,5,11,5,16,TILE_GEM,room_index(x,z)==ROOM_VELVET?RGB15(31,5,8):
                 mood(x,z)==MOOD_NIGHT || mood(x,z)==MOOD_SMOKE?RGB15(18,13,31):RGB15(31,24,9));
             break;
         case PROP_STALL:
@@ -258,7 +304,7 @@ static void draw_town(PropId prop,int x,int z,int seed)
             break;
         case PROP_CRYSTAL:
         {
-            bool cold=mood(x,z)==MOOD_ICE || mood(x,z)==MOOD_BLACK || x/32==ROOM_OBSERVATORY;
+            bool cold=mood(x,z)==MOOD_ICE || mood(x,z)==MOOD_BLACK || room_index(x,z)==ROOM_OBSERVATORY;
             lit(0,-4,0,8,34+seed%16,8,0,TILE_GEM,cold?RGB15(13,27,31):RGB15(31,12,6));
             lit(9,-4,5,5,20,5,0,TILE_GEM,cold?RGB15(18,20,31):RGB15(28,8,14));
         }
@@ -314,6 +360,9 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
     glPushMatrix();
     gfx_translate(x * FX_ONE + FX_ONE / 2, y, z * FX_ONE + FX_ONE / 2);
 
+    if ((prop == PROP_HOUSE || prop == PROP_TALL_HOUSE || prop == PROP_BARREL_HOUSE || prop == PROP_BOOT_HOUSE
+         || prop == PROP_BOAT || prop == PROP_MUD_HOUSE || prop == PROP_TENT) && !has_door(x, z, 2))
+        glRotateYi((seed % 9 - 4) * 260);
     if (prop == PROP_TREE || prop == PROP_ROCK || prop == PROP_BIG_MUSHROOM)
     {
         int size = FX_ONE * (80 + seed % 45) / 100;
@@ -352,7 +401,7 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
                         j?RGB15(12,27,24):RGB15(31,15,9));
             break;
         default:
-            if(!landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
+            if(!wilds_draw(prop,x,z,seed,now,simple) && !landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
             break;
     }
     glPopMatrix(1);
@@ -418,6 +467,7 @@ static void each_chunk(ChunkFn fn)
 static void ground_chunk(const Chunk *chunk)
 {
     int32_t x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
+    scenery = mood(chunk->cx * 8, chunk->cz * 8);
     glPushMatrix();
     gfx_translate(x0, 0, z0);
     glBegin(GL_QUADS);
@@ -435,7 +485,7 @@ static bool tiny(PropId prop)
     switch (prop)
     {
         case PROP_MUSHROOM: case PROP_EYE_FLOWER: case PROP_BARREL: case PROP_CROP: case PROP_FENCE:
-        case PROP_GRAVE: case PROP_STOOL: case PROP_BOARD: case PROP_DUMMY: case PROP_CAMPFIRE:
+        case PROP_CORAL: case PROP_TRAP_FLOWER: case PROP_GRAVE: case PROP_STOOL: case PROP_BOARD: case PROP_DUMMY: case PROP_CAMPFIRE:
             return true;
         default:
             return false;
@@ -446,11 +496,11 @@ static void prop_cell(const Chunk *chunk, int lx, int lz)
 {
     PropId prop = chunk->prop[lz][lx];
     int x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
-    if (prop != PROP_NONE && prop != PROP_SOLID)
+    if (prop != PROP_NONE && prop != PROP_SOLID && prop != PROP_CAVE_WALL && prop != PROP_CHEST)
     {
         // A nagy épületek széle már akkor is látszhat, amikor a közepük még nem.
         int half = world_prop_half(prop);
-        int32_t wide = half > 1 ? FX(half + 1) : prop == PROP_AQUEDUCT || prop == PROP_SHIP ? FX(4) : FX(1.6);
+        int32_t wide = half > 1 || prop == PROP_CAVE_MOUTH ? FX(half + 1) : prop == PROP_AQUEDUCT || prop == PROP_SHIP ? FX(4) : FX(1.6);
         int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
         if (in_view(view, px, pz, wide)
             && !(prop == PROP_CATHEDRAL
@@ -480,8 +530,24 @@ static void prop_cell(const Chunk *chunk, int lx, int lz)
     }
 }
 
+static bool rocky(const Chunk *chunk)
+{
+    for (int z = 0; z < CHUNK_CELLS; z++)
+        for (int x = 0; x < CHUNK_CELLS; x++)
+            if (chunk->bare[z][x])
+                return true;
+    return false;
+}
+
 static void prop_chunk(const Chunk *chunk)
 {
+    if (rocky(chunk))
+    {
+        glPushMatrix();
+        gfx_translate(chunk->cx * FX(8), 0, chunk->cz * FX(8));
+        wilds_walls(chunk, view->x, view->z);
+        glPopMatrix(1);
+    }
     for (int z = 0; z < CHUNK_CELLS; z++)
         for (int x = 0; x < CHUNK_CELLS; x++)
             if (chunk->prop[z][x] || chunk->ground[z][x] == GROUND_BRIDGE)
@@ -508,7 +574,7 @@ static void water_quad(int x, int z, int size)
 
 static bool is_wet(const Chunk *chunk, int x, int z)
 {
-    return chunk->ground[z][x] == GROUND_WATER || chunk->ground[z][x] == GROUND_BRIDGE;
+    return chunk->wet[z] >> x & 1;
 }
 
 static void water_chunk(const Chunk *chunk)
@@ -558,8 +624,44 @@ static void draw_walls(const Camera *camera,bool hall)
         [ROOM_SEWER]={RGB15(14,21,14),TILE_ROCK,TILE_ROCK,100},
         [ROOM_BALLROOM]={RGB15(17,25,31),TILE_WALL,TILE_PLATE,160},
         [ROOM_SHIPBAR]={RGB15(24,17,11),TILE_PLANKS,TILE_LOG,96},
+        [ROOM_TAILOR]={RGB15(29,20,26),TILE_CLOTH,TILE_LOG,108},
+        [ROOM_BOWYER]={RGB15(21,26,15),TILE_PLANKS,TILE_LOG,112},
+        [ROOM_MAGIC]={RGB15(19,12,28),TILE_CLOTH,TILE_ORE,130},
+        [ROOM_BAKERY]={RGB15(31,27,18),TILE_WALL,TILE_LOG,104},
+        [ROOM_JEWELER]={RGB15(17,26,30),TILE_WALL,TILE_PLATE,112},
+        [ROOM_FLAT]={RGB15(28,24,17),TILE_WALL,TILE_LOG,100},
+        [ROOM_SQUAT]={RGB15(20,19,16),TILE_WALL,TILE_LOG,100},
+        [ROOM_BATH]={RGB15(20,29,30),TILE_ROCK,TILE_PLATE,130},
+        [ROOM_FIRE_TEMPLE]={RGB15(29,13,9),TILE_ROCK,TILE_ROCK,200},
+        [ROOM_FIRE_SMITH]={RGB15(25,14,12),TILE_ROCK,TILE_ORE,120},
+        [ROOM_FIRE_INN]={RGB15(30,18,10),TILE_PLANKS,TILE_LOG,116},
+        [ROOM_FIRE_GOODS]={RGB15(28,19,12),TILE_WALL,TILE_LOG,108},
+        [ROOM_ICE_TEMPLE]={RGB15(20,27,31),TILE_ROCK,TILE_PLATE,200},
+        [ROOM_ICE_SMITH]={RGB15(19,23,27),TILE_ROCK,TILE_LOG,116},
+        [ROOM_ICE_INN]={RGB15(25,22,19),TILE_LOG,TILE_LOG,112},
+        [ROOM_FURRIER]={RGB15(27,20,14),TILE_LEATHER,TILE_LOG,104},
+        [ROOM_HUT]={RGB15(24,19,14),TILE_LOG,TILE_LOG,96},
+        [ROOM_WITCH]={RGB15(15,20,14),TILE_PLANKS,TILE_BARK,104},
+        [ROOM_CRYPT]={RGB15(17,16,22),TILE_ROCK,TILE_ROCK,120},
+        [ROOM_LAVA_SMITH]={RGB15(24,11,9),TILE_ROCK,TILE_ORE,124},
+        [ROOM_GOLD_INN]={RGB15(31,22,9),TILE_PLANKS,TILE_BARK,116},
+        [ROOM_GOLD_BOWS]={RGB15(28,21,10),TILE_BARK,TILE_BARK,108},
+        [ROOM_OLD_TREE]={RGB15(25,17,11),TILE_BARK,TILE_BARK,210},
+        [ROOM_GOLD_SMITH]={RGB15(26,19,13),TILE_ROCK,TILE_LOG,112},
+        [ROOM_PALACE]={RGB15(31,26,16),TILE_WALL,TILE_PLATE,210},
+        [ROOM_SAND_SMITH]={RGB15(29,21,13),TILE_WALL,TILE_LOG,108},
+        [ROOM_SAND_TEMPLE]={RGB15(30,24,14),TILE_ROCK,TILE_ROCK,190},
+        [ROOM_BAZAAR]={RGB15(28,12,14),TILE_CLOTH,TILE_LOG,124},
+        [ROOM_SAND_INN]={RGB15(31,24,15),TILE_WALL,TILE_LOG,112},
+        [ROOM_PYRAMID]={RGB15(25,18,10),TILE_LOG,TILE_PLANKS,160},
+        [ROOM_DEEP_INN]={RGB15(16,21,24),TILE_ROCK,TILE_LOG,110},
+        [ROOM_DEEP_SMITH]={RGB15(19,17,21),TILE_ROCK,TILE_ORE,112},
+        [ROOM_LOST_TEMPLE]={RGB15(15,23,16),TILE_ROCK,TILE_ROCK,190},
+        [ROOM_JUNGLE_SHOP]={RGB15(20,25,13),TILE_CAP,TILE_STEM,104},
+        [ROOM_SMOKE_SHOP]={RGB15(21,16,27),TILE_CLOTH,TILE_LOG,112},
+        [ROOM_EMBER_SHOP]={RGB15(24,13,11),TILE_ROCK,TILE_LOG,112},
     };
-    int k=room.x/32;
+    int k=hall?room.x/32:room_index(room.x,room.z);
     rgb tint=hall?hall_tints[k]:looks[k].tint;
     int tile=hall?TILE_ROCK:looks[k].wall,beam=hall?TILE_ORE:looks[k].beam,high=hall?130:looks[k].h;
     int32_t cx=room.x*FX_ONE+room.w*FX_ONE/2,cz=room.z*FX_ONE+room.h*FX_ONE/2;
@@ -579,12 +681,14 @@ static void draw_walls(const Camera *camera,bool hall)
             glTranslatef32(j*wide*UNIT,0,-(away*32-2)*UNIT);
             gfx_box(&(Box){0,-4,0,wide,high,2,32,tile,tile,TILE_PLANKS},tint);
             gfx_box(&(Box){2-wide,0,3,hall?7:4,high-5,hall?7:4,hall?26:32,beam,beam,TILE_LOG},hall?tint:WHITE);
-            if(hall || k==ROOM_CATHEDRAL)
+            bool church=!hall && (k==ROOM_CATHEDRAL || k==ROOM_FIRE_TEMPLE || k==ROOM_ICE_TEMPLE || k==ROOM_SAND_TEMPLE || k==ROOM_LOST_TEMPLE || k==ROOM_PALACE);
+            if(hall || church)
             {
                 gfx_glow(true);
                 if(hall) gfx_box(&(Box){2-wide,58,11,4,13,3,8,TILE_GEM,TILE_GEM,TILE_GEM},gfx_mix(tint,WHITE,10));
                 else gfx_box(&(Box){0,64,3,15,96,1,14,TILE_GEM,TILE_GEM,TILE_GEM},
-                             j&2?RGB15(31,14,6):RGB15(10,21,31));
+                             k==ROOM_FIRE_TEMPLE?RGB15(31,12,3):k==ROOM_ICE_TEMPLE?RGB15(12,27,31):k==ROOM_LOST_TEMPLE?RGB15(12,30,14):
+                             k==ROOM_SAND_TEMPLE || k==ROOM_PALACE?RGB15(31,24,8):j&2?RGB15(31,14,6):RGB15(10,21,31));
                 gfx_glow(false);
             }
             glPopMatrix(1);
