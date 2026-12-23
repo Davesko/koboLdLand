@@ -614,6 +614,12 @@ static void draw_goat(void)
     }
 }
 
+// A pult majdnem akkora, mint egy kobold: aki mögötte áll, sámlin áll.
+static int32_t floor_of(const Npc *npc, int32_t x, int32_t z)
+{
+    return world_height(x, z) + (world_prop(npc->x, npc->z + 1) == PROP_BAR ? FX(0.5) : 0);
+}
+
 static void draw_chest(void)
 {
     rgb iron = RGB15(16, 16, 19);
@@ -626,7 +632,7 @@ static void draw_chest(void)
 
 static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t face_z, int frame)
 {
-    int32_t y = world_height(x, z);
+    int32_t y = floor_of(npc, x, z);
     int16_t yaw = npc->shape == LOOK_CHEST ? 0 : fx_heading(face_x - x, face_z - z);
     if (npc->shape == LOOK_KOBOLD)
     {
@@ -706,7 +712,7 @@ void town_draw(int32_t x, int32_t z, int frame)
             // Arany: új feladat, zöld: jutalom vár.
             gfx_color(journal_ready(journal, next->line) ? RGB15(10, 31, 10) : RGB15(31, 25, 5), 31);
             gfx_glow(false);
-            gfx_billboard(nx, world_height(nx, nz) + FX(1.75) + sinLerp(frame * 240 & 32767) / 10, nz,
+            gfx_billboard(nx, floor_of(next, nx, nz) + FX(1.75) + sinLerp(frame * 240 & 32767) / 10, nz,
                           FX(0.2), TILE_GEM);
         }
     }
