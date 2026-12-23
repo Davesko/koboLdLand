@@ -1097,7 +1097,7 @@ static void draw_header(const Hero *h)
         ui_text_center(130, 4, "Toll", PAPER, false);
     }
     // Még egy érintés a következő világot hozza: ezt jelzi a számozás.
-    char turn[16];
+    char turn[24];
     snprintf(turn, sizeof(turn), "Világ %d/5", realm_shown(h) + 1);
     bool can = chart_plan_here(x, z);
     card(146, 2, 48, 15, state == LOCAL ? DEEP : SLATE);

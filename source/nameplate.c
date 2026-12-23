@@ -37,7 +37,7 @@ static Plate plates[PLATES];
 static int count, clock_now = 1;
 
 // A betűk fehérek, körülöttük egy képpont sötét perem.
-static int write(uint8_t *to, int top, const char *text)
+static int write_line(uint8_t *to, int top, const char *text)
 {
     static uint8_t ink[LINE_H + 2][TEX_W];
     memset(ink, 0, sizeof(ink));
@@ -74,8 +74,8 @@ static int find(const char *name, const char *job)
     snprintf(l->name, sizeof(l->name), "%s", name);
     snprintf(l->job, sizeof(l->job), "%s", job);
     memset(canvas[oldest], 0, sizeof(canvas[0]));
-    l->name_w = write(canvas[oldest], 0, name);
-    l->job_w = *job ? write(canvas[oldest], JOB_V, job) : 0;
+    l->name_w = write_line(canvas[oldest], 0, name);
+    l->job_w = *job ? write_line(canvas[oldest], JOB_V, job) : 0;
     l->stale = true;
     l->ready = false;
     return oldest;
