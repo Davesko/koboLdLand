@@ -40,6 +40,8 @@ static const Quest quests[LINES][STAGES]={
         KILL("A vak kertész","Négyezer gyereke van. Egyik sem ír neki.","Győzd le a Spóraanyát.",MOTHER,1,84,28,1800,150,GIFT_UNIQUE),
         VISIT("Ahol nem lesz reggel","Lidércfalván mindenki a reggelre vár.","Juss el Lidércfalvára az Éjerdőben.",51,236,2200,130,GIFT_GEAR),
         VISIT("Befagyott flotta","A hajók tudták, hová mennek. A tél is.","Keresd meg az Utolsó Tükröt.",240,227,3200,200,GIFT_UNIQUE),
+        VISIT("A malom árnyéka","Az erdő közepén liszt helyett fény hull.","Érd el Szarvasliget főútját.",104,176,1600,130,GIFT_GEAR),
+        KILL("Eloltani a fényt","A molyok megették a lámpás kanócát.","Győzz le 2 Lámpásmolyt.",LANTERN,2,104,176,2300,210,GIFT_UNIQUE),
     },
     [LINE_HUNT]={
         KILL("Forog az erdő","A farkasok csendet kérnek. Kissé harapnak.","Győzz le 3 Farkast.",WOLF,3,52,52,300,40,0),
@@ -54,6 +56,8 @@ static const Quest quests[LINES][STAGES]={
         KILL("Rossz alvók","Az Éjlidérc nem gonosz. Csak kialvatlan.","Győzz le 5 Éjlidércet az Éjerdőben.",SHADE,5,58,203,2300,160,GIFT_GEAR),
         KILL("Csúszós üzlet","Bőrnek jó volna. Csak leég a cipész.","Győzz le 5 Magmakígyót a Lángtorokban.",MAGMA,5,166,203,3000,220,GIFT_GEAR),
         KILL("Hideg fogadtatás","A flotta legénysége még szolgálatban van.","Győzz le 5 Jégkísértetet.",FROST,5,250,187,3600,260,GIFT_UNIQUE),
+        KILL("Az arany hátán","A páncél alatt él a valódi bogár.","Győzz le 3 Borostyánbogarat.",SCARAB,3,108,240,3100,250,GIFT_GEAR),
+        KILL("Homokóra","A jós már megírta a jelentésedet.","Győzz le 2 Homokjóst.",SANDMAGE,2,108,240,3800,290,GIFT_UNIQUE),
     },
     [LINE_SQUAD]={
         SQUAD("Írjátok a többihez","Közös adósság, közös élmény.","Egy társsal: 6 bármilyen szörny.",KILL_ANY,6,52,52,500,50,GIFT_GEAR),
@@ -61,6 +65,8 @@ static const Quest quests[LINES][STAGES]={
         SQUAD("Csoportos vécészünet","A Bányarém társaságra vágyik.","Egy társsal: a Bányarém.",MOB_MINE_BRUTE,1,68,10,1500,150,GIFT_GEAR),
         SQUAD("Aláírás két tanúval","A Gúnár csak pecsétre hallgat.","Egy társsal: Gúnár, Behajtóiroda.",MOB_GANDER,1,44,140,3000,200,GIFT_UNIQUE),
         SQUAD("Utolsó kör","A céhből eddig senki nem jött vissza.","Egy társsal: A Záróra.",MOB_CLOSING,1,60,62,8000,500,GIFT_UNIQUE),
+        SQUAD("Hídőrség","Ketten keljetek át a Szélhídon.","Egy társsal: 3 Dérfarkas.",MOB_RIMEWOLF,3,108,280,4200,300,GIFT_GEAR),
+        SQUAD("A vihar szeme","A villám tollat hagyott a hóban.","Egy társsal: 2 Viharsólyom.",MOB_THUNDERBIRD,2,108,280,5100,450,GIFT_UNIQUE),
     },
     [LINE_VELVET]={
         KILL("Férfi a gatyában","Egy vendég gatyáját megette a rét.","Győzz le 3 Nyálkát.",SLIME,3,52,108,450,50,0),

@@ -79,7 +79,7 @@ int resident(int area,int slot);
 // A vidékek, ahogy a habitat() adja. Innen felfelé a csarnokok.
 enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, SWAMP, GRAVES, GEESE,
        DARKWOOD, LAVAFIELD, BLACK_ICE, DREAM, ASHTRAY,
-       GOLDWOOD, DESERT, JUNGLE, DEPTHS, ABYSS, FIRST_HALL };
+       GOLDWOOD, DESERT, JUNGLE, DEPTHS, ABYSS, HARTWOOD, AMBER, STORMPEAK, FIRST_HALL };
 bool sanctuary(int area);
 
 // A hely fénye, ködje és részecskéi.

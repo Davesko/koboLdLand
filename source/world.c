@@ -517,6 +517,15 @@ int32_t world_floor(int32_t x,int32_t z,int32_t feet)
 
 static int32_t relief(int x,int z,int32_t base)
 {
+    // A szigetek két fennsíkja között lejtős út vezet a csúcsra.
+    if(x>=96 && x<=120 && z>=224 && z<=296)
+    {
+        int north=z<260?224:264;
+        int d=abs(x-108)+abs(z-north-7);
+        int h=fx_clamp(13-d,0,9);
+        if(h>4) h+=2;
+        return h*(north==224?FX(0.38):FX(0.72));
+    }
     // Lapos felsőváros, széles rámpa a külső városrészek felé.
     int dx=abs(x-72),dz=abs(z-48);
     int edge=dx>dz?dx:dz;

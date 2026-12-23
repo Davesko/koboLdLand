@@ -23,6 +23,21 @@ int main(void){
     }
  }
 
+ chart_of=(Area){0,0,HOME_WIDTH,OUTDOOR_DEPTH};
+ chart_scale=64;
+ chart_dx=26;
+ for(int x=0;x<256;x++){
+    pin.set=false;
+    atlas_pin(NULL,x,84);
+    assert(pin.set==(x>=34 && x<110));
+    if(pin.set) assert(chart_x(pin.x)==x && pin.z==256);
+ }
+ atlas_jump(22);
+ for(int i=0;i<6;i++){
+    atlas_jump(36+13*i);
+    assert(pin.set && pin.x==lands[i+6].x && pin.z==lands[i+6].z && zoom==4);
+ }
+ chart_dx=0;
  atlas_open=ATLAS_LOCAL;
  chart_of=(Area){40,32,64,64};
  chart_scale=512;

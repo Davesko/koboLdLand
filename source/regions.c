@@ -196,6 +196,14 @@ int inner_gate(int x,int z)
     return 0;
 }
 int dungeon(int area) { return area>=FIRST_HALL ? area-FIRST_HALL+1 : 0; }
+static int island_at(int x,int z)
+{
+    if(x>=88 && x<120 && z>=160 && z<192) return HARTWOOD;
+    if(x>=96 && x<120 && z>=224 && z<256) return AMBER;
+    if(x>=96 && x<120 && z>=264 && z<296) return STORMPEAK;
+    return -1;
+}
+
 int habitat(int x,int z)
 {
     if(in_hall(z)) {
@@ -212,6 +220,8 @@ int habitat(int x,int z)
     if(realm(x,z)==REALM_DEEP) return ground==GROUND_WATER?SEA:DEPTHS;
     if(realm(x,z)) return ground==GROUND_WATER?SEA:realm(x,z)==REALM_SMOKE?DREAM:ASHTRAY;
     if(ground==GROUND_WATER) return SEA;
+    int island=island_at(x,z);
+    if(island>=0) return island;
     if(z>=FAR_SOUTH) return x<104?GOLDWOOD:x<222?DESERT:JUNGLE;
     if(z>=SOUTH) return x<112?DARKWOOD:x<216?LAVAFIELD:BLACK_ICE;
     if((x>=96 && x<128) || (x>=200 && x<224)) return COAST;
@@ -230,6 +240,9 @@ bool sanctuary(int area) { return area==TOWN || area==SEA || area==LAIR; }
 int resident(int area,int slot)
 {
     static const uint8_t groups[FIRST_HALL][3]={
+        [HARTWOOD]={MOB_HART,MOB_LANTERN,MOB_HART},
+        [AMBER]={MOB_SCARAB,MOB_SANDMAGE,MOB_SCARAB},
+        [STORMPEAK]={MOB_RIMEWOLF,MOB_THUNDERBIRD,MOB_RIMEWOLF},
         [GREEN]={MOB_SLIME,MOB_WOLF,MOB_SLIME},
         [COAST]={MOB_REEF_CRAB,MOB_SPORE,MOB_REEF_CRAB},
         [FIRE]={MOB_EMBER,MOB_EMBER,MOB_LAVA_GIANT},
@@ -261,6 +274,7 @@ int story_need(int x,int z)
         return need>gate->need?need:gate->need;
     }
     if(realm(x,z)) return realm(x,z)==REALM_SMOKE?5:realm(x,z)==REALM_EMBER?11:3;
+    if(island_at(x,z)>=0) return 4;
     if(z>=FAR_SOUTH) return x<104?5:x<222?7:9;
     if(z>=SOUTH) return x<112?4:x<214?7:9;
     return x<124?0:x<214?4:8;
@@ -271,6 +285,12 @@ int mood(int x,int z)
     int k=room_index(x,z);
     if(indoor(z)) return in_hall(z) || k==ROOM_MINE || k==ROOM_SEWER || k==ROOM_CRYPT || k==ROOM_PYRAMID?MOOD_CAVE:MOOD_ROOM;
     if(realm(x,z)) return realm(x,z)==REALM_SMOKE?MOOD_SMOKE:realm(x,z)==REALM_EMBER?MOOD_ASHTRAY:realm(x,z)==REALM_DEEP?MOOD_DEEP:MOOD_ABYSS;
+    switch(island_at(x,z))
+    {
+        case HARTWOOD: return MOOD_GOLD;
+        case AMBER: return MOOD_DESERT;
+        case STORMPEAK: return MOOD_ICE;
+    }
     if(z>=FAR_SOUTH) return x<104?MOOD_GOLD:x<222?MOOD_DESERT:MOOD_JUNGLE;
     if(z>=SOUTH) return x<112?MOOD_NIGHT:x<216?MOOD_LAVA:MOOD_BLACK;
     return x>=224?MOOD_ICE:x>=128 && x<200?MOOD_FIRE:MOOD_CLEAR;
