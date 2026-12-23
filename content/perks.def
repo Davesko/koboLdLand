@@ -58,3 +58,11 @@ PERK(COBRA, POISON, 14, "Méreg: 14 pont/mp")
 PERK(ECLIPSE, DRAIN, 9, "3. ütés: élet és mana")
 PERK(ORBIT, CHILL, 50, "3. ütés: fagy és lassítás")
 PERK(QUAKE, BRAND, 24, "Jel: +24% sebzés")
+
+// A kasztküldetések fegyverei
+PERK(CALL_WARRIOR, WAVE, 135, "3. ütés: rend lesz, mindenkit üt")
+PERK(CALL_HUNTER, EXECUTE, 195, "Fél HP alatt +95%")
+PERK(CALL_MAGE, CHILL, 60, "3. ütés: fagy és lassítás")
+PERK(CALL_SHAMAN, HEAL3, 10, "3. ütés: csapat +10%")
+PERK(CALL_ROGUE, DRAIN, 11, "3. dobás: élet és mana jár vissza")
+PERK(CALL_WARDEN, GUARD, 36, "Ütés után -36% sebzés")

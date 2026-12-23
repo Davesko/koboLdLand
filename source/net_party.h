@@ -42,6 +42,7 @@ enum
     TAME,  // A közeli elfáradt ritka vadat
     TAVERN, // arg: TABLE_, arg2: az értéke
     EVENT, // arg: az éjféli kereskedő árusora
+    CALLING, // arg: a kész lépés. A kasztot a gazda tudja, lásd calling.h
     SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
     ACTION_END,
 };

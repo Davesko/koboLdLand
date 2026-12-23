@@ -132,11 +132,11 @@ static void test_powers(void)
     {
         Item item = { .base_id = content_items[k].id, .rarity = RARITY_LEGENDARY, .level = 18 };
         count += item_power(&item) != POWER_NONE;
-        assert(!item_power(&item) || (item_unique(item.base_id) && item_power_text(&item)));
+        assert(!item_power(&item) || ((item_unique(item.base_id) || item_calling(item.base_id)) && item_power_text(&item)));
         item.rarity = RARITY_HEROIC;
         assert(item_power(&item) == POWER_NONE && !item_power_text(&item));
     }
-    assert(count == 12);
+    assert(count == 12 + 6); // Az egyedi és a kasztfegyverek
 
     setup(ITEM_SUNEDGE);
     int m = camp_mobs();

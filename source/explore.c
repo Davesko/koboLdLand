@@ -4,6 +4,7 @@
 #include "beasts.h"
 #include "autosave.h"
 #include "boot.h"
+#include "calling.h"
 #include "campfire.h"
 #include "disk.h"
 #include "name_entry.h"
@@ -345,13 +346,14 @@ static bool enter(Hero *h,const Passage *gate)
     return true;
 }
 
-static bool enemy_near(const Hero *h)
+static bool enemy_within(const Hero *h,int32_t range)
 {
     const HostPacket *v=net_party();
     for(int i=0;i<MOB_COUNT;i++)
-        if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return true;
+        if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<range) return true;
     return false;
 }
+static bool enemy_near(const Hero *h) { return enemy_within(h,FX(6)); }
 
 // Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
 // elenged. Magától sosem ugrik másikra: ha a célpont meghal vagy messze kerül,
@@ -637,8 +639,12 @@ static void update(Input input)
             static uint8_t casts,events;
             static bool known;
             drops_update(h,v,local,stable_mine.pet==PET_MAGPIE && !pal_rest(v->live.pals[local]));
-            if(r->casts!=casts && known) own_cast(h,r);
-            if(r->events!=events && known) tell_event(r);
+            if(r->casts!=casts && known)
+            {
+                own_cast(h,r);
+                if(r->cast<CAST_LIGHT && enemy_within(h,CALLING_RANGE*256)) calling_note(r->progress.class_id,CALLING_CAST,r->cast);
+            }
+            if(r->events!=events && known) { tell_event(r); calling_event(r->progress.class_id,r->event); }
             casts=r->casts;
             events=r->events;
             known=true;

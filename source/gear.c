@@ -157,7 +157,7 @@ Gear gear_of(const Item *item)
             g.collar=g.size>=2;
         }
     }
-    if(id>=ITEM_RIME && id<=ITEM_QUAKE)
+    if((id>=ITEM_RIME && id<=ITEM_QUAKE) || (id>=ITEM_CALL_WARRIOR && id<=ITEM_CALL_WARDEN))
     {
         switch(weapon_perk(id)->perk)
         {
@@ -169,7 +169,7 @@ Gear gear_of(const Item *item)
         }
         g.main=gear_mix(g.main,g.gem,13);
         g.trim=gear_mix(g.gem,g.trim,8);
-        if(item_unique(id)) { g.glow=true; g.size=3; }
+        if(item_unique(id) || item_calling(id)) { g.glow=true; g.size=3; }
     }
     return g;
 }

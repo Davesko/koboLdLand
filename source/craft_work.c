@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "calling.h"
 #include "effects.h"
 #include "net_party.h"
 #include "panel.h"
@@ -198,6 +199,8 @@ bool craft_work_input(const Hero *h, Input *input)
     return true;
 }
 
+static int my_class(void) { return net_party()->rewards[net_local_slot()].progress.class_id; }
+
 // --- Csomag ------------------------------------------------------------------
 
 static void receive(const CraftSeat *seat)
@@ -217,6 +220,7 @@ static void receive(const CraftSeat *seat)
         if (haul.kind == HAUL_KILL)
         {
             duty_note(&craft_mine, DUTY_KILL, haul.n, 1);
+            calling_note(my_class(), CALLING_KILL, haul.n);
             panel_changed();
             continue;
         }
@@ -243,6 +247,7 @@ void craft_work_update(Hero *h, int local)
     const HostPacket *v = net_party();
     if (use_wait)
         use_wait--;
+    calling_room = craft_free_slot(h) >= 0;
     rng_range(&craft_rng, 0, 1); // A játékos ütemétől függjön, mi jön ki
     if (v->players[local].id)
         receive(&v->craft.seats[local]);

@@ -4,12 +4,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "calling.h"
 #include "camera.h"
 #include "choice.h"
 #include "creature.h"
 #include "den_ui.h"
 #include "flock.h"
 #include "gfx.h"
+#include "kobold.h"
+#include "town.h"
 #include "hall_gate.h"
 #include "happen_ui.h"
 #include "live_draw.h"
@@ -176,10 +179,53 @@ static void events(void)
     hall_gate_close();
 }
 
+// A kasztmester ablaka, és a hat kaszt a küldetéssor fegyverével.
+static void callings(void)
+{
+    const Npc *hugo = npcs;
+    while (hugo->trade != TRADE_CALLING)
+        hugo++;
+    packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 41, 0 };
+    calling_mine = (Calling){ .step = CALLING_STEPS - 1 };
+    town_open(hugo);
+    town_panel(0);
+    sub("kaszt_ablak");
+    town_close();
+    calling_mine = (Calling){ 0 };
+    at(hugo->x, hugo->z + 1);
+    look_at(hero.x, hero.z, FX(4), FX(6));
+    town_draw(hero.x, hero.z, 20);
+    save("kaszt_hugo");
+
+    static const uint8_t body[] = { ITEM_PLATE_BODY, ITEM_LEATHER_BODY, ITEM_CLOTH_BODY, ITEM_MAIL_BODY, ITEM_LEATHER_BODY, ITEM_PLATE_BODY };
+    preview_clear(768, 256, 0x3c4a5c);
+    gfx_begin_frame();
+    gfx_set_origin(0, 0, 0);
+    gfx_set_light(31, 31, 31);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspectivef32(500, 3 * FX_ONE, FX(1), FX(100));
+    glMatrixMode(GL_MODELVIEW);
+    gluLookAtf32(0, FX(2), FX(14), 0, FX(0.5), 0, 0, FX_ONE, 0);
+    Rng rng;
+    rng_init(&rng, 8);
+    for (int i = 0; i < 6; i++)
+    {
+        Item worn[SLOT_COUNT] = { 0 };
+        KoboldLook look = { .skin = i, .ears = 1 + i, .hair = i, .hair_color = i };
+        item_make(&rng, body[i], RARITY_RARE, 30, &worn[SLOT_BODY]);
+        item_make(&rng, ITEM_CALL_WARRIOR + i, RARITY_LEGENDARY, 40, &worn[SLOT_WEAPON]);
+        glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK);
+        kobold_draw(&look, worn, &(KoboldPose){ 0 }, (2 * i - 5) * FX(0.6), 0, 0, 2600, 10);
+    }
+    save("kaszt_fegyverek");
+}
+
 void scenes(void)
 {
     world_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    callings();
     dens();
     tavern();
     beasts();

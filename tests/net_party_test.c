@@ -1,5 +1,6 @@
 #include "net_party.h"
 #include "drop_table.h"
+#include "calling.h"
 #include "duties.h"
 #include "packs.h"
 #include "sets.h"
@@ -285,6 +286,20 @@ static void test_crafts(void)
     press(0, DUTY);
     tick(30);
     assert(v->rewards[0].last_drop.base_id == ITEM_IRON_RING);
+    // A kasztküldetés: a gazda a saját kaszt tárgyát adja, a szint alatt semmit.
+    int coins = v->rewards[0].garas, cls = v->rewards[0].progress.class_id;
+    v->rewards[0].progress.level = calling_level(CALLING_STEPS - 1) - 1;
+    in[0].arg = CALLING_STEPS - 1;
+    press(0, CALLING);
+    assert(v->rewards[0].garas == coins);
+    v->rewards[0].progress.level++;
+    press(0, CALLING);
+    tick(30);
+    assert(v->rewards[0].garas == coins + calling_garas(CALLING_STEPS - 1));
+    assert(v->rewards[0].last_drop.base_id == ITEM_CALL_WARRIOR + cls - 1);
+    assert(v->rewards[0].last_drop.rarity == RARITY_LEGENDARY && item_valid(&v->rewards[0].last_drop));
+    v->rewards[0].progress.level = level;
+    in[0].arg = PROF_SMITH;
     int before = v->rewards[0].garas;
     in[0].arg2 = DUTY_STEPS;
     press(0, DUTY);

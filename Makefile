@@ -236,7 +236,7 @@ HOSTCC		?= cc
 # A gazda szabályai: minden, amire a net_party.c épít.
 PARTY_C		= source/net_party.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 
-RULES_C		:= source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
+RULES_C		:= source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
 
 test:
@@ -303,6 +303,15 @@ test-talents:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/talents_test tests/talents_test.c $(PARTY_C)
 	$(V)./build/talents_test
+
+test: test-calling
+.PHONY: test-calling
+test-calling:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/calling_test tests/calling_test.c $(PARTY_C)
+	$(V)./build/calling_test
 
 clean:
 	@echo "  CLEAN"

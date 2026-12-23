@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "bag.h"
+#include "calling.h"
 #include "chest.h"
 #include "names.h"
 #include "packs.h"
@@ -57,6 +58,10 @@
 #define SAVE_BTN_H 20
 
 enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
+
+// A Napló sorai: a szálak, a kasztküldetés és a mester küldetése.
+#define BOOK_ROW 16
+enum { ROW_CALLING = LINES, ROW_DUTY, BOOK_ROWS };
 
 #define MATE_ROW 23 // Egy társ sora a Csapat fülön, négy fér el
 
@@ -376,11 +381,11 @@ static void atlas_jump(int y)
 static int atlas_shown(const Hero *hero);
 static void atlas_pin(const Hero *hero,int x,int y);
 
-// Jelet tesz a térképre a mesterségem mesteréhez.
-static void show_master(void)
+// Jelet tesz a térképre a küldetést adó mesterhez.
+static void show_master(int trade)
 {
     for(int i=0;i<town_count;i++)
-        if(npcs[i].trade==TRADE_MASTER+craft_mine.prof)
+        if(npcs[i].trade==trade)
         {
             pin.x=npcs[i].x;
             pin.z=npcs[i].z;
@@ -467,14 +472,14 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     {
         if(active_tab==TAB_QUESTS)
         {
-            if(detail<0 && y>=26 && y<26+18*(LINES+(craft_mine.prof>0)))
-                detail=(y-26)/18;
-            else if(detail==LINES && y>=115)
+            if(detail<0 && y>=26 && y<26+BOOK_ROW*(ROW_DUTY+(craft_mine.prof>0)))
+                detail=(y-26)/BOOK_ROW;
+            else if(detail>=ROW_CALLING && y>=115)
             {
                 if(x<85) detail=-1;
                 else
                 {
-                    show_master();
+                    show_master(detail==ROW_DUTY?TRADE_MASTER+craft_mine.prof:TRADE_CALLING);
                     panel_close();
                 }
             }
@@ -1256,19 +1261,72 @@ static void draw_tree(const NetReward *r)
     tree_panel_draw(r, sure);
 }
 
-// A mesterség küldetése a Naplóban: a hetedik sor és a lapja.
+static int my_class(void) { return net_party()->rewards[net_local_slot()].progress.class_id; }
+static int my_level(void) { return net_party()->rewards[net_local_slot()].progress.level; }
+
+// A kasztküldetés sora és lapja a Naplóban.
+static void draw_calling_row(int y)
+{
+    const Calling *c=&calling_mine;
+    int cls=my_class();
+    const CallingDef *d=calling_def(cls,c->step);
+    bool offered=calling_offered(c,cls,my_level());
+    char buf[32];
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Kaszt");
+    label(68,y+3,c->taken?PAPER:MUTE,d?d->title:"Teljesítve");
+    if(!d) return;
+    if(c->taken) snprintf(buf,sizeof(buf),"%d/%d",c->count,d->count);
+    else if(offered) snprintf(buf,sizeof(buf),"új");
+    else snprintf(buf,sizeof(buf),"%d. szint",calling_level(c->step));
+    label(247-ui_text_width(buf),y+3,calling_ready(c,cls)?GOLD:c->taken?MINT:MUTE,buf);
+}
+
+static void draw_calling(void)
+{
+    const Calling *c=&calling_mine;
+    int cls=my_class();
+    const CallingDef *d=calling_def(cls,c->step);
+    char buf[96],goal[48];
+    card(4,25,248,91,INK);
+    if(d)
+    {
+        label(12,31,GOLD,d->title);
+        snprintf(buf,sizeof(buf),"%d / %d",c->step+1,CALLING_STEPS);
+        label(244-ui_text_width(buf),31,MUTE,buf);
+        label(12,45,PAPER,d->story[0]);
+        label(12,57,PAPER,d->story[1]);
+        calling_goal(d,goal,sizeof(goal));
+        snprintf(buf,sizeof(buf),"%s %s",goal,ui_name(calling_target(d)));
+        label(12,72,MINT,buf);
+        calling_reward(cls,c->step,buf,sizeof(buf));
+        label(12,86,GOLD,buf);
+        if(calling_ready(c,cls)) snprintf(buf,sizeof(buf),"Kész! Vissza Hugóhoz, a Céhházba.");
+        else if(c->taken) snprintf(buf,sizeof(buf),"%d / %d",c->count,d->count);
+        else if(calling_offered(c,cls,my_level())) snprintf(buf,sizeof(buf),"Hugónál veheted fel, a Céhházban.");
+        else snprintf(buf,sizeof(buf),"%d. szinttől.",calling_level(c->step));
+        label(12,101,PAPER,buf);
+    }
+    else label(12,43,MINT,"Hugó már nem tud mit kérni tőled.");
+    card(7,119,72,31,SLATE);
+    label(21,131,PAPER,"Vissza");
+    card(85,119,164,31,GOLD);
+    ui_text_center(167,129,"Út Hugóhoz",NIGHT,false);
+}
+
+// A mesterség küldetése a Naplóban: az utolsó sor és a lapja.
 static void draw_duty_row(int y)
 {
     const DutyDef *d=duty_def(craft_mine.prof,duty_mine.step);
     char buf[32];
-    card(5,y,246,17,INK);
-    label(12,y+4,MUTE,"Mester");
-    label(68,y+4,duty_mine.taken?PAPER:MUTE,d?d->title:"Teljesítve");
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Mester");
+    label(68,y+3,duty_mine.taken?PAPER:MUTE,d?d->title:"Teljesítve");
     if(!d) return;
     if(duty_mine.taken) snprintf(buf,sizeof(buf),"%d/%d",duty_progress(&duty_mine,&craft_mine),d->count);
     else if(duty_offered(&duty_mine,&craft_mine)) snprintf(buf,sizeof(buf),"új");
     else snprintf(buf,sizeof(buf),"%d. szint",duty_skill(duty_mine.step));
-    label(duty_mine.taken || duty_offered(&duty_mine,&craft_mine)?226:247-ui_text_width(buf),y+4,duty_ready(&duty_mine,&craft_mine)?GOLD:duty_mine.taken?MINT:MUTE,buf);
+    label(duty_mine.taken || duty_offered(&duty_mine,&craft_mine)?226:247-ui_text_width(buf),y+3,duty_ready(&duty_mine,&craft_mine)?GOLD:duty_mine.taken?MINT:MUTE,buf);
 }
 
 static void draw_duty(void)
@@ -1336,17 +1394,19 @@ static void book(const Hero *hero,int local)
             {
                 const Quest *q=journal_current(j,i);
                 bool taken=journal_taken(j,i);
-                int y=26+18*i;
-                card(5,y,246,17,tracked==i?DEEP:INK);
-                label(12,y+4,tracked==i?MINT:MUTE,lines[i]);
-                label(68,y+4,taken?PAPER:MUTE,q?q->title:"Teljesítve");
+                int y=26+BOOK_ROW*i;
+                card(5,y,246,BOOK_ROW-1,tracked==i?DEEP:INK);
+                label(12,y+3,tracked==i?MINT:MUTE,lines[i]);
+                label(68,y+3,taken?PAPER:MUTE,q?q->title:"Teljesítve");
                 if(!q) continue;
                 snprintf(buf,sizeof(buf),"%d/%d",j->count[i],q->count);
-                label(226,y+4,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:"új");
+                label(226,y+3,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:"új");
             }
-            if(craft_mine.prof) draw_duty_row(26+18*LINES);
+            draw_calling_row(26+BOOK_ROW*ROW_CALLING);
+            if(craft_mine.prof) draw_duty_row(26+BOOK_ROW*ROW_DUTY);
         }
-        else if(detail==LINES) draw_duty();
+        else if(detail==ROW_CALLING) draw_calling();
+        else if(detail==ROW_DUTY) draw_duty();
         else
         {
             card(4,25,248,91,INK);

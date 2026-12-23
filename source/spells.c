@@ -246,7 +246,7 @@ static void impact(const Look *look, int32_t x, int32_t z, int radius, int size)
 static Look weapon_look(int weapon, int rarity)
 {
     rgb shine = rarity ? rarity_color(rarity) : WHITE;
-    if(weapon>=ITEM_RIME && weapon<=ITEM_QUAKE)
+    if((weapon>=ITEM_RIME && weapon<=ITEM_QUAKE) || item_calling(weapon))
     {
         int family=weapon_family(weapon);
         int shape=content_item(weapon)->kind==KIND_CHAKRAM?SHARD:
