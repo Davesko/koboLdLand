@@ -249,7 +249,8 @@ A városban és környékén nyolc titok van, a Csapat fül számolja őket.
 A többszereplős jelenetek a `content/dialogs.def` fájlban vannak, a lakó nevéhez
 kötve. Megszólításkor előbb a jelenet jön, utána a feladat vagy a bolt. Aki
 feladatot ad vagy árul, minden jelenetét egyszer mondja el, a többiek körbejárnak.
-Hogy melyik jön szóba, a főszál állásától is függ.
+Hogy melyik jön szóba, a főszál állásától is függ. Ha egy feladat leadásakor nyílik
+új jelenet, az a következő feladat elé kerül.
 
 ### Csarnokok [KIPRÓBÁLÁS ALATT]
 

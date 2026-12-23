@@ -49,6 +49,7 @@ void town_remember(uint8_t found);
 
 void town_open(const Npc *npc);
 bool town_talking(void);
+bool town_follow(void); // Új szakaszba léptünk nyitott ablaknál: elindul a jelenete
 bool town_close(void);
 bool town_skip(void);                   // Átugorja a jelenetet. Hamis, ha nem volt
 // Az elvégzendő művelet (CLAIM + szál, ACCEPT + szál, BUY_DRINK, UPGRADE) vagy -1.
