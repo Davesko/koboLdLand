@@ -9,6 +9,7 @@
 #include "bag.h"
 #include "craft_panel.h"
 #include "craft_work.h"
+#include "drops.h"
 #include "market.h"
 #include "pets.h"
 #include "stable.h"
@@ -1052,7 +1053,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         snprintf(line,sizeof(line),"A: %s",npc->name);
         text=line;
     }
-    else if((hint=craft_work_hint(hero)) && !notice_left) text=hint;
+    else if(((hint=drops_hint()) || (hint=craft_work_hint(hero))) && !notice_left) text=hint;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (craft_gather.node>=0)
     {

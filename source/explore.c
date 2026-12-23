@@ -11,6 +11,7 @@
 #include "gfx.h"
 #include "craft_draw.h"
 #include "doors.h"
+#include "drops.h"
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "hall_draw.h"
@@ -79,6 +80,7 @@ static void start(void)
     outfit(h,a,0);
     craft_work_init();
     stable_init();
+    drops_init();
     if(scene==PLAY)
     {
         hero_fill_bag(h,&rng);
@@ -375,6 +377,7 @@ static void update(Input input)
             static uint16_t last;
             static uint8_t casts,events;
             static bool known;
+            drops_update(h,v,local,stable_mine.pet==PET_MAGPIE);
             if(r->casts!=casts && known) own_cast(h,r);
             if(r->events!=events && known) tell_event(r);
             casts=r->casts;
@@ -382,11 +385,7 @@ static void update(Input input)
             known=true;
             if(r->drops!=last && r->drops)
             {
-                int k=0;
-                while(k<h->bag_size && h->bag[k].base_id) ++k;
-                if(k<h->bag_size) h->bag[k]=r->last_drop;
-                panel_notice(k<h->bag_size?"Új zsákmány":"Tele a táska");
-                panel_changed();
+                drops_item(h,&r->last_drop);
             }
             last=r->drops;
             Item *w=&h->equipment[0];
@@ -481,6 +480,7 @@ static void draw(void)
         craft_draw_world(h->x,h->z,&v->craft,frame);
         creature_ground(&v->boss,frame);
         hall_draw(v,frame);
+        drops_draw(h,frame);
     }
     world_draw_water(&camera,frame);
     effects_draw();
