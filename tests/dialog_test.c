@@ -5,6 +5,7 @@
 
 #include "gfx.h"
 #include "kobold.h"
+#include "market.h"
 #include "menu_style.h"
 #include "regions.h"
 #include "talk.h"
@@ -27,6 +28,9 @@ bool net_craft_busy(void) { return false; }
 void panel_notice(const char *text) { (void)text; }
 void panel_changed(void) { }
 bool panel_close(void) { return town_close(); }
+static int market = -1;
+void market_open(int kind) { market = kind; }
+bool market_close(void) { bool was = market >= 0; market = -1; return was; }
 void sfx_play(int sound, int32_t distance) { (void)sound; (void)distance; }
 void effects_burst(int32_t x, int32_t y, int32_t z, rgb c) { (void)x; (void)y; (void)z; (void)c; }
 void effects_dust(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
@@ -197,6 +201,23 @@ static void test_flow(void)
     CHECK(town_touch(20, 130) == -1 && town_talking(), "még nem ital");
     CHECK(town_touch(20, 130) == BUY_DRINK, "most már ital");
     town_close();
+
+    // Minden boltnak van gazdája, és a gomb a saját pultját nyitja.
+    for (int shop = 0; shop < SHOP_COUNT; shop++)
+    {
+        const Npc *keeper = NULL;
+        for (int i = 0; i < town_count; i++)
+            if (npcs[i].trade == TRADE_SHOP + shop)
+                keeper = &npcs[i];
+        CHECK(keeper, shop_name(shop));
+        if (!keeper)
+            continue;
+        town_open(keeper);
+        play();
+        CHECK(town_confirm() == -1 && market == shop, shop_name(shop));
+        town_close();
+        CHECK(market < 0, "a pult is bezárul");
+    }
 
     // Bódog csak a bánya után ül be a kocsmába.
     const Npc *bodog = find("Pernye Bódog");

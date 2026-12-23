@@ -40,6 +40,7 @@ typedef struct
     uint8_t charge;     // Ennyi képkockája tölti az ütést
     bool airborne;
     bool swimming;
+    bool riding;        // Nyeregben ül
 } KoboldPose;
 
 #define ATTACK_FRAMES 18

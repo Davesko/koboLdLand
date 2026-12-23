@@ -712,6 +712,15 @@ int world_prop_half(PropId prop)
     }
 }
 
+void world_keep_in(int32_t *x, int32_t *z)
+{
+    // Se falon, se a másik világba nem lehet átsétálni.
+    Area area = area_at(*x >> 12, *z >> 12);
+    int32_t edge = indoor(*z >> 12) ? FX(0.65) : FX_ONE;
+    *x = fx_clamp(*x, area.x * FX_ONE + edge, (area.x + area.w) * FX_ONE - edge);
+    *z = fx_clamp(*z, area.z * FX_ONE + edge, (area.z + area.h) * FX_ONE - edge);
+}
+
 void world_push_out(int32_t *x, int32_t *z, int32_t radius)
 {
     int cell_x = *x >> 12, cell_z = *z >> 12;
@@ -752,11 +761,7 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
             *z += dz * (limit - distance) / distance;
         }
     }
-    // Se falon, se a másik világba nem lehet átsétálni.
-    Area area = area_at(*x >> 12, *z >> 12);
-    int32_t edge = indoor(*z >> 12) ? FX(0.65) : FX_ONE;
-    *x = fx_clamp(*x, area.x * FX_ONE + edge, (area.x + area.w) * FX_ONE - edge);
-    *z = fx_clamp(*z, area.z * FX_ONE + edge, (area.z + area.h) * FX_ONE - edge);
+    world_keep_in(x, z);
 }
 
 bool world_find_target(int32_t x, int32_t z, int32_t range, int32_t *tx, int32_t *tz)

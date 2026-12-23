@@ -11,6 +11,7 @@
 int story_stage(void);
 bool story_open(const Passage *gate);
 bool story_may_enter(int x, int z);
+bool story_trial(void);      // Próba: minden nyitva, a hátasokhoz szint sem kell
 void story_unlock_all(void); // Próbához: mindent kinyit, még egyszer visszazárja
 
 #endif

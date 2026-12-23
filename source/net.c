@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "pets.h"
 #include "wire.h"
 #include <stdio.h>
 
@@ -135,7 +136,12 @@ bool net_give(const Item *item, int to)
     return true;
 }
 
-void net_controls(int action, bool toggle_pet, bool change_zone)
+void net_pets(int mount, int pet)
+{
+    me.pet = PET_BYTE(mount, pet);
+}
+
+void net_controls(int action, bool change_zone)
 {
     // A művelet és az ajándék együtt utazik, addig más nem írhatja felül.
     if (gift_frames && --gift_frames == 0)
@@ -152,8 +158,6 @@ void net_controls(int action, bool toggle_pet, bool change_zone)
         me.action = action;
         ++me.attack;
     }
-    if (toggle_pet)
-        me.pet ^= 1;
     if (change_zone && (state == NET_HOSTING || state == NET_OFF))
         me.zone = me.zone == 1 ? 2 : 1;
 }

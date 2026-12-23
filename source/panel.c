@@ -9,6 +9,9 @@
 #include "bag.h"
 #include "craft_panel.h"
 #include "craft_work.h"
+#include "market.h"
+#include "pets.h"
+#include "stable.h"
 #include "story.h"
 #include "town.h"
 #include "sky.h"
@@ -53,6 +56,7 @@ static int aim_dx, aim_dy;       // Térképi képpont
 static int chosen;               // Kijelölt hely a képességfán
 static bool crafting;           // A Tudás fülön a mesterség látszik
 static bool gifting;            // A Csapat fülön az ajándék
+static int saddle_hold;         // Mióta nyomja a nyereg gombját
 static int quick_hold;          // Mióta nyomja az italgombot
 static bool sure;                // Az újraosztás első nyomása megvolt
 static bool changed;
@@ -131,6 +135,7 @@ static bool plan_here(int x,int z);
 
 bool panel_close(void)
 {
+    if (market_close()) { changed=true; return true; }
     if (town_close()) { changed=true; return true; }
     if (atlas_open) { atlas_open=ATLAS_CLOSED; changed=true; return true; }
     if (active_tab<0) return false;
@@ -179,6 +184,22 @@ bool panel_quick(bool touching)
     {
         quick_hold=0;
         panel_craft(PAGE_GOODS);
+    }
+    return false;
+}
+
+bool panel_mount(bool touching)
+{
+    if(!saddle_hold) return false;
+    if(!touching)
+    {
+        saddle_hold=0;
+        return true;
+    }
+    if(++saddle_hold>QUICK_FRAMES)
+    {
+        saddle_hold=0;
+        market_open(MARKET_STABLE);
     }
     return false;
 }
@@ -263,8 +284,14 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         return PANEL_NONE;
     if (y >= TAB_Y)
     {
+        market_close();
         town_close();
         return touch_tab(fx_clamp((x - 3) / 50, 0, TAB_COUNT - 1));
+    }
+    if (market_shown())
+    {
+        market_touch(hero, x, y);
+        return PANEL_NONE;
     }
     if (town_talking())
     {
@@ -372,7 +399,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
             quick_hold = 1; // Elengedéskor dől el, panel_quick()
             return PANEL_NONE;
         }
-        return PANEL_PET;
+        saddle_hold = 1;
+        return PANEL_NONE;
     }
     *index = (y >= 56 ? 2 : 0) + !left;
     const SkillDef *skill = content_skill(hero->skills.id[*index]);
@@ -541,11 +569,12 @@ static void draw_gather(void)
         ui_fill(66 + i * 8, 136, 6, 3, i < craft_gather.hits ? GOLD : i < craft_gather.round ? ROSE : UI_INK);
 }
 
-static void draw_pet(void)
+static void draw_pet(const Hero *hero)
 {
     ui_background(SHEET_PLAY,199,QUICK_Y,BUTTON_W,QUICK_H);
     ui_sprite(32, SHEET_QUICK, 32, 32, 199 + 11, QUICK_Y + 3, RAMP_GOLD);
-    if (!net_party()->players[net_local_slot()].pet) ui_darken(199 + 4, QUICK_Y + 4, BUTTON_W - 8, QUICK_H - 8);
+    if (!hero->mount) ui_darken(199 + 4, QUICK_Y + 4, BUTTON_W - 8, QUICK_H - 8);
+    ui_text_center(199 + 27, QUICK_Y + 23, hero->mount ? "Leszáll" : "Nyereg", hero->mount ? MINT : PAPER, true);
 }
 
 static void draw_ring(int life, int smoke)
@@ -934,7 +963,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     if (all)
     {
         ui_background(SHEET_PLAY,0,0,UI_WIDTH,156);
-        draw_pet();
+        draw_pet(hero);
     }
     for (int i = 0; i < SKILL_SLOTS; i++)
     {
@@ -1454,7 +1483,11 @@ void panel_draw(const Hero heroes[], int count, int local)
 
     if (all)
         draw_tabs();
-    if(town_talking())
+    if(market_shown())
+    {
+        if(all || clock_frames%10==0) market_draw(&heroes[local]);
+    }
+    else if(town_talking())
     {
         if(all || clock_frames%10==0) town_panel(local);
     }

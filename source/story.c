@@ -21,6 +21,11 @@ bool story_may_enter(int x, int z)
     return story_stage() >= story_need(x, z);
 }
 
+bool story_trial(void)
+{
+    return everything;
+}
+
 void story_unlock_all(void)
 {
     everything = !everything;

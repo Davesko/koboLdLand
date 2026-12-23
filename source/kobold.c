@@ -301,15 +301,17 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     else if (pose->swimming)
         glRotateXi(3000);
     else if (pose->moving)
-        glRotateXi(pose->moving * 40);
+        glRotateXi(pose->moving * (pose->riding ? 70 : 40));
 
     int left = swing, right = -swing;
     if (pose->airborne)
         left = 4000, right = -3000;
+    if (pose->riding)
+        left = right = -5600;
     draw_leg(-1, left, &equipment[SLOT_LEGS], skin);
     draw_leg(1, right, &equipment[SLOT_LEGS], skin);
 
-    int bob = pose->moving ? (swing < 0 ? -swing : swing) / 40 : sway / 100;
+    int bob = pose->riding ? 0 : pose->moving ? (swing < 0 ? -swing : swing) / 40 : sway / 100;
     glTranslatef32(0, bob, 0);
 
     static const rgb capes[]={RGB15(26,4,9),RGB15(4,17,28),RGB15(30,18,3),RGB15(19,8,27)};
@@ -342,6 +344,8 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     }
     else if (pose->charge > 6) // Feltartva gyűjti az erőt
         right_arm = -1250 * (pose->charge < 12 ? pose->charge : 12) + sinLerp((frame * 3000) & 32767) / 12;
+    if (pose->riding)
+        right_arm = left_arm = -5200;
     if (pose->swimming)
         right_arm = -9000 + sway * 2, left_arm = -9000 - sway * 2;
     draw_arm(-1, right_arm, -700, equipment, skin);

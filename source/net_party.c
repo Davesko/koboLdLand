@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "pets.h"
 #include "regions.h"
 #include "world.h"
 #include "fx.h"
@@ -260,10 +261,16 @@ static int mates(const NetParty *p,int i)
     return n;
 }
 
-void party_give(NetParty *p,int i,const Item *item)
+bool party_give(NetParty *p,int i,const Item *item)
 {
     for(int k=0;k<4;k++)
-        if(!p->gifts[i][k].base_id) { p->gifts[i][k]=*item; return; }
+        if(!p->gifts[i][k].base_id) { p->gifts[i][k]=*item; return true; }
+    return false;
+}
+
+bool party_aloft(const NetParty *p,int i)
+{
+    return p->view.players[i].pose & POSE_ALOFT;
 }
 
 // A kliens a számláló változásából tudja, hogy új tárgy jött: egyszerre csak egy.
@@ -291,7 +298,7 @@ static int unique_for(NetParty *p,int class_id)
 static void gain(NetParty *p,int i,int xp,int garas)
 {
     NetReward *r=&p->view.rewards[i];
-    r->garas=fx_clamp(r->garas+garas,0,9999);
+    r->garas=fx_clamp(r->garas+garas,0,GARAS_MAX);
     if(progress_add_xp(&r->progress,xp)) equip(p,i,false);
 }
 
@@ -322,7 +329,7 @@ static void reward_party(NetParty *p, int j)
         if (relic || loot_roll(&p->rng, mob, level, r->progress.class_id, &item))
         {
             party_give(p,i,&item);
-            if (item.base_id == p->weapons[i].base_id && item.rarity > r->rarity)
+            if (item.base_id == p->weapons[i].base_id && item.rarity > r->rarity && item.level <= r->progress.level)
             {
                 p->weapons[i] = item;
                 r->rarity = item.rarity;
@@ -341,7 +348,7 @@ static void reward_party(NetParty *p, int j)
         // Közös harcért több XP jár, a kötelékkel még több.
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0);
         gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             mob->xp_pct/40+rng_range(&p->rng,0,level/4));
+             pets_coins(p->view.players[i].pet&15,mob->xp_pct/40+rng_range(&p->rng,0,level/4)));
         journal_update(&r->journal,0,0,kind,friends);
         craft_loot(p,i,kind);
         if (r->kills < 3)
@@ -1061,7 +1068,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             progress_init(&r->progress, a.class_id);
             r->progress.level = 10;
             r->potions=5;
-            r->garas=30;
+            r->garas=START_GARAS;
             memset(p->gifts[i],0,sizeof(p->gifts[i]));
             craft_leave(p,i);
             item_make(&p->rng, a.weapon, RARITY_COMMON, 10, &p->weapons[i]);
@@ -1159,6 +1166,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     }
     if (p->area>=0) hall_settle(p);
     craft_tick(p);
+    pets_tick(p);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)
         {

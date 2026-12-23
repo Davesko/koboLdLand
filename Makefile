@@ -236,11 +236,11 @@ test:
 	$(V)./build/rules_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/net_party_test tests/net_party_test.c source/wire.c source/net_party.c source/craft_net.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/net_party_test tests/net_party_test.c source/wire.c source/net_party.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/net_party_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/boss_test tests/boss_test.c source/net_party.c source/craft_net.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/boss_test tests/boss_test.c source/net_party.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/boss_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O2 \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
@@ -248,7 +248,7 @@ test:
 	$(V)./build/craft_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/craft_work.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 
 clean:

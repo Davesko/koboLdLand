@@ -98,7 +98,7 @@ const Camp *camp_at(int index)
 
 static bool playing(const NetParty *p, int i)
 {
-    return p->view.players[i].id && p->view.players[i].zone == p->view.zone;
+    return p->view.players[i].id && p->view.players[i].zone == p->view.zone && !party_aloft(p, i);
 }
 
 static int nearest_player(const NetParty *p, int x, int y, int *who)
