@@ -22,6 +22,8 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `places.def` | Városok, szobák és csarnokok nagy rajzai, a jelkulccsal együtt |
 | `shops.def` | Boltok: árufajta és szinthatárok |
 | `pets.def` | Hátasok és kísérők, árral és szinttel |
+| `tame.def` | Szelídíthető szörnyek és a képességük |
+| `powers.def` | A legendás fegyverek képességei |
 | `dialogs.def` | A lakók jelenetei, a lakó nevéhez kötve (a lakók: `source/town.c`) |
 
 ## Szabályok

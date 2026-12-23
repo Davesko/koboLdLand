@@ -157,7 +157,8 @@ int glAssignColorTable(int target, int name)
 
 void glColor(rgb c) { now.r = c & 31, now.g = c >> 5 & 31, now.b = c >> 10 & 31; }
 void glTexCoord2t16(t16 u, t16 v) { now.u = u / 16.0, now.v = v / 16.0; }
-void glBegin(int m) { (void)m; corners = 0; }
+static int kind;
+void glBegin(int m) { kind = m; corners = 0; }
 void glEnd(void) { }
 
 static void triangle(const Vertex *a, const Vertex *b, const Vertex *c)
@@ -200,6 +201,21 @@ static void triangle(const Vertex *a, const Vertex *b, const Vertex *c)
         }
 }
 
+static void face(void)
+{
+    for (int i = 0; i < 4; i++)
+        if (quad[i].w < 0.05)
+            return;
+    double area = 0;
+    for (int i = 0; i < 4; i++)
+        area += quad[i].x * quad[(i + 1) & 3].y - quad[(i + 1) & 3].x * quad[i].y;
+    if (area >= 0 && !(format & 64)) // Háttal áll
+        return;
+    preview_polygons++;
+    triangle(&quad[0], &quad[1], &quad[2]);
+    triangle(&quad[0], &quad[2], &quad[3]);
+}
+
 void glVertex3v16(v16 x, v16 y, v16 z)
 {
     double in[4] = { x / 4096.0, y / 4096.0, z / 4096.0, 1 }, out[4] = { 0 };
@@ -212,20 +228,28 @@ void glVertex3v16(v16 x, v16 y, v16 z)
     v->w = out[3];
     v->x = (out[0] / out[3] + 1) * width / 2;
     v->y = (1 - out[1] / out[3]) * height / 2;
+    if (kind == GL_TRIANGLES && corners == 3)
+    {
+        quad[3] = quad[2];
+        corners = 0;
+        face();
+    }
     if (corners < 4)
         return;
     corners = 0;
-    for (int i = 0; i < 4; i++)
-        if (quad[i].w < 0.05)
-            return;
-    double area = 0;
-    for (int i = 0; i < 4; i++)
-        area += quad[i].x * quad[(i + 1) & 3].y - quad[(i + 1) & 3].x * quad[i].y;
-    if (area >= 0 && !(format & 64)) // Háttal áll
+    if (kind != GL_QUAD_STRIP)
+    {
+        face();
         return;
-    preview_polygons++;
-    triangle(&quad[0], &quad[1], &quad[2]);
-    triangle(&quad[0], &quad[2], &quad[3]);
+    }
+    // Szalag: a harmadik és a negyedik csúcs keresztben jön, és a következő laphoz is kell.
+    Vertex third = quad[2], fourth = quad[3];
+    quad[2] = fourth;
+    quad[3] = third;
+    face();
+    quad[0] = third;
+    quad[1] = fourth;
+    corners = 2;
 }
 
 void preview_clear(int w, int h, uint32_t color)

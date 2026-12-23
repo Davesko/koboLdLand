@@ -4,7 +4,9 @@
 
 #include "craft_panel.h"
 #include "craft_work.h"
+#include "den_ui.h"
 #include "dialog.h"
+#include "flock.h"
 #include "gfx.h"
 #include "net_party.h"
 #include "paint.h"
@@ -53,6 +55,8 @@ void autosave_begin(Hero *hero, int *x, int *z)
     memcpy(pocket_mine, last.junk, sizeof(pocket_mine));
     duty_mine = last.duty;
     paint_mine = last.paint;
+    flock_mine = last.flock;
+    den_mine = last.den;
     rng_init(&craft_rng, 4711 + last.saves * 7919);
     dialog_remember(last.heard);
     town_remember(last.secrets);
@@ -99,6 +103,8 @@ static void snapshot(const Hero *h)
     memcpy(now.junk, pocket_mine, sizeof(now.junk));
     now.duty = duty_mine;
     now.paint = paint_mine;
+    now.flock = flock_mine;
+    now.den = den_mine;
     now.mounts = stable_mine.mounts;
     now.pets = stable_mine.pets;
     now.mount = stable_mine.mount;

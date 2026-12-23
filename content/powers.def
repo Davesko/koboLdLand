@@ -1,0 +1,15 @@
+// POWER(tárgy, képesség, szöveg)
+// Az egyedi fegyverek legendás példánya a játékot is megváltoztatja, nem csak a
+// számokat. Ritkább példányon ezek alszanak. A szabályok: source/powers.c.
+POWER(SUNEDGE, TRAIL, "Gurulás: lángcsík marad utánad")
+POWER(BASALT_AXE, BURST, "Akit megölsz, az felrobban")
+POWER(COMET, SPLIT, "A lövés még két ellenfélre szétválik")
+POWER(FANG, STAB, "Gurulás: mindenkit megszúrsz útközben")
+POWER(GLACIER, FIELD, "A nagy képesség jégmezőt hagy")
+POWER(STARFALL, TWICE, "A nagy képesség kétszer csap le")
+POWER(TIDE, SHARE, "Az italodból a társaid is isznak")
+POWER(THUNDER, BOLTS, "Tökéletes ütés: villám három ellenfélre")
+POWER(COBRA, PLAGUE, "A mérgezett halott továbbadja a mérget")
+POWER(ECLIPSE, REFUSE, "Percenként egyszer nem halsz meg")
+POWER(ORBIT, BLADE, "Harcban penge kering körülötted")
+POWER(QUAKE, SHAKE, "Tökéletes ütés: a közelben mind elkábul")

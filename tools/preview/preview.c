@@ -18,7 +18,7 @@
 
 // --- Amit a képernyők a játék többi részétől kapnának ----------------------
 
-static HostPacket packet = { .rewards[0].garas = 140 };
+HostPacket packet = { .rewards[0].garas = 140 };
 Stable stable_mine;
 const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
@@ -64,7 +64,7 @@ static void begin(int columns, int rows, int32_t up)
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK);
 }
 
-static void save(const char *name)
+void save(const char *name)
 {
     char path[256];
     snprintf(path, sizeof(path), "%s/%s.ppm", folder, name);
@@ -164,7 +164,7 @@ static void gear_sheet(const char *name, int family, int yaw)
     save(name);
 }
 
-static void sub(const char *name)
+void sub(const char *name)
 {
     ui_flush();
     char path[256];
@@ -269,6 +269,8 @@ static void painting(void)
     gfx_paint_use(-1);
 }
 
+void scenes(void);
+
 int main(int count, char **args)
 {
     folder = count > 1 ? args[1] : ".";
@@ -276,6 +278,12 @@ int main(int count, char **args)
         return 1;
     ui_init();
     menu_colors();
+    if (getenv("CSAK_JELENET"))
+    {
+        scenes();
+        return 0;
+    }
+    scenes();
     creator();
     painting();
     options("haj", LOOK_HAIR, 2600);

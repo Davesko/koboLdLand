@@ -15,6 +15,7 @@
 #include "duties.h"
 #include "look.h"
 #include "paint.h"
+#include "tame.h"
 
 #define SAVE_VERSION 1
 #define SAVE_SLOTS   6
@@ -41,11 +42,13 @@ typedef struct
     uint8_t junk[JUNK_END];  // A limlomzseb
     Duty duty;               // A mester küldetéssora
     uint8_t later[4];
+    Flock flock;             // Szelíd társak
+    Den den;                 // Az odúm
 } SaveHero;
 
 _Static_assert(JUNK_END == 32 && sizeof(Duty) == 4, "A zseb mérete a mentés része");
 _Static_assert(sizeof(Craft) == 104, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox) + 40, "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den), "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

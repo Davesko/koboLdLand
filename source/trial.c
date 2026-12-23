@@ -113,12 +113,13 @@ bool trial_tick(NetParty *p)
     if (++h->clock % 60 == 0 && t->rage && --t->rage == 0)
         p->enemy[0].stats.value[STAT_ATTACK] *= 3;
 
-    // Egyszerre csak az egyik próba tart, és egyik sem kezdődik csapás közben.
+    // Egyszerre csak az egyik próba tart, és egyik sem kezdődik csapás vagy trükk közben.
+    bool busy = boss->warning || p->view.live.trick.kind;
     if (t->captive)
         hold_captive(p);
     else if (h->grab)
         h->grab--;
-    else if (!t->cast && !boss->warning)
+    else if (!t->cast && !busy)
     {
         grab(p);
         h->grab = NEXT_GRAB;
@@ -134,7 +135,7 @@ bool trial_tick(NetParty *p)
     }
     else if (h->chant)
         h->chant--;
-    else if (!t->captive && !boss->warning)
+    else if (!t->captive && !busy)
     {
         h->chant = NEXT_CHANT;
         h->left = TRIAL_CAST * 60;

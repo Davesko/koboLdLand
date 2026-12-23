@@ -9,6 +9,7 @@
 #include "hall.h"
 #include "trial.h"
 #include "journal.h"
+#include "live.h"
 #include "loot.h"
 #include "skills.h"
 
@@ -34,6 +35,10 @@ enum
     SELL,  // arg | arg2 << 8: ennyi garast ad érte a boltos
     DUTY,  // arg: mesterség, arg2: a kész lépés. Lásd duties.h
     SKIN,  // arg: tetem, arg2: ügyesség + sorszám * 4
+    GRADE, // arg: a kért csarnokfokozat
+    TAME,  // A közeli elfáradt ritka vadat
+    TAVERN, // arg: TABLE_, arg2: az értéke
+    EVENT, // arg: az éjféli kereskedő árusora
     ACTION_END,
 };
 
@@ -62,47 +67,58 @@ enum
     MOB_CRIT = 128, // Az utolsó találat kritikus volt
 };
 
+// Az eleje a társakra is tartozik, azt a gazda továbbküldi. Az attack mezőtől
+// minden csak neki szól: négy játékos így is elfér egy csomagrészben (wire.c).
 typedef struct {
     uint32_t id;
     int16_t x, y;
     char name[8];
-    uint16_t attack, zone;
-    uint8_t class_id, pet; // pet: PET_BYTE, lásd pets.h
-    uint16_t sequence;
-    uint8_t weapon, page, action, pose; // page: 0 a karakter, 1+ a festése, lásd piece
+    uint16_t zone, sequence;
     int16_t yaw, height;
-    int16_t gear[STAT_COUNT];
-    uint8_t quality, revision;
-    Item hand;
-    uint8_t ring, amulet;
-    int16_t aim_x, aim_y; // A térképen kijelölt hely
-    uint8_t lock;         // A befogott ellenfél a mobs tömbben + 1, 0: nincs
+    uint8_t class_id, pet; // pet: PET_BYTE, lásd pets.h
+    uint8_t weapon, page, pose; // page: 0 a karakter, 1+ a festése, lásd piece
     uint8_t craft;        // Mesterség + rang * 16
     uint8_t work;         // WORK_
-    uint8_t arg, arg2;    // A mesterségek műveleteihez, lásd craft_net.c
     // A 0. lapon a karakter egy darabja, lásd carry.h. A többin a festése: a cím
     // (page - 1) * 256 + part, darabonként négy bájt a PAINT_ helyek oldalain.
     uint8_t part, piece[PIECE];
+    uint8_t mate, mate_hue, mate_level; // A szelíd társa, lásd tame.h. 0: nincs
+    uint8_t den;          // Kinek az odújában van: hely + 1, lásd den.h
+    Item hand;
+    // Innen csak a gazdának.
+    uint16_t attack;
+    uint8_t action, arg, arg2; // Az arg a mesterségek műveleteihez, lásd craft_net.c
+    uint8_t quality, revision;
+    uint8_t ring, amulet;
+    uint8_t lock;         // A befogott ellenfél a mobs tömbben + 1, 0: nincs
+    int16_t aim_x, aim_y; // A térképen kijelölt hely
+    int16_t gear[STAT_COUNT];
 } PlayerPacket;
 
+// Az eleje harc közben folyton változik, a progress mezőtől a lassú rész jön:
+// az ritkábban utazik, lásd wire.c.
 typedef struct {
-    Progress progress;
-    Item last_drop;
-    uint16_t drops, kills;
     uint16_t hp, mana, max_hp, max_mana;
     uint8_t cooldown[4], evade, flash;
-    uint8_t rarity, charge, echo;
-    uint8_t lift; // Ennyire segítették már fel, LIFT_FRAMES-ig
+    uint8_t charge, echo;
     uint16_t mark_x, mark_y;
-    uint8_t pulse, potions;
-    uint16_t potion_wait, garas;
-    uint8_t bar[SKILL_SLOTS];  // Képességek a gombokon
-    uint8_t rank[SKILL_NODES]; // A képességfa
+    uint8_t lift; // Ennyire segítették már fel, LIFT_FRAMES-ig
+    uint8_t pulse;
+    uint16_t potion_wait;
     // Az utolsó támadás. A casts változásából rajzolja mindenki a lövedéket.
     uint8_t cast, casts, fly, aim; // fly: képkocka a becsapódásig, aim: mob + 1
     uint16_t cast_x, cast_y;
     uint8_t event, events;
-    Journal journal; // Utolsó: a csomag harmadik részében utazik, lásd wire.c
+    // Innen a lassú rész.
+    Progress progress;
+    Item last_drop;
+    uint16_t garas;
+    uint8_t drops, kills;
+    uint8_t rarity, potions;
+    uint8_t bar[SKILL_SLOTS];  // Képességek a gombokon
+    uint8_t rank[SKILL_NODES]; // A képességfa
+    Journal journal;
+    uint8_t grade; // Legjobb csarnokfokozat
 } NetReward;
 
 typedef struct {
@@ -122,12 +138,13 @@ typedef struct {
     uint8_t wave;
     HallView hall;
     uint16_t bond; // Közösen megölt szörnyek: ebből nő a csapatkötelék
-    CraftView craft; // Innen a negyedik rész
+    CraftView craft; // Innen külön rész
     TrialView trial;
     Corpse corpses[CORPSE_MAX];
+    LiveView live;   // Utolsó rész
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 88, "PlayerPacket");
+_Static_assert(sizeof(PlayerPacket) == 92, "PlayerPacket");
 
 // Kilőtt, de még be nem csapódott támadás.
 typedef struct {
@@ -173,6 +190,18 @@ typedef struct NetParty {
     Rng rng;
     uint16_t cooldown[NET_MAX_PLAYERS];
     BossBrain brain;
+    uint8_t hitter[MOB_COUNT]; // Ki ütötte utoljára
+    uint8_t venom[MOB_COUNT];  // A mérge ereje: a halál a hatásokat törli
+    PowerBrain powers;
+    TrickBrain tricks;
+    uint8_t wish, fresh; // Kért fokozat, és meddig kérhető még a belépés után
+    bool regrade;
+    uint8_t tough; // A főellenség ennyi százalékkal kevesebb sebzést kap, lásd grades.c
+    uint16_t rain;
+    uint8_t rare_kind, tame_clock;
+    uint16_t mate_clock[NET_MAX_PLAYERS];
+    HappenBrain happen;
+    TavernBrain table;
 } NetParty;
 
 int bond_level(int bond);
@@ -199,10 +228,13 @@ void party_mana(NetParty *party, int i, int pct);
 void party_event(NetParty *party, int i, int event);
 void party_refresh(NetParty *party, int i); // Változott az erősítése
 bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el, és ő sem üt
+void party_gain(NetParty *party, int i, int xp, int garas);
 bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van
 void party_gain(NetParty *party, int i, int xp, int garas);
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
+bool party_scald(NetParty *party, int i, int pct); // Az élete százaléka. Hamis, ha kigurult előle
+void party_harm(NetParty *party, int i, int mob, int power); // Mint a robbanás, egy ellenfélre
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
 // A választott karakter. A seed a véletlen magja, minden induláskor más legyen.
 void net_character(const char name[8], const KoboldLook *look, const Item *weapon, const Carry *carry, uint32_t seed);
@@ -214,6 +246,8 @@ void net_gear(const Item *items, bool swapped);
 void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool change_zone);
 void net_pets(int mount, int pet); // Amin ül, és aki kíséri
+void net_den(int host, const DenLook *look); // Kinek az odújában vagyok (hely + 1), és a sajátom
+void net_mate(int species, int hue, int level); // A szelíd társam
 void net_aim(int x, int y); // A nagy varázslat helye
 void net_lock(int mob);     // -1: nincs befogva
 void net_craft(int prof, int rank, int work);

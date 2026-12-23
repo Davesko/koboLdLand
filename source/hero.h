@@ -1,4 +1,4 @@
-// Egy játékos koboldja a világban: hely, mozgás, felszerelés. Mindhárom játékos
+// Egy játékos koboldja a világban: hely, mozgás, felszerelés. Mind a négy játékos
 // ugyanilyen, nincs kitüntetett "a játékos".
 
 #ifndef HERO_H
