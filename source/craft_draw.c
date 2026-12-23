@@ -329,6 +329,7 @@ void craft_draw_worker(const Hero *h, int craft, int work, int frame)
     int prof = craft & 15, rank = craft >> 4;
     if (prof >= PROF_COUNT || h->pose.roll || h->pose.swimming || (!prof && !work))
         return;
+    bool singing = work == WORK_SING || work == WORK_SING_BAD;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
     glPushMatrix();
     gfx_translate(h->x, h->y, h->z);
@@ -359,7 +360,15 @@ void craft_draw_worker(const Hero *h, int craft, int work, int frame)
         gfx_glow(false);
         glPopMatrix(1);
     }
-    if (work)
+    if (singing) // Felszálló hangjegyek, rontásnál pirosak
+        for (int k = 0; k < 3; k++)
+        {
+            int up = (frame + k * 16) % 48, side = sinLerp((frame * 500 + k * 11000) & 32767) * 3 / FX_ONE;
+            rgb color = work == WORK_SING_BAD ? RGB15(31, 6, 6) : k & 1 ? RGB15(31, 26, 8) : RGB15(14, 28, 31);
+            lit(side + 7, 24 + up / 2, 2, 3, 2, 2, 32, TILE_SNOW, color);
+            lit(side + 8, 26 + up / 2, 2, 1, 5, 1, 32, TILE_SNOW, color);
+        }
+    else if (work)
     {
         int beat = frame * 900 & 32767, swing = sinLerp(beat);
         glPushMatrix();

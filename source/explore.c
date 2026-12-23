@@ -1,5 +1,6 @@
 #include "explore.h"
 #include "maps.h"
+#include "sing.h"
 #include <nds.h>
 #include "arena_creator.h"
 #include "beasts.h"
@@ -271,7 +272,7 @@ static void work(Hero *h,Input *input,int *action)
         else *action=DRINK;
     }
     net_craft(craft_mine.prof,craft_mine.rank,
-              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:WORK_NONE);
+              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:sing_work());
 }
 
 #define LOCK_FAR   FX(10)
@@ -590,6 +591,14 @@ static void update(Input input)
     }
     panel_guide(h,local);
     creature_update(v);
+    sing_update(&v->boss,v->rewards[local].hp && panel_fighting());
+    static uint8_t shamed;
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
+    {
+        bool bad=v->players[i].id && (v->players[i].work&WORK_MASK)==WORK_SING_BAD;
+        if(bad && !(shamed&BIT(i))) panel_notice("Elszégyellte magát, és megvadult!");
+        shamed=bad?shamed|BIT(i):shamed&~BIT(i);
+    }
     live_update(v);
     happen_update(v);
     tavern_update(h,v,local);
@@ -772,7 +781,7 @@ static void draw(void)
             if(scene==PLAY)
             {
                 const PlayerPacket *a=&net_party()->players[i];
-                int own=craft_gather.node>=0 || craft_panel_busy();
+                int own=craft_gather.node>=0 || craft_panel_busy()?WORK_CRAFT:sing_work();
                 int set=i==local?set_full(h->equipment):a->work>>4;
                 if(set && other->pose.roll && frame%2==0)
                     effects_trail(other->x,other->y+FX(0.4),other->z,set_color(set),700);

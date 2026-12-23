@@ -57,7 +57,9 @@ typedef struct
 
 // PlayerPacket.work: mit csinál éppen a kobold, a társak is látják.
 // A felső négy bitje a teljes készlete, lásd sets.h.
-enum { WORK_NONE, WORK_GATHER, WORK_CRAFT, WORK_MASK = 15 };
+enum { WORK_NONE, WORK_GATHER, WORK_CRAFT,
+       WORK_SING, WORK_SING_BAD, // Lásd sing.h
+       WORK_MASK = 15 };
 
 struct NetParty;
 struct NetReward;

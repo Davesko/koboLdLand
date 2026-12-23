@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "craft_net.h"
 #include "net_party.h"
 
 #define HP_PCT        1200 // A content életének százaléka: ez hosszú harc
@@ -17,6 +18,7 @@
 #define GIVE_UP       180  // Ennyi ideig várja vissza az elfutó játékost
 #define RESPAWN       (30 * COMBAT_FPS)
 #define FOREVER       30000
+#define FURY          300  // Ennyi ideig vad, ha valaki elrontotta az éneket
 
 #define YELLOW_PCT    330
 #define RED_PCT       620
@@ -310,6 +312,25 @@ static void run_cart(NetParty *p)
     }
 }
 
+// Igaz, ha valaki szépen énekel neki. A rontás rontásonként egyszer vadítja meg.
+static bool listen(NetParty *p)
+{
+    BossBrain *brain = &p->brain;
+    bool sung = false;
+    if (brain->fury)
+        brain->fury--;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        int work = p->view.players[i].work & WORK_MASK;
+        bool bad = work == WORK_SING_BAD && fighting(p, i);
+        if (p->view.boss.phase == 3 && bad && !(brain->ashamed & 1 << i))
+            brain->fury = FURY;
+        brain->ashamed = bad ? brain->ashamed | 1 << i : brain->ashamed & ~(1 << i);
+        sung |= work == WORK_SING && fighting(p, i);
+    }
+    return sung && p->view.boss.phase == 3 && !brain->fury;
+}
+
 void boss_tick(NetParty *p)
 {
     HostPacket *v = &p->view;
@@ -369,6 +390,12 @@ void boss_tick(NetParty *p)
         brain->cart_wait--;
     b->phase = m->hp * 4 <= m->max_hp ? 3 : m->hp * 5 <= m->max_hp * 3 ? 2 : 1;
     run_cart(p);
+    // Énekre minden negyedik pillanatot elrévedezi.
+    if (listen(p) && v->sequence % 4 == 0)
+        return;
+    // Vadul kétszer olyan gyorsan szedi össze magát, de az ütései jelzése marad.
+    if (brain->fury && b->timer > 1 && (b->state == BOSS_CHASE || b->state == BOSS_RECOVER))
+        b->timer--;
 
     if (b->state == BOSS_CHASE)
     {

@@ -28,7 +28,7 @@ for name in ("atlas", "uisheet"):  # Amit a játéknál a grit készít
         f.write(f"static const unsigned char {name}Bitmap[] = {{{','.join(map(str, image.getdata()))}}};\n")
 
 SOURCES = "gfx kobold kobold_head grip weapons look gear paint loot content stats rng craft skills combat fx ui menu_style".split()
-SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry den events feats talents search quest_game quest_draw grades powers tame tame_data tavern tricks craft_net hall_gate nodes camps packs trial corpses sets drop_table bestiary maps maps_host calling duties pals pocket hall boss journal regions world camera world_draw landmarks wilds creature ground floor_draw live_draw hall_draw choice den_ui tavern_ui happen_ui flock town effects guide".split()
+SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry den events feats talents search quest_game quest_draw grades powers tame tame_data tavern tricks craft_net hall_gate nodes camps packs trial corpses sets drop_table bestiary maps maps_host calling duties pals pocket hall boss journal regions world camera world_draw landmarks wilds creature ground floor_draw live_draw hall_draw choice den_ui tavern_ui happen_ui flock town effects guide sing sing_draw".split()
 have = SOURCES + SCREENS
 program = os.path.join(BUILD, "preview")
 built = subprocess.run(

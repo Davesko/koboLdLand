@@ -21,6 +21,7 @@
 #include "maps.h"
 #include "menu_style.h"
 #include "regions.h"
+#include "sing.h"
 #include "tavern_ui.h"
 #include "world.h"
 #include "world_draw.h"
@@ -230,6 +231,16 @@ static void callings(void)
     sub("terkepek");
     choice_close();
 
+    // Éneklés a Bányarémnek.
+    BossView boss = { .state = BOSS_CHASE, .phase = 3 };
+    sing_update(&boss, true);
+    sing_start();
+    for (int f = 0; f < 62; f++)
+        sing_update(&boss, true);
+    sing_draw();
+    sub("enekles");
+    sing_close();
+
     static const uint8_t body[] = { ITEM_PLATE_BODY, ITEM_LEATHER_BODY, ITEM_CLOTH_BODY, ITEM_MAIL_BODY, ITEM_LEATHER_BODY, ITEM_PLATE_BODY };
     preview_clear(768, 256, 0x3c4a5c);
     gfx_begin_frame();
@@ -264,3 +275,4 @@ void scenes(void)
     beasts();
     events();
 }
+void sfx_sing(int beat) { (void)beat; }

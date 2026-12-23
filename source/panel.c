@@ -10,6 +10,7 @@
 #include "bag.h"
 #include "calling.h"
 #include "maps.h"
+#include "sing.h"
 #include "chest.h"
 #include "names.h"
 #include "packs.h"
@@ -214,6 +215,7 @@ bool panel_talk(const Npc *npc)
 
 bool panel_close(void)
 {
+    if (sing_close()) { changed=true; return true; }
     if (tavern_close() || choice_close() || hall_gate_close() || guide_close() || market_close()) { changed=true; return true; }
     if (chest_shown) { chest_shown=false; changed=true; return true; }
     if (town_close()) { changed=true; return true; }
@@ -429,6 +431,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         return PANEL_NONE;
     if (y >= TAB_Y)
     {
+        sing_close();
         tavern_close();
         choice_close();
         market_close();
@@ -437,6 +440,11 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         town_close();
         chest_shown = false;
         return touch_tab(fx_clamp((x - 3) / 50, 0, TAB_COUNT - 1));
+    }
+    if (sing_shown())
+    {
+        sing_tap();
+        return PANEL_NONE;
     }
     if (tavern_shown())
     {
@@ -583,6 +591,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     bool left = x < 3 + BUTTON_W;
     if (!left && x < 199)
     {
+        if(y>=132 && sing_offered()) { sing_start(); changed=true; return PANEL_NONE; }
         if(y>=132 && !hero->aloft && doors_here(hero->x,hero->z)) return PANEL_PASSAGE;
         const Npc *npc=town_near(hero->x>>12,hero->z>>12);
         if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
@@ -1243,6 +1252,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         if(next) text=xp_line;
     }
     if(aiming>=0) text="Hova? Bökj a térképre";
+    else if(sing_offered()) text="Bökj ide: énekelj neki!";
     else if(signal_text) text=signal_text;
     else if(gate && !story_open(gate))
     {
@@ -1271,6 +1281,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     else if (all || strcmp(text,drawn_text))
     {
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
+        if(sing_offered()) ui_outline(58,135,140,20,GOLD);
         // Átjárónál a szalag gomb: aranykeret jelzi, hogy meg lehet érinteni.
         if(gate && text==line && story_open(gate)) ui_outline(58,135,140,20,GOLD);
     }
@@ -1915,7 +1926,17 @@ void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw)
 
     if (all)
         draw_tabs();
-    if(tavern_shown())
+    static bool sang; // Magától is vége szakadhat
+    if(sang!=sing_shown())
+    {
+        sang=sing_shown();
+        all=true;
+    }
+    if(sing_shown())
+    {
+        if(all || clock_frames&1) sing_draw();
+    }
+    else if(tavern_shown())
     {
         if(all || clock_frames&1) tavern_draw();
     }

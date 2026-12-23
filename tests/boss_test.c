@@ -1,10 +1,15 @@
 // A Bányarém szabályainak próbája és a nehézség mérése gépi játékosokkal.
 #include "net_party.h"
+#include "sing.h"
+#include "sfx.h"
 #include "world.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+void sfx_play(SfxId id, int32_t distance) { (void)id; (void)distance; }
+void sfx_sing(int beat) { (void)beat; }
 
 static NetParty party;
 static PlayerPacket in[NET_MAX_PLAYERS];
@@ -318,6 +323,79 @@ static void measure(int players, const int *classes, const char *name)
 }
 
 // Paraméter nélkül a szabályokat próbálja, számmal az annyiadik csapatot méri.
+// A harmadik szakaszban ennyi képkocka alatt fut le ötven sárga ütés jelzése és szünete.
+static int pace(int work, int seed)
+{
+    begin(2, (const int[]){ CLASS_WARRIOR, CLASS_MAGE }, seed);
+    for (int f = 0; f < 6000 && b->state == BOSS_SLEEP; f++)
+    {
+        in[0].y = BOSS_HOME_Y + 20;
+        tick();
+    }
+    int hits = b->landed, frames = 0;
+    for (; frames < 40000 && (uint8_t)(b->landed - hits) < 50; frames++)
+    {
+        party.enemy[BOSS].hp = v->mobs[BOSS].hp = v->mobs[BOSS].max_hp / 5;
+        for (int i = 0; i < 2; i++)
+            party.heroes[i].hp = party.heroes[i].stats.value[STAT_HP];
+        in[1].work = work == WORK_SING_BAD && frames % 200 < 100 ? WORK_NONE : work;
+        in[0].x = v->mobs[BOSS].x + 20;
+        in[0].y = v->mobs[BOSS].y;
+        party.brain.red_wait = party.brain.purple_wait = 900;
+        tick();
+    }
+    return frames;
+}
+
+static void test_song(void)
+{
+    int plain = pace(WORK_NONE, 3), sung = pace(WORK_SING, 3), bad = pace(WORK_SING_BAD, 3);
+    printf("Ének nélkül %d, énekkel %d, rontva %d képkocka\n", plain, sung, bad);
+    assert(sung > plain * 6 / 5 && bad < plain * 19 / 20);
+
+    // A dal: a harmadik szakasz előtt nem kezdhető el.
+    BossView boss = { .state = BOSS_CHASE, .phase = 2 };
+    sing_update(&boss, true);
+    assert(!sing_offered());
+    boss.phase = 3;
+    sing_update(&boss, true);
+    assert(sing_offered());
+    sing_start();
+    assert(sing_shown() && !sing_offered() && sing_work() == WORK_NONE);
+    // Végig pontosan, a hibahatár két szélén: nem romlik el, és a hangja sem szakad meg.
+    for (int f = 1, heard = 0; f < SING_LEAD + 96 * SING_BEAT; f++)
+    {
+        sing_update(&boss, true);
+        int beat = (f - SING_LEAD + SING_BEAT / 2) / SING_BEAT, late = beat & 1 ? SING_WINDOW - 1 : 1 - SING_WINDOW;
+        if (f >= SING_LEAD - SING_WINDOW && sing_note(beat) && f == SING_LEAD + beat * SING_BEAT + late)
+            sing_tap(), heard++;
+        assert(sing_shown() && !sing_faults() && (!heard || sing_work() == WORK_SING));
+    }
+    // Abbahagyni baj nélkül lehet, a hallgatás viszont rontás.
+    assert(sing_close() && sing_work() == WORK_NONE);
+    sing_update(&boss, true);
+    sing_start();
+    int frames = 0, shame = 0;
+    for (; sing_shown() && frames < 1000; frames++)
+        sing_update(&boss, true);
+    assert(frames < SING_LEAD + 5 * SING_BEAT && sing_work() == WORK_SING_BAD && !sing_offered());
+    for (frames = 0; !sing_offered() && frames < 1000; frames++)
+    {
+        shame += sing_work() == WORK_SING_BAD;
+        sing_update(&boss, true);
+    }
+    assert(shame >= 30 && frames > 300 && frames < 1000);
+    // Aki összevissza bök, az is elrontja. A harc végén magától bezárul.
+    sing_start();
+    for (int f = 0; f < 200; f++)
+    {
+        sing_update(&boss, true);
+        if (f % 5 == 0)
+            sing_tap();
+    }
+    assert(!sing_shown());
+}
+
 int main(int argc, char **argv)
 {
     world_init();
@@ -342,5 +420,6 @@ int main(int argc, char **argv)
         return 0;
     }
     test_rules();
+    test_song();
     puts("A Bányarém próbája sikerült.");
 }

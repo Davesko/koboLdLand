@@ -64,3 +64,11 @@ void sfx_play(SfxId id, int32_t distance)
         soundPlaySample(samples + starts[id], SoundFormat_8Bit, recipes[id].length, RATE, volume,
                         64, false, 0);
 }
+
+void sfx_sing(int beat)
+{
+    // Ötfokú sor: ugyanaz a hang más sebességgel lejátszva.
+    static const uint16_t rates[] = { 7350, 8250, 9187, 11025, 12250, 11025, 9187, 8250 };
+    soundPlaySample(samples + starts[SFX_READY], SoundFormat_8Bit, recipes[SFX_READY].length, rates[beat & 7], 100,
+                    64, false, 0);
+}

@@ -486,7 +486,7 @@ részében van. Ez kerül rá:
 
 Amikor elfogy a tartása és kiütve fekszik, összeszorítja magát: *„NE A HASAMAT!”*
 
-**Éneklés (még nincs kész):** a harmadik szakaszban az érintőképernyőn ütemre kell
+**Éneklés:** a harmadik szakaszban az érintőképernyőn ütemre kell
 koppintani. Amíg jól énekelsz, lassabb. Ha elrontod, elszégyelli magát és megvadul.
 Hárman elég, ha egyvalaki énekel, a másik kettő addig üti.
 
