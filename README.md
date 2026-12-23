@@ -40,7 +40,7 @@ v2.0.2-t, majd futtasd a `make` parancsot.
 
 Mindenkinél **ugyanabból a buildből** származó `.nds` legyen.
 
-1. Indítsátok el mindhárom gépen. Válasszátok a Multiplayer menüt, majd készítsetek karaktert. A csapatkereső jobb felső sarkában `DSi` látszik.
+1. Indítsátok el mindhárom gépen. Válasszátok a Haverokkal menüt, majd a tábortűznél a karaktereteket. A csapatkereső jobb felső sarkában `DSi` látszik.
    Ha `DS` van ott, a konzol nem DSi módban futtatja a játékot.
 2. Az egyik gépen **X** (közös játék indítása), a másik kettőn **Y**, majd ha
    megjelent a gazda neve, **A**.
@@ -68,11 +68,28 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
+## Karakterek és mentés
+
+- Az első kobold elkészítése után a játék a **tábortűznél** indul: konzolonként
+  hat karakter fér el. Bal/jobb választ, A játék, Y új, X törlés. Törölni csak a
+  nevét visszaírva lehet.
+- Új kobold 1. szinten indul: egy fegyver, egy ing, egy nadrág, egy képesség,
+  három ital és 10 garas. A név legfeljebb 8 betű, a haverok is látják.
+- Ugyanaz a karakter játszik egyedül és közösen. A szintkülönbség nem számít.
+- **Magától ment** pár másodperccel azután, hogy új tárgyad, szinted, garasod,
+  küldetésed vagy anyagod lett: ilyenkor kis lemez villan a jobb felső sarokban.
+  A START ment és visszavisz a tábortűzhöz.
+- Ott folytatod, ahol abbahagytad. Csarnokból a kapuja elé kerülsz.
+- A **Közös láda** Alsókortyban áll: 40 tárgy, a konzol minden karaktere eléri.
+- A mentés az SD-kártya `koboldland` mappájában van, mindenből két példányban.
+  Emulátorban kapcsold be az SD-kártya (DS módban a DLDI) kezelését. Kártya
+  nélkül is lehet játszani, de semmi nem marad meg, és ezt a játék ki is írja.
+
 ## Közös 3D próba
 
 A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
 választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
-A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal indulhatsz. A Multiplayer menüben X a gazda, Y a keresés.
+A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal indulhatsz. A Haverokkal menüben X a gazda, Y a keresés.
 
 - D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT napszak.
 - Próbához: L + R + SELECT minden zárt kaput és tájat kinyit, még egyszer visszazárja.
@@ -96,8 +113,8 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
   a sárga pont nyugodt, a piros támadó ellenfél, a fehér gyűrű a befogott. A harc a napló és a táska böngészése alatt is folytatódik.
 - A táskában koppints a tárgyra az összehasonlításhoz. Újabb koppintás megszünteti
   a kijelölést. Ekkor a Rendezés ritkaság szerint sorba rakja a tárgyakat.
-- START bezárja a megnyitott fület. A harci nézetből START kilép a menübe.
-  A menet a 10. szintről indul. A próba nem ment, a gazda kiesésekor új helyi menet indul.
+- START bezárja a megnyitott fület. A harci nézetből START ment és kilép a
+  tábortűzhöz. Ha a gazda kiesik, egyedül folytatod onnan, ahol tartottál.
 
 A tömörített nyitány és a három szál a világterv próbaváltozata. A teljes történet
 a vilag/DEMO.md-ben található. A táska 20 férőhelyes, szabómunkával 40-ig nő. Minden legyőzött Bányarém
@@ -140,7 +157,7 @@ A keleti rév áthajóz Hamuföldre. Üstvárosban a Lángkohó, a második rév
 Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
 A térképen arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
 A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
-vedd át a kész feladat jutalmát. A próbaállapot a program bezárásával elvész.
+vedd át a kész feladat jutalmát. A haladás magától mentődik.
 
 ## Bányarém
 

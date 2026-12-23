@@ -63,7 +63,7 @@ terület vagy dungeon → jobb loot.**
 | Y | Gurulás (kitérés) |
 | X | Röviden: célpont rögzítése, majd váltás a következőre. Hosszan: elengedés |
 | Érintés | Négy képesség (a nagy varázslatnál utána a térképen a hely), ital, társállat, térkép és a fülek |
-| START | Nyitott fülből vissza a harchoz, különben menü |
+| START | Nyitott fülből vissza a harchoz, különben mentés és vissza a tábortűzhöz |
 
 **[ELDÖNTVE]** Felül szinte csak a játékvilág látszik, minden kijelzés az alsó
 képernyőre kerül. A képességek ezért nagy, hüvelykujjal elérhető gombok.
@@ -197,7 +197,7 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
   a mesteré. A lelőhely azé, aki előbb ér oda.
 - Egyszerre egy ital és egy étel hat. A mókás italok hatását a társak is látják.
 - Az anyag külön zsákban van. Ajándékozni a Csapat fülön lehet.
-- Mentés még nincs: kikapcsoláskor a mesterség is elvész.
+- A mesterség, az anyagok és a készletek a karakter mentésének részei.
 
 Szabályok: `source/craft.c`, a gazda dolga: `source/craft_net.c`, lelőhelyek és
 műhelyek: `source/nodes.c`, adatok: `content/`.
@@ -297,6 +297,23 @@ egyik vezetőjéhez vezetnek.
 Részletek: [vilag/VILAG.md](vilag/VILAG.md) (hangulat, helyek, szereplők,
 látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 
+## Karakterek és mentés
+
+- **[ELDÖNTVE]** Konzolonként hat karakter, a választó egy tábortűz: a koboldok
+  körülötte ülnek, a kiválasztott feláll. Törölni a név visszaírásával lehet.
+- **[ELDÖNTVE]** Új karakter 1. szintről, alap cuccal és egy képességgel indul.
+  Képességpont: 1, majd minden második szinten még egy. A 8. szint alattiak
+  gyengébb ellenfelekkel harcolnak, a Bányarém a csapat legerősebbjéhez igazodik.
+- **[ELDÖNTVE]** Automatikus mentés minden változás után, kis ikonnal. A hely
+  percenként mentődik. Csarnokból, harcból kilépve biztonságos helyen folytatod.
+- **[ELDÖNTVE]** Közös láda Alsókortyban, 40 tárgynak.
+- Minden fájl két példányban van, felváltva íródnak, ellenőrző összeggel: ha írás
+  közben elmegy az áram, az előző állás él. Sérült mentést a játék jelez, újabb
+  változat mentéséhez nem nyúl.
+- A mentés formátuma: `source/save.h`. A `SaveHero` csak a végén bővíthető, vagy
+  növelni kell a `SAVE_VERSION`-t, és átalakítani a régit. Tárgy-, anyag- és
+  készletazonosítót nem szabad átszámozni.
+
 ## Közös játék
 
 - **[ELDÖNTVE]** Helyi vezeték nélküli kapcsolat, 3 játékos, internet nélkül.
@@ -305,9 +322,12 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - **[JAVASLAT]** A csoport a gazda környékén marad, mert a mobokat ő számolja.
   Dungeonbe együtt mennek. Aki mást csinálna, kilép és egyedül folytatja.
   *(A folyamatos világ miatt módosult, a hálózattal még egyeztetni kell.)*
-- **[JAVASLAT]** A karakter mindig a saját konzol SD-kártyáján van, így
+- **[ELDÖNTVE]** A karakter mindig a saját konzol SD-kártyáján van, így
   ugyanaz a karakter játszik egyedül és közösen. Ha a kapcsolat megszakad,
   senki nem veszít haladást.
+- **[ELDÖNTVE]** A szintkülönbség közös játékban nem számít, mint a WoW-ban.
+- A csatlakozó a mentett állását apró darabokban küldi a válaszcsomagjaiban, a
+  gazda addig nem engedi be, amíg az egész meg nem érkezett (`source/carry.h`).
 - Mivel mindenki a saját mentését tárolja, csalni lehet. Barátok között ez rendben van.
 - Mindenkinél azonos verziójú ROM kell, a kapcsolódás ezt ellenőrzi.
 
@@ -395,12 +415,12 @@ Külön modulokban vannak, így nem ütköznek.
 A [tesztaréna](README.md#koboldkészítő-és-aréna-3-as-protokoll) a négy alapkaszt
 mellett Árnyékpengével és Rúnavárral is játszható. A fegyverválasztást a kaszt
 határozza meg. A harmadik támadás fegyverenként eltérő területi hatást indít.
-A 10-es kezdőszint és a garantált fegyverfejlődés csak az aréna tesztbeállítása.
+A garantált fegyverfejlődés csak az aréna tesztbeállítása.
 
 ## Közös 3D világpróba [JAVASLAT]
 
 A világ egyetlen 480×384 mezős rács (`source/regions.h`): az otthoni három
 kontinens 304×320 mező, mellette a két 160×152-es portálvilág, a kültér alatt
 tizenöt szoba és kilenc csarnok. A helyek rajza a `content/places.def`, a tájaké a
-`content/world.def` és a `content/pieces.def`. A történeti kapuk működnek, a
-mentés még hátravan: kilépéskor a főszál állása is elvész. A tartalmi terv marad a vilag/ alatt.
+`content/world.def` és a `content/pieces.def`. A történeti kapuk működnek,
+a főszál állása a karakterrel mentődik. A tartalmi terv marad a vilag/ alatt.
