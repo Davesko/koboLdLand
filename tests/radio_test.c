@@ -1,0 +1,201 @@
+// Két konzol egy játékban: az igazi net.c fut két folyamatban, köztük egy
+// veszteséges műrádióval. A csatlakozó a mentett állásával érkezik, és semmi
+// nem ronthatja el. Futtatás: make test
+
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "../source/net.c"
+#include "save.h"
+#include "world.h"
+
+static int line;       // A másik konzol
+static bool hosting, on_air = true, associated;
+static WifiFromHostHandler from_host;
+static WifiFromClientHandler from_client;
+static struct { uint8_t kind, joined, live, size_low, size_high; uint8_t data[300]; } out, got;
+static int tick_count, lost_every = 3;
+
+bool Wifi_InitDefault(int flags) { (void)flags; return true; }
+void Wifi_MultiplayerFromClientSetPacketHandler(WifiFromClientHandler h) { from_client = h; }
+void Wifi_MultiplayerFromHostSetPacketHandler(WifiFromHostHandler h) { from_host = h; }
+void Wifi_RxRawReadPacket(int base, int len, void *to) { memcpy(to, got.data + base, len); }
+void Wifi_DisconnectAP(void) { associated = false; }
+int Wifi_MultiplayerHostMode(int n, int a, int b) { (void)n; hosting = true; return a > WIRE_LIMIT || b > 276; }
+int Wifi_MultiplayerClientMode(int a) { hosting = false; return a > 276; }
+void Wifi_ConnectOpenAP(Wifi_AccessPoint *ap) { (void)ap; associated = true; }
+int Wifi_GetData(int what, int size, void *to)
+{
+    (void)what;
+    for (int i = 0; i < size; i++)
+        ((uint8_t *)to)[i] = 7 * i + hosting;
+    return size;
+}
+bool Wifi_LibraryModeReady(void) { return true; }
+void Wifi_ScanMode(void) { }
+void Wifi_SetChannel(int c) { (void)c; }
+void Wifi_MultiplayerAllowNewClients(bool a) { (void)a; }
+int Wifi_BeaconStart(const char *name, uint32_t id) { (void)name; (void)id; return 0; }
+int Wifi_GetNumAP(void) { return 1; }
+int Wifi_GetAPData(int i, Wifi_AccessPoint *ap)
+{
+    (void)i;
+    *ap = (Wifi_AccessPoint){ { GAME_ID, { 'G' }, 1, 1, true } };
+    return WIFI_RETURN_OK;
+}
+uint32_t Wifi_MultiplayerGetClientMask(void) { return got.joined ? 2 : 0; }
+void Wifi_MultiplayerKickClientByAID(int aid) { (void)aid; }
+int Wifi_AssocStatus(void) { return associated ? ASSOCSTATUS_ASSOCIATED : ASSOCSTATUS_DISCONNECTED; }
+
+static int send_frame(const void *data, int size)
+{
+    if (on_air)
+    {
+        out.kind = 1;
+        out.size_low = size;
+        out.size_high = size >> 8;
+        memcpy(out.data, data, size);
+    }
+    return 0;
+}
+int Wifi_MultiplayerHostCmdTxFrame(const void *data, int size) { return send_frame(data, size); }
+int Wifi_MultiplayerClientReplyTxFrame(const void *data, int size) { return send_frame(data, size); }
+
+// Egy képkocka mindkét oldalon, egymást bevárva.
+static void frame(NetPosition at[NET_MAX_PLAYERS])
+{
+    out.kind = 0;
+    net_update();
+    if (at && (state == NET_HOSTING || state == NET_CONNECTED || state == NET_LOST))
+        net_exchange(at);
+    out.joined = associated;
+    assert(write(line, &out, sizeof(out)) == sizeof(out));
+    for (size_t have = 0; have < sizeof(got); )
+    {
+        ssize_t n = read(line, (uint8_t *)&got + have, sizeof(got) - have);
+        assert(n > 0);
+        have += n;
+    }
+    // Hol minden harmadik, hol két csomagból egy elvész.
+    ++tick_count;
+    if (!got.kind || tick_count % lost_every == 0)
+        return;
+    int size = got.size_low | got.size_high << 8;
+    if (hosting && from_client)
+        from_client(WIFI_MPTYPE_REPLY, 1, 0, size);
+    else if (!hosting && from_host && associated)
+        from_host(WIFI_MPTYPE_CMD, 0, size);
+}
+
+enum { JOINED_BY = 400, BUY = 500, QUIET = 700, BACK = 1000, GONE = 1300, END = 1800 };
+
+static void host(void)
+{
+    SaveHero h;
+    save_new(&h, "Gazda\0\0", CLASS_WARRIOR, ITEM_SWORD, 5);
+    h.carry = carry_new(CLASS_WARRIOR, 20);
+    h.carry.garas = 1000;
+    net_character(h.name, h.look, &h.equipment[0], &h.carry, 77);
+    net_gear(h.equipment, false);
+    net_host();
+    NetPosition at[3] = { { 68 * 16, 48 * 16 } };
+    bool seen = false;
+    for (int f = 0; f < END; f++)
+    {
+        on_air = f < GONE;
+        frame(at);
+        const NetReward *r = &party.view.rewards[1];
+        if (party.view.players[1].id)
+        {
+            // Ha bent van, akkor a saját állásával van bent.
+            assert(r->progress.level == 7 && r->garas >= 320 && r->rarity == RARITY_RARE);
+            assert(!memcmp(party.view.players[1].name, "Bof\x80\0\0\0", 8));
+        }
+        seen |= party.view.players[1].id && net_worn(1)[SLOT_BODY].base_id == ITEM_MAIL_BODY
+                && net_worn(1)[SLOT_BODY].rarity == RARITY_HEROIC;
+        if (f > BACK - 60 && f < BACK - 20)
+            assert(!party.view.players[1].id); // A csendes társ kiesett
+        assert(party.view.rewards[0].progress.level == 20 || !party.view.players[0].id);
+    }
+    assert(seen && party.view.bond >= 44);
+}
+
+static void client(void)
+{
+    SaveHero h;
+    Rng dice;
+    rng_init(&dice, 6);
+    save_new(&h, "Bof\x80\0\0\0", CLASS_SHAMAN, ITEM_STAFF, 9);
+    item_make(&dice, ITEM_STAFF, RARITY_RARE, 6, &h.equipment[SLOT_WEAPON]);
+    item_make(&dice, ITEM_MAIL_BODY, RARITY_HEROIC, 6, &h.equipment[SLOT_BODY]);
+    h.carry = carry_new(CLASS_SHAMAN, 7);
+    h.carry.garas = 345;
+    h.carry.xp = 123;
+    h.carry.potions = 1;
+    h.carry.bond = 44;
+    h.carry.journal.stage[LINE_MAIN] = 2;
+    net_character(h.name, h.look, &h.equipment[0], &h.carry, 5);
+    net_gear(h.equipment, false);
+    net_scan();
+    NetPosition at[3] = { [1] = { 69 * 16, 48 * 16 } };
+    at[0] = at[1];
+    bool lost = false;
+    for (int f = 0; f < END; f++)
+    {
+        on_air = f < QUIET || f >= BACK; // Közben hallgat, a gazda kiejti
+        if (state == NET_SCANNING && net_host_count())
+            net_join(0);
+        if (f == BUY || f == GONE + 400)
+            net_controls(BUY_DRINK, false, false);
+        frame(state == NET_CONNECTED || state == NET_LOST ? at : NULL);
+        if (f == JOINED_BY)
+        {
+            assert(state == NET_CONNECTED && local_slot == 1);
+            assert(party.view.rewards[0].progress.level == 20);
+        }
+        // A mentésbe kerülő állás soha, egyetlen képkockára sem romolhat el.
+        const Carry *c = net_carry();
+        int bought = f >= GONE + 400 ? 2 : f > BUY + 60 ? 1 : 0;
+        assert(c->level == 7 && c->xp == 123 && c->journal.stage[LINE_MAIN] == 2 && c->bond >= 44);
+        assert(c->garas <= 345 && c->garas >= 295 && (f % 100 || c->garas == 345 - 25 * bought));
+        lost |= state == NET_LOST;
+    }
+    assert(lost && net_carry()->potions == 3 && party.view.rewards[local_slot].rarity == RARITY_RARE);
+}
+
+int main(void)
+{
+    world_init();
+    for (int run = 0; run < 3; run++)
+    {
+        int pair[2];
+        assert(!socketpair(AF_UNIX, SOCK_STREAM, 0, pair));
+        fflush(stdout);
+        pid_t child = fork();
+        assert(child >= 0);
+        lost_every = run == 0 ? 1000000 : run == 1 ? 3 : 2;
+        line = pair[!child];
+        close(pair[!!child]);
+        if (!child)
+        {
+            client();
+            _exit(0);
+        }
+        host();
+        int status;
+        waitpid(child, &status, 0);
+        assert(WIFEXITED(status) && !WEXITSTATUS(status));
+        close(line);
+        // A következő menet tiszta lappal indul.
+        net_leave();
+        memset(&got, 0, sizeof(got));
+        memset(&out, 0, sizeof(out));
+        tick_count = 0;
+    }
+    puts("Rádió: a mentett karakter épségben oda-vissza");
+    return 0;
+}

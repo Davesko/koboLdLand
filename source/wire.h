@@ -16,7 +16,8 @@
 typedef struct
 {
     uint16_t sequence;
-    uint8_t part, spare;
+    uint8_t part;
+    uint8_t who[NET_MAX_PLAYERS]; // Kiké a helyek adatai, lásd wire_tag()
     uint8_t data[268];
 } WirePacket;
 
@@ -24,6 +25,7 @@ _Static_assert(sizeof(WirePacket) <= WIRE_LIMIT, "Nem fér el a wifi csomagjába
 
 int wire_turn(int turn); // Az ennyiedik képkockában melyik rész megy
 void wire_pack(const HostPacket *view, int part, WirePacket *out);
+uint8_t wire_tag(uint32_t id); // 0: üres hely
 bool wire_unpack(const WirePacket *in, HostPacket *view); // Hamis, ha hibás
 
 #endif
