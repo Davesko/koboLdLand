@@ -146,7 +146,7 @@ ASFLAGS		+= -x assembler-with-cpp $(INCLUDEFLAGS) $(DEFINES) \
 		   -specs=$(SPECS)
 
 CFLAGS		+= $(WARNFLAGS) $(INCLUDEFLAGS) $(DEFINES) \
-		   $(ARCH) -O2 -ffunction-sections -fdata-sections \
+		   $(ARCH) -Os -ffunction-sections -fdata-sections \
 		   -specs=$(SPECS)
 
 CXXFLAGS	+= $(WARNFLAGS) $(INCLUDEFLAGS) $(DEFINES) \
@@ -176,6 +176,11 @@ endif
 OBJS_SOURCES	:= $(addsuffix .o,$(addprefix $(BUILDDIR)/,$(SOURCES_S))) \
 		   $(addsuffix .o,$(addprefix $(BUILDDIR)/,$(SOURCES_C))) \
 		   $(addsuffix .o,$(addprefix $(BUILDDIR)/,$(SOURCES_CPP)))
+
+# Az alap DS memóriája szűk. A gyakran futó rajzolás és szimuláció
+# marad sebességre optimalizálva, a többi C modul méretre fordul.
+FAST_C := world_draw gfx creature fx camera net net_party explore hero arena panel ui
+$(addprefix $(BUILDDIR)/source/,$(addsuffix .c.o,$(FAST_C))): CFLAGS += -O2
 
 OBJS		:= $(OBJS_ASSETS) $(OBJS_SOURCES)
 
