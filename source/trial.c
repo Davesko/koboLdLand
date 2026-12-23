@@ -36,10 +36,10 @@ int trial_size(const NetParty *p)
 // próbákra, de a bőszülésig is le lehessen győzni.
 int trial_health(const NetParty *p, int hall)
 {
-    static const uint16_t group[HALL_COUNT] = { 450, 380, 320, 420, 380, 260, 190, 180, 110 };
+    static const uint16_t group[HALL_COUNT] = { 450, 380, 320, 420, 380, 260, 190, 180, 110, 110, 85, 65 };
     if (p->view.trial.mode == TRIAL_GROUP)
         return group[hall];
-    return hall < 6 ? 100 : 67;
+    return hall < 6 ? 100 : hall < 10 ? 67 : hall == 10 ? 60 : 50;
 }
 
 bool trial_held(const NetParty *p, int i) { return p->view.trial.captive == i + 1; }

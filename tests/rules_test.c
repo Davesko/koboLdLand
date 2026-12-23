@@ -97,6 +97,18 @@ static void test_loot(void)
 {
     Rng rng;
     rng_init(&rng, 7);
+    // Minden új, nem egyedi darab ténylegesen kisorsolható a saját kasztjának.
+    bool seen[ITEM_SUN_SHIELD+1]={0};
+    for(int c=0;c<content_class_count;c++)
+        for(int i=0;i<5000;i++)
+        {
+            Item sample;
+            CHECK(loot_roll(&rng,content_mob(MOB_MINE_BRUTE),30,content_classes[c].id,&sample));
+            CHECK(!item_unique(sample.base_id) && sample.base_id<=ITEM_SUN_SHIELD);
+            if(sample.base_id<=ITEM_SUN_SHIELD) seen[sample.base_id]=true;
+        }
+    for(int i=ITEM_BRASS_HEAD;i<=ITEM_SUN_SHIELD;i++) CHECK(seen[i]!=item_unique(i));
+    rng_init(&rng,7);
     const MobDef *wolf = content_mob(MOB_WOLF);
     const MobDef *boss = content_mob(MOB_MINE_BRUTE);
 

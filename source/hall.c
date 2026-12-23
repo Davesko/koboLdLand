@@ -8,6 +8,19 @@
 #include "net_party.h"
 #include "regions.h"
 
+// A régi szörnyazonosítók a mentések miatt nem tolódhatnak el.
+int hall_boss(int index)
+{
+    return index<9 ? MOB_MOTHER+index : MOB_ECHO+index-9;
+}
+
+int hall_index(int kind)
+{
+    if(kind>=MOB_MOTHER && kind<=MOB_CLOSING) return kind-MOB_MOTHER;
+    if(kind>=MOB_ECHO && kind<=MOB_PRISM) return 9+kind-MOB_ECHO;
+    return -1;
+}
+
 static const uint8_t goals[HALL_COUNT][2] = {
     { GOAL_GATHER, GOAL_NONE },   // Spórakert
     { GOAL_HOLD, GOAL_NONE },     // Salakverem
@@ -18,6 +31,9 @@ static const uint8_t goals[HALL_COUNT][2] = {
     { GOAL_GATHER, GOAL_RUNES },  // Vámház
     { GOAL_HOLD, GOAL_GATHER },   // Behajtóiroda
     { GOAL_PLATES, GOAL_RUNES },  // Záróra
+    { GOAL_RUNES, GOAL_PLATES },
+    { GOAL_PLATES, GOAL_GATHER },
+    { GOAL_HOLD, GOAL_PLATES },
 };
 
 // Az első kettő az elején jön, fél élet alatt mind a négy.
@@ -31,6 +47,9 @@ static const uint8_t blows[HALL_COUNT][4] = {
     { BLOW_HALF, BLOW_SOAK, BLOW_MARKS, BLOW_CROSS },
     { BLOW_MARKS, BLOW_NEAR, BLOW_SOAK, BLOW_CROSS },
     { BLOW_SOAK, BLOW_CROSS, BLOW_DONUT, BLOW_HALF },
+    { BLOW_BELT, BLOW_NEAR, BLOW_BELT, BLOW_DONUT },
+    { BLOW_MARKS, BLOW_HALF, BLOW_BELT, BLOW_SOAK },
+    { BLOW_CROSS, BLOW_BELT, BLOW_MARKS, BLOW_SOAK },
 };
 
 int hall_goal(int hall, int wave)
@@ -200,9 +219,9 @@ int hall_windup(NetParty *p)
 {
     HallView *h = &p->view.hall;
     const ArenaMob *m = &p->view.mobs[0];
-    int hall = m->kind - MOB_MOTHER;
+    int hall = hall_index(m->kind);
     bool angry = m->hp * 2 < m->max_hp;
-    static const uint8_t time[] = { 0, 48, 66, 60, 72, 52, 110 };
+    static const uint8_t time[] = { 0, 48, 66, 60, 72, 52, 110, 64 };
     h->blow = blows[hall][p->blow++ % (angry ? 4 : 2)];
     h->span = time[h->blow];
     if (angry && h->blow != BLOW_SOAK)
@@ -238,6 +257,7 @@ bool blow_hits(const HallView *h, int boss_x, int boss_z, int x, int z)
     int dx = x - boss_x, dz = z - boss_z, d = dx * dx + dz * dz;
     switch (h->blow)
     {
+        case BLOW_BELT: return d >= 40*40 && d <= 88*88;
         case BLOW_NEAR:  return d <= BLOW_NEAR_R * BLOW_NEAR_R;
         case BLOW_DONUT: return d > BLOW_DONUT_R * BLOW_DONUT_R;
         case BLOW_CROSS: return abs(x) < BLOW_CROSS_R || abs(z) < BLOW_CROSS_R;
@@ -297,6 +317,12 @@ void hall_strike(NetParty *p)
             continue;
         }
         fighter_hit(&p->rng, &p->enemy[0], hero, 125);
+        if (m->kind == MOB_ECHO && h->blow == BLOW_BELT)
+            fighter_add_status(hero, STATUS_SLOW, 25, 72);
+        if (m->kind == MOB_BRINE)
+            fighter_add_status(hero, STATUS_POISON, 5, 120);
+        if (m->kind == MOB_PRISM && h->blow == BLOW_MARKS)
+            hero->mana = hero->mana > 12 ? hero->mana - 12 : 0;
         if (m->kind == MOB_MOTHER)
             fighter_add_status(hero, STATUS_POISON, 4, 180);
         if (m->kind == MOB_CANTOR)
@@ -340,6 +366,6 @@ const char *hall_goal_text(const HallView *h)
 const char *hall_blow_text(int blow)
 {
     static const char *texts[] = { NULL, "Csapás! Távolodj", "Hullám! Bújj hozzá", "Tűz! Le az utakról",
-                                   "Át a másik oldalra!", "Ki a körből!", "Álljatok a körbe!" };
-    return blow <= BLOW_SOAK ? texts[blow] : NULL;
+                                   "Át a másik oldalra!", "Ki a körből!", "Álljatok a körbe!", "Ki a vörös gyűrűből!" };
+    return (unsigned)blow <= BLOW_BELT ? texts[blow] : NULL;
 }

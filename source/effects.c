@@ -102,9 +102,12 @@ static void emit_from_props(int32_t x, int32_t z, int frame)
     int cell_x = x >> 12, cell_z = z >> 12;
     for (int cz = cell_z - 9; cz <= cell_z + 9; cz++)
     {
+        const Chunk *chunk = NULL;
         for (int cx = cell_x - 9; cx <= cell_x + 9; cx++)
         {
-            const Chunk *chunk = world_chunk(cx >> 3, cz >> 3);
+            // Darabonként egyszer keresi ki, nem mezőnként.
+            if (cx == cell_x - 9 || (cx & 7) == 0)
+                chunk = world_chunk(cx >> 3, cz >> 3);
             if (!chunk)
                 continue;
             int prop = chunk->prop[cz & 7][cx & 7];
@@ -217,7 +220,9 @@ void effects_update(int32_t x, int32_t z, int frame)
 static bool drawable(const Particle *p)
 {
     int32_t dx = p->x - gfx_origin[0], dz = p->z - gfx_origin[2];
-    return p->life && dx > -FX(14) && dx < FX(14) && dz > -FX(14) && dz < FX(14);
+    // A ráhagyás a lap mérete, és hogy lefelé nézve kicsit szélesebben látni.
+    return p->life && dx > -FX(14) && dx < FX(14) && dz > -FX(14) && dz < FX(14)
+        && gfx_visible(p->x, p->z, p->size + FX(2));
 }
 
 void effects_draw(void)

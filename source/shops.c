@@ -16,7 +16,7 @@ static bool sells(int ware, const ItemDef *item)
     #define K(name) (1u << KIND_##name)
     uint32_t kinds = 1u << item->kind;
     bool jewel = item->slot == SLOT_RING || item->slot == SLOT_AMULET;
-    if (item->id > ITEM_HAMMER) // Az egyedi fegyverek nem eladók
+    if (item_unique(item->id) || item->id > ITEM_SUN_SHIELD) // Az egyedi munkák nem eladók
         return false;
     switch (ware)
     {
@@ -38,17 +38,26 @@ Item shop_item(int shop, int slot)
     if (shop < 0 || shop >= SHOP_COUNT || slot < 0 || slot >= SHOP_SLOTS)
         return out;
     int level = shops[shop].low + (shops[shop].high - shops[shop].low) * slot / (SHOP_SLOTS - 1);
-    int fits[64], n = 0;
-    for (int i = 0; i < content_item_count && n < 64; i++)
+    int n = 0;
+    for (int i = 0; i < content_item_count; i++)
         if (sells(shops[shop].ware, &content_items[i]) && content_items[i].min_level <= level)
-            fits[n++] = content_items[i].id;
+            ++n;
     if (!n)
         return out;
     Rng rng;
     rng_init(&rng, 7001 + shop * 131 + slot * 17);
     // Hetes lépésekkel jár körbe, így egy boltban nem ismétlődik a kínálat.
     int step = n % 7 ? 7 : 5;
-    item_make(&rng, fits[(shop * 3 + slot * step) % n], slot % 3 == 2 ? RARITY_FINE : RARITY_COMMON, level, &out);
+    int pick = (shop * 3 + slot * step) % n;
+    for (int i = 0; i < content_item_count; i++)
+    {
+        const ItemDef *item = &content_items[i];
+        if (item->min_level <= level && sells(shops[shop].ware, item) && pick-- == 0)
+        {
+            item_make(&rng, item->id, slot % 3 == 2 ? RARITY_FINE : RARITY_COMMON, level, &out);
+            break;
+        }
+    }
     return out;
 }
 

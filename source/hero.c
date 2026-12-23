@@ -213,7 +213,7 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     bool moving = right || forward;
     // A kamerához képest: jobbra a -90 fok.
     int16_t direction = camera->yaw + fx_heading(-right, forward);
-    int32_t ground = world_height(hero->x, hero->z);
+    int32_t ground = world_floor(hero->x, hero->z, hero->y);
     bool grounded = hero->y <= ground || pose->swimming;
 
     if (pose->attack)
@@ -259,7 +259,7 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     if (moving || camera->locked)
         hero->yaw += (int16_t)(direction - hero->yaw) / 4;
 
-    ground = world_height(hero->x, hero->z);
+    ground = world_floor(hero->x, hero->z, hero->y);
     bool deep = ground < SWIM_Y;
     int32_t floor = deep ? SWIM_Y : ground;
     if (grounded && hero->vy <= 0)
@@ -318,7 +318,7 @@ static void draw_rider(const Hero *hero, int frame)
 void hero_draw(const Hero *hero, int frame)
 {
     // Árnyék a talajon, hogy ugrásnál látszódjon, hova érkezik.
-    int32_t ground = world_height(hero->x, hero->z) + 80;
+    int32_t ground = world_floor(hero->x, hero->z, hero->y) + 80;
     if (!hero->pose.swimming)
     {
         v16 x = VIEW_X(hero->x), y = VIEW_Y(ground), z = VIEW_Z(hero->z), s = hero->mount ? FX(0.36) : FX(0.16);

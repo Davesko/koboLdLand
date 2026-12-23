@@ -125,7 +125,7 @@ typedef struct
 typedef enum
 {
     PERK_NONE, PERK_SLOW, PERK_EXECUTE, PERK_POISON, PERK_LEECH, PERK_MANA, PERK_COMBO, PERK_STUN,
-    PERK_FAR, PERK_TRIPLE, PERK_MANA3, PERK_HEAL3, PERK_GUARD, PERK_WAVE
+    PERK_FAR, PERK_TRIPLE, PERK_MANA3, PERK_HEAL3, PERK_GUARD, PERK_WAVE, PERK_BRAND, PERK_DRAIN, PERK_CHILL
 } PerkId;
 
 typedef struct
@@ -211,6 +211,7 @@ const ClassDef *content_class(int id);
 int weapon_family(int id); // A hét alapfegyver egyike: ikon, hang és kombó
 const Perk *weapon_perk(int id); // Sosem NULL: hatás nélkül PERK_NONE
 bool item_unique(int id);
+bool item_plain(int id);              // Sima zsákmány: nem ereklye, nem egyedi, nem készlet
 const ItemDef *content_item(int id);
 const AffixDef *content_affix(int id);
 const RarityDef *content_rarity(int id);

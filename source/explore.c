@@ -407,6 +407,7 @@ static void update(Input input)
         input.pressed&=~KEY_A;
     }
     work(h,&input,&action);
+    panel_zoom_drag(&input);
     if(input.pressed&KEY_TOUCH)
     {
         int x=input.touch_x,y=input.touch_y;
@@ -586,17 +587,21 @@ static void draw(void)
     {
         Hero *other=&heroes[i];
         if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
-        gfx_paint_use(scene==PLAY || scene==LOBBY || (scene==CREATE && creator_restyling())?i:-1);
-        hero_draw(other,frame);
-        gfx_paint_use(-1);
-        if(scene==PLAY)
+        // Aki a kamera mögött van, nem kell. Az állata viszont előrébb is járhat.
+        if(i==local || gfx_visible(other->x,other->z,FX(4)))
         {
-            const PlayerPacket *a=&net_party()->players[i];
-            int own=craft_gather.node>=0 || craft_panel_busy();
-            int set=i==local?set_full(h->equipment):a->work>>4;
-            if(set && other->pose.roll && frame%2==0)
-                effects_trail(other->x,other->y+FX(0.4),other->z,set_color(set),700);
-            if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work&WORK_MASK,frame);
+            gfx_paint_use(scene==PLAY || scene==LOBBY || (scene==CREATE && creator_restyling())?i:-1);
+            hero_draw(other,frame);
+            gfx_paint_use(-1);
+            if(scene==PLAY)
+            {
+                const PlayerPacket *a=&net_party()->players[i];
+                int own=craft_gather.node>=0 || craft_panel_busy();
+                int set=i==local?set_full(h->equipment):a->work>>4;
+                if(set && other->pose.roll && frame%2==0)
+                    effects_trail(other->x,other->y+FX(0.4),other->z,set_color(set),700);
+                if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work&WORK_MASK,frame);
+            }
         }
         if(scene==PLAY) stable_draw(other,i,i==local?stable_mine.pet:net_party()->players[i].pet&15,frame);
     }

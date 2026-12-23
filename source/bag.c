@@ -198,6 +198,7 @@ static int item_ramp(const Item *item)
 static int item_icon(const ItemDef *def)
 {
     if (def->slot == SLOT_WEAPON) return weapon_family(def->id)-1;
+    if (def->kind == KIND_SHIELD) return ITEM_SHIELD-1;
     if (def->id <= ITEM_TALISMAN)
         return def->id - 1;
     switch (def->slot)
@@ -288,6 +289,7 @@ static int hair_layer(int hair)
 static void draw_doll(const Hero *hero)
 {
     const Item *worn = hero->equipment;
+    const ItemDef *offhand = content_item(worn[SLOT_OFFHAND].base_id);
     const ItemDef *head = content_item(worn[SLOT_HEAD].base_id);
     const ItemDef *body = content_item(worn[SLOT_BODY].base_id);
     const KoboldLook *look = &hero->look;
@@ -299,8 +301,11 @@ static void draw_doll(const Hero *hero)
     doll_layer(DOLL_BODY, skin);
     doll_item(&worn[SLOT_LEGS], DOLL_LEGS);
     if (body)
-        doll_item(&worn[SLOT_BODY], body->kind == KIND_PLATE ? DOLL_PLATE
-                                    : body->kind == KIND_CLOTH ? DOLL_ROBE : DOLL_SOFT);
+    {
+        int layer=body->kind==KIND_PLATE?DOLL_PLATE:body->kind==KIND_CLOTH?DOLL_ROBE:DOLL_SOFT;
+        tint(RAMP_FREE+3,gear_of(&worn[SLOT_BODY]).main);
+        doll_layer(layer,RAMP_FREE+3);
+    }
     if (head)
         doll_item(&worn[SLOT_HEAD], head->kind == KIND_PLATE ? DOLL_HELMET
                                     : head->kind == KIND_CLOTH ? DOLL_HAT : DOLL_HOOD);
@@ -312,7 +317,7 @@ static void draw_doll(const Hero *hero)
         doll_layer(DOLL_HORNS, horn);
     doll_item(&worn[SLOT_WEAPON], DOLL_WEAPON + weapon_family(worn[SLOT_WEAPON].base_id) - ITEM_SWORD);
     doll_item(&worn[SLOT_OFFHAND],
-              worn[SLOT_OFFHAND].base_id == ITEM_SHIELD ? DOLL_SHIELD : DOLL_TALISMAN);
+              offhand && offhand->kind == KIND_SHIELD ? DOLL_SHIELD : DOLL_TALISMAN);
     doll_item(&worn[SLOT_HANDS], DOLL_HANDS);
 
     char level[16];
@@ -386,7 +391,10 @@ static void draw_info(const Hero *hero)
     {
         char rarity[24];
         snprintf(rarity, sizeof(rarity), "%d. %s", hero_item_level(item), ui_name(content_rarity(item->rarity)->name));
-        ui_text(9, 113, ui_name(content_item(item->base_id)->name), UI_INK, false);
+        const char *name=ui_name(content_item(item->base_id)->name);
+        if(ui_text_width(name)+ui_text_width(rarity)>139)
+            snprintf(rarity,sizeof(rarity),"%d.",hero_item_level(item));
+        ui_text(9, 113, name, UI_INK, false);
         ui_text(152 - ui_text_width(rarity), 113, rarity, UI_RAMP(RAMP_RARITY + item->rarity, 0), false);
     }
     else

@@ -56,7 +56,7 @@ static int residents(uint8_t out[ENTRIES])
     int n = 0;
     if (halls)
     {
-        out[n++] = MOB_MOTHER + hall;
+        out[n++] = hall_boss(hall);
         for (int i = 0; i < 3; i++)
         {
             int kind = hall_guard(hall, i), k = 0;
@@ -157,8 +157,8 @@ void guide_draw(const Hero *h)
     const char *name = halls ? gates[HALL_GATE + 2 * hall].label : region_name(land);
     if (halls)
     {
-        low = content_mob(MOB_MOTHER + hall)->min_level;
-        high = content_mob(MOB_MOTHER + hall)->max_level;
+        low = content_mob(hall_boss(hall))->min_level;
+        high = content_mob(hall_boss(hall))->max_level;
     }
     else
         region_levels(land, &low, &high);

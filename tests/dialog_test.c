@@ -266,12 +266,48 @@ static void test_flow(void)
     town_draw(TAVERN_X * FX_ONE, (TAVERN_Z - 2) * FX_ONE, 0);
 }
 
+static void test_deep_quests(void)
+{
+    town_close();
+    memset(&packet,0,sizeof(packet));
+    Journal *j=&packet.rewards[0].journal;
+    j->stage[LINE_VELVET]=5;
+    const Npc *giver=town_giver(LINE_VELVET);
+    const char *guides[]={"Réz Rudi","Sós Lili","Fényes Pál"};
+    for(int i=0;i<3;i++)
+    {
+        const Quest *q=journal_current(j,LINE_VELVET);
+        CHECK(q && q->mob==MOB_ECHO+i,"alvilági cél");
+        if(!q) return;
+        CHECK(town_role(giver,j)[0]=='!',"új küldetés");
+        town_open(giver);
+        play();
+        town_panel(0);
+        CHECK(town_confirm()==ACCEPT+LINE_VELVET,"felvétel");
+        CHECK(journal_take(j,LINE_VELVET),"napló");
+        int x,z;
+        CHECK(town_goal(j,LINE_VELVET,&x,&z) && x==q->x && z==q->z,"út a kapuhoz");
+        town_open(find(guides[i]));
+        CHECK(play()>=4,guides[i]);
+        journal_update(j,x*16,z*16,q->mob,0);
+        CHECK(town_role(giver,j)[0]=='?',"jutalom vár");
+        CHECK(town_goal(j,LINE_VELVET,&x,&z) && x==giver->x && z==giver->z,"vissza a megbízóhoz");
+        town_open(giver);
+        play();
+        town_panel(0);
+        CHECK(town_confirm()==CLAIM+LINE_VELVET,"leadás");
+        CHECK(journal_claim(j,LINE_VELVET)==q,"jutalom");
+        town_close();
+    }
+}
+
 int main(void)
 {
     world_init();
     test_lines();
     test_places();
     test_flow();
+    test_deep_quests();
     if (failures)
         printf("%d hiba a párbeszédekben\n", failures);
     else

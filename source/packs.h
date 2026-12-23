@@ -11,7 +11,7 @@
 #define PACK_MAX   5 // Egy tábor legfeljebb ekkora
 #define PACK_KINDS 3 // Ennyiféle szörny él egy vidéken
 #define RARE_FIRST MOB_OLD_WOLF
-#define RARE_LAST  MOB_VAKSI
+#define RARE_LAST  MOB_VIKTOR
 
 typedef struct
 {

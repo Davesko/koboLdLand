@@ -1,4 +1,5 @@
 #include "sky.h"
+#include "load.h"
 
 #include <nds.h>
 
@@ -44,11 +45,11 @@ static const struct { Phase sky; uint8_t zenith,horizon,light; } moods[MOODS] = 
 static int day_time;
 
 // A mélység a távolsággal egyenletes (W-puffer), egy lépés negyed mező. A köd
-// a 15. mezőnél kezdődik, és a 23. mezőnél zár be mindent, ahol a világ véget ér.
+// Az utolsó nyolc mező a terheléshez igazodó ködsáv.
 static void fog(void)
 {
     glFogShift(10);
-    glFogOffset(15 * 4);
+    glFogOffset((23 - 8 * load_ease() / 31) * 4);
     for (int i = 0; i < 32; i++)
         glFogDensity(i, i * 4);
     glFogDensity(31, 127);
@@ -248,7 +249,7 @@ void sky_draw(const Camera *camera)
 
     glPushMatrix();
     gfx_translate(camera->x, camera->y, camera->z);
-    glScalef32(2 * FX_ONE, 2 * FX_ONE, 2 * FX_ONE); // A legtávolabbi mező mögé
+    glScalef32(FX(2.4), FX(2.4), FX(2.4)); // A legtávolabbi mező mögé
 
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(1));
     glBegin(GL_QUADS);

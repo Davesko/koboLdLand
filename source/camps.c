@@ -114,13 +114,17 @@ static void promise(int x, int z, int kind)
 static void find_places(void)
 {
     // Kis helyek, amiket a rács kihagyna, de küldetés vezet oda.
-    enum { FIXED = 4 };
-    static const int16_t fixed[FIXED][2] = { { 11, 99 }, { 27, 147 }, { IN_ROOM(MINE, 7, 8) }, { 108, 42 } };
+    static const int16_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { IN_ROOM(MINE, 7, 8) }, { 108, 42 },
+                                        { 104, 176 }, { 108, 240 }, { 108, 280 },
+                                        { 103, 232 }, { 113, 231 }, { 101, 245 }, { 114, 248 }, // Borostyánlépcső
+                                        { 100, 277 }, { 113, 271 }, { 112, 288 } };             // Vihartű
+    enum { FIXED = sizeof(fixed) / sizeof(fixed[0]) };
     static const struct { int16_t x, z; uint8_t kind; } wanted[] = {
         { 52, 52, MOB_SLIME }, { 52, 52, MOB_WOLF }, { 44, 132, MOB_GOOSE }, { 12, 100, MOB_BONES },
         { 108, 44, MOB_REEF_CRAB }, { 172, 52, MOB_LAVA_GIANT }, { 260, 52, MOB_WARDEN_ICE }, { 58, 203, MOB_SHADE },
         { 166, 203, MOB_MAGMA }, { 250, 187, MOB_FROST }, { 52, 108, MOB_SLIME }, { 60, 108, MOB_SPORE },
-        { 362, 72, MOB_WILD_PIANO }, { 362, 233, MOB_STUB },
+        { 362, 72, MOB_WILD_PIANO }, { 362, 233, MOB_STUB }, { 104, 176, MOB_LANTERN }, { 108, 240, MOB_SANDMAGE },
+        { 108, 240, MOB_SCARAB }, { 108, 280, MOB_THUNDERBIRD }, { 108, 280, MOB_RIMEWOLF },
     };
     count = 0;
     for (int i = 0; i < FIXED; i++)
@@ -506,13 +510,16 @@ static void patrol(NetParty *p, int j)
 static bool quick(int kind)
 {
     kind = mob_base(kind);
-    return kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE || kind == MOB_SHADE;
+    return kind == MOB_HART || kind == MOB_RIMEWOLF || kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE
+           || kind == MOB_SHADE;
 }
 
 int mob_reach(int kind)
 {
     switch (mob_base(kind))
     {
+        case MOB_SANDMAGE: return 78;
+        case MOB_LANTERN: case MOB_THUNDERBIRD: return 62;
         case MOB_EMBER: case MOB_SPORE: return 68;
         case MOB_WISP: case MOB_FROST: return 60;
         default: if (giant_kind(kind)) return 36;

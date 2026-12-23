@@ -49,6 +49,12 @@ static const struct
                  { { MOB_BAT, 4, 5, 4 }, { MOB_SPORE, 2, 3, 2 } } },
     [ABYSS] = { "Tengerfenék", 18, 26, MOB_VAKSI, 568, 88, 90,
                 { { MOB_ANGLER, 1, 1, 4 }, { MOB_REEF_CRAB, 2, 3, 3 } } },
+    [HARTWOOD] = { "Szarvasliget", 10, 14, MOB_AGOSTON, 104, 162, 24,
+                   { { MOB_HART, 1, 2, 4 }, { MOB_LANTERN, 2, 3, 3 } } },
+    [AMBER] = { "Borostyánlépcső", 14, 18, MOB_BORBALA, 108, 226, 26,
+                { { MOB_SCARAB, 1, 2, 4 }, { MOB_SANDMAGE, 1, 1, 3 } } },
+    [STORMPEAK] = { "Vihartű", 18, 23, MOB_VIKTOR, 108, 266, 26,
+                    { { MOB_RIMEWOLF, 2, 3, 4 }, { MOB_THUNDERBIRD, 1, 1, 3 } } },
 };
 
 const Pack *region_pack(int area, int slot)
@@ -92,7 +98,7 @@ int mob_base(int kind)
     static const uint8_t like[] = {
         MOB_WOLF, MOB_REEF_CRAB, MOB_LAVA_GIANT, MOB_WARDEN_ICE, MOB_SPORE, MOB_SLIME, MOB_BONES, MOB_GOOSE,
         MOB_SHADE, MOB_MAGMA, MOB_FROST, MOB_WILD_PIANO, MOB_STUB, MOB_STUMP, MOB_SCORPION, MOB_PUFFER,
-        MOB_BAT, MOB_ANGLER,
+        MOB_BAT, MOB_ANGLER, MOB_HART, MOB_SCARAB, MOB_THUNDERBIRD,
     };
     _Static_assert(sizeof(like) == RARE_LAST - RARE_FIRST + 1, "Minden ritkának kell egy faj");
     return mob_rare(kind) ? like[kind - RARE_FIRST] : kind;
@@ -103,6 +109,7 @@ bool mob_social(int kind)
     switch (mob_base(kind))
     {
         case MOB_GOOSE: case MOB_BAT: case MOB_WISP: case MOB_SPORE: case MOB_BONES: case MOB_STUMP: case MOB_FROST:
+        case MOB_RIMEWOLF: case MOB_LANTERN:
             return true;
         default:
             return false;
@@ -114,8 +121,9 @@ int mob_notice(int kind)
     switch (mob_base(kind))
     {
         case MOB_SLIME: return 40; // Lusta: szinte rá kell lépni
-        case MOB_WOLF: case MOB_LYNX: case MOB_ANGLER: return 88;
-        case MOB_REEF_CRAB: case MOB_PUFFER: case MOB_STUMP: return 56;
+        case MOB_WOLF: case MOB_LYNX: case MOB_ANGLER: case MOB_RIMEWOLF: case MOB_THUNDERBIRD: return 88;
+        case MOB_HART: return 40; // Legel, amíg nem zavarják
+        case MOB_REEF_CRAB: case MOB_PUFFER: case MOB_STUMP: case MOB_SCARAB: return 56;
         case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: case MOB_STUB: case MOB_WILD_PIANO: return 72;
         default: return 80;
     }
@@ -125,7 +133,7 @@ int mob_roam(int kind)
 {
     switch (mob_base(kind))
     {
-        case MOB_WOLF: case MOB_LYNX: case MOB_SCORPION: case MOB_ANGLER: return 80; // Magányos kóborlók
+        case MOB_WOLF: case MOB_LYNX: case MOB_SCORPION: case MOB_ANGLER: case MOB_HART: case MOB_THUNDERBIRD: return 80; // Magányos kóborlók
         case MOB_SLIME: case MOB_BONES: return 26;
         default: return 40;
     }

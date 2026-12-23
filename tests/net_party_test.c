@@ -484,7 +484,7 @@ static ArenaMob *face_boss(int hall, int players, bool group, int level)
         v->hall.need = 0;
         for (int t = 0; t < 300 && v->wave == wave; t++) tick(1);
     }
-    assert(v->wave == 2 && v->mobs[0].kind == MOB_MOTHER + hall);
+    assert(v->wave == 2 && v->mobs[0].kind == hall_boss(hall));
     return &v->mobs[0];
 }
 
@@ -599,13 +599,13 @@ static void test_loot(void)
             {
                 assert(content_item(d[k].what));
                 if (set_of(d[k].what)) set_pieces |= 1 << (d[k].what - ITEM_BOUNCER_HEAD);
-                if (item_unique(d[k].what)) uniques |= 1 << (d[k].what - ITEM_STOOL);
+                if (item_unique(d[k].what)) uniques |= 1 << (d[k].what <= ITEM_STAMP ? d[k].what - ITEM_STOOL : 12 + d[k].what - ITEM_SUNEDGE);
             }
         }
         assert(junk && (skin || boss_kind(id) || id == MOB_MINE_BRUTE));
         for (int o = m + 1; o < content_mob_count; o++) assert(content_mobs[o].id != id);
     }
-    assert(set_pieces == 0xffff && uniques == 0xfff); // Mindegyik megszerezhető
+    assert(set_pieces == 0xffff && uniques == 0xffffff); // Mindegyik megszerezhető
 
     int named[2] = {0}, plain = 0;
     for (int go = 0; go < 60; go++)
@@ -620,8 +620,8 @@ static void test_loot(void)
             for (int k = 0; k < GIFTS; k++)
             {
                 int id = party.gifts[i][k].base_id;
-                named[group] += id >= ITEM_STOOL;
-                plain += id && id < ITEM_ROOT;
+                named[group] += id && !item_plain(id);
+                plain += item_plain(id);
             }
     }
     assert(!named[0] && named[1] > 8 && plain > 100);
@@ -745,6 +745,7 @@ static void test_combat(void)
     tick(6);
     assert(party.heroes[0].hp == hp && v->rewards[0].event == EVENT_DODGE && party.heroes[0].mana > 0);
     for (int f = 0; f < 900 && v->mobs[m].warning != 20; f++) { party.heroes[0].hp = hp; tick(1); }
+    in[0].lock = m+1; // A megszakítást a figyelmeztető ellenfélen mérjük.
     in[0].x += 60; // Még hatótávon belül lő
     party.cooldown[0] = 0; party.since[0] = 60;
     press(0, PERFECT);
@@ -822,6 +823,11 @@ int main(void)
         assert(ground!=GROUND_WATER && ground!=GROUND_LAVA);
         assert(fx_length(x-gate->tx*FX_ONE-FX_ONE/2,z-gate->tz*FX_ONE-FX_ONE/2)<FX(1.2));
     }
+    assert(story_need(104,168)==4 && story_need(116,176)==4);
+    assert(story_need(115,240)==4 && story_need(115,280)==4);
+    assert(mood(104,176)==MOOD_GOLD && mood(115,240)==MOOD_DESERT && mood(115,280)==MOOD_ICE);
+    assert(habitat(104,176)==HARTWOOD && habitat(108,240)==AMBER && habitat(108,280)==STORMPEAK);
+    for(int z=255;z<=265;z++) assert(world_ground(108,z)!=GROUND_WATER);
     assert(sanctuary(habitat(148,43)) && sanctuary(habitat(TAVERN_X,TAVERN_Z)));
     for(int i=0;i<settlement_count;i++)
         assert(sanctuary(habitat(settlements[i].x+settlements[i].w/2-1,settlements[i].z+settlements[i].h/2-1)));
@@ -1026,7 +1032,7 @@ int main(void)
     for(int run=0;run<=HALL_COUNT;run++) {
         int d=run<HALL_COUNT?run:HALL_COUNT-1;
         bool pair=run==HALL_COUNT;
-        static const int top[]={18,23,28,21,25,30,20,24,50};
+        static const int top[]={18,23,28,21,25,30,20,24,50,38,44,50};
         int cx=(32*d+12)*16, cz=HALL_Z*16;
         assert(inner_gate(32*d+12,HALL_Z)==HALL_GATE+d*2);
         begin(111+d);
@@ -1065,10 +1071,10 @@ int main(void)
             }
             assert(v->wave==w+1);
         }
-        assert(v->mobs[0].kind==MOB_MOTHER+d && !v->mobs[1].hp);
-        assert(v->mobs[0].level>=content_mob(MOB_MOTHER+d)->min_level && v->mobs[0].level<=top[d]);
+        assert(v->mobs[0].kind==hall_boss(d) && !v->mobs[1].hp);
+        assert(v->mobs[0].level>=content_mob(hall_boss(d))->min_level && v->mobs[0].level<=top[d]);
         if(d==HALL_COUNT-1) {
-            if(pair) assert(v->mobs[0].max_hp>lone_hp*2);
+            if(pair) assert(v->mobs[0].max_hp>lone_hp*3/2);
             else lone_hp=v->mobs[0].max_hp;
         }
         solo[0].x=solo[1].x=cx; solo[0].y=solo[1].y=cz+120;
@@ -1081,12 +1087,15 @@ int main(void)
             for(int t=0;t<4;t++) party_tick(&party,solo);
             assert(!v->hall.shield);
         }
+        int coins_before=v->rewards[0].garas;
         party.enemy[0].hp=0;
         for(int t=0;t<120;t++) party_tick(&party,solo);
         assert(v->wave==3 && !v->respawn);
+        assert(v->rewards[0].garas>=coins_before+50*(d+1));
+        assert(v->rewards[0].last_drop.rarity>=RARITY_FINE);
         int got=v->rewards[0].last_drop.base_id;
         // A történet főellensége sima tárgyat ad, nevesítettet nem.
-        assert(got && got<ITEM_ROOT);
+        assert(item_plain(got));
         assert(item_valid(&v->rewards[0].last_drop));
         assert(!pair || v->bond>=10);
         solo[0].x=solo[1].x=52*16; solo[0].y=solo[1].y=44*16;
@@ -1095,14 +1104,19 @@ int main(void)
     }
     memset(in,0,sizeof(in));
     // Új fegyverek: hatótáv, harmadik ütés és mellékhatás.
-    for(int w=ITEM_SPEAR;w<=ITEM_HAMMER;w++) {
-        int cls=CLASS_WARRIOR+w-ITEM_SPEAR;
-        int range=w==ITEM_SPEAR?40:w==ITEM_HAMMER?20:70;
+    for(int w=ITEM_SPEAR;w<=ITEM_QUAKE;w++) {
+        if(w>ITEM_HAMMER && w<ITEM_RIME) continue;
+        int cls=CLASS_WARRIOR;
+        while(cls<=CLASS_WARDEN && !class_can_use(content_class(cls),content_item(w))) cls++;
+        assert(cls<=CLASS_WARDEN);
+        int range=w==ITEM_SPEAR?40:w==ITEM_HAMMER || w>=ITEM_RIME?20:70;
         begin(77+w);
+        if(w>=ITEM_RIME) party_welcome(&party,0,&(Carry){.level=20,.class_id=cls,.potions=5});
         solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=(ROOM_LEFT(ROOM_MINE)+7)*16,.y=(ROOM_NORTH(ROOM_MINE)+9)*16};
         for(int t=0;t<20;t++) party_tick(&party,solo);
         int e=0; // A Harmadik Műszak csapata
-        while(party.camps.camp[e]!=2) e++;
+        while(e<CAMP_SLOTS && party.camps.camp[e]!=2) e++;
+        assert(e<CAMP_SLOTS);
         assert(v->players[0].id && weapon_family(w)<=ITEM_MACE);
         party.enemy[e+1].hp=party.enemy[e+2].hp=0;
         party.enemy[e].stats.value[STAT_HP]=party.enemy[e].hp=v->mobs[e].max_hp=30000;
@@ -1119,11 +1133,17 @@ int main(void)
             assert(party.enemy[e].hp<before);
             for(int t=0;t<12;t++) { party.enemy[e].statuses[STATUS_STUN]=(StatusEffect){0,2}; party_tick(&party,solo); }
         }
+        if(weapon_perk(w)->perk==PERK_BRAND) assert(party.enemy[e].statuses[STATUS_MARK].frames_left);
+        if(weapon_perk(w)->perk==PERK_CHILL) assert(party.enemy[e].statuses[STATUS_SLOW].frames_left);
+        if(weapon_perk(w)->perk==PERK_DRAIN) assert(party.heroes[0].hp>half && party.heroes[0].mana>=weapon_perk(w)->value);
         if(w==ITEM_ORB) assert(party.heroes[0].mana>=14);
         if(w==ITEM_TOTEM) assert(party.heroes[0].hp>half);
         if(w==ITEM_CHAKRAM) assert(party.enemy[e].statuses[STATUS_POISON].frames_left);
         if(w==ITEM_HAMMER) assert(party.heroes[0].statuses[STATUS_GUARD].frames_left);
     }
+    HallView belt={.blow=BLOW_BELT};
+    assert(!blow_hits(&belt,0,0,39,0) && blow_hits(&belt,0,0,40,0));
+    assert(blow_hits(&belt,0,0,0,88) && !blow_hits(&belt,0,0,0,89));
     // Minden csapásnál van biztos hely, és nem mindenhol az.
     for(int k=0;k<HALL_COUNT;k++) {
         begin(9+k);
@@ -1135,7 +1155,7 @@ int main(void)
         int seen=0;
         for(int t=0;t<24;t++) {
             v->wave=2;
-            v->mobs[0]=(ArenaMob){.hp=t<8?300:100,.max_hp=300,.x=cx,.y=cz-40,.kind=MOB_MOTHER+k};
+            v->mobs[0]=(ArenaMob){.hp=t<8?300:100,.max_hp=300,.x=cx,.y=cz-40,.kind=hall_boss(k)};
             assert(hall_windup(&party)>30);
             int safe=0,bad=0;
             for(int z=-170;z<=170;z+=10)

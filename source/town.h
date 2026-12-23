@@ -35,12 +35,13 @@ typedef struct
 } Npc;
 
 extern const Npc npcs[];
+const char *town_role(const Npc *npc,const Journal *journal);
 extern const int town_count;
 
 bool town_here(const Npc *npc);         // A történet mostani szakaszában ott van
 const Npc *town_near(int x, int z);     // Akivel innen beszélni lehet
 const Npc *town_giver(int line);        // A szál küldetésadója
-// Hova vezet a szál következő lépése. Hamis, ha a jutalom vár vagy vége.
+// Hova vezet a szál következő lépése. Jutalomért visszavezet a lakóhoz. Hamis, ha vége.
 bool town_goal(const Journal *journal, int line, int *x, int *z);
 int town_secrets(void);                 // Megtalált titkok
 int town_secret_count(void);

@@ -48,7 +48,7 @@ int drop_pct(const Drop *d, int class_id, int prof)
 
 static bool fits(const ItemDef *item, int type, int kind, const ClassDef *cls, int level)
 {
-    if (item->id >= ITEM_ROOT || item->min_level > level)
+    if (!item_plain(item->id) || item->min_level > level)
         return false;
     bool jewel = item->slot == SLOT_RING || item->slot == SLOT_AMULET || item->id == ITEM_TALISMAN;
     if (type != (jewel ? DROP_JEWEL : item->slot == SLOT_WEAPON ? DROP_WEAPON : DROP_ARMOR))
