@@ -265,11 +265,31 @@ static void draw_town(PropId prop,int x,int z,int seed)
             lit(14,4,25,5,8,1,32,TILE_PLAIN,RGB15(31,21,6));
             break;
         case PROP_TOWER:
+            if(x>=40 && x<104 && z>=32 && z<96)
+            {
+                plain_box(0,-12,0,27,125,27,29,TILE_ROCK,RGB15(31,30,27));
+                plain_box(0,105,0,32,14,32,32,TILE_WALL,WHITE);
+                plain_box(0,119,0,34,72,34,0,TILE_ROOF,RGB15(7,15,31));
+                if(!simple)
+                {
+                    lit(0,78,26,4,16,2,32,TILE_PLAIN,RGB15(31,22,6));
+                    plain_box(0,30,27,9,38,1,32,TILE_CLOTH,RGB15(5,12,31));
+                    plain_box(0,43,29,6,6,1,8,TILE_GEM,RGB15(31,23,5));
+                }
+                break;
+            }
             plain_box(0,-6,0,25,92,25,26,TILE_ROCK,RGB15(29,27,25));
             plain_box(0,84,0,27,38,27,0,TILE_ROOF,RGB15(28,14,9));
             lit(0,60,22,5,9,2,32,TILE_PLAIN,RGB15(31,21,6));
             break;
-        case PROP_WALL: plain_box(0,-6,0,16,48+(x+z&1)*6,16,32,TILE_ROCK,RGB15(27,26,25)); break;
+        case PROP_WALL:
+            if(x>=56 && x<88 && z>=32 && z<64)
+            {
+                plain_box(0,-16,0,16,90,16,32,TILE_ROCK,RGB15(30,29,27));
+                if(!simple && ((x+z)&1)) plain_box(0,74,0,15,14,15,32,TILE_WALL,WHITE);
+            }
+            else plain_box(0,-6,0,16,48+((x+z)&1)*6,16,32,TILE_ROCK,RGB15(27,26,25));
+            break;
         case PROP_LAMP:
             plain_box(0,-2,0,2,44,2,28,TILE_LOG,WHITE);
             lit(0,40,0,5,11,5,16,TILE_GEM,room_index(x,z)==ROOM_VELVET?RGB15(31,5,8):
@@ -385,7 +405,14 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
         case PROP_TREE:         draw_tree(snowy, seed); break;
         case PROP_MUSHROOM:     draw_mushroom(false, seed); break;
         case PROP_BIG_MUSHROOM: draw_mushroom(true, seed); break;
-        case PROP_ROCK:         gfx_box(&rock, WHITE); break;
+        case PROP_ROCK:
+            if(!indoor(z) && y>FX(5))
+            {
+                plain_box(0,-16,0,17,70+seed%53,15,7,TILE_ROCK,RGB15(22,24,28));
+                if(!simple) plain_box(10,-6,5,9,47,10,8,snowy?TILE_SNOW:TILE_ROCK,WHITE);
+            }
+            else gfx_box(&rock,WHITE);
+            break;
         case PROP_HOUSE:        draw_house(x,seed,has_door(x,z,2)); break;
         case PROP_TENT:         gfx_box(&tent, WHITE); break;
         case PROP_CAMPFIRE:     DRAW(fire, WHITE); break;
@@ -549,6 +576,26 @@ static bool rocky(const Chunk *chunk)
     return false;
 }
 
+static void meadow(const Chunk *chunk,int lx,int lz)
+{
+    int g=chunk->ground[lz][lx];
+    if(g!=GROUND_GRASS && g!=GROUND_MOSS && g!=GROUND_SNOW) return;
+    int x=chunk->cx*8+lx,z=chunk->cz*8+lz;
+    unsigned seed=(unsigned)x*2654435761u ^ (unsigned)z*2246822519u;
+    if((seed>>28)>5 || gfx_count>busy-80) return;
+    int32_t px=x*FX_ONE+FX(0.25)+(seed&2047),pz=z*FX_ONE+FX(0.25)+((seed>>12)&2047);
+    if(!in_view(view,px,pz,FX(0.4)) || depth>FX(9)) return;
+    glPushMatrix();
+    gfx_translate(px,world_height(px,pz),pz);
+    plain_box(0,-3,0,6,9+(seed%7),5,4,TILE_LEAVES,g==GROUND_SNOW?RGB15(20,27,31):RGB15(23,31,15));
+    if(depth<FX(6))
+    {
+        plain_box(5,-2,2,4,9,4,0,TILE_LEAVES,WHITE);
+        if(seed&4) plain_box(0,8+seed%7,0,3,4,3,23,TILE_PLAIN,seed&8?RGB15(31,16,24):RGB15(31,27,8));
+    }
+    glPopMatrix(1);
+}
+
 static void prop_chunk(const Chunk *chunk)
 {
     if (rocky(chunk))
@@ -562,6 +609,7 @@ static void prop_chunk(const Chunk *chunk)
         for (int x = 0; x < CHUNK_CELLS; x++)
             if (chunk->prop[z][x] || chunk->ground[z][x] == GROUND_BRIDGE)
                 prop_cell(chunk, x, z);
+            else if(!inside) meadow(chunk,x,z);
 }
 
 static int water_shift;
@@ -617,8 +665,11 @@ static void water_chunk(const Chunk *chunk)
 static void draw_walls(const Camera *camera,bool hall)
 {
     static const rgb hall_tints[HALL_COUNT]={RGB15(16,26,14),RGB15(30,16,8),RGB15(16,24,31),
-        RGB15(8,24,25),RGB15(30,10,5),RGB15(19,15,31),RGB15(20,27,9),RGB15(27,25,20),RGB15(25,8,12)};
+        RGB15(8,24,25),RGB15(30,10,5),RGB15(19,15,31),RGB15(20,27,9),RGB15(27,25,20),RGB15(25,8,12),RGB15(31,19,6),RGB15(10,30,26),RGB15(23,12,31)};
     static const struct { rgb tint; uint8_t wall,beam,h; } looks[ROOM_COUNT]={
+        [ROOM_BELLS]={RGB15(29,18,8),TILE_ROCK,TILE_PLATE,152},
+        [ROOM_SALTS]={RGB15(15,28,29),TILE_WALL,TILE_LOG,114},
+        [ROOM_PRISMS]={RGB15(19,13,29),TILE_PLATE,TILE_ORE,162},
         [ROOM_TAVERN]={RGB15(31,21,13),TILE_WALL,TILE_LOG,112},
         [ROOM_FORGE]={RGB15(27,14,10),TILE_ROCK,TILE_ORE,140},
         [ROOM_OBSERVATORY]={RGB15(12,17,29),TILE_ROCK,TILE_PLATE,170},
@@ -692,6 +743,17 @@ static void draw_walls(const Camera *camera,bool hall)
             gfx_box(&(Box){0,-4,0,wide,high,2,32,tile,tile,TILE_PLANKS},tint);
             gfx_box(&(Box){2-wide,0,3,hall?7:4,high-5,hall?7:4,hall?26:32,beam,beam,TILE_LOG},hall?tint:WHITE);
             bool church=!hall && (k==ROOM_CATHEDRAL || k==ROOM_FIRE_TEMPLE || k==ROOM_ICE_TEMPLE || k==ROOM_SAND_TEMPLE || k==ROOM_LOST_TEMPLE || k==ROOM_PALACE);
+            if(!hall && gfx_count<busy && !(i==2 && (j==1 || j==-1)))
+            {
+                plain_box(0,16,3,wide,4,2,32,beam,WHITE);
+                if(!church && ((i+j+k)&1))
+                {
+                    plain_box(0,43,4,18,43,2,32,TILE_LOG,WHITE);
+                    lit(0,47,7,14,35,1,32,TILE_PLAIN,gfx_mix(tint,WHITE,9));
+                    plain_box(0,47,9,2,35,1,32,beam,WHITE);
+                    plain_box(0,64,9,14,2,1,32,beam,WHITE);
+                }
+            }
             if(hall || church)
             {
                 gfx_glow(true);
@@ -721,14 +783,31 @@ void world_draw(const Camera *camera)
     inside=indoor(at_z);
     room=area_at(at_x,at_z);
     now++;
-    view_far=GFX_FAR;
+    view_far=GFX_FAR - FX(8)*load_ease()/31;
     busy=BUSY-(BUSY-BUSY_LEAST)*load_ease()/31;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
     each_chunk(ground_chunk);
 
     glPolyFmt(SOLID);
     each_chunk(prop_chunk);
-    if(!inside) return;
+    if(!inside)
+    {
+        for(int i=0;i<SKY_COUNT;i++)
+        {
+            SkyIsle p=sky_isles[i];
+            if(!in_view(view,p.x*FX_ONE,p.z*FX_ONE,FX(5))) continue;
+            glPushMatrix();
+            gfx_translate(p.x*FX_ONE,p.y*FX_ONE,p.z*FX_ONE);
+            gfx_box(&(Box){0,-64,0,48,64,48,64,TILE_ROCK,TILE_ROCK,TILE_GRASS},WHITE);
+            plain_box(0,-114,0,12,50,12,128,TILE_ORE,RGB15(14,24,31));
+            // Nyitott pavilon, szabad leszállóhely középen.
+            for(int j=0;j<4;j++)
+                plain_box(j&1?55:-55,0,j&2?-35:-81,6,86,6,26,TILE_WALL,WHITE);
+            plain_box(0,86,-58,69,46,36,4,TILE_ROOF,i==1?RGB15(31,18,6):RGB15(10,18,31));
+            glPopMatrix(1);
+        }
+        return;
+    }
     draw_walls(camera,in_hall(at_z));
 }
 

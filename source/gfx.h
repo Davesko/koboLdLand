@@ -41,7 +41,7 @@ void gfx_translate(int32_t x, int32_t y, int32_t z); // Világkoordinátába tol
 
 // Látszhat-e, ami a hely körül margin sugarú körben van. A lista elemeit rajzolás
 // előtt érdemes vele kiszűrni. A gfx_set_view adja meg, honnan nézünk.
-#define GFX_FAR FX(24) // Kint eddig látni, a köd épp előtte zár
+#define GFX_FAR FX(32) // Kint eddig látni, a köd épp előtte zár
 void gfx_set_view(int32_t x, int32_t z, int16_t yaw);
 bool gfx_visible(int32_t x, int32_t z, int32_t margin);
 
@@ -67,6 +67,7 @@ void gfx_paint_set(int who, int place, const uint8_t *art); // NULL: nincs rajta
 void gfx_paint_upload(void);  // Közvetlenül a VBlank után
 void gfx_paint_use(int who);  // A következő kobold ezé, -1: senkié
 // faces: elöl, bal oldal (+x), hátul, jobb oldal, fölül. Oldalszám vagy -1.
+bool gfx_face_painted(int place, int face);
 void gfx_paint_box(const Box *box, int place, const int8_t faces[5]);
 
 void gfx_set_billboard(int16_t camera_yaw);

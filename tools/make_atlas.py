@@ -340,6 +340,24 @@ for x in range(64):
             snow = y < top + 4 + x % 3 and top < 11
             atlas.putpixel((x, 96 + y), (255, 255, 255) if snow else (168, 176, 200) if (x + y) % 5 else (152, 160, 184))
 
+# Négy saját, 8x8-as szerepjel az utolsó csempében.
+assert SPARE + len(CURLS) == 127
+icons = [
+    ["...##...", "..####..", "..####..", "...##...", "...##...", "........", "...##...", "...##..."],
+    ["..####..", ".##..##.", ".....##.", "....##..", "...##...", "........", "...##...", "...##..."],
+    ["..####..", "..#..#..", ".######.", ".######.", ".##..##.", ".######.", ".######.", "........"],
+    ["........", ".######.", "########", "########", ".######.", "...##...", "..##....", "........"],
+]
+def icon(x, y):
+    glyph = icons[(y // 8) * 2 + x // 8]
+    x, y = x % 8, y % 8
+    if glyph[y][x] == "#":
+        return (255, 255, 255)
+    if any("#" in row[max(0,x-1):x+2] for row in glyph[max(0,y-1):y+2]):
+        return (40, 32, 48)
+
+tile(127, icon)
+
 # 255 szín plusz az átlátszó.
 used = sorted(set(atlas.getdata()) - {KEY})
 assert len(used) < 256

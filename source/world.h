@@ -102,11 +102,15 @@ typedef struct
     uint8_t cut[CHUNK_CELLS][CHUNK_CELLS];  // 0, vagy 1 + sarok (ÉK, DK, DNy, ÉNy) + 4 * a másik talaj
     uint8_t wet[CHUNK_CELLS]; // Soronként nyolc bit: vízfelszín kell fölé
     uint8_t bare[CHUNK_CELLS][CHUNK_CELLS]; // Barlangfal szabad oldalai: É, K, D, Ny bit
-    int16_t height[CHUNK_CELLS + 1][CHUNK_CELLS + 1]; // Sarkonként
+    int32_t height[CHUNK_CELLS + 1][CHUNK_CELLS + 1]; // Sarkonként
     uint8_t shade[CHUNK_CELLS + 1][CHUNK_CELLS + 1];  // 0-31
 } Chunk;
 
 void world_loading(void (*show)(int percent)); // A world_init előtt: ezzel jelzi, hol tart
+typedef struct { int x,z,y; } SkyIsle;
+#define SKY_COUNT 4
+extern const SkyIsle sky_isles[SKY_COUNT];
+int32_t world_floor(int32_t x,int32_t z,int32_t feet);
 void world_init(void);
 void world_start(int32_t *x, int32_t *z); // A kezdőhely
 int world_width(void);                    // Mezőben
@@ -114,7 +118,7 @@ int world_depth(void);
 
 // Képkockánként egyszer. Legfeljebb budget darabot bont ki, a közelit előbb.
 // Visszaadja, hány darab hiányzik még.
-#define WORLD_ALL 81 // Ennyi darab a teljes környék
+#define WORLD_ALL 121 // Ennyi darab a teljes környék
 int world_stream(int32_t x, int32_t z, int budget);
 const Chunk *world_chunk(int cx, int cz); // NULL, ha nincs betöltve
 

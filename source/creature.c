@@ -337,6 +337,11 @@ static int bar_height(int kind)
 {
     switch (kind)
     {
+        case MOB_HART: return 48;
+        case MOB_RIMEWOLF: return 37;
+        case MOB_SCARAB: return 24;
+        case MOB_SANDMAGE: return 47;
+        case MOB_THUNDERBIRD: case MOB_LANTERN: return 42;
         case MOB_WOLF: case MOB_LYNX: return 37;
         case MOB_SPORE: return 32;
         case MOB_EMBER: return 38;
@@ -360,6 +365,50 @@ static void resident_draw(int kind, bool warning, int frame)
     rgb alert = RGB15(31, 20, 4);
     switch (kind)
     {
+        case MOB_HART: case MOB_RIMEWOLF:
+            wolf(kind==MOB_HART?RGB15(15,20,7):RGB15(16,26,31),warning,frame);
+            for(int s=-1;s<=1;s+=2)
+            {
+                if(kind==MOB_HART)
+                {
+                    plain(6*s,24,14,1,16,2,20,RGB15(28,19,8));
+                    plain(9*s,31,14,4,3,1,26,RGB15(31,25,12));
+                    plain(12*s,32,14,1,8,1,0,RGB15(31,25,12));
+                }
+                else plain(3*s,15,3,3,14,4,0,RGB15(7,20,31));
+            }
+            break;
+        case MOB_SCARAB:
+            crab(warning?alert:RGB15(8,14,11));
+            for(int s=-1;s<=1;s+=2)
+                plain(6*s,10,0,5,8,10,16,RGB15(31,17,3));
+            plain(0,12,10,2,10,2,0,YELLOW);
+            break;
+        case MOB_SANDMAGE:
+            plain(0,0,0,10,24,9,16,RGB15(22,10,4));
+            plain(0,22,0,8,12,7,30,warning?alert:RGB15(6,5,7));
+            plain(0,32,0,12,11,11,3,RGB15(31,22,8));
+            plain(12,0,3,1,30,1,32,RGB15(12,5,2));
+            plain(12,29,3,3,7,3,4,RGB15(10,31,24));
+            eyes(4,26,7,1,YELLOW);
+            break;
+        case MOB_LANTERN: case MOB_THUNDERBIRD:
+        {
+            bool moth=kind==MOB_LANTERN;
+            int flap=sinLerp(frame*700&32767)*5/FX_ONE;
+            rgb wing=warning?alert:moth?RGB15(8,29,17):RGB15(9,12,30);
+            plain(0,10,0,5,13,7,25,wing);
+            for(int s=-1;s<=1;s+=2)
+            {
+                plain(10*s,15+flap/2,0,6,6,moth?9:5,20,wing);
+                plain(18*s,16+flap,0,4,moth?8:3,5,12,moth?YELLOW:WHITE);
+            }
+            gfx_glow(true);
+            plain(0,moth?6:14,moth?-3:9,3,6,4,10,warning?RED:YELLOW);
+            gfx_glow(false);
+            eyes(3,19,7,1,WHITE);
+            break;
+        }
         case MOB_WOLF:       wolf(RGB15(17, 18, 22), warning, frame); break;
         case MOB_LYNX:       wolf(RGB15(12, 24, 30), warning, frame); break;
         case MOB_REEF_CRAB:  crab(warning ? alert : RGB15(30, 8, 13)); break;
@@ -565,7 +614,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         z -= cosLerp(spots[index].yaw) * flash / 40;
     }
     int32_t y = world_height(x, z);
-    if (m->kind == MOB_SPORE || m->kind == MOB_EMBER || m->kind == MOB_WISP || m->kind == MOB_FROST)
+    if (m->kind == MOB_THUNDERBIRD || m->kind == MOB_LANTERN || m->kind == MOB_SPORE || m->kind == MOB_EMBER || m->kind == MOB_WISP || m->kind == MOB_FROST)
         y += FX(0.4) + sinLerp((frame * 320) & 32767) / 7; // Lebeg
 
     tint = flash > 2 ? WHITE : m->state & MOB_SLOWED ? RGB15(8, 20, 31) : RGB15(8, 29, 4);

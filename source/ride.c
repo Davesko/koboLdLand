@@ -13,7 +13,7 @@
 #define GRAVITY 22
 #define FLOATS  FX(-0.42)   // Úszó hátas talpa
 #define OVER    FX(3.0)     // Efölött a fák és a házak nem állítják meg
-#define CEILING FX(6.2)
+#define CEILING FX(14)
 #define LIFT    140         // Emelkedés és süllyedés képkockánként
 #define TAKEOFF 100         // Ennyi képkockán át magától emelkedik
 
@@ -57,34 +57,40 @@ static bool free_below(const Hero *hero)
     return x == hero->x && z == hero->z;
 }
 
-static int32_t surface(int32_t x, int32_t z, const MountDef *def)
+static int32_t surface(int32_t x, int32_t z, int32_t feet, const MountDef *def)
 {
-    int32_t ground = world_height(x, z);
+    int32_t ground = world_floor(x, z, feet);
     return def->swims && ground < FLOATS ? FLOATS : ground;
 }
 
 static void fly(Hero *hero, const Input *input, const MountDef *def)
 {
-    int32_t floor = surface(hero->x, hero->z, def);
+    int32_t floor = surface(hero->x, hero->z, hero->y, def);
     bool rise = input->held & KEY_B, sink = input->held & KEY_Y;
+    if (sink) { hero->climb=0; rise=false; }
     if (hero->climb)
     {
         hero->climb--;
         rise = !sink;
     }
     hero->vy += ((rise ? LIFT : 0) - (sink ? LIFT : 0) - hero->vy) / 5;
+    if (!rise && !sink && hero->vy > -5 && hero->vy < 5) hero->vy=0;
     hero->y += hero->vy;
 
     // Domb fölé magától emelkedik, a felhők alatt marad.
-    if (hero->y > floor + CEILING)
-        hero->y += (floor + CEILING - hero->y) / 8;
+    if (hero->y > CEILING)
+    {
+        if (hero->vy > 0) hero->vy=0;
+        hero->y=CEILING;
+    }
     int32_t low = free_below(hero) ? floor : floor + OVER;
+    if (!def->swims && low < FLOATS) low=FLOATS;
     if (hero->y < low)
     {
-        int32_t up = (low - hero->y) / 5;
-        hero->y += up > 260 ? 260 : up + 1;
+        hero->y=low;
+        if (hero->vy<0) hero->vy=0;
     }
-    if (sink && low == floor && hero->y <= floor + FX(0.12))
+    if (sink && (def->swims || floor >= SWIM_Y) && low == floor && hero->y <= floor + FX(0.12))
     {
         hero->aloft = false;
         hero->y = floor;
@@ -135,7 +141,7 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
         return;
     }
 
-    int32_t ground = world_height(hero->x, hero->z), floor = surface(hero->x, hero->z, def);
+    int32_t ground = world_floor(hero->x, hero->z, hero->y), floor = surface(hero->x, hero->z, hero->y, def);
     if (!def->swims && ground < SWIM_Y && hero->y <= SWIM_Y + FX(0.2))
     {
         ride_leave(hero); // Beleállt a mély vízbe: a lovas úszik tovább
@@ -148,7 +154,7 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
         grounded = false;
         if (def->flies)
         {
-            hero->aloft = true;
+            hero->aloft = pose->airborne = true;
             hero->vy = 0;
             hero->climb = TAKEOFF;
             effects_dust(hero->x, hero->y, hero->z);
