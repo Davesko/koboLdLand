@@ -8,6 +8,7 @@
 #include "craft_work.h"
 #include "gfx.h"
 #include "kobold.h"
+#include "land.h"
 #include "market.h"
 #include "menu_style.h"
 #include "regions.h"
@@ -20,7 +21,7 @@
 #define TOWNSFOLK -1, TRADE_NONE, -1
 #define ONLY_SCENES { { NULL, NULL } } // Csak a content/dialogs.def jelenetei
 
-const Npc npcs[] = {
+Npc npcs[] = {
     { "Bögre Mama", IN_ROOM(TAVERN, 7, 2), KOBOLD(EARED, DREADS, 2, 0, ITEM_CLOTH_BODY, 0), LINE_MAIN, TRADE_NONE, -1,
       { { "Felébredtél, baszd meg. Kilenc napja", "a te lábad támasztja az ajtót." },
         { "Kaja nincs. Pia van. A számlád", "külön polcot kapott." },
@@ -337,6 +338,14 @@ const Npc npcs[] = {
         { "Kasztot nem választ az ember.", "Rajta marad, mint a szag." } } },
 };
 const int town_count = sizeof(npcs) / sizeof(npcs[0]);
+
+void town_init(void)
+{
+    static bool ready;
+    for (int i = 0; i < town_count && !ready; i++)
+        LAND_FIX(npcs[i]);
+    ready = true;
+}
 
 enum { SECRETS = 8 };
 

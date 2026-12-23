@@ -1,5 +1,7 @@
 #include "craft_draw.h"
 
+#include "baked.h"
+
 #include "net_party.h"
 #include "craft_work.h"
 #include "effects.h"
@@ -234,8 +236,8 @@ void craft_draw_world(int32_t x, int32_t z, const CraftView *view, int frame)
             draw_station(stations[k].prof, frame);
             glPopMatrix(1);
         }
-    const Node *nodes = node_at(0);
-    for (int k = 0, count = node_count(); k < count; k++)
+    const Node *nodes = baked_nodes();
+    BAKED_NEAR(k, baked()->node_first, x >> 12, z >> 12, 24)
     {
         const Node *n = &nodes[k];
         if (!begin(n->x, n->z, x, z, k * 5000 & 32767))

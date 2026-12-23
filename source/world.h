@@ -123,7 +123,7 @@ int world_depth(void);
 
 // Képkockánként egyszer. Legfeljebb budget darabot bont ki, a közelit előbb.
 // Visszaadja, hány darab hiányzik még.
-#define WORLD_ALL 121 // Ennyi darab a teljes környék
+#define WORLD_ALL 122 // A teljes környék 121 darab, a budget 1 már menet közbeni
 int world_stream(int32_t x, int32_t z, int budget);
 const Chunk *world_chunk(int cx, int cz); // NULL, ha nincs betöltve
 
@@ -137,6 +137,7 @@ int world_prop_half(PropId prop); // Ennyi mezőt foglal a közepétől minden i
 // Kint minden nagyobb, mint a rajza: a házak és a fák kétszeresek. Tizenhatodban.
 int world_prop_width(PropId prop, int cell_z);
 int world_prop_height(PropId prop, int cell_z);
+int world_prop_reach(PropId prop, int cell_z); // Ennyi mezőt foglal a közepétől a világban
 // Mennyire meredek a terep, ha (dx, dz) egységvektor felé lép: emelkedés mezőnként.
 #define STEEP FX(0.82) // Ennél meredekebbre nem lehet felmenni
 int32_t world_climb(int32_t x, int32_t z, int32_t dx, int32_t dz);

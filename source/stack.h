@@ -18,7 +18,7 @@
 
 typedef struct
 {
-    int16_t x, y;
+    uint16_t x, y;
     uint8_t radius, left; // left 0: szabad
     uint8_t who;          // A játékosok bitjei
     uint8_t effects;      // A hatások bitjei (StatusId)

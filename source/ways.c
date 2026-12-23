@@ -235,7 +235,10 @@ void ways_near(int u, int v, WayNear *out)
 {
     int cx = u >> 11, cz = v >> 11;
     for (int k = 0; k < WAY_KINDS; k++)
+    {
         out->far[k] = WAY_FAR;
+        out->width[k] = 0;
+    }
     out->rise = 0;
     if ((unsigned)cx >= GRID_W || (unsigned)cz >= GRID_D)
         return;

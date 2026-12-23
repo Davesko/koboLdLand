@@ -8,6 +8,7 @@
 #include "dialog.h"
 #include "flock.h"
 #include "gfx.h"
+#include "land.h"
 #include "net_party.h"
 #include "paint.h"
 #include "panel.h"
@@ -67,6 +68,14 @@ void autosave_begin(Hero *hero, int *x, int *z)
     panel_track(last.tracked);
     stable_init();
     stable_mine = (Stable){ last.mounts, last.pets, last.mount, last.pet };
+    if (!last.world && last.x > 0)
+    {
+        // A régi kis világban mentett: ugyanannak a rajznak az új helyén folytatja.
+        int new_x, new_z;
+        land_from_plan(last.x, last.z, &new_x, &new_z);
+        last.x = new_x;
+        last.z = new_z;
+    }
     // Ahová csak egy társsal jutott el, oda egyedül nem térhet vissza.
     if (outside(&last) && (story_trial() || story_need(last.x, last.z) <= last.carry.journal.stage[LINE_MAIN]))
     {
@@ -98,6 +107,7 @@ static void find_safe(const Hero *h)
 static void snapshot(const Hero *h)
 {
     now = last; // A neve, a külseje és a tartalék mezők maradnak
+    now.world = 1;
     now.carry = *net_carry();
     now.bag_size = h->bag_size;
     now.secrets = town_memory();

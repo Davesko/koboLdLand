@@ -13,7 +13,7 @@
 
 typedef struct
 {
-    uint16_t x; // 0-9. bit: mező, 10-11.: szín, 12.: új vonal kezdete
+    uint16_t x; // 0-11. bit: mező, 12-13.: szín, 14.: új vonal kezdete
     uint16_t z;
 } InkPoint;
 

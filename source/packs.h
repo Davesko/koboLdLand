@@ -27,6 +27,7 @@ int region_level(int area, int x, int z);    // Beljebb erősebbek. Mezőben.
 
 int mob_base(int kind);    // A ritkák alakja és faja, a többinél önmaga
 bool mob_rare(int kind);
+bool mob_peaceful(int kind); // Vad: sosem támad, elfut
 bool mob_social(int kind); // Segít a közelben lévő fajtársának
 int mob_notice(int kind);  // Ennyiről veszi észre a játékost, 1/16 mező
 int mob_roam(int kind);    // Ennyire kóborol el otthonról

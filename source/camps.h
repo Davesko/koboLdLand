@@ -3,7 +3,8 @@
 //
 // Egy tábor egy magányos farkas is lehet, vagy egy egész libacsapat. A csomagban
 // egyszerre CAMP_SLOTS ellenfél fér el, ezért a gazda a játékosokhoz legközelebbi
-// táborokat tartja ébren. A többi helye és legyőzött lakói megmaradnak.
+// táborokat tartja ébren. A helyüket a tools/bake.c számolta ki.
+// A többi helye és legyőzött lakói megmaradnak.
 // Csak a gazda számolja.
 
 #ifndef CAMPS_H
@@ -14,7 +15,7 @@
 
 #define CAMP_SLOTS   12 // Ennyi ellenfél fér el egyszerre a nyílt világban
 #define WAVE_COUNT   3  // Ebből a kazamata hullámáé az első három hely
-#define CAMP_MAX     1500
+#define CAMP_MAX     14000
 #define CAMP_CALLED  7  // A member helyén: vonyításra jött, nem lakik ott
 #define CAMP_LENT    (-2) // Egy esemény szörnyéé: lásd events.h
 #define CAMP_RESPAWN 150 // Másodperc
@@ -23,9 +24,10 @@
 
 typedef struct
 {
-    int16_t x, z; // A közepe, mezőben
+    uint16_t x, z; // A közepe, mezőben
     uint8_t area; // habitat()
-    uint8_t kind, count, level; // Ki lakja, hányan és milyen erősek: lásd packs.h
+    uint8_t kind, level;    // Ki lakja, és milyen erős: lásd packs.h
+    uint8_t count : 7, chief : 1; // chief: egy mobtanya vezéréé, az első lakója elit
 } Camp;
 
 typedef enum
@@ -42,7 +44,7 @@ typedef struct
     bool leashed;          // A kazamaták őrei nem mennek haza
     uint8_t blocked;       // Ennyi próbálkozás óta áll az útjában valami
     uint16_t wait;
-    int16_t home_x, home_y, goal_x, goal_y; // 16 egység egy mező
+    uint16_t home_x, home_y, goal_x, goal_y; // 16 egység egy mező
     // A saját fogásai, lásd feats.c.
     bool tricked;          // Amit egy életben egyszer tehet, azt már megtette
     int16_t face;          // Erre nézett, amikor ütni kezdett

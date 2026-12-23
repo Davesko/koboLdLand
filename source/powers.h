@@ -29,7 +29,7 @@ typedef enum
 #define ZONE_TICKS 4 // A left ennyi képkockánként fogy
 typedef struct
 {
-    int16_t x, y;
+    uint16_t x, y;
     uint8_t kind, radius, left, owner;
 } Zone;
 

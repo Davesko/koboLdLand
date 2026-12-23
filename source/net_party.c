@@ -1299,7 +1299,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         const ItemDef *weapon = content_item(a.weapon);
         if (!a.id || !c || !weapon || weapon->slot != SLOT_WEAPON ||
             !class_can_use(c, weapon) ||
-            a.x < 0 || a.x > REGION_WIDTH*16 || a.y < 0 || a.y > WORLD_END*16)
+            a.x > REGION_WIDTH*16 || a.y > WORLD_END*16)
         {
             *old = (PlayerPacket){0};
             *r = (NetReward){0};

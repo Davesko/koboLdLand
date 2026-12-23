@@ -13,7 +13,7 @@
 #define GRAVITY 22
 #define FLOATS  FX(-0.42)   // Úszó hátas talpa
 #define OVER    FX(3.0)     // Efölött a fák és a házak nem állítják meg
-#define CEILING FX(14)
+#define CEILING FX(18)      // Ennyire a táj fölé. Aki ennél magasabban van, lassan ereszkedik.
 #define LIFT    140         // Emelkedés és süllyedés képkockánként
 #define TAKEOFF 100         // Ennyi képkockán át magától emelkedik
 
@@ -78,12 +78,15 @@ static void fly(Hero *hero, const Input *input, const MountDef *def)
     hero->y += hero->vy;
 
     // Domb fölé magától emelkedik, a felhők alatt marad.
-    if (hero->y > CEILING)
+    int32_t top = world_height(hero->x, hero->z);
+    top = (top > 0 ? top : 0) + CEILING;
+    if (hero->y > top)
     {
         if (hero->vy > 0) hero->vy=0;
-        hero->y=CEILING;
+        hero->y -= hero->y - top < LIFT ? hero->y - top : LIFT;
     }
-    int32_t low = free_below(hero) ? floor : floor + OVER;
+    bool deck = floor > world_height(hero->x, hero->z) + OVER; // Lebegő udvar: az alatta lévő fák nem zavarnak
+    int32_t low = deck || free_below(hero) ? floor : floor + OVER;
     if (!def->swims && low < FLOATS) low=FLOATS;
     if (hero->y < low)
     {

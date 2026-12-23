@@ -44,7 +44,10 @@ PropId world_prop(int x, int z) { return cell_at(x, z).prop; }
 const char *world_place_name(int x, int z)
 {
     int px, pz;
-    land_to_plan(x, z, &px, &pz);
+    if (z < OUTDOOR_DEPTH)
+        land_to_layout(x, z, &px, &pz);
+    else
+        land_to_plan(x, z, &px, &pz);
     const Settlement *town = z < OUTDOOR_DEPTH ? settlement_at(x, z) : NULL;
     // A nagyváros negyedeinek saját neve van, a települések körül a vadoné.
     return town && town->w < 100 ? town->name : plan_name(px, pz);
@@ -193,7 +196,20 @@ void world_init(void)
     memset(cache, 0, sizeof(cache));
     regions_init();
     for (int i = 0; i < SKY_COUNT && !moved; i++)
-        LAND_FIX(sky_isles[i]);
+    {
+        // A hegyek fölé emeli: a környék legmagasabb pontjánál is feljebb lebeg.
+        SkyIsle *p = &sky_isles[i];
+        LAND_FIX(*p);
+        int32_t top = land_height(p->x, p->z);
+        p->y += top >> 12;
+        for (int k = 0; k < 25; k++)
+        {
+            int32_t h = land_height(p->x + (k % 5 - 2) * 2, p->z + (k / 5 - 2) * 2);
+            top = h > top ? h : top;
+        }
+        if (p->y < (top >> 12) + 3)
+            p->y = (top >> 12) + 3;
+    }
     moved = true;
 }
 
@@ -365,6 +381,11 @@ static const struct { uint8_t w, h; } sizes[PROP_COUNT] = {
 
 int world_prop_width(PropId prop, int cell_z) { return indoor(cell_z) ? 16 : sizes[prop].w ? sizes[prop].w : 32; }
 int world_prop_height(PropId prop, int cell_z) { return indoor(cell_z) ? 16 : sizes[prop].h ? sizes[prop].h : 32; }
+
+int world_prop_reach(PropId prop, int cell_z)
+{
+    return ((world_prop_half(prop) * 2 + 1) * world_prop_width(prop, cell_z) / 16 - 1) / 2;
+}
 
 int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length)
 {

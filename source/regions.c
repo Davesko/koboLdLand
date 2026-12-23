@@ -135,6 +135,8 @@ const int settlement_count=sizeof(drawn_settlements)/sizeof(drawn_settlements[0]
 static Settlement real_settlements[sizeof(drawn_settlements)/sizeof(drawn_settlements[0])];
 const Settlement *const settlements=real_settlements;
 
+int boss_home_x,boss_home_y;
+
 void regions_init(void)
 {
     // A belső helyek már a világ mezőin vannak, a kültériek a tervrajzén.
@@ -147,6 +149,10 @@ void regions_init(void)
         LAND_FIX(real_gates[i]);
         land_from_plan(drawn_gates[i].tx,drawn_gates[i].tz,&real_gates[i].tx,&real_gates[i].tz);
     }
+    int x,z;
+    land_from_plan(68,10,&x,&z);
+    boss_home_x=x*16;
+    boss_home_y=z*16;
     for(int i=0;i<settlement_count;i++) {
         real_settlements[i]=drawn_settlements[i];
         LAND_FIX(real_settlements[i]);

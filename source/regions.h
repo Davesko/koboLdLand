@@ -58,7 +58,8 @@ typedef struct { int16_t x,z,w,h; const char *name; } Settlement;
 extern const Settlement *const settlements; // A világ mezőin
 extern const int settlement_count;
 const Settlement *settlement_at(int x,int z); // NULL: vadon
-void regions_init(void); // A plan_init előtt kell a kapuk helye, utána a világbeli helyek
+void regions_init(void);
+extern int boss_home_x,boss_home_y; // A Bányarém fekhelye, 1/16 mező // A plan_init előtt kell a kapuk helye, utána a világbeli helyek
 Area plan_area_at(int x,int z); // Ugyanaz, mint az area_at, az elrendezés mezőin (plan.h)
 int continent(int x,int z);     // 1: zöld nyugat, 2: tüzes kelet, 3: jeges észak, 0: sziget, tenger vagy más világ
 

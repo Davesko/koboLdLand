@@ -13,10 +13,14 @@ static int near2(int x, int y, int a, int b)
     return (x - a) * (x - a) + (y - b) * (y - b);
 }
 
-static void set_taken(NetParty *p, int node, bool taken)
+static void set_taken(NetParty *p, int node, int rest)
 {
-    uint8_t *byte = &p->view.craft.taken[node >> 3];
-    *byte = taken ? *byte | 1 << (node & 7) : *byte & ~(1 << (node & 7));
+    int at = 0;
+    for (int k = 1; k < TAKEN_MAX; k++)
+        if (p->craft.node_rest[k] < p->craft.node_rest[at])
+            at = k;
+    p->view.craft.taken[at] = node + 1;
+    p->craft.node_rest[at] = rest;
 }
 
 // --- Amit a játékos kap ------------------------------------------------------
@@ -69,8 +73,7 @@ static void gather(NetParty *p, int i, int index, int hits)
         // Láda: garas, egy biztos tárgy, és némi anyag a tájról.
         if (craft_node_taken(&p->view.craft, index))
             return;
-        set_taken(p, index, true);
-        p->craft.node_rest[index] = CHEST_REST;
+        set_taken(p, index, CHEST_REST);
         NetReward *r = &p->view.rewards[i];
         int coins = r->garas + 60 + r->progress.level * 8 + rng_range(&p->rng, 0, 90);
         r->garas = coins > GARAS_MAX ? GARAS_MAX : coins;
@@ -90,8 +93,7 @@ static void gather(NetParty *p, int i, int index, int hits)
         craft_haul(p, i, kind, 0); // Más gyorsabb volt
         return;
     }
-    set_taken(p, index, true);
-    p->craft.node_rest[index] = chest ? CHEST_REST : NODE_REST;
+    set_taken(p, index, chest ? CHEST_REST : NODE_REST);
     if (hits > 3) hits = 3;
     int n = chest ? 1 : 1 + (hits + 1) / 2;
     if (!chest && craft_master_of(a->craft & 15, node->group))
@@ -367,9 +369,9 @@ void craft_tick(NetParty *p)
     if (++h->clock >= 60)
     {
         h->clock = 0;
-        for (int n = 0; n < NODE_MAX; n++)
-            if (h->node_rest[n] && --h->node_rest[n] == 0)
-                set_taken(p, n, false);
+        for (int k = 0; k < TAKEN_MAX; k++)
+            if (h->node_rest[k] && --h->node_rest[k] == 0)
+                p->view.craft.taken[k] = 0;
     }
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {

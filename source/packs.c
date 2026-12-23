@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "fx.h"
+#include "land.h"
 #include "regions.h"
 
 // A szint a megadott helytől távolodva nő: ott lép be a játékos a vidékre.
@@ -87,9 +88,13 @@ int region_level(int area, int x, int z)
     region_levels(area, &low, &high);
     if (!region_name(area) || !regions[area].span)
         return low;
-    int far = fx_length((x - regions[area].x) * 16, (z - regions[area].z) * 16) / 16;
-    return low + (high - low) * fx_clamp(far, 0, regions[area].span) / regions[area].span;
+    int from_x, from_z, span = regions[area].span * 9 / 2;
+    land_from_plan(regions[area].x, regions[area].z, &from_x, &from_z);
+    int far = fx_length((x - from_x) * 16, (z - from_z) * 16) / 16;
+    return low + (high - low) * fx_clamp(far, 0, span) / span;
 }
+
+bool mob_peaceful(int kind) { (void)kind; return false; }
 
 bool mob_rare(int kind) { return kind >= RARE_FIRST && kind <= RARE_LAST; }
 

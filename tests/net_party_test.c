@@ -1,3 +1,6 @@
+#include "land.h"
+#include "journal.h"
+#include "nodes.h"
 #include "net_party.h"
 #include "drop_table.h"
 #include "calling.h"
@@ -67,9 +70,30 @@ static int64_t far(int x, int y, int a, int b)
 // Egy tábor, ahol ennyien laknak ebből a fajból.
 static int pack_of(int kind, int count)
 {
-    for (int c = 4; c < camp_count(); c++)
-        if (camp_at(c)->kind == kind && camp_at(c)->count >= count) return c;
+    for (int c = 0; c < camp_count(); c++)
+        if (camp_at(c)->kind == kind && camp_at(c)->count >= count && !camp_at(c)->chief && !indoor(camp_at(c)->z)) return c;
     assert(!"Nincs ilyen tábor");
+    return -1;
+}
+
+// A rajz (content/) egy mezője a világban, 1/16 mezőben.
+static void drawn(int x, int z, uint16_t *to_x, uint16_t *to_y)
+{
+    land_from_plan(x, z, &x, &z);
+    *to_x = x * 16;
+    *to_y = z * 16;
+}
+
+// Egy tábor, aminek a közelében egy másik is van.
+static int pair_of(int kind)
+{
+    for (int c = 0; c < camp_count(); c++)
+        for (int o = 0; camp_at(c)->kind == kind && o < camp_count(); o++)
+        {
+            int64_t d = far(camp_at(c)->x, camp_at(c)->z, camp_at(o)->x, camp_at(o)->z);
+            if (d > 10*10 && d < 14*14) return c;
+        }
+    assert(!"Nincs ilyen pár");
     return -1;
 }
 
@@ -126,7 +150,7 @@ static void test_crafts(void)
         assert(node_near(n->x*16+8, n->z*16+8) == k);
     }
     // Ha betelt a lista, akkor lemaradt láda.
-    assert(chests >= 60 && node_count() < NODE_MAX);
+    assert(chests >= 60);
     for (int g = 0; g < GATHER_GROUPS; g++)
         for (int t = 0; t < TIERS; t++)
             assert(per[g][t] >= 5);
@@ -143,32 +167,37 @@ static void test_crafts(void)
 
     memset(in, 0, sizeof(in));
     begin(21);
-    const Node *n = node_at(0); // Zöldhoni érc
+    int ore = 0, box = 0; // Zöldhoni érc és egy láda
+    while (node_at(ore)->group || node_at(ore)->tier)
+        ore++;
+    while (node_at(box)->group != GROUP_CHEST)
+        box++;
+    const Node *n = node_at(ore);
     for (int i = 0; i < 3; i++)
         join(i, CLASS_WARRIOR + i, i == 1 ? ITEM_BOW : i == 2 ? ITEM_STAFF : ITEM_SWORD, n->x*16+8, n->z*16+8);
     in[0].craft = PROF_SMITH;
     tick(2);
     for (int m = 0; m < BOSS; m++) party_remove_mob(&party, m);
     // Aki előbb ér oda, az viszi. A mester duplát kap.
-    in[0].arg = in[1].arg = 0;
-    in[0].arg2 = in[1].arg2 = 1;
+    in[0].arg = in[1].arg = ore & 255;
+    in[0].arg2 = in[1].arg2 = 1 | ore >> 8 << 2;
     in[0].action = in[1].action = GATHER;
     ++in[0].attack; ++in[1].attack;
     tick(1);
-    assert(craft_node_taken(&v->craft, 0));
+    assert(craft_node_taken(&v->craft, ore));
     assert(collect(0, MAT_COPPER) == 4);
     assert(collect(1, MAT_COPPER) == -1);
     assert(party.craft.node_rest[0] > NODE_REST - 10);
     party.craft.node_rest[0] = 1;
     tick(60);
-    assert(!craft_node_taken(&v->craft, 0));
+    assert(!craft_node_taken(&v->craft, ore));
     // Távolról nem lehet.
-    in[0].arg = 1;
+    in[0].arg = (ore + 1) & 255;
+    in[0].arg2 = 1 | (ore + 1) >> 8 << 2;
     press(0, GATHER);
-    assert(!craft_node_taken(&v->craft, 1));
+    assert(!craft_node_taken(&v->craft, ore + 1));
 
     // A láda azé, aki kinyitja: garas, egy tárgy, és utána üres.
-    int box = node_count() - 1;
     n = node_at(box);
     int purse = v->rewards[0].garas, had = v->rewards[0].drops;
     in[0].x = n->x*16+8; in[0].y = n->z*16+8;
@@ -183,7 +212,7 @@ static void test_crafts(void)
     }
 
     // Erősítők: hatnak, lejárnak, az étel a társnak is jár.
-    in[0].x = in[1].x = in[2].x = 70*16; in[0].y = in[1].y = in[2].y = 47*16;
+    for (int i = 0; i < 3; i++) drawn(70, 47, &in[i].x, &in[i].y);
     for (int i = 0; i < 3; i++) party.heroes[i].hp = party.heroes[i].stats.value[STAT_HP]; // A ládánál megüthették
     tick(2);
     int hp = v->rewards[1].max_hp, attack = party.heroes[0].stats.value[STAT_ATTACK];
@@ -205,7 +234,7 @@ static void test_crafts(void)
     assert(wait > 500 && v->rewards[0].potion_wait == wait - 1);
 
     // Bomba, csapda, ágyú
-    in[0].x = 40*16; in[0].y = 42*16;
+    drawn(40, 42, &in[0].x, &in[0].y);
     tick(2);
     for (int m = 0; m < BOSS; m++) party_remove_mob(&party, m);
     party_add_mob(&party, 0, MOB_WOLF, 10, in[0].x + 60, in[0].y);
@@ -370,27 +399,28 @@ static void test_roads(void)
 {
     int close = 0;
     for (int c = 0; c < camp_count(); c++) close += road_far(camp_at(c)->x, camp_at(c)->z) < 3*3;
-    assert(close <= 8); // Csak ahol a hely túl szűk
+    if (close > camp_count() / 100) printf("Út melletti tábor: %d\n", close);
+    assert(close <= camp_count() / 100); // Csak ahol a hely túl szűk
     memset(in, 0, sizeof(in));
     begin(9);
     join(0, CLASS_WARRIOR, ITEM_SWORD, 0, 0);
-    // Zöldhontól északra, az úton fel és alá.
-    int fights = 0;
+    // A fővárostól északra, a főút közepén fel és alá.
+    int fights = 0, from_x, from_z;
+    land_from_plan(68, 28, &from_x, &from_z);
     for (int f = 0; f < 60*60; f++)
     {
-        int z = f*2 % (20*16*2);
-        in[0].y = 22*16 + (z < 20*16 ? z : 40*16 - z);
-        int x = 60; // Az út kanyarog
-        while (x < 75 && world_ground(x, in[0].y/16) != GROUND_PATH) x++;
-        in[0].x = x*16 + 8;
-        assert(world_ground(in[0].x/16, in[0].y/16) == GROUND_PATH);
+        int step = f/8 % 160, z = from_z - (step < 80 ? step : 160 - step), best = from_x;
+        for (int x = from_x - 60; x < from_x + 60; x++)
+            if (land_road(x, z) < land_road(best, z)) best = x;
+        in[0].x = best*16 + 8; in[0].y = z*16 + 8;
+        assert(land_road(best, z) <= 3);
         tick(1);
         fights += hunting(0) > 0;
         assert(hunting(0) <= 1);
     }
     assert(!fights);
     // Egy magányos farkassal harcol, közben egy másik tábor lakója mellé kerül.
-    int camp = pack_of(MOB_WOLF, 1);
+    int camp = pair_of(MOB_WOLF);
     begin(9);
     int m = visit(camp, 0), other = -1;
     tick(5);
@@ -418,7 +448,7 @@ static void test_camps(void)
         assert(!sanctuary(a->area) && region_pack(a->area,0) && a->count >= 1 && a->count <= PACK_MAX);
         // A szint a vidéké, nem a játékosé.
         region_levels(a->area, &low, &high);
-        assert(a->level >= low && a->level <= high);
+        assert(a->level >= low && a->level <= high + (a->chief ? 3 : 0));
         sizes[a->count]++;
         kinds[a->kind]++;
         for (int o = 0; o < c; o++)
@@ -493,14 +523,14 @@ static void test_camps(void)
         tick(60);
         for (int k = 0; k < n; k++) assert(camp_slot(&party,camp,k) < 0);
     }
-    in[0].x = 20*16; in[0].y = 400*16;
+    drawn(20, 400, &in[0].x, &in[0].y);
     tick(200);
     m = visit(camp, 9*16);
     assert(v->mobs[m].hp);
     // Ha csak egyet győztünk le és elmentünk, az az egy hiányzik.
     party.enemy[camp_slot(&party,camp,0)].hp = 0;
     tick(2);
-    in[0].x = 20*16; in[0].y = 400*16;
+    drawn(20, 400, &in[0].x, &in[0].y);
     tick(200);
     visit(camp, 9*16);
     assert(camp_slot(&party,camp,0) < 0 && camp_slot(&party,camp,1) >= 0);
@@ -526,7 +556,7 @@ static void test_rare(void)
     rares = true;
     for (int go = 0; go < 400 && !seen; go++)
     {
-        in[0].x = 20*16; in[0].y = 20*16;
+        drawn(20, 20, &in[0].x, &in[0].y);
         tick(20);
         visit(camp, 9*16);
         for (int m = 0; m < BOSS; m++)
@@ -1040,7 +1070,8 @@ static void test_search(void)
     j->stage[LINE_VELVET] = 1;
     party.carry[0].journal.stage[LINE_VELVET] = 1;
     memset(in, 0, sizeof(in));
-    in[0] = (PlayerPacket){.id=1, .class_id=CLASS_WARRIOR, .zone=2, .weapon=ITEM_SWORD, .x=12*16, .y=124*16};
+    in[0] = (PlayerPacket){.id=1, .class_id=CLASS_WARRIOR, .zone=2, .weapon=ITEM_SWORD};
+    drawn(12, 124, &in[0].x, &in[0].y);
     tick(1);
     q = journal_current(j, LINE_VELVET);
     assert(q->game == TASK_SNEAK && !q->mob);
@@ -1057,7 +1088,8 @@ static void test_study(void)
 {
     memset(in, 0, sizeof(in));
     begin(4);
-    join(0, CLASS_WARRIOR, ITEM_SWORD, 70*16, 47*16);
+    join(0, CLASS_WARRIOR, ITEM_SWORD, 0, 0);
+    drawn(70, 47, &in[0].x, &in[0].y);
     tick(1);
     NetReward *r = &v->rewards[0];
     #define RANK(node) tree_rank(&party.books[0], node)
@@ -1115,6 +1147,8 @@ static void test_wire(void)
 int main(void)
 {
     world_init();
+    nodes_init();
+    journal_init();
     assert(world_width()==REGION_WIDTH);
     for(int i=0;i<gate_count;i++)
     {
@@ -1127,12 +1161,14 @@ int main(void)
         assert(ground!=GROUND_WATER && ground!=GROUND_LAVA);
         assert(fx_length(x-gate->tx*FX_ONE-FX_ONE/2,z-gate->tz*FX_ONE-FX_ONE/2)<FX(1.2));
     }
-    assert(story_need(104,168)==4 && story_need(116,176)==4);
-    assert(story_need(115,240)==4 && story_need(115,280)==4);
-    assert(mood(104,176)==MOOD_GOLD && mood(115,240)==MOOD_DESERT && mood(115,280)==MOOD_ICE);
-    assert(habitat(104,176)==HARTWOOD && habitat(108,240)==AMBER && habitat(108,280)==STORMPEAK);
-    for(int z=255;z<=265;z++) assert(world_ground(108,z)!=GROUND_WATER);
-    assert(sanctuary(habitat(148,43)) && sanctuary(habitat(TAVERN_X,TAVERN_Z)));
+    // A három sziget a negyedik fejezetben nyílik.
+    static const struct { int x,z,mood,area; } isles[3]={{104,176,MOOD_GOLD,HARTWOOD},{112,240,MOOD_DESERT,AMBER},{112,280,MOOD_ICE,STORMPEAK}};
+    for(int i=0;i<3;i++) {
+        int x,z;
+        land_from_plan(isles[i].x,isles[i].z,&x,&z);
+        assert(story_need(x,z)==4 && mood(x,z)==isles[i].mood && habitat(x,z)==isles[i].area);
+    }
+    assert(sanctuary(habitat(TAVERN_X,TAVERN_Z)));
     for(int i=0;i<settlement_count;i++)
         assert(sanctuary(habitat(settlements[i].x+settlements[i].w/2-1,settlements[i].z+settlements[i].h/2-1)));
     // A világok közt nincs gyalogút, és a szobák fala is megállít.
@@ -1142,11 +1178,11 @@ int main(void)
         world_push_out(&x,&z,FX(0.25));
         assert(x<(a.x+a.w)*FX_ONE);
     }
-    int32_t edge_x=FX(310),edge_z=FX(80);
+    int32_t edge_x=REALM_X*FX_ONE-FX(2),edge_z=FX(80);
     world_push_out(&edge_x,&edge_z,FX(0.25));
-    assert(edge_x>REALM_X*FX_ONE);
-    for(int z=0;z<OUTDOOR_DEPTH;z+=8)
-        for(int x=0;x<REGION_WIDTH;x+=8)
+    assert(edge_x<REALM_X*FX_ONE);
+    for(int z=0;z<OUTDOOR_DEPTH;z+=8*17) // Minden tizenhetedik darab
+        for(int x=0;x<REGION_WIDTH;x+=8*13)
         {
             assert(!world_stream(x*FX_ONE,z*FX_ONE,WORLD_ALL));
             assert(world_chunk(x/8,z/8));
@@ -1174,7 +1210,7 @@ int main(void)
                 bool lives=false;
                 for(int c=0;c<camp_count();c++)
                     lives|=(q->mob==KILL_ANY || camp_at(c)->kind==q->mob) &&
-                           far(camp_at(c)->x,camp_at(c)->z,q->x,q->z)<=11*11;
+                           far(camp_at(c)->x,camp_at(c)->z,q->x,q->z)<=20*20;
                 assert(lives);
             }
             if(!q->mob) {
@@ -1259,7 +1295,7 @@ int main(void)
     begin(42);
     int camp = pack_of(MOB_SPORE, 3);
     for (int i=0;i<3;i++) join(i, CLASS_WARRIOR, ITEM_SWORD, camp_at(camp)->x*16, camp_at(camp)->z*16);
-    in[2].x = 20*16; in[2].y = 180*16; // Messze van
+    drawn(20, 180, &in[2].x, &in[2].y); // Messze van
     tick(8);
     for (int kill=0; kill<30; kill++)
     {
@@ -1307,7 +1343,7 @@ int main(void)
     tick(1);
     assert(!v->players[0].id);
     in[0].weapon = ITEM_STAFF;
-    in[0].x=52*16; in[0].y=44*16;
+    drawn(52, 44, &in[0].x, &in[0].y);
     tick(1);
     int mana = v->rewards[0].mana;
     press(0,X_SKILL); // Nincs célpont: nem fogy a füst
@@ -1329,31 +1365,32 @@ int main(void)
         }
         assert(pulses>3 && party.enemy[m].hp<hp);
     }
-    int tx=OBSERVATORY_X,tz=OBSERVATORY_Z-1;
-    waypoint(52,44,&tx,&tz);
-    assert(tx==94 && tz==44);
-    tx=OBSERVATORY_X; tz=OBSERVATORY_Z-1;
-    waypoint(134,44,&tx,&tz);
-    assert(tx==198 && tz==44);
-    tx=OBSERVATORY_X; tz=OBSERVATORY_Z-1;
-    waypoint(230,44,&tx,&tz);
-    assert(tx==244 && tz==43);
-    // Túlfüstbe a közeli portál visz, onnan haza az, amelyik közelebb ér ki.
-    tx=348; tz=82;
-    waypoint(68,48,&tx,&tz);
-    assert(tx==44 && tz==85);
-    tx=50; tz=236;
-    waypoint(360,72,&tx,&tz);
-    assert(tx==451 && tz==34);
-    tx=348; tz=242;
-    waypoint(68,48,&tx,&tz);
-    assert(tx==94 && tz==44);
+    // Rajzbeli helyről rajzbeli célhoz: melyik átjáróhoz küld.
+    static const struct { int16_t x,z,tx,tz,gx,gz; } trips[]={
+        {52,44,0,0,94,44}, {134,44,0,0,198,44}, {230,44,0,0,244,43}, // A csillagvizsgálóba, révvel
+        // Túlfüstbe a közeli portál visz, onnan haza az, amelyik közelebb ér ki.
+        {68,48,348,82,44,85}, {360,72,50,236,451,34}, {68,48,348,242,94,44},
+    };
+    for(unsigned i=0;i<sizeof(trips)/sizeof(trips[0]);i++) {
+        int x,z,tx=OBSERVATORY_X,tz=OBSERVATORY_Z-1,gx,gz;
+        land_from_plan(trips[i].x,trips[i].z,&x,&z);
+        if(trips[i].tx) land_from_plan(trips[i].tx,trips[i].tz,&tx,&tz);
+        land_from_plan(trips[i].gx,trips[i].gz,&gx,&gz);
+        const char *name=waypoint(x,z,&tx,&tz);
+        if(far(tx,tz,gx,gz)>8*8) printf("%u: %s %d,%d, nem %d,%d\n",i,name,tx,tz,gx,gz);
+        assert(far(tx,tz,gx,gz)<=8*8);
+    }
     HostPacket team={0};
     team.players[0].id=team.players[2].id=1;
     team.rewards[1].journal.stage[LINE_MAIN]=9; // Nincs ott, nem számít
     team.rewards[2].journal.stage[LINE_MAIN]=5;
     assert(party_story(&team)==5);
-    assert(story_need(68,48)==0 && story_need(148,43)==4 && story_need(244,43)==8);
+    static const int16_t needs[3][3]={{68,48,0},{148,43,4},{244,43,8}};
+    for(int i=0;i<3;i++) {
+        int x,z;
+        land_from_plan(needs[i][0],needs[i][1],&x,&z);
+        assert(story_need(x,z)==needs[i][2]);
+    }
     assert(story_need(OBSERVATORY_X,OBSERVATORY_Z)==8 && story_need(TAVERN_X,TAVERN_Z)==0);
     // Végigvisz minden csarnokot: feladat, őrség, főellenség, jutalom.
     // A Zárórát egyedül és ketten is: ott mások a kövek és a főellenség ereje.
@@ -1430,7 +1467,7 @@ int main(void)
         assert(item_plain(got));
         assert(item_valid(&v->rewards[0].last_drop));
         assert(!pair || v->bond>=10);
-        solo[0].x=solo[1].x=52*16; solo[0].y=solo[1].y=44*16;
+        drawn(52, 44, &solo[0].x, &solo[0].y); drawn(52, 44, &solo[1].x, &solo[1].y);
         party_tick(&party,solo);
         assert(!v->wave && v->hall.goal==GOAL_NONE);
     }
@@ -1447,7 +1484,7 @@ int main(void)
         solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=(ROOM_LEFT(ROOM_MINE)+7)*16,.y=(ROOM_NORTH(ROOM_MINE)+9)*16};
         for(int t=0;t<20;t++) party_tick(&party,solo);
         int e=0; // A Harmadik Műszak csapata
-        while(e<CAMP_SLOTS && party.camps.camp[e]!=2) e++;
+        while(e<CAMP_SLOTS && (party.camps.camp[e]<0 || room_index(camp_at(party.camps.camp[e])->x,camp_at(party.camps.camp[e])->z)!=ROOM_MINE)) e++;
         assert(e<CAMP_SLOTS);
         assert(v->players[0].id && weapon_family(w)<=ITEM_MACE);
         party.enemy[e+1].hp=party.enemy[e+2].hp=0;

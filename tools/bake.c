@@ -1,0 +1,454 @@
+// Előre kiszámolja a world.bin tartalmát: a világ kicsinyített képét, a lelőhelyeket és
+// a táborokat. Futtatás: make bake. Akkor kell, ha a táj, a fajok vagy a műhelyek helye
+// változik; a make test szól, ha a fájl régi.
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "baked.h"
+#include "craft.h"
+#include "land.h"
+#include "packs.h"
+#include "shape.h"
+#include "world.h"
+
+static Baked out;
+static Node nodes[8000];
+static Camp camps[CAMP_MAX + 200];
+static int node_total, camp_total;
+static bool full;
+
+static uint32_t scramble(uint32_t v)
+{
+    v = (v ^ (v >> 15)) * 0x2c1b3c6du;
+    v = (v ^ (v >> 12)) * 0x297a2d39u;
+    return v ^ (v >> 15);
+}
+
+static int distance2(int x, int z, int a, int b) { return (x - a) * (x - a) + (z - b) * (z - b); }
+
+// --- A közös rész: ki hol férhet el ------------------------------------------
+
+static bool dry(int x, int z)
+{
+    GroundId g = world_ground(x, z);
+    return g != GROUND_WATER && g != GROUND_LAVA && g != GROUND_BRIDGE;
+}
+
+static int32_t steepness(int x, int z)
+{
+    int32_t a = land_height(x, z) - land_height(x + 2, z), b = land_height(x, z) - land_height(x, z + 2);
+    return fx_length(a, b) / 2;
+}
+
+static bool near_road(int x, int z, int range)
+{
+    for (int dz = -range; dz <= range; dz++)
+        for (int dx = -range; dx <= range; dx++)
+            if (world_ground(x + dx, z + dz) == GROUND_PATH)
+                return true;
+    return false;
+}
+
+// Nagy épület, fa és szikla szomszéd mezőre is kilóg.
+static bool stands_free(int x, int z, int32_t radius)
+{
+    int32_t at_x = x * FX_ONE + FX_ONE / 2, at_z = z * FX_ONE + FX_ONE / 2, to_x = at_x, to_z = at_z;
+    world_push_out(&to_x, &to_z, radius);
+    return to_x == at_x && to_z == at_z;
+}
+
+static bool off_gates(int x, int z, int range)
+{
+    for (int i = 0; i < gate_count; i++)
+        if (distance2(x, z, gates[i].x, gates[i].z) < range * range)
+            return false;
+    return true;
+}
+
+static bool off_stations(int x, int z, int range)
+{
+    for (int i = 0; i < station_count; i++)
+        if (distance2(x, z, stations[i].x, stations[i].z) < range * range)
+            return false;
+    return true;
+}
+
+// --- Táborok -----------------------------------------------------------------
+
+enum { ROAD_CAMP = 6, ROAD_CLOSE = 3, APART = 9 };
+
+// Rács a gyors szomszédkereséshez.
+#define GRID 16
+static int16_t bucket[WORLD_END / GRID + 1][REGION_WIDTH / GRID + 1][4];
+
+static bool crowded(int x, int z, int range)
+{
+    for (int b = (z - range) / GRID; b <= (z + range) / GRID; b++)
+        for (int a = (x - range) / GRID; a <= (x + range) / GRID; a++)
+            for (int k = 0; k < 4 && a >= 0 && b >= 0 && a <= REGION_WIDTH / GRID && b <= WORLD_END / GRID; k++)
+            {
+                int i = bucket[b][a][k] - 1;
+                if (i >= 0 && distance2(x, z, camps[i].x, camps[i].z) < range * range)
+                    return true;
+            }
+    return false;
+}
+
+static void add_camp(Camp c)
+{
+    if (camp_total == CAMP_MAX)
+    {
+        full = true;
+        return;
+    }
+    camps[camp_total++] = c;
+    int16_t *b = bucket[c.z / GRID][c.x / GRID];
+    for (int k = 0; k < 4; k++)
+        if (!b[k])
+        {
+            b[k] = camp_total;
+            return;
+        }
+}
+
+static bool good_camp(int x, int z)
+{
+    int32_t start_x, start_z;
+    world_start(&start_x, &start_z);
+    Area area = area_at(x, z);
+    if (x < area.x + 5 || x >= area.x + area.w - 5 || z < area.z + 5 || z >= area.z + area.h - 5
+        || !dry(x, z) || sanctuary(habitat(x, z)) || !region_pack(habitat(x, z), 0))
+        return false;
+    // A kezdőhely, az átjárók és a műhelyek környéke szabad marad.
+    if (distance2(x, z, start_x >> 12, start_z >> 12) < 20 * 20 || !off_gates(x, z, indoor(z) ? 5 : 9) || !off_stations(x, z, 12))
+        return false;
+    for (int i = -2; i <= 2; i++)
+        if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL
+            || world_prop(x, z + i) == PROP_CAVE_WALL)
+            return false;
+    return indoor(z) || (steepness(x, z) < FX(0.5) && stands_free(x, z, FX(0.5)));
+}
+
+static const Pack *lives_there(int area, int kind)
+{
+    for (int k = 0; region_pack(area, k); k++)
+        if (region_pack(area, k)->kind == kind)
+            return region_pack(area, k);
+    return NULL;
+}
+
+// Ki lakja a helyet: a vidék fajai közül, a súlyuk szerint. A veszélyes foltoknak van
+// egy uralkodó fajuk. A békés állatok a nyugodt részeken legelnek.
+static void settle(int x, int z, uint32_t r, bool calm)
+{
+    Camp c = { .x = x, .z = z, .area = habitat(x, z) };
+    int total = 0, slot = 0;
+    #define FITS(p) (mob_peaceful((p)->kind) == calm)
+    for (int i = 0; region_pack(c.area, i); i++)
+        total += FITS(region_pack(c.area, i)) ? region_pack(c.area, i)->weight : 0;
+    if (!total)
+        return;
+    uint32_t ruler = scramble((x / 72) * 9176 + (z / 72) * 353);
+    int left = (r % 100 < 55 && !calm ? ruler : r / 128) % total;
+    for (;; slot++)
+    {
+        const Pack *p = region_pack(c.area, slot);
+        if (!FITS(p))
+            continue;
+        if (left < p->weight)
+            break;
+        left -= p->weight;
+    }
+    const Pack *pack = region_pack(c.area, slot);
+    c.kind = pack->kind;
+    c.count = pack->min + (r >> 12) % (pack->max - pack->min + 1);
+    c.level = region_level(c.area, x, z);
+    add_camp(c);
+}
+
+// Ahova egy küldetés szörnyért küld, ott lakjon is ilyen: a legközelebbi csendes helyen.
+static void beside(int x, int z, int kind)
+{
+    enum { REACH = 34 };
+    for (int road = ROAD_CLOSE; road >= 0; road--)
+    {
+        int best = REACH * REACH;
+        Camp found = { 0 };
+        for (int nz = z - REACH; nz <= z + REACH; nz++)
+            for (int nx = x - REACH; nx <= x + REACH; nx++)
+            {
+                int d = distance2(x, z, nx, nz);
+                if (d >= best || !dry(nx, nz))
+                    continue;
+                int area = habitat(nx, nz);
+                const Pack *own = lives_there(area, kind);
+                if (!own || crowded(nx, nz, 7) || !good_camp(nx, nz) || (road && near_road(nx, nz, road)))
+                    continue;
+                best = d;
+                found = (Camp){ .x = nx, .z = nz, .area = area, .kind = kind, .count = own->max,
+                                .level = region_level(area, nx, nz) };
+            }
+        if (found.kind)
+        {
+            add_camp(found);
+            return;
+        }
+    }
+    fprintf(stderr, "Nincs hely: faj %d, %d %d\n", kind, x, z);
+    exit(1);
+}
+
+// Mobtanya: középen a vezér, körülötte őrök.
+static void stronghold(int cx, int cz)
+{
+    int x, z, posts = 0;
+    land_from_layout(cx * 8 + 4, cz * 8 + 4, &x, &z);
+    const Pack *guard = NULL, *chief = NULL;
+    int area = habitat(x, z);
+    for (int i = 0; region_pack(area, i); i++)
+    {
+        const Pack *p = region_pack(area, i);
+        if (mob_peaceful(p->kind))
+            continue;
+        if (!guard || p->max * 10 + plan_hash(cx, cz + i) % 9 > guard->max * 10u)
+            guard = p;
+        if (!chief || content_mob(p->kind)->hp > content_mob(chief->kind)->hp)
+            chief = p;
+    }
+    if (!guard)
+        return;
+    for (int far = 0; far < 17 && posts < 4; far++)
+        for (int k = 0; k < 8 && posts < 4; k++)
+        {
+            static const int8_t ways[8][2] = { { 0, -4 }, { 3, 3 }, { -3, 3 }, { 4, 0 }, { -4, 0 }, { 3, -3 }, { -3, -3 }, { 0, 4 } };
+            int nx = x + ways[k][0] * far / 4, nz = z + ways[k][1] * far / 4;
+            if ((posts && far < 8) || crowded(nx, nz, 7) || !good_camp(nx, nz) || near_road(nx, nz, ROAD_CLOSE))
+                continue;
+            const Pack *p = posts ? guard : chief;
+            int level = region_level(area, nx, nz) + (posts ? 0 : 2);
+            add_camp((Camp){ .x = nx, .z = nz, .area = area, .kind = p->kind, .count = posts ? p->max : 1, .level = level, .chief = !posts });
+            posts++;
+        }
+}
+
+// 0-255: mennyire veszélyes itt a vadon. Foltokban sűrű, köztük nyugalom van.
+static int danger(int x, int z)
+{
+    int a = x / 60, b = z / 60, tx = x % 60, tz = z % 60;
+    #define AT(i, j) (int)(scramble((a + (i)) * 7919 + (b + (j)) * 104729 + 17) & 255)
+    int top = AT(0, 0) * (60 - tx) + AT(1, 0) * tx, low = AT(0, 1) * (60 - tx) + AT(1, 1) * tx;
+    #undef AT
+    return (top * (60 - tz) + low * tz) / 3600;
+}
+
+static void find_camps(void)
+{
+    static const struct { int16_t x, z; uint8_t kind; } wanted[] = {
+        { 52, 52, MOB_SLIME }, { 52, 52, MOB_WOLF }, { 44, 132, MOB_GOOSE }, { 12, 100, MOB_BONES },
+        { 108, 44, MOB_REEF_CRAB }, { 172, 52, MOB_LAVA_GIANT }, { 260, 52, MOB_WARDEN_ICE }, { 58, 203, MOB_SHADE },
+        { 166, 203, MOB_MAGMA }, { 250, 187, MOB_FROST }, { 52, 108, MOB_SLIME }, { 60, 108, MOB_SPORE },
+        { 362, 72, MOB_WILD_PIANO }, { 362, 233, MOB_STUB }, { 104, 176, MOB_LANTERN }, { 108, 240, MOB_SANDMAGE },
+        { 108, 240, MOB_SCARAB }, { 108, 280, MOB_THUNDERBIRD }, { 108, 280, MOB_RIMEWOLF },
+    };
+    static const int mine[2] = { IN_ROOM(MINE, 7, 8) };
+    settle(mine[0], mine[1], 0, false);
+    for (unsigned i = 0; i < sizeof(wanted) / sizeof(wanted[0]); i++)
+    {
+        int x, z;
+        land_from_plan(wanted[i].x, wanted[i].z, &x, &z);
+        beside(x, z, wanted[i].kind);
+    }
+    for (int cz = 0; cz < PLAN_DEPTH / 8; cz++)
+        for (int cx = 0; cx < PLAN_WIDTH / 8; cx++)
+            if (plan_site(cx, cz) == PLAN_STRONGHOLD)
+                stronghold(cx, cz);
+    enum { STEP = 13 };
+    for (int gz = 0; gz * STEP + STEP < OUTDOOR_DEPTH; gz++)
+        for (int gx = 0; gx * STEP + STEP < REGION_WIDTH; gx++)
+        {
+            int px, pz, wild = danger(gx * STEP, gz * STEP);
+            uint32_t seed = scramble(gx * 7919 + gz * 104729 + 5);
+            bool calm = wild < 118;
+            land_to_layout(gx * STEP, gz * STEP, &px, &pz);
+            const PlanBlock *block = plan_block(px >> 3, pz >> 3);
+            // A kis kézi rajzokon sűrűbben laknak: oda küldetések is visznek.
+            if (block && !settlement_at(gx * STEP, gz * STEP))
+                calm = false;
+            else if (seed % 100 >= (calm ? 22u : 78u))
+                continue;
+            for (int i = 0; i < 12; i++)
+            {
+                uint32_t r = scramble(seed + i * 31);
+                int x = gx * STEP + (int)(r % STEP), z = gz * STEP + (int)(r / 16 % STEP);
+                if (!dry(x, z) || crowded(x, z, APART) || near_road(x, z, ROAD_CAMP) || !good_camp(x, z))
+                    continue;
+                // A nyugodt részeken is akad egy-egy magányos fenevad.
+                settle(x, z, scramble(r + 99), calm ? seed / 128 % 4 != 0 : seed / 128 % 9 == 0);
+                break;
+            }
+        }
+}
+
+// --- Lelőhelyek --------------------------------------------------------------
+
+static int tier_of(int x, int z)
+{
+    switch (habitat(x, z))
+    {
+        case GREEN: return 0;
+        case GROVE: case COAST: case SWAMP: case GRAVES: case GEESE: case DARKWOOD: case GOLDWOOD:
+        case HARTWOOD: return 1;
+        case FIRE: case LAVAFIELD: case DREAM: case DESERT: case DEPTHS:
+        case AMBER: return 2;
+        case ICE: case BLACK_ICE: case ASHTRAY: case JUNGLE: case ABYSS:
+        case STORMPEAK: return 3;
+        default:    return -1;
+    }
+}
+
+static bool open_cell(int x, int z)
+{
+    return world_prop(x, z) == PROP_NONE && dry(x, z) && world_ground(x, z) != GROUND_PATH;
+}
+
+static bool good_node(int x, int z)
+{
+    if (!open_cell(x, z) || open_cell(x - 1, z) + open_cell(x + 1, z) + open_cell(x, z - 1) + open_cell(x, z + 1) < 3)
+        return false;
+    return off_gates(x, z, 5) && off_stations(x, z, 8) && steepness(x, z) < FX(0.5) && stands_free(x, z, FX(0.3));
+}
+
+static bool near_node(int x, int z, int range)
+{
+    for (int i = 0; i < node_total; i++)
+        if (distance2(x, z, nodes[i].x, nodes[i].z) < range * range)
+            return true;
+    return false;
+}
+
+static void find_nodes(void)
+{
+    enum { STEP = 36 };
+    int turn = 0;
+    // A romok, a barlangok és a tengerfenék ládái. Előbb ezek, a növény kerül odébb.
+    for (int pz = 0; pz < PLAN_DEPTH; pz++)
+        for (int px = 0; px < PLAN_WIDTH; px++)
+        {
+            int mx, mz;
+            if (plan_prop_of(plan_letter(px, pz)) != PROP_CHEST)
+                continue;
+            land_from_layout(px, pz, &mx, &mz);
+            for (int k = 0; k < 25; k++)
+            {
+                int x = mx + k % 5 - 2, z = mz + k / 5 - 2, tier = tier_of(x, z);
+                if (world_prop(x, z) != PROP_CHEST || near_node(x, z, 2))
+                    continue;
+                nodes[node_total++] = (Node){ x, z, GROUP_CHEST, tier < 0 ? 0 : tier };
+                break;
+            }
+        }
+    for (int gz = 0; gz * STEP + STEP <= OUTDOOR_DEPTH; gz++)
+        for (int gx = 0; gx * STEP + STEP <= REGION_WIDTH; gx++)
+            for (int i = 0; i < 30; i++)
+            {
+                uint32_t r = scramble(gx * 6151 + gz * 50021 + i * 7919 + 11);
+                int x = gx * STEP + (int)(r % (STEP - 5)), z = gz * STEP + (int)(r / 512 % (STEP - 5));
+                if (!dry(x, z) || tier_of(x, z) < 0 || near_node(x, z, 6) || !good_node(x, z))
+                    continue;
+                // Körbe a fajtákkal, hogy egyikből se legyen hiány. Néha elásott hely.
+                int group = r / 65536 % 24 == 0 ? GROUP_NONE : turn++ % GATHER_GROUPS;
+                nodes[node_total++] = (Node){ x, z, group, tier_of(x, z) };
+                break;
+            }
+}
+
+// --- A világ képe ------------------------------------------------------------
+
+static void draw_globe(void)
+{
+    static const uint8_t woods[] = { PROP_TREE, PROP_ELDER_TREE, PROP_PINE, PROP_BIRCH, PROP_MANGROVE, PROP_PALM,
+                                     PROP_GOLD_TREE, PROP_DEAD_TREE, PROP_BIG_MUSHROOM, PROP_GLOW_SHROOM, PROP_GIANT_TREE };
+    for (int g = 0; g < GLOBE_D; g++)
+        for (int f = 0; f < GLOBE_W; f++)
+        {
+            int x = globe_middle(f), z = globe_middle(g), trees = 0;
+            GroundId ground = world_ground(x, z);
+            bool road = false, water = !dry(x, z) && ground != GROUND_BRIDGE;
+            // Az út keskenyebb, mint két minta távolsága: a közelében is út.
+            for (int b = -2; b <= 2 && !water; b += 2)
+                for (int a = -2; a <= 2; a += 2)
+                {
+                    GroundId near = world_ground(x + a, z + b);
+                    road |= near == GROUND_PATH || near == GROUND_BRIDGE;
+                }
+            if (ground != GROUND_WATER && ground != GROUND_LAVA)
+                for (int b = -2; b <= 2; b++)
+                    for (int a = -2; a <= 2; a++)
+                        trees += memchr(woods, world_prop(x + a, z + b), sizeof(woods)) != NULL;
+            int v = road ? GROUND_PATH : ground;
+            if (!water)
+            {
+                int32_t slope = land_height(x - 3, z - 3) - land_height(x + 3, z + 3);
+                v |= slope < -FX(1.1) ? GLOBE_LIT : slope > FX(1.1) ? GLOBE_DARK : 0;
+                v |= trees > 1 ? GLOBE_WOOD : 0;
+                bool cliff = steepness(x, z) > STEEP && steepness(x - 1, z - 1) > STEEP;
+                if (!road && (cliff || world_prop(x, z) == PROP_CAVE_WALL || !stands_free(x, z, FX(0.2))))
+                    v |= GLOBE_BLOCKED;
+            }
+            out.globe[g][f] = v;
+        }
+}
+
+// --- Rendezés és írás --------------------------------------------------------
+
+static int by_node(const void *a, const void *b)
+{
+    const Node *m = a, *n = b;
+    int d = block_of(m->x, m->z) - block_of(n->x, n->z);
+    d = d ? d : m->z - n->z;
+    return d ? d : m->x - n->x;
+}
+
+static int by_camp(const void *a, const void *b)
+{
+    const Camp *m = a, *n = b;
+    int d = block_of(m->x, m->z) - block_of(n->x, n->z);
+    d = d ? d : m->z - n->z;
+    return d ? d : m->x - n->x;
+}
+
+int main(int argc, char **argv)
+{
+    world_init();
+    nodes_init();
+    find_camps();
+    find_nodes();
+    draw_globe();
+    qsort(nodes, node_total, sizeof(Node), by_node);
+    qsort(camps, camp_total, sizeof(Camp), by_camp);
+    out.magic = BAKED_MAGIC;
+    out.node_count = node_total;
+    out.camp_count = camp_total;
+    for (int b = 0, n = 0, c = 0; b <= BLOCKS; b++)
+    {
+        out.node_first[b] = n;
+        out.camp_first[b] = c;
+        while (n < node_total && block_of(nodes[n].x, nodes[n].z) == b)
+            n++;
+        while (c < camp_total && block_of(camps[c].x, camps[c].z) == b)
+            c++;
+    }
+    if (full)
+        fprintf(stderr, "Betelt a táborok tömbje\n");
+    FILE *f = fopen(argc > 1 ? argv[1] : "data/world.bin", "wb");
+    if (!f || full)
+        return 1;
+    fwrite(&out, sizeof(out), 1, f);
+    fwrite(nodes, sizeof(Node), (node_total + 1) & ~1, f);
+    fwrite(camps, sizeof(Camp), camp_total, f);
+    fclose(f);
+    printf("%d lelőhely, %d tábor\n", node_total, camp_total);
+    return 0;
+}

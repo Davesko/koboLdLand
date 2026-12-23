@@ -3,12 +3,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "baked.h"
 #include "load.h"
 #include "story.h"
 #include "world.h"
 
-#define W       REGION_WIDTH
-#define D       OUTDOOR_DEPTH
+#define W       GLOBE_W
+#define D       GLOBE_D
 #define CELLS   (W * D)
 #define UNSEEN  0xffff
 #define BUCKETS 16   // Több, mint a legdrágább lépés
@@ -35,16 +36,21 @@ static int link_count;
 static uint8_t room_far[ROOM * ROOM];
 static Area room;
 
-static int step_cost(int x, int z)
+// A világ kicsinyített képén (baked.h) keres: egy lépés 4,5 mező.
+static int step_cost(int cell)
 {
-    switch (world_ground(x, z))
+    if (cell & GLOBE_BLOCKED)
+        return 0;
+    switch (cell & GLOBE_GROUND)
     {
         case GROUND_PATH: case GROUND_BRIDGE: return 2;
         case GROUND_WATER: return 9;
         case GROUND_LAVA: return 12;
-        default: return 3;
+        default: return cell & GLOBE_WOOD ? 5 : 4;
     }
 }
+
+static int spot(int x, int z) { return globe_of(z) * W + globe_of(x); }
 
 void route_init(void)
 {
@@ -65,35 +71,9 @@ void route_init(void)
         wave = NULL;
         return;
     }
-    for (int z = 0; z < D; z++)
-        for (int x = 0; x < W; x++)
-            costs[z * W + x] = step_cost(x, z);
-    // Tárgyanként egyszer számolja ki, melyik szomszédos mezőket foglalja el.
-    static uint32_t taken[256];
-    memset(taken, 0, sizeof(taken));
-    for (int z = 0; z < D; z++)
-        for (int x = 0; x < W; x++)
-        {
-            PropId prop = world_prop(x, z);
-            if (prop == PROP_NONE)
-                continue;
-            uint32_t bits = taken[prop];
-            if (!bits)
-            {
-                bits = 1u << 31; // Már kiszámolva
-                for (int i = 0; i < 25; i++)
-                    if (world_blocks(prop, i % 5 - 2, i / 5 - 2))
-                        bits |= 1u << i;
-                taken[prop] = bits;
-            }
-            bits &= 0x1ffffff;
-            for (int i = 0; bits; i++, bits >>= 1)
-            {
-                int a = x + i % 5 - 2, b = z + i / 5 - 2;
-                if (bits & 1 && (unsigned)a < W && (unsigned)b < D)
-                    costs[b * W + a] = 0;
-            }
-        }
+    const uint8_t *globe = baked()->globe[0];
+    for (int i = 0; i < CELLS; i++)
+        costs[i] = step_cost(globe[i]);
     link_count = 0;
     for (int i = 0; i < gate_count && link_count < LINKS; i++)
     {
@@ -102,11 +82,11 @@ void route_init(void)
             continue;
         links[link_count++] = g;
         // Mindkét vége járható, akkor is, ha a kapu tövében áll.
-        if (!costs[g->z * W + g->x])
-            costs[g->z * W + g->x] = 3;
-        if (!costs[g->tz * W + g->tx])
-            costs[g->tz * W + g->tx] = 3;
-        costs[g->tz * W + g->tx] |= ARRIVAL;
+        if (!costs[spot(g->x, g->z)])
+            costs[spot(g->x, g->z)] = 3;
+        if (!costs[spot(g->tx, g->tz)])
+            costs[spot(g->tx, g->tz)] = 3;
+        costs[spot(g->tx, g->tz)] |= ARRIVAL;
     }
     goal_x = -1;
 }
@@ -173,8 +153,8 @@ static void spread(int budget)
         if (z < D - 1) visit(x, z + 1, cost);
         if (costs[at] & ARRIVAL)
             for (int i = 0; i < link_count; i++)
-                if (links[i]->tx == x && links[i]->tz == z && story_open(links[i]))
-                    visit(links[i]->x, links[i]->z, level + HOP);
+                if (spot(links[i]->tx, links[i]->tz) == at && story_open(links[i]))
+                    visit(globe_of(links[i]->x), globe_of(links[i]->z), level + HOP);
     }
 }
 
@@ -234,7 +214,7 @@ void route_update(int x, int z, int tx, int tz)
             tx = way_out->x;
             tz = way_out->z;
         }
-        int number = here.z * W + here.x;
+        int number = here.z * REGION_WIDTH + here.x;
         if (tx != known_x || tz != known_z || number != known_room)
         {
             known_x = tx;
@@ -260,6 +240,10 @@ void route_update(int x, int z, int tx, int tz)
         tx = entry->x;
         tz = entry->z;
     }
+    x = globe_of(x);
+    z = globe_of(z);
+    tx = globe_of(tx);
+    tz = globe_of(tz);
     if (tx != goal_x || tz != goal_z)
         begin(tx, tz, 1);
     int mine = (unsigned)x < W && (unsigned)z < D ? far[z * W + x] : UNSEEN;
@@ -292,6 +276,11 @@ int route_trace(int x, int z, RoutePoint *out, int max)
     used = NULL;
     if (!inside && (!costs || goal_x < 0))
         return 0;
+    if (!inside)
+    {
+        x = globe_of(x);
+        z = globe_of(z);
+    }
     // Fal tövéből, nyeregből a legközelebbi járható mezőről indul.
     int now = distance_at(x, z, inside), from_x = x, from_z = z;
     for (int reach = 1; reach <= 3 && now == UNSEEN; reach++)
@@ -309,7 +298,7 @@ int route_trace(int x, int z, RoutePoint *out, int max)
     bool jumped = false;
     while (n < max)
     {
-        out[n++] = (RoutePoint){ x, z, jumped };
+        out[n++] = inside ? (RoutePoint){ x, z, jumped } : (RoutePoint){ globe_middle(x), globe_middle(z), jumped };
         jumped = false;
         int best = now, best_x = x, best_z = z;
         for (int dz = -1; dz <= 1; dz++)
@@ -326,11 +315,11 @@ int route_trace(int x, int z, RoutePoint *out, int max)
                 }
             }
         for (int i = 0; i < link_count && !inside; i++)
-            if (links[i]->x == x && links[i]->z == z && distance_at(links[i]->tx, links[i]->tz, false) + HOP <= now)
+            if (spot(links[i]->x, links[i]->z) == z * W + x && far[spot(links[i]->tx, links[i]->tz)] + HOP <= now)
             {
-                best = distance_at(links[i]->tx, links[i]->tz, false);
-                best_x = links[i]->tx;
-                best_z = links[i]->tz;
+                best = far[spot(links[i]->tx, links[i]->tz)];
+                best_x = globe_of(links[i]->tx);
+                best_z = globe_of(links[i]->tz);
                 jumped = true;
                 if (!used)
                     used = links[i];

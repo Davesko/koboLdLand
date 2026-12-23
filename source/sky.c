@@ -4,6 +4,7 @@
 #include <nds.h>
 
 #include "gfx.h"
+#include "land.h"
 #include "landmarks.h"
 #include "regions.h"
 
@@ -178,10 +179,14 @@ static void church(int32_t dx, int32_t dz, int far, rgb horizon, int frame)
 static void skyline(const Camera *camera, rgb horizon, rgb zenith)
 {
     enum { CHURCH, VOLCANO, CIGAR, TREE };
-    static const struct { int16_t x, z; uint8_t shape, near, far; } sights[] = {
+    static struct { int16_t x, z; uint8_t shape, near, far; } sights[] = {
         { 76, 77, CHURCH, 0, 90 }, { 168, 232, VOLCANO, 18, 120 }, { 400, 90, CIGAR, 14, 110 },
         { 400, 250, CIGAR, 14, 110 }, { 212, 425, VOLCANO, 24, 100 }, { 42, 362, TREE, 24, 110 },
     };
+    static bool placed;
+    for (unsigned i = 0; i < sizeof(sights) / sizeof(sights[0]) && !placed; i++)
+        LAND_FIX(sights[i]);
+    placed = true;
     int x = gfx_origin[0] >> 12, z = gfx_origin[2] >> 12;
     int32_t church_x = sights[0].x * FX_ONE + FX_ONE / 2, church_z = sights[0].z * FX_ONE + FX_ONE / 2;
     int away = fx_length(church_x - gfx_origin[0], church_z - gfx_origin[2]);

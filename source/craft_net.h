@@ -10,6 +10,7 @@
 #include "stats.h"
 
 #define HAULS 4
+#define TAKEN_MAX 30 // Ennyi üres lelőhelyre emlékszik. Ha betelik, a legrégebbi terem újra.
 
 typedef struct { uint8_t kind, n; } Haul; // Közös számozás, lásd craft.h. n = 0: más elvitte
 
@@ -21,15 +22,15 @@ typedef struct
     uint8_t brew_left, meal_left, trip_left, oil_left; // 4 másodpercenként fogy
     uint8_t body; // MOB_ azonosító: átkutatható tetem, csak ő látja, 0: nincs
     Haul haul[HAULS];
-    int16_t gadget_x, gadget_y;
-    int16_t body_x, body_y;
+    uint16_t gadget_x, gadget_y;
+    uint16_t body_x, body_y;
     uint8_t body_level, body_left; // body_level: MOB_ELITE bittel, mint az ArenaMob
 } CraftSeat;
 
 typedef struct
 {
     CraftSeat seats[NET_MAX_PLAYERS];
-    uint8_t taken[NODE_MAX / 8]; // Üres lelőhelyek bitjei
+    uint16_t taken[TAKEN_MAX]; // Üres lelőhelyek: sorszám + 1, 0: szabad hely
 } CraftView;
 
 // Amikor nincs mit adni: a játékos gépe ezekből ír üzenetet.
@@ -40,7 +41,7 @@ enum { HAUL_MAP = 252, HAUL_KILL, HAUL_NOTHING, HAUL_GONE };
 #define HAUL_QUEUE 32 // Egy nagy varázslat egyszerre öt szörnyet is elvihet
 typedef struct
 {
-    uint16_t node_rest[NODE_MAX]; // Másodperc az újratermésig
+    uint16_t node_rest[TAKEN_MAX]; // Másodperc az újratermésig, a taken sorrendjében
     uint32_t brew[NET_MAX_PLAYERS], meal[NET_MAX_PLAYERS], trip[NET_MAX_PLAYERS], oil[NET_MAX_PLAYERS]; // Képkocka
     uint16_t gadget[NET_MAX_PLAYERS];
     Haul queue[NET_MAX_PLAYERS][HAUL_QUEUE];
@@ -72,7 +73,10 @@ void craft_haul(struct NetParty *party, int i, int kind, int n); // Sorba teszi,
 void craft_boost(const CraftSeat *seat, Stats *stats);
 static inline bool craft_node_taken(const CraftView *view, int node)
 {
-    return view->taken[node >> 3] >> (node & 7) & 1;
+    for (int k = 0; k < TAKEN_MAX; k++)
+        if (view->taken[k] == node + 1)
+            return true;
+    return false;
 }
 int craft_blast_radius(int good);
 

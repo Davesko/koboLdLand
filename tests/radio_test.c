@@ -9,6 +9,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "journal.h"
+#include "nodes.h"
 #include "../source/net.c"
 #include "save.h"
 #include "world.h"
@@ -190,6 +192,8 @@ static void client(void)
 int main(void)
 {
     world_init();
+    nodes_init();
+    journal_init();
     for (int run = 0; run < 3; run++)
     {
         int pair[2];

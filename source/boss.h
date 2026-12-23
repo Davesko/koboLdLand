@@ -10,8 +10,9 @@
 #include "net.h"
 
 // Hely és távolság: 16 egység egy mező.
-#define BOSS_HOME_X   1088 // Az út közepe a bánya szája előtt
-#define BOSS_HOME_Y   160
+extern int boss_home_x, boss_home_y; // A regions_init állítja be
+#define BOSS_HOME_X   boss_home_x // Az út közepe a bánya szája előtt
+#define BOSS_HOME_Y   boss_home_y
 #define BOSS_POISE    1000
 #define BOSS_BROKEN   300  // Képkocka: ennyi ideig fekszik kiütve
 #define BOSS_HIT_R    26   // Sárga: a csákány köre
@@ -19,8 +20,8 @@
 
 #define CART_WARNING  90   // Remegő sínek
 #define CART_RUN      72
-#define CART_TOP      48   // A csille útja a bányából délre
-#define CART_BOTTOM   272
+#define CART_TOP      (BOSS_HOME_Y - 112)  // A csille útja a bányából délre
+#define CART_BOTTOM   (BOSS_HOME_Y + 112)
 #define CART_BOSS     128  // A BossBrain.cart_hit bitje
 #define CART_HALF     14   // A sáv fél szélessége
 

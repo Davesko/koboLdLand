@@ -136,7 +136,8 @@ static void sit_down(int slot)
     campfire_open(slot);
     sky_set(3);
     int32_t x,y,z;
-    world_stream(FX(44),FX(48),WORLD_ALL);
+    campfire_place(&x,&z);
+    world_stream(x,z,WORLD_ALL);
     campfire_camera(&camera,&x,&y,&z);
     hero_init(&heroes[0],x,z,0,0,(KoboldLook){0});
 }
@@ -1030,8 +1031,10 @@ void explore_run(void)
     boot_step("SD-kártya olvasása");
     disk_open();
     boot_step("A világ felépítése");
-    world_loading(boot_percent);
     world_init();
+    nodes_init();
+    journal_init();
+    town_init();
     world_start(&home_x,&home_z);
     boot_step("Utak és ösvények");
     route_init();

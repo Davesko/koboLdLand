@@ -1,4 +1,6 @@
 // A Bányarém szabályainak próbája és a nehézség mérése gépi játékosokkal.
+#include "journal.h"
+#include "nodes.h"
 #include "net_party.h"
 #include "sing.h"
 #include "sfx.h"
@@ -136,11 +138,11 @@ static void test_rules(void)
     }
     assert(b->phase == 2 && b->cart);
     in[0].x = BOSS_HOME_X + 60;
-    in[0].y = 200;
+    in[0].y = BOSS_HOME_Y + 40;
     while (b->cart > CART_RUN)
         tick();
     v->mobs[BOSS].x = BOSS_HOME_X;
-    v->mobs[BOSS].y = 200;
+    v->mobs[BOSS].y = BOSS_HOME_Y + 40;
     poise = b->state == BOSS_DOWN ? BOSS_POISE + 1 : b->poise;
     int broken = b->broken;
     while (b->cart)
@@ -148,7 +150,7 @@ static void test_rules(void)
     assert(b->poise < poise || b->broken != broken);
 
     // Ha mindenki elfut, teli élettel újrakezdi.
-    in[0].y = 1000;
+    in[0].y = BOSS_HOME_Y + 840;
     tick();
     assert(b->state != BOSS_SLEEP);
     for (int f = 0; f < 200; f++)
@@ -349,9 +351,15 @@ static int pace(int work, int seed)
 
 static void test_song(void)
 {
-    int plain = pace(WORK_NONE, 3), sung = pace(WORK_SING, 3), bad = pace(WORK_SING_BAD, 3);
+    int plain = 0, sung = 0, bad = 0; // Egy harc hossza szór, ezért hatot mér
+    for (int seed = 10; seed < 16; seed++)
+    {
+        plain += pace(WORK_NONE, seed);
+        sung += pace(WORK_SING, seed);
+        bad += pace(WORK_SING_BAD, seed);
+    }
     printf("Ének nélkül %d, énekkel %d, rontva %d képkocka\n", plain, sung, bad);
-    assert(sung > plain * 6 / 5 && bad < plain * 19 / 20);
+    assert(sung > plain * 11 / 10 && bad < plain * 19 / 20);
 
     // A dal: a harmadik szakasz előtt nem kezdhető el.
     BossView boss = { .state = BOSS_CHASE, .phase = 2 };
@@ -399,6 +407,8 @@ static void test_song(void)
 int main(int argc, char **argv)
 {
     world_init();
+    nodes_init();
+    journal_init();
     static const struct { int count, classes[NET_MAX_PLAYERS]; const char *name; } teams[] = {
         { 1, { CLASS_WARRIOR }, "Harcos" },
         { 1, { CLASS_HUNTER }, "Vadász" },

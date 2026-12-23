@@ -40,7 +40,8 @@ typedef struct
     Item bag[SAVE_BAG];
     uint8_t mounts, pets;    // Hátasok és kísérők, bitenként egy azonosító
     uint8_t mount, pet;      // A kiválasztott, 0: nincs
-    uint8_t style, spare[3]; // LOOK_: a külsője eredete
+    uint8_t style, world;    // LOOK_: a külsője eredete; melyik világ mezői a helyek, 0: a régi kicsi, 1: a három kontinens
+    uint8_t spare[2];
     KoboldLook look;
     PaintBox paint;          // Tégelyek és a festett holmik rajza
     uint8_t junk[JUNK_END];  // A limlomzseb

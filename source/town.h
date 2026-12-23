@@ -35,7 +35,8 @@ typedef struct
     const char *talk[3][2]; // Három köszöntés, két-két sor. NULL: csak jelenete van
 } Npc;
 
-extern const Npc npcs[];
+void town_init(void); // A world_init után: mindenki a világbeli helyére áll
+extern Npc npcs[];
 const char *town_role(const Npc *npc,const Journal *journal);
 extern const int town_count;
 

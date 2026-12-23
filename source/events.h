@@ -22,7 +22,7 @@ typedef struct
     uint8_t life;    // A karaván állapota, százalék
     uint8_t left;    // Másodperc / 2
     uint8_t serial;  // Minden eseménnyel nő, a kereskedő kínálata is ebből jön
-    int16_t x, y;    // 16 egység egy mező
+    uint16_t x, y;   // 16 egység egy mező
 } HappenView;
 
 // Nem megy át a hálózaton.
@@ -32,10 +32,10 @@ typedef struct
     uint8_t clock;
     uint16_t wait;  // Másodperc a következőig
     uint16_t left;  // Másodperc a végéig
-    int16_t goal_x, goal_y;
+    uint16_t goal_x, goal_y;
     // A karaván útja és ami megvan belőle egységben. 0: nem fér el, egy helyben marad.
     uint16_t road, done;
-    int16_t from_x, from_y;
+    uint16_t from_x, from_y;
     int8_t way_x, way_y;
     uint8_t step;
     uint8_t sold[4]; // Játékosonként a már megvett sorok bitjei
