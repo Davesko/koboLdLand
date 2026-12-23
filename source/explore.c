@@ -9,6 +9,7 @@
 #include "effects.h"
 #include "gfx.h"
 #include "craft_draw.h"
+#include "doors.h"
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "hall_draw.h"
@@ -60,7 +61,7 @@ static void start(void)
     locked=-1;
     panel_close();
     panel_changed();
-    world_stream(home_x,home_z,25);
+    world_stream(home_x,home_z,WORLD_ALL);
     effects_init();
     spells_init();
     for(int i=0;i<NET_MAX_PLAYERS;i++)
@@ -149,7 +150,7 @@ static void jump(Hero *h,int x,int z)
 {
     h->x=x*FX_ONE+FX_ONE/2;
     h->z=z*FX_ONE+FX_ONE/2;
-    world_stream(h->x,h->z,25);
+    world_stream(h->x,h->z,WORLD_ALL);
     world_push_out(&h->x,&h->z,FX(0.25));
     h->y=world_height(h->x,h->z);
     h->vy=0;
@@ -160,6 +161,22 @@ static void jump(Hero *h,int x,int z)
     effects_init();
     spells_init();
     panel_changed();
+}
+
+static bool pass(Hero *h,const Passage *gate)
+{
+    if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); return false; }
+    jump(h,gate->tx,gate->tz);
+    panel_notice(indoor(gate->z)?world_place_name(gate->tx,gate->tz):gate->label);
+    return true;
+}
+
+static bool enemy_near(const Hero *h)
+{
+    const HostPacket *v=net_party();
+    for(int i=0;i<MOB_COUNT;i++)
+        if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return true;
+    return false;
 }
 
 // Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
@@ -251,6 +268,12 @@ static void update(Input input)
         panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
     int action=talk(h,&input);
+    const Passage *gate=near_gate(h->x>>12,h->z>>12);
+    if(gate && input.pressed&KEY_A && !town_talking() && !craft_panel_busy() && !enemy_near(h) && pass(h,gate))
+    {
+        input.held&=~KEY_A;
+        input.pressed&=~KEY_A;
+    }
     work(h,&input,&action);
     bool pet=false;
     if(input.pressed&KEY_TOUCH)
@@ -263,10 +286,7 @@ static void update(Input input)
             case PANEL_PASSAGE:
             {
                 const Passage *gate=near_gate(h->x>>12,h->z>>12);
-                if(!gate) break;
-                if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); break; }
-                jump(h,gate->tx,gate->tz);
-                action=-1;
+                if(gate && pass(h,gate)) action=-1;
                 break;
             }
             case PANEL_ACTION: case PANEL_STUDY: action=index; break;
@@ -302,6 +322,8 @@ static void update(Input input)
         h->x=before_x;
         h->z=before_z;
     }
+    gate=doors_walked(h->x,h->z);
+    if(gate && (h->pose.moving || h->pose.roll)) { if(pass(h,gate)) strike=-1; }
     if(!h->pose.roll) { town_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
@@ -403,7 +425,7 @@ static void draw(void)
     for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         Hero *other=&heroes[i];
-        if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(11)) continue;
+        if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
         hero_draw(other,frame);
         if(scene==PLAY)
         {
@@ -415,16 +437,12 @@ static void draw(void)
             { gfx_color(WHITE,31); gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM); }
     }
     if(scene==PLAY)
-        for(int i=HALL_GATE;i<HALL_GATE+2*HALL_COUNT;i+=2) {
-            int x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
-            if(fx_length(x-h->x,z-h->z)<FX(10))
-                { gfx_color(WHITE,31); gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM); }
-        }
+        doors_draw(h->x,h->z,frame);
     if(scene==PLAY)
     {
         const HostPacket *v=net_party();
         for(int j=0;j<MOB_COUNT;j++)
-            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(11)))
+            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(15)))
                 creature_draw(v,j,&camera,locked==j,frame);
         town_draw(h->x,h->z,frame);
         craft_draw_world(h->x,h->z,&v->craft,frame);
@@ -434,7 +452,7 @@ static void draw(void)
     world_draw_water(&camera,frame);
     effects_draw();
     if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); }
-    glFlush(0);
+    glFlush(GL_WBUFFERING);
 }
 
 void explore_run(void)

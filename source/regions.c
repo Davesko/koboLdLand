@@ -13,7 +13,7 @@ const Passage gates[]={
     ROOM(76,43,TAVERN,"Részeg Vakond"),
     ROOM(148,43,FORGE,"Lángkohó"),
     ROOM(244,43,OBSERVATORY,"Csillagvizsgáló"),
-    ROOM(68,4,MINE,"Harmadik Műszak"),
+    ROOM(67,4,MINE,"Harmadik Műszak"),
     BOAT(94,134,"Zöldhon","Hamuföld",4),
     BOAT(198,230,"Hamuföld","Fagyperem",8),
     HALL(84,28,0,"Spórakert"),

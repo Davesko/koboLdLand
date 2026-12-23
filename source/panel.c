@@ -997,7 +997,11 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         snprintf(line,sizeof(line),"Zárva: %s",gate->label);
         text=line;
     }
-    else if(gate) text=gate->label;
+    else if(gate)
+    {
+        snprintf(line,sizeof(line),"A: %s",indoor(gate->z)?"Kilépés":gate->label);
+        text=line;
+    }
     else if(npc)
     {
         snprintf(line,sizeof(line),"A: %s",npc->name);

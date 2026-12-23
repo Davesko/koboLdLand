@@ -7,23 +7,29 @@
 #include "world.h"
 #include "regions.h"
 
-#define VIEW_CELLS 14
+#define VIEW_CELLS 24     // Kint eddig látni, a köd épp előtte zár
+#define COARSE     FX(11) // Innen 2x2 mező egyetlen lap
+#define SIMPLE     FX(12) // Innen a tárgyak egyszerűbb alakja kell
+#define TINY       FX(13) // Az apróság innen nem látszik
+#define BUSY       1250   // Ennyi lap után a távoli tárgyak kimaradnak
 
 static int32_t view_sin,view_cos;
-static int32_t view_far; // Bent messzebb látni
-static int now; // Képkocka, a mozgó tárgyakhoz
-static bool visible(const Camera *camera, int x, int z, int margin)
+static int32_t view_far;
+static int now;     // Képkocka, a mozgó tárgyakhoz
+static bool simple; // Távoli tárgy: csak a nagy formák kellenek
+static int32_t depth; // A legutóbb vizsgált pont távolsága előrefelé
+
+// A pont a látótérben van-e, margin sugarú körrel. Világkoordináta.
+static bool in_view(const Camera *camera, int32_t x, int32_t z, int32_t margin)
 {
-    int32_t dx = x * FX_ONE + FX_ONE / 2 - camera->x;
-    int32_t dz = z * FX_ONE + FX_ONE / 2 - camera->z;
-    int32_t s=view_sin,c=view_cos;
-    int32_t forward = fx_mul(dx, s) + fx_mul(dz, c);
-    int32_t side = fx_mul(dx, c) - fx_mul(dz, s);
+    int32_t dx = x - camera->x, dz = z - camera->z;
+    int32_t side = fx_mul(dx, view_cos) - fx_mul(dz, view_sin);
+    depth = fx_mul(dx, view_sin) + fx_mul(dz, view_cos);
     if (side < 0)
         side = -side;
-    // Vízszintesen kb. 66 fok látszik.
-    return forward > -margin && forward < view_far
-        && side < fx_mul(forward, FX(0.68)) + margin + FX_ONE;
+    // Vízszintesen kb. 71 fok látszik.
+    return depth > -margin && depth < view_far + margin
+        && side < fx_mul(depth, FX(0.73)) + margin * 5 / 4;
 }
 
 static int ground_tile(GroundId ground, int x, int z)
@@ -45,29 +51,47 @@ static int ground_tile(GroundId ground, int x, int z)
     }
 }
 
-static void draw_ground(const Chunk *chunk, int x, int z)
+// Egy lap a darabon belül, x0..x1 és z0..z1 mező. A mátrix már a darab sarkán áll.
+static void ground_quad(const Chunk *chunk, int tile, int x0, int z0, int x1, int z1)
 {
-    int lx = x & 7, lz = z & 7;
+    const uint8_t corner[4][4] = { { x0, z1, 0, 16 }, { x1, z1, 16, 16 }, { x1, z0, 16, 0 }, { x0, z0, 0, 0 } };
+    for (int i = 0; i < 4; i++)
+    {
+        int x = corner[i][0], z = corner[i][1];
+        gfx_color(WHITE, chunk->shade[z][x]);
+        gfx_uv(tile, corner[i][2], corner[i][3]);
+        glVertex3v16(x * FX_ONE / 2, chunk->height[z][x] >> 1, z * FX_ONE / 2);
+    }
+    gfx_count++;
+}
+
+static void draw_ground(const Chunk *chunk, int lx, int lz)
+{
+    int x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
     GroundId ground = chunk->ground[lz][lx];
     int tile = ground_tile(ground, x, z);
-    v16 x0 = VIEW_X(x * FX_ONE), x1 = VIEW_X((x + 1) * FX_ONE);
-    v16 z0 = VIEW_Z(z * FX_ONE), z1 = VIEW_Z((z + 1) * FX_ONE);
-
+    if (indoor(z) && !in_hall(z) && ground == GROUND_PATH)
+        tile = TILE_PLANKS;
     gfx_glow(ground == GROUND_LAVA);
-    if(indoor(z) && !in_hall(z) && ground==GROUND_PATH) tile=TILE_PLANKS;
-    gfx_color(WHITE, chunk->shade[lz + 1][lx]);
-    gfx_uv(tile, 0, 16);
-    glVertex3v16(x0, VIEW_Y(chunk->height[lz + 1][lx]), z1);
-    gfx_color(WHITE, chunk->shade[lz + 1][lx + 1]);
-    gfx_uv(tile, 16, 16);
-    glVertex3v16(x1, VIEW_Y(chunk->height[lz + 1][lx + 1]), z1);
-    gfx_color(WHITE, chunk->shade[lz][lx + 1]);
-    gfx_uv(tile, 16, 0);
-    glVertex3v16(x1, VIEW_Y(chunk->height[lz][lx + 1]), z0);
-    gfx_color(WHITE, chunk->shade[lz][lx]);
-    gfx_uv(tile, 0, 0);
-    glVertex3v16(x0, VIEW_Y(chunk->height[lz][lx]), z0);
-    gfx_glow(false);
+    ground_quad(chunk, tile, lx, lz, lx + 1, lz + 1);
+}
+
+// Két mező széles, két mező hosszú folt: messze egy lap, közel négy.
+static void draw_block(const Chunk *chunk, int lx, int lz)
+{
+    const uint8_t *a = &chunk->ground[lz][lx], *b = &chunk->ground[lz + 1][lx];
+    if (depth > COARSE || chunk->water == 2)
+    {
+        bool wet = chunk->water == 1;
+        if ((a[0] == a[1] && a[0] == b[0] && a[0] == b[1]) || (!wet && depth > FX(17)))
+        {
+            gfx_glow(b[1] == GROUND_LAVA);
+            ground_quad(chunk, ground_tile(b[1], chunk->cx * 8 + lx, chunk->cz * 8 + lz), lx, lz, lx + 2, lz + 2);
+            return;
+        }
+    }
+    for (int i = 0; i < 4; i++)
+        draw_ground(chunk, lx + (i & 1), lz + i / 2);
 }
 
 static void draw_boxes(const Box *boxes, int count, rgb tint)
@@ -86,6 +110,14 @@ static void draw_tree(bool snowy, int seed)
     int tile = snowy ? TILE_SNOW_LEAVES : TILE_LEAVES;
     Box low = { 0, 34, 0, 26, 34, 26, 8, tile, tile, tile };
     Box high = { 0, 56, 0, 19, 36, 19, 0, tile, tile, tile };
+    if (simple)
+    {
+        Box crown = { 0, 24, 0, 24, 66, 24, 0, tile, tile, tile };
+        Box foot = { 0, -4, 0, 4, 34, 4, 0, TILE_BARK, TILE_BARK, TILE_BARK };
+        gfx_box(&foot, WHITE);
+        gfx_box(&crown, tints[seed & 3]);
+        return;
+    }
     gfx_box(&trunk, WHITE);
     gfx_box(&low, tints[seed & 3]);
     gfx_box(&high, tints[seed & 3]);
@@ -114,6 +146,7 @@ static void draw_house(int x,int seed,bool sign)
     rgb roof_color=x>=224 && x<REALM_X?RGB15(14,24,31):x>=128 && x<224?RGB15(31,13,6):
         seed%2?RGB15(20,30,23):RGB15(31,23,15);
     gfx_box(&roof, roof_color);
+    if(simple) return;
     gfx_glow(true);
     for(int s=-1;s<=1;s+=2)
         gfx_box(&(Box){s*23,14,33,5,10,1,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},RGB15(31,21,6));
@@ -154,6 +187,7 @@ static void draw_hall_house(int x)
     gfx_box(&(Box){0,-8,0,70,72,62,32,office?TILE_PLATE:TILE_WALL,office?TILE_WALL:TILE_PLANKS,TILE_WALL},
             office?RGB15(30,31,28):RGB15(31,26,20));
     plain_box(0,62,0,82,46,74,5,TILE_ROOF,office?RGB15(17,20,28):RGB15(31,17,9));
+    if(simple) return;
     gfx_box(&(Box){0,-8,64,16,52,4,26,TILE_DOOR,TILE_DOOR,TILE_LOG},WHITE);
     for(int s=-1;s<=1;s+=2)
     {
@@ -318,7 +352,7 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
                         j?RGB15(12,27,24):RGB15(31,15,9));
             break;
         default:
-            if(!landmark_draw(prop,x,z,seed,now)) draw_town(prop,x,z,seed);
+            if(!landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
             break;
     }
     glPopMatrix(1);
@@ -340,6 +374,8 @@ static bool blocks_view(PropId prop, int x, int z)
         case PROP_SMOKE_GATE: case PROP_EMBER_GATE:
             return false;
         default:
+            if (world_tall(prop))
+                return false; // Ezek elé behúzódik a kamera
             break;
     }
     int32_t dx = x * FX_ONE + FX_ONE / 2 - view->x;
@@ -347,8 +383,7 @@ static bool blocks_view(PropId prop, int x, int z)
     int32_t s = sinLerp(view->yaw), c = cosLerp(view->yaw);
     int32_t forward = fx_mul(dx, s) + fx_mul(dz, c);
     int32_t side = fx_mul(dx, c) - fx_mul(dz, s);
-    int32_t reach = prop == PROP_CATHEDRAL ? FX(5) : prop == PROP_HALL ? FX(3)
-                    : world_prop_half(prop) || prop == PROP_ARCH || prop == PROP_AQUEDUCT ? FX(2) : FX(1.1);
+    int32_t reach = world_prop_half(prop) || prop == PROP_ARCH || prop == PROP_AQUEDUCT ? FX(2) : FX(1.1);
     int32_t to_hero = fx_length(gfx_origin[0] - view->x, gfx_origin[2] - view->z);
     return forward < to_hero && side > -reach && side < reach;
 }
@@ -357,50 +392,85 @@ static bool blocks_view(PropId prop, int x, int z)
 static bool inside;
 static Area room;
 
-typedef void (*CellFn)(const Chunk *chunk, int x, int z);
+typedef void (*ChunkFn)(const Chunk *chunk);
 
-static void each_visible(const Camera *camera, int32_t margin, CellFn fn)
+// A látható darabok, közelről távolra: ha betelik a kép, a messzi marad ki.
+static void each_chunk(ChunkFn fn)
 {
-    int cx = camera->x >> 12, cz = camera->z >> 12;
-    int cells = (view_far >> 12) + 1;
-    for (int z = cz - cells; z <= cz + cells; z++)
+    int cx = view->x >> 15, cz = view->z >> 15, reach = (view_far >> 15) + 1;
+    for (int range = 0; range <= reach; range++)
+        for (int z = cz - range; z <= cz + range; z++)
+            for (int x = cx - range; x <= cx + range; x++)
+            {
+                if (z > cz - range && z < cz + range && x > cx - range && x < cx + range)
+                    continue;
+                if (inside && ((unsigned)(x * 8 - room.x) >= (unsigned)room.w
+                               || (unsigned)(z * 8 - room.z) >= (unsigned)room.h))
+                    continue;
+                if (!in_view(view, x * FX(8) + FX(4), z * FX(8) + FX(4), FX(9)))
+                    continue;
+                const Chunk *chunk = world_chunk(x, z);
+                if (chunk)
+                    fn(chunk);
+            }
+}
+
+static void ground_chunk(const Chunk *chunk)
+{
+    int32_t x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
+    glPushMatrix();
+    gfx_translate(x0, 0, z0);
+    glBegin(GL_QUADS);
+    for (int z = 0; z < CHUNK_CELLS; z += 2)
+        for (int x = 0; x < CHUNK_CELLS; x += 2)
+            if (in_view(view, x0 + (x + 1) * FX_ONE, z0 + (z + 1) * FX_ONE, FX(1.5)))
+                draw_block(chunk, x, z);
+    glEnd();
+    glPopMatrix(1);
+    gfx_glow(false);
+}
+
+static bool tiny(PropId prop)
+{
+    switch (prop)
     {
-        for (int x = cx - cells; x <= cx + cells; x++)
-        {
-            if(inside && ((unsigned)(x-room.x)>=(unsigned)room.w ||
-                          (unsigned)(z-room.z)>=(unsigned)room.h)) continue;
-            if (!visible(camera, x, z, margin))
-                continue;
-            const Chunk *chunk = world_chunk(x >> 3, z >> 3);
-            if (chunk)
-                fn(chunk, x, z);
-        }
+        case PROP_MUSHROOM: case PROP_EYE_FLOWER: case PROP_BARREL: case PROP_CROP: case PROP_FENCE:
+        case PROP_GRAVE: case PROP_STOOL: case PROP_BOARD: case PROP_DUMMY: case PROP_CAMPFIRE:
+            return true;
+        default:
+            return false;
     }
 }
 
-static void prop_cell(const Chunk *chunk, int x, int z)
+static void prop_cell(const Chunk *chunk, int lx, int lz)
 {
-    int lx = x & 7, lz = z & 7;
     PropId prop = chunk->prop[lz][lx];
-    // A nagy épületek széle már akkor is látszhat, amikor a közepük még nem.
-    bool wide = world_prop_half(prop) > 1 || prop == PROP_AQUEDUCT || prop == PROP_SHIP;
-    if (prop == PROP_CATHEDRAL && fx_length(x * FX_ONE + FX_ONE / 2 - gfx_origin[0],
-                                            z * FX_ONE + FX_ONE / 2 - gfx_origin[2]) > CATHEDRAL_NEAR)
-        return;
-    if (prop != PROP_NONE && prop != PROP_SOLID && (wide || visible(view, x, z, FX(1.5))))
+    int x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
+    if (prop != PROP_NONE && prop != PROP_SOLID)
     {
-        // Ami eltakarná a karaktert, az áttetsző.
-        bool faded = blocks_view(prop, x, z);
-        if (faded)
-            glPolyFmt(FADED);
-        draw_prop(prop, x, z, prop == PROP_SHIP ? WATER_Y
-                  : world_height(x * FX_ONE + FX_ONE / 2, z * FX_ONE + FX_ONE / 2),
-                  chunk->ground[lz][lx] == GROUND_SNOW);
-        if (faded)
-            glPolyFmt(SOLID);
+        // A nagy épületek széle már akkor is látszhat, amikor a közepük még nem.
+        int half = world_prop_half(prop);
+        int32_t wide = half > 1 ? FX(half + 1) : prop == PROP_AQUEDUCT || prop == PROP_SHIP ? FX(4) : FX(1.6);
+        int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
+        if (in_view(view, px, pz, wide)
+            && !(prop == PROP_CATHEDRAL
+                 && fx_length(px - gfx_origin[0], pz - gfx_origin[2]) > CATHEDRAL_NEAR)
+            && !(depth > TINY && tiny(prop)) && !(depth > FX(9) && gfx_count > BUSY && half < 2))
+        {
+            simple = depth > SIMPLE || (gfx_count > BUSY && depth > FX(5));
+            // Ami eltakarná a karaktert, az áttetsző.
+            bool faded = blocks_view(prop, x, z);
+            if (faded)
+                glPolyFmt(FADED);
+            draw_prop(prop, x, z, prop == PROP_SHIP ? WATER_Y : world_height(px, pz),
+                      chunk->ground[lz][lx] == GROUND_SNOW);
+            if (faded)
+                glPolyFmt(SOLID);
+        }
     }
 
-    if (chunk->ground[lz][lx] == GROUND_BRIDGE)
+    if (chunk->ground[lz][lx] == GROUND_BRIDGE
+        && in_view(view, x * FX_ONE + FX_ONE / 2, z * FX_ONE + FX_ONE / 2, FX(1.5)))
     {
         static const Box deck = { 0, -4, 0, 16, 8, 16, 32, TILE_LOG, TILE_LOG, TILE_PLANKS };
         glPushMatrix();
@@ -410,27 +480,61 @@ static void prop_cell(const Chunk *chunk, int x, int z)
     }
 }
 
+static void prop_chunk(const Chunk *chunk)
+{
+    for (int z = 0; z < CHUNK_CELLS; z++)
+        for (int x = 0; x < CHUNK_CELLS; x++)
+            if (chunk->prop[z][x] || chunk->ground[z][x] == GROUND_BRIDGE)
+                prop_cell(chunk, x, z);
+}
+
 static int water_shift;
 
-static void water_cell(const Chunk *chunk, int x, int z)
+static void water_quad(int x, int z, int size)
 {
-    GroundId ground = chunk->ground[z & 7][x & 7];
-    if (ground != GROUND_WATER && ground != GROUND_BRIDGE)
-        return;
-
-    v16 x0 = VIEW_X(x * FX_ONE), x1 = VIEW_X((x + 1) * FX_ONE);
-    v16 z0 = VIEW_Z(z * FX_ONE), z1 = VIEW_Z((z + 1) * FX_ONE);
-    v16 y = VIEW_Y(WATER_Y);
-    // Két mező fedi le a 16 képpontos mintát, így elcsúszva is a csempén belül marad.
+    int x0 = x * FX_ONE / 2, x1 = (x + size) * FX_ONE / 2, z0 = z * FX_ONE / 2, z1 = (z + size) * FX_ONE / 2;
+    // Egy lap a 16 képpontos minta felét kapja, így elcsúszva is a csempén belül marad.
     int v = water_shift;
     gfx_uv(TILE_WATER, 0, v + 8);
-    glVertex3v16(x0, y, z1);
+    glVertex3v16(x0, 0, z1);
     gfx_uv(TILE_WATER, 16, v + 8);
-    glVertex3v16(x1, y, z1);
+    glVertex3v16(x1, 0, z1);
     gfx_uv(TILE_WATER, 16, v);
-    glVertex3v16(x1, y, z0);
+    glVertex3v16(x1, 0, z0);
     gfx_uv(TILE_WATER, 0, v);
-    glVertex3v16(x0, y, z0);
+    glVertex3v16(x0, 0, z0);
+    gfx_count++;
+}
+
+static bool is_wet(const Chunk *chunk, int x, int z)
+{
+    return chunk->ground[z][x] == GROUND_WATER || chunk->ground[z][x] == GROUND_BRIDGE;
+}
+
+static void water_chunk(const Chunk *chunk)
+{
+    if (!chunk->water)
+        return;
+    int32_t x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
+    glPushMatrix();
+    gfx_translate(x0, WATER_Y, z0);
+    glBegin(GL_QUADS);
+    for (int z = 0; z < CHUNK_CELLS; z += 2)
+        for (int x = 0; x < CHUNK_CELLS; x += 2)
+        {
+            if (!in_view(view, x0 + (x + 1) * FX_ONE, z0 + (z + 1) * FX_ONE, FX(1.5)))
+                continue;
+            int wet = is_wet(chunk, x, z) + is_wet(chunk, x + 1, z) + is_wet(chunk, x, z + 1)
+                      + is_wet(chunk, x + 1, z + 1);
+            if (wet == 4 && depth > FX(5))
+                water_quad(x, z, 2);
+            else
+                for (int i = 0; wet && i < 4; i++)
+                    if (is_wet(chunk, x + (i & 1), z + i / 2))
+                        water_quad(x + (i & 1), z + i / 2, 1);
+        }
+    glEnd();
+    glPopMatrix(1);
 }
 
 // Csarnokonként és szobánként más falak. A szobák sorrendje a ROOM_LIST-é.
@@ -487,7 +591,7 @@ static void draw_walls(const Camera *camera,bool hall)
         }
         if(i==2)
         {
-            glTranslatef32(0,0,-(away*32-8)*UNIT);
+            glTranslatef32(-16*UNIT,0,-(away*32-8)*UNIT); // Az ajtó mezője a középtől keletre esik
             gfx_box(&(Box){0,0,0,18,53,2,32,TILE_DOOR,TILE_DOOR,TILE_LOG},WHITE);
         }
         glPopMatrix(1);
@@ -498,19 +602,17 @@ void world_draw(const Camera *camera)
 {
     view_sin=sinLerp(camera->yaw);
     view_cos=cosLerp(camera->yaw);
+    view=camera;
     int at_x=gfx_origin[0]>>12,at_z=gfx_origin[2]>>12;
     inside=indoor(at_z);
     room=area_at(at_x,at_z);
     now++;
-    view_far=inside?FX(17.5):FX(VIEW_CELLS-0.5);
+    view_far=FX(VIEW_CELLS);
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
-    glBegin(GL_QUADS);
-    each_visible(camera, FX_ONE, draw_ground);
-    glEnd();
+    each_chunk(ground_chunk);
 
-    view = camera;
     glPolyFmt(SOLID);
-    each_visible(camera, FX(5), prop_cell);
+    each_chunk(prop_chunk);
     if(!inside) return;
     draw_walls(camera,in_hall(at_z));
 }
@@ -532,8 +634,7 @@ void world_draw_water(const Camera *camera, int frame)
     }
     water_shift = (frame / 8) & 7;
     glPolyFmt(POLY_ALPHA(22) | POLY_CULL_NONE | POLY_ID(10) | POLY_FOG);
-    glBegin(GL_QUADS);
+    view = camera;
     gfx_color(WHITE, 31);
-    each_visible(camera, FX_ONE, water_cell);
-    glEnd();
+    each_chunk(water_chunk);
 }

@@ -119,13 +119,19 @@ static void window_row(int y, int z, int gap, int size)
     gfx_glow(false);
 }
 
-static void tall_house(int x, int seed)
+static void tall_house(int x, int seed, bool simple)
 {
     static const rgb roofs[4] = { RGB15(29, 14, 10), RGB15(14, 21, 28), RGB15(20, 27, 14), RGB15(26, 17, 26) };
     static const rgb walls[3] = { RGB15(31, 27, 21), RGB15(27, 28, 24), RGB15(30, 23, 18) };
     rgb roof = x >= 224 && x < REALM_X ? RGB15(16, 25, 31) : x >= 128 && x < 224 ? RGB15(28, 12, 7) : roofs[seed & 3];
     rgb wall = walls[seed % 3];
     glRotateZi((seed % 5 - 2) * 70); // Semmi nem függőleges
+    if (simple)
+    {
+        part(0, -8, 0, 37, 90, 35, 32, TILE_WALL, wall);
+        part(0, 80, 0, 46, 48, 44, 0, TILE_ROOF, roof);
+        return;
+    }
     gfx_box(&(Box){ 0, -8, 0, 34, 46, 32, 32, TILE_ROCK, TILE_DOOR, TILE_ROCK }, wall);
     part(0, 36, 1, 39, 4, 37, 32, TILE_LOG, WHITE);
     part(0, 38, 0, 38, 40, 36, 33, TILE_WALL, wall);
@@ -136,11 +142,13 @@ static void tall_house(int x, int seed)
     lit(0, 88, 34, 6, 12, 8, 32, TILE_PLAIN, LIGHT);
 }
 
-static void barrel_house(int seed)
+static void barrel_house(int seed, bool simple)
 {
     glRotateYi((seed % 3 - 1) * 900);
     part(0, -4, 0, 32, 28, 32, 37, TILE_PLANKS, RGB15(28, 20, 13));
     part(0, 24, 0, 37, 34, 37, 27, TILE_PLANKS, RGB15(30, 22, 14));
+    if (simple)
+        return;
     part(0, 8, 0, 36, 4, 36, 33, TILE_PLATE, RGB15(16, 15, 15));
     part(0, 44, 0, 36, 4, 36, 30, TILE_PLATE, RGB15(16, 15, 15));
     part(0, 57, 0, 32, 5, 32, 30, TILE_LOG, WHITE);
@@ -149,7 +157,7 @@ static void barrel_house(int seed)
     lit(0, 36, 37, 7, 10, 2, 24, TILE_PLAIN, LIGHT);
 }
 
-static void boot_house(int seed)
+static void boot_house(int seed, bool simple)
 {
     static const rgb leathers[3] = { RGB15(27, 16, 9), RGB15(20, 13, 12), RGB15(25, 21, 13) };
     rgb leather = leathers[seed % 3];
@@ -159,6 +167,8 @@ static void boot_house(int seed)
     part(0, 2, -8, 25, 82, 24, 31, TILE_LEATHER, leather);            // Szár
     part(0, 80, -8, 29, 9, 28, 32, TILE_CLOTH, RGB15(29, 25, 19));
     part(0, 88, -8, 24, 26, 23, 3, TILE_ROOF, RGB15(20, 25, 15));
+    if (simple)
+        return;
     for (int i = 0; i < 3; i++)
         part(0, 34 + i * 13, 17, 12, 3, 1, 32, TILE_CANVAS, RGB15(31, 28, 20)); // Fűző
     gfx_box(&(Box){ 0, -2, 53, 9, 24, 2, 26, TILE_DOOR, TILE_DOOR, TILE_LOG }, WHITE);
@@ -222,11 +232,13 @@ static void crane(int seed)
 
 // --- Sötét tájak ---------------------------------------------------------------
 
-static void dead_tree(int x, int z, int seed)
+static void dead_tree(int x, int z, int seed, bool simple)
 {
     rgb bark = z >= 176 && x < 128 ? RGB15(14, 11, 18) : RGB15(17, 17, 22);
     glRotateYi(seed * 128);
-    part(0, -4, 0, 6, 62, 6, 14, TILE_BARK, bark);
+    part(0, -4, 0, 6, 62, 6, simple ? 0 : 14, TILE_BARK, bark);
+    if (simple)
+        return;
     for (int s = -1; s <= 1; s += 2)
     {
         glPushMatrix();
@@ -267,12 +279,14 @@ static void ribs(int seed)
     }
 }
 
-static void spire(int seed)
+static void spire(int seed, bool simple)
 {
     rgb basalt = RGB15(13, 11, 14);
     int tall = 64 + seed % 60;
     glRotateYi(seed * 200);
-    part(0, -4, 0, 15, tall, 15, 20, TILE_ROCK, basalt);
+    part(0, -4, 0, 15, tall, 15, simple ? 0 : 20, TILE_ROCK, basalt);
+    if (simple)
+        return;
     part(14, -4, 9, 9, tall * 2 / 3, 9, 18, TILE_ROCK, basalt);
     part(-12, -4, -9, 8, tall / 2, 8, 18, TILE_ROCK, basalt);
     lit(0, 8, 14, 3, tall / 2, 2, 8, TILE_LAVA, WHITE);
@@ -507,7 +521,7 @@ static bool draw_inside(PropId prop, int x, int z, int seed, int frame)
     return true;
 }
 
-bool landmark_draw(PropId prop, int x, int z, int seed, int frame)
+bool landmark_draw(PropId prop, int x, int z, int seed, int frame, bool simple)
 {
     switch (prop)
     {
@@ -516,17 +530,17 @@ bool landmark_draw(PropId prop, int x, int z, int seed, int frame)
         case PROP_ARCH: arch(x, z); break;
         case PROP_STATUE: statue(); break;
         case PROP_FOUNTAIN: fountain(frame); break;
-        case PROP_TALL_HOUSE: tall_house(x, seed); break;
-        case PROP_BARREL_HOUSE: barrel_house(seed); break;
-        case PROP_BOOT_HOUSE: boot_house(seed); break;
+        case PROP_TALL_HOUSE: tall_house(x, seed, simple); break;
+        case PROP_BARREL_HOUSE: barrel_house(seed, simple); break;
+        case PROP_BOOT_HOUSE: boot_house(seed, simple); break;
         case PROP_AQUEDUCT: aqueduct(); break;
         case PROP_SHIP: ship(seed, frame); break;
         case PROP_WINDMILL: windmill(frame); break;
         case PROP_CRANE: crane(seed); break;
-        case PROP_DEAD_TREE: dead_tree(x, z, seed); break;
+        case PROP_DEAD_TREE: dead_tree(x, z, seed, simple); break;
         case PROP_EYE_FLOWER: eye_flower(seed, frame); break;
         case PROP_RIBS: ribs(seed); break;
-        case PROP_SPIRE: spire(seed); break;
+        case PROP_SPIRE: spire(seed, simple); break;
         case PROP_VENT:
             part(0, -4, 0, 19, 16, 19, 16, TILE_ROCK, RGB15(17, 13, 14));
             lit(0, 10, 0, 7, 3, 7, 26, TILE_LAVA, WHITE);

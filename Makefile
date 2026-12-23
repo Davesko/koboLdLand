@@ -242,7 +242,7 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/boss_test tests/boss_test.c source/net_party.c source/craft_net.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/boss_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O2 \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
 		-o build/craft_test tests/craft_test.c source/craft_game.c source/fx.c $(RULES_C)
 	$(V)./build/craft_test

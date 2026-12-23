@@ -63,9 +63,9 @@ static const Place *place_at(int x, int z)
     return i ? &places[i - 1] : NULL;
 }
 
-// A betöltött darabok gyűrűje. 5x5 kell belőle, a maradék tartalék.
-#define CACHE_SIZE 8
-#define LOAD_RANGE 2
+// A betöltött darabok gyűrűje: kint 9x9 kell belőle, a maradék tartalék.
+#define CACHE_SIZE 16
+#define LOAD_RANGE 4
 
 static Chunk cache[CACHE_SIZE][CACHE_SIZE];
 static const Piece *by_letter[128];
@@ -180,12 +180,6 @@ const char *world_place_name(int x, int z)
     return piece->name;
 }
 
-static bool is_water(int x, int z)
-{
-    GroundId ground = world_ground(x, z);
-    return ground == GROUND_WATER || ground == GROUND_BRIDGE;
-}
-
 // Sima zaj 0 és FX_ONE között, 6 mezős hullámokkal.
 static int32_t hill_noise(int x, int z)
 {
@@ -212,50 +206,66 @@ static int corner_hills(int cx, int cz)
     return hills;
 }
 
-static int32_t vertex_height(int x, int z)
-{
-    int water = is_water(x, z) + is_water(x - 1, z) + is_water(x, z - 1)
-              + is_water(x - 1, z - 1);
-    if (water == 4)
-        return FX(-1.2);
-    if (water > 0)
-        return FX(-0.15);
+// A dombok csak minden második sarkon szabadok, köztük egyenes a lejtő. Így a
+// távoli, két mező széles lapok széle hézag nélkül illik a közeliekhez.
+#define EDGE (CHUNK_CELLS + 1) // Az árnyékhoz egy sarokkal több kell
 
-    int cx = floor_div(x, CHUNK_CELLS), cz = floor_div(z, CHUNK_CELLS);
-    int lx = x - cx * CHUNK_CELLS, lz = z - cz * CHUNK_CELLS;
-    int north = corner_hills(cx, cz) * (CHUNK_CELLS - lx) + corner_hills(cx + 1, cz) * lx;
-    int south = corner_hills(cx, cz + 1) * (CHUNK_CELLS - lx)
-              + corner_hills(cx + 1, cz + 1) * lx;
+static int32_t chunk_hills(int x, int z, int x0, int z0, const uint8_t corners[3][3])
+{
+    int cx = x / CHUNK_CELLS, cz = z / CHUNK_CELLS;
+    int lx = x % CHUNK_CELLS, lz = z % CHUNK_CELLS;
+    int cx1 = cx < 2 ? cx + 1 : 2, cz1 = cz < 2 ? cz + 1 : 2;
+    int north = corners[cz][cx] * (CHUNK_CELLS - lx) + corners[cz][cx1] * lx;
+    int south = corners[cz1][cx] * (CHUNK_CELLS - lx) + corners[cz1][cx1] * lx;
     int hills = north * (CHUNK_CELLS - lz) + south * lz; // 0-192
-    return hill_noise(x, z) * hills / 56;
+    return hills ? hill_noise(x0 + x, z0 + z) * hills / 56 : 0;
 }
 
 static void chunk_load(Chunk *chunk, int cx, int cz)
 {
     int x0 = cx * CHUNK_CELLS, z0 = cz * CHUNK_CELLS;
+    bool wet[EDGE + 2][EDGE + 2];
+    int32_t high[EDGE + 2][EDGE + 2], out[EDGE + 1][EDGE + 1];
+    uint8_t corners[3][3];
+    int water = 0;
 
     chunk->cx = cx;
     chunk->cz = cz;
-    for (int z = 0; z < CHUNK_CELLS; z++)
-    {
-        for (int x = 0; x < CHUNK_CELLS; x++)
+    for (int z = 0; z < 3; z++)
+        for (int x = 0; x < 3; x++)
+            corners[z][x] = corner_hills(cx + x, cz + z);
+    for (int z = -1; z <= EDGE; z++)
+        for (int x = -1; x <= EDGE; x++)
         {
-            chunk->ground[z][x] = world_ground(x0 + x, z0 + z);
+            GroundId ground = world_ground(x0 + x, z0 + z);
+            wet[z + 1][x + 1] = ground == GROUND_WATER || ground == GROUND_BRIDGE;
+            if ((unsigned)x >= CHUNK_CELLS || (unsigned)z >= CHUNK_CELLS)
+                continue;
+            chunk->ground[z][x] = ground;
             chunk->prop[z][x] = world_prop(x0 + x, z0 + z);
+            water += wet[z + 1][x + 1];
         }
-    }
+    chunk->water = water == 0 ? 0 : water == CHUNK_CELLS * CHUNK_CELLS ? 2 : 1;
+    for (int z = 0; z <= EDGE + 1; z += 2)
+        for (int x = 0; x <= EDGE + 1; x += 2)
+            high[z][x] = chunk_hills(x, z, x0, z0, corners);
+    for (int z = 0; z <= EDGE; z++)
+        for (int x = 0; x <= EDGE; x++)
+        {
+            int around = wet[z][x] + wet[z][x + 1] + wet[z + 1][x] + wet[z + 1][x + 1];
+            int a = x & ~1, b = z & ~1, c = (x + 1) & ~1, d = (z + 1) & ~1;
+            out[z][x] = around == 4 ? FX(-1.2) : around ? FX(-0.15)
+                        : (high[b][a] + high[b][c] + high[d][a] + high[d][c]) / 4;
+        }
     for (int z = 0; z <= CHUNK_CELLS; z++)
-    {
         for (int x = 0; x <= CHUNK_CELLS; x++)
         {
-            int32_t h = vertex_height(x0 + x, z0 + z);
-            chunk->height[z][x] = h;
+            chunk->height[z][x] = out[z][x];
             // Északnyugatról süt a nap: a felé forduló lejtő világosabb.
-            int32_t slope = vertex_height(x0 + x + 1, z0 + z + 1) - h;
+            int32_t slope = out[z + 1][x + 1] - out[z][x];
             chunk->shade[z][x] = fx_clamp(25 + slope / 300 + (int)(hash(x0 + x, z0 + z) % 4),
                                           12, 31);
         }
-    }
     chunk->loaded = true;
 }
 
@@ -317,14 +327,16 @@ int world_depth(void)
 int world_stream(int32_t x, int32_t z, int budget)
 {
     int cx = (x >> 12) >> 3, cz = (z >> 12) >> 3;
-    int missing = 0;
+    int missing = 0, reach = indoor(z >> 12) ? 2 : LOAD_RANGE; // Szobából nem látni tovább
 
-    for (int range = 0; range <= LOAD_RANGE; range++)
+    for (int range = 0; range <= reach; range++)
     {
         for (int dz = -range; dz <= range; dz++)
         {
             for (int dx = -range; dx <= range; dx++)
             {
+                if (dz > -range && dz < range && dx > -range && dx < range)
+                    continue; // A belső gyűrűk már megvannak
                 if (world_chunk(cx + dx, cz + dz))
                     continue;
                 if (budget > 0)
@@ -383,6 +395,61 @@ static const int16_t radii[PROP_COUNT] = {
     [PROP_BED] = FX(0.6), [PROP_TUB] = FX(0.7),
 };
 
+// Aminek egyenes fala van: fél szélesség és fél mélység, tizenhatod mezőben.
+// A tall elemek a kamera elől is takarnak.
+static const struct { uint8_t w, d; bool tall; } walls[PROP_COUNT] = {
+    [PROP_HOUSE] = { 19, 17, true }, [PROP_HALL] = { 36, 32, true }, [PROP_BOAT] = { 21, 13, true },
+    [PROP_TALL_HOUSE] = { 20, 19, true }, [PROP_BARREL_HOUSE] = { 19, 19, true },
+    [PROP_BOOT_HOUSE] = { 16, 23, true }, [PROP_TOWER] = { 13, 13, true }, [PROP_WALL] = { 8, 8, true },
+    [PROP_MINE] = { 25, 21, true }, [PROP_SOLID] = { 9, 9, true }, [PROP_WINDMILL] = { 14, 14, true },
+    [PROP_BAR] = { 8, 6, false }, [PROP_BOOKS] = { 8, 6, true }, [PROP_CURTAIN] = { 8, 4, true },
+    [PROP_STALL] = { 10, 6, false }, [PROP_TENT] = { 12, 12, false },
+};
+
+int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length)
+{
+    int mid_x = (x + fx_mul(dir_x, length / 2)) >> 12, mid_z = (z + fx_mul(dir_z, length / 2)) >> 12;
+    int32_t margin = FX(0.35);
+    for (int cz = mid_z - 4; cz <= mid_z + 4; cz++)
+        for (int cx = mid_x - 4; cx <= mid_x + 4; cx++)
+        {
+            PropId prop = world_prop(cx, cz);
+            if (!walls[prop].tall)
+                continue;
+            // A sugár és a kibővített téglalap metszete tengelyenként.
+            int32_t from = 0, to = length;
+            const int32_t start[2] = { cx * FX_ONE + FX_ONE / 2 - x, cz * FX_ONE + FX_ONE / 2 - z };
+            const int32_t dir[2] = { dir_x, dir_z };
+            const int32_t half[2] = { walls[prop].w * 256 + margin, walls[prop].d * 256 + margin };
+            for (int i = 0; i < 2; i++)
+            {
+                if (dir[i] > -40 && dir[i] < 40)
+                {
+                    if (start[i] > half[i] || start[i] < -half[i])
+                        to = -1;
+                    continue;
+                }
+                int32_t a = (start[i] - half[i]) * FX_ONE / dir[i], b = (start[i] + half[i]) * FX_ONE / dir[i];
+                if (a > b)
+                {
+                    int32_t swap = a;
+                    a = b;
+                    b = swap;
+                }
+                from = a > from ? a : from;
+                to = b < to ? b : to;
+            }
+            if (from < to)
+                length = from;
+        }
+    return length;
+}
+
+bool world_tall(PropId prop)
+{
+    return walls[prop].tall;
+}
+
 int world_prop_half(PropId prop)
 {
     switch (prop)
@@ -400,13 +467,27 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
     {
         for (int cx = cell_x - 2; cx <= cell_x + 2; cx++)
         {
-            int32_t limit = radii[world_prop(cx, cz)];
+            PropId prop = world_prop(cx, cz);
+            int32_t limit = radii[prop];
             if (limit == 0)
                 continue;
             limit += radius;
 
             int32_t dx = *x - (cx * FX_ONE + FX_ONE / 2);
             int32_t dz = *z - (cz * FX_ONE + FX_ONE / 2);
+            if (walls[prop].w)
+            {
+                int32_t in_x = walls[prop].w * 256 + radius - (dx < 0 ? -dx : dx);
+                int32_t in_z = walls[prop].d * 256 + radius - (dz < 0 ? -dz : dz);
+                if (in_x > 0 && in_z > 0)
+                {
+                    if (in_x < in_z)
+                        *x += dx < 0 ? -in_x : in_x;
+                    else
+                        *z += dz < 0 ? -in_z : in_z;
+                }
+                continue;
+            }
             int32_t distance = fx_length(dx, dz);
             if (distance >= limit)
                 continue;

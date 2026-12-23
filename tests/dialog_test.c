@@ -132,7 +132,7 @@ static void test_places(void)
             continue;
         CHECK(npc->talk[0][0] || !near_gate(npc->x, npc->z), npc->name);
         int32_t x = npc->x * FX_ONE + FX_ONE / 2, z = npc->z * FX_ONE + FX_ONE / 2, px = x, pz = z;
-        world_stream(x, z, 25);
+        world_stream(x, z, WORLD_ALL);
         world_push_out(&px, &pz, FX(0.25));
         CHECK(px == x && pz == z, npc->name);
         CHECK(world_ground(npc->x, npc->z) != GROUND_WATER, npc->name);

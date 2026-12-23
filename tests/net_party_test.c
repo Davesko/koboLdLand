@@ -471,7 +471,7 @@ int main(void)
     {
         const Passage *gate=&gates[i];
         int32_t x=gate->tx*FX_ONE+FX_ONE/2, z=gate->tz*FX_ONE+FX_ONE/2;
-        assert(world_stream(x,z,25)==0);
+        assert(world_stream(x,z,WORLD_ALL)==0);
         world_push_out(&x,&z,FX(0.25));
         assert(near_gate(x>>12,z>>12)==&gates[i^1]);
         GroundId ground=world_ground(x>>12,z>>12);
@@ -499,7 +499,7 @@ int main(void)
     for(int z=0;z<OUTDOOR_DEPTH;z+=8)
         for(int x=0;x<REGION_WIDTH;x+=8)
         {
-            assert(!world_stream(x*FX_ONE,z*FX_ONE,25));
+            assert(!world_stream(x*FX_ONE,z*FX_ONE,WORLD_ALL));
             assert(world_chunk(x/8,z/8));
             for(int j=0;j<8;j++)
                 for(int k=0;k<8;k++)

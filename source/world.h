@@ -83,6 +83,7 @@ typedef struct
 {
     int16_t cx, cz;
     bool loaded;
+    uint8_t water; // 0: száraz, 1: vegyes, 2: csupa víz
     uint8_t ground[CHUNK_CELLS][CHUNK_CELLS]; // [z][x]
     uint8_t prop[CHUNK_CELLS][CHUNK_CELLS];
     int16_t height[CHUNK_CELLS + 1][CHUNK_CELLS + 1]; // Sarkonként
@@ -96,11 +97,15 @@ int world_depth(void);
 
 // Képkockánként egyszer. Legfeljebb budget darabot bont ki, a közelit előbb.
 // Visszaadja, hány darab hiányzik még.
+#define WORLD_ALL 81 // Ennyi darab a teljes környék
 int world_stream(int32_t x, int32_t z, int budget);
 const Chunk *world_chunk(int cx, int cz); // NULL, ha nincs betöltve
 
 GroundId world_ground(int cell_x, int cell_z);
 PropId world_prop(int cell_x, int cell_z);
+bool world_tall(PropId prop); // Fal vagy ház: a kamera nem mehet át rajta
+// Meddig szabad a kilátás a dir irányba (egységvektor), legfeljebb length.
+int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length);
 int world_prop_half(PropId prop); // Ennyi mezőt foglal a közepétől minden irányban
 const char *world_place_name(int cell_x, int cell_z);
 

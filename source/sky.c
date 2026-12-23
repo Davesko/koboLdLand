@@ -38,20 +38,21 @@ static const struct { Phase sky; uint8_t zenith,horizon,light; } moods[MOODS] = 
 
 static int day_time;
 
-// Kint a 9. mezőnél kezdődik és a 13. mezőnél zár be mindent, bent 13-18.
-static void fog(int offset, int step)
+// A mélység a távolsággal egyenletes (W-puffer), egy lépés negyed mező. A köd
+// a 15. mezőnél kezdődik, és a 23. mezőnél zár be mindent, ahol a világ véget ér.
+static void fog(void)
 {
-    glFogShift(6);
-    glFogOffset(offset);
+    glFogShift(10);
+    glFogOffset(15 * 4);
     for (int i = 0; i < 32; i++)
-        glFogDensity(i, fx_clamp(i * step, 0, 127));
+        glFogDensity(i, i * 4);
     glFogDensity(31, 127);
 }
 
 void sky_init(void)
 {
     day_time = PHASE_FRAMES;
-    fog(32100, 5);
+    fog();
 }
 
 void sky_update(void)
@@ -158,7 +159,7 @@ static void church(int32_t dx, int32_t dz, int far, rgb horizon, int frame)
     glScalef32(scale, scale, scale);
     gfx_haze(horizon, fx_clamp(7 + far / 2, 0, 27));
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(1));
-    landmark_draw(PROP_CATHEDRAL, 0, 0, 0, frame);
+    landmark_draw(PROP_CATHEDRAL, 0, 0, 0, frame, true);
     gfx_haze(0, 0);
     glPopMatrix(1);
 }
@@ -226,17 +227,12 @@ void sky_draw(const Camera *camera)
     glClearColor(horizon & 31, (horizon >> 5) & 31, (horizon >> 10) & 31, 31);
     glFogColor(horizon & 31, (horizon >> 5) & 31, (horizon >> 10) & 31, 31);
 
-    // Bent nincs ég, és a köd csak a nagy termek végét nyeli el.
-    static int fogged = -1;
-    bool inside = indoor(gfx_origin[2] >> 12);
-    if (fogged != inside)
-        fog(inside ? 32416 : 32100, inside ? 10 : 5);
-    fogged = inside;
-    if (inside)
-        return;
+    if (indoor(gfx_origin[2] >> 12))
+        return; // Bent nincs ég
 
     glPushMatrix();
     gfx_translate(camera->x, camera->y, camera->z);
+    glScalef32(2 * FX_ONE, 2 * FX_ONE, 2 * FX_ONE); // A legtávolabbi mező mögé
 
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(1));
     glBegin(GL_QUADS);
