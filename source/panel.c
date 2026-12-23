@@ -244,6 +244,19 @@ void panel_craft(int page)
     craft_panel_open(page);
 }
 
+// Csarnokban és ellenfél közelében a harc gombjai nem nyithatnak menüt.
+bool panel_danger(void)
+{
+    const HostPacket *v = net_party();
+    const PlayerPacket *a = &v->players[net_local_slot()];
+    if (in_hall(a->y / 16) || panel_fighting())
+        return true;
+    for (int i = 0; i < MOB_COUNT; i++)
+        if (v->mobs[i].hp && !mob_peaceful(v->mobs[i].kind) && fx_length(v->mobs[i].x - a->x, v->mobs[i].y - a->y) < 10 * 16)
+            return true;
+    return false;
+}
+
 #define QUICK_FRAMES 24
 
 bool panel_quick(bool touching)
@@ -254,7 +267,8 @@ bool panel_quick(bool touching)
         quick_hold=0;
         return true;
     }
-    if(++quick_hold>QUICK_FRAMES)
+    if(quick_hold<=QUICK_FRAMES) quick_hold++; // Harcban a hosszú nyomás is iszik
+    if(quick_hold>QUICK_FRAMES && !panel_danger())
     {
         quick_hold=0;
         panel_craft(PAGE_GOODS);
@@ -571,7 +585,12 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     *index = (y >= 56 ? 2 : 0) + !left;
     const SkillDef *skill = content_skill(hero->skills.id[*index]);
     if (!skill)
-        return touch_tab(TAB_SKILLS);
+    {
+        if (!panel_danger())
+            return touch_tab(TAB_SKILLS);
+        panel_notice("Üres gomb. Harc után a Tudásban töltheted.");
+        return PANEL_NONE;
+    }
     if (skill->target != TARGET_GROUND)
     {
         aiming = -1;

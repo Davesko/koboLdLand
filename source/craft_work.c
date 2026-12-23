@@ -162,7 +162,7 @@ bool craft_work_input(const Hero *h, Input *input)
             input->pressed &= ~KEY_A;
             return true;
         }
-        if (node < 0)
+        if (node < 0 || net_craft_busy()) // Az előző kérés még úton van: az ürítheti ki épp ezt
             return false;
         if (node_at(node)->group == GROUP_CHEST)
         {

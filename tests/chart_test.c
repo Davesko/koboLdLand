@@ -1,6 +1,9 @@
 // A nagy térkép: szűrő, nagyítás, húzás, jelek és társak. Futtatás: make test
 #include "chart.c"
 
+#include <assert.h>
+
+#include "craft_work.h"
 #include "gfx.h"
 #include "../source/list.h"
 #include "journal.h"
@@ -384,10 +387,29 @@ static void test_buttons(void)
     chart_close();
 }
 
+// A nagy világban háromezer lelőhely van: a legutolsó is gyűjthető, nem csak az első ezer.
+static void every_node_gathers(void)
+{
+    for (int i = 0; i < node_count(); i += 97)
+    {
+        const Node *n = node_at(i);
+        if (n->group == GROUP_CHEST)
+            continue;
+        Hero h = { .x = n->x * FX_ONE + FX_ONE / 2, .z = n->z * FX_ONE + FX_ONE / 2, .fighter = { .hp = 50 } };
+        craft_gather.node = -1;
+        assert(craft_work_input(&h, &(Input){ .pressed = KEY_A }));
+        assert(craft_gather.node == i);
+        craft_work_input(&h, &(Input){ 0 });
+        assert(craft_gather.node == i); // Nem vitte el előle senki
+        craft_gather.node = -1;
+    }
+}
+
 int main(void)
 {
     world_init();
     nodes_init();
+    every_node_gathers();
     journal_init();
     town_init();
     test_filter();
