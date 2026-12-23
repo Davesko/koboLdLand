@@ -20,6 +20,7 @@ typedef struct KoboldPose
     bool swimming;
     bool riding;        // Nyeregben ül
     bool sitting;
+    bool fallen;        // Elterülve fekszik
 } KoboldPose;
 
 #define ATTACK_FRAMES 18

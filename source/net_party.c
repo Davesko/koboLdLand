@@ -1,5 +1,6 @@
 #include "net_party.h"
 #include "drop_table.h"
+#include "lug.h"
 #include "maps.h"
 #include "packs.h"
 #include "sets.h"
@@ -1247,12 +1248,14 @@ static void fallen(NetParty *p,int i)
     NetReward *r=&v->rewards[i];
     const PlayerPacket *a=&v->players[i];
     bool helped=false;
+    // Akit épp visznek, azt addig nem segítik fel, de az ideje is lassabban fogy.
+    bool lugged=lug_carrier(v,i)>=0;
     for(int k=0;k<NET_MAX_PLAYERS;k++)
         helped|=k!=i && active(v,k) && fighter_alive(&p->heroes[k]) &&
                 dist(a->x,a->y,v->players[k].x,v->players[k].y)<=24*24;
-    r->lift=helped?r->lift+1:r->lift>1?r->lift-2:0;
+    r->lift=lugged?r->lift:helped?r->lift+1:r->lift>1?r->lift-2:0;
     bool front=boss_fighting(&v->boss) || (in_hall(a->y/16) && mates(p,i));
-    if(r->lift<LIFT_FRAMES && ++p->down[i]<(front?600:180)) return;
+    if(r->lift<LIFT_FRAMES && (p->down[i]+=!lugged || v->sequence&1)<(front?600:180)) return;
     bool lifted=r->lift>=LIFT_FRAMES;
     r->lift=0;
     equip(p,i,true);

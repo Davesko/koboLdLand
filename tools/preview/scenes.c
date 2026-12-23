@@ -253,6 +253,14 @@ static void callings(void)
     gluLookAtf32(0, FX(2), FX(14), 0, FX(0.5), 0, 0, FX_ONE, 0);
     Rng rng;
     rng_init(&rng, 8);
+    // Az első sor fölött: aki elterült, és akit épp visznek.
+    Hero down = { .look = { .skin = 3, .ears = 4, .hair = 2 }, .x = FX(-1.2), .y = FX(0.75), .yaw = 8192, .pose = { .fallen = true } };
+    hero_draw(&down, 0);
+    down.x = FX(1.2);
+    down.y = FX(0.75) + FX(0.95);
+    hero_draw(&down, 0);
+    down = (Hero){ .look = { .skin = 1, .ears = 2, .hair = 5 }, .x = FX(1.2), .y = FX(0.75) };
+    hero_draw(&down, 0);
     for (int i = 0; i < 6; i++)
     {
         Item worn[SLOT_COUNT] = { 0 };

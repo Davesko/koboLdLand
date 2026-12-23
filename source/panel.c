@@ -9,6 +9,7 @@
 
 #include "bag.h"
 #include "calling.h"
+#include "lug.h"
 #include "maps.h"
 #include "sing.h"
 #include "chest.h"
@@ -591,6 +592,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     bool left = x < 3 + BUTTON_W;
     if (!left && x < 199)
     {
+        if(y>=132 && lug_hint(net_party(),net_local_slot())) { lug_toggle(net_party(),net_local_slot()); changed=true; return PANEL_NONE; }
         if(y>=132 && sing_offered()) { sing_start(); changed=true; return PANEL_NONE; }
         if(y>=132 && !hero->aloft && doors_here(hero->x,hero->z)) return PANEL_PASSAGE;
         const Npc *npc=town_near(hero->x>>12,hero->z>>12);
@@ -1252,6 +1254,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         if(next) text=xp_line;
     }
     if(aiming>=0) text="Hova? Bökj a térképre";
+    else if(lug_hint(net_party(),local)) text=lug_hint(net_party(),local);
     else if(sing_offered()) text="Bökj ide: énekelj neki!";
     else if(signal_text) text=signal_text;
     else if(gate && !story_open(gate))
@@ -1281,7 +1284,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     else if (all || strcmp(text,drawn_text))
     {
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
-        if(sing_offered()) ui_outline(58,135,140,20,GOLD);
+        if(sing_offered() || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
         // Átjárónál a szalag gomb: aranykeret jelzi, hogy meg lehet érinteni.
         if(gate && text==line && story_open(gate)) ui_outline(58,135,140,20,GOLD);
     }

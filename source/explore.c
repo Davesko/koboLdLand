@@ -1,4 +1,5 @@
 #include "explore.h"
+#include "lug.h"
 #include "maps.h"
 #include "sing.h"
 #include <nds.h>
@@ -272,7 +273,7 @@ static void work(Hero *h,Input *input,int *action)
         else *action=DRINK;
     }
     net_craft(craft_mine.prof,craft_mine.rank,
-              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:sing_work());
+              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:lug_work()?lug_work():sing_work());
 }
 
 #define LOCK_FAR   FX(10)
@@ -497,6 +498,20 @@ static int walking(int i)
     if(i==local) return b?MATE_WALK(b->species,b->hue,b->level):stable_mine.pet;
     return a->mate?MATE_WALK(a->mate,a->mate_hue,a->mate_level):a->pet&15;
 }
+// Aki elterült, fekszik. Akit visznek, a cipelője vállán.
+static void lay(int i)
+{
+    const HostPacket *v=net_party();
+    Hero *h=&heroes[i];
+    int by=lug_carrier(v,i);
+    h->pose.fallen=lug_fallen(v,i) && !h->mount;
+    if(by<0) return;
+    h->x=heroes[by].x;
+    h->z=heroes[by].z;
+    h->y=heroes[by].y+FX(0.95);
+    h->yaw=heroes[by].yaw+8192;
+}
+
 static bool trial_held_here(const HostPacket *v) { return v->trial.captive==local+1; }
 
 static void update(Input input)
@@ -507,13 +522,29 @@ static void update(Input input)
     if(v->players[local].id && !v->rewards[local].hp)
     {
         input=(Input){0};
-        panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
+        panel_notice(v->rewards[local].lift?"Felsegítenek...":lug_carrier(v,local)>=0?"Visznek, tarts ki":"Elterültél...");
     }
     if(trial_held_here(v))
     {
         input=(Input){0};
         h->pose.charge=0;
         if(quest_game_shown()) { quest_game_close(); panel_changed(); }
+    }
+    // Elterült társsal a vállon csak menni lehet. Az A is leteszi, a felvételhez harcban a szalag kell.
+    lug_update(v,local,h->mount || h->pose.swimming);
+    if(input.pressed&KEY_A && (lug_work() || (lug_reach(v,local)>=0 && !enemy_near(h))))
+    {
+        lug_toggle(v,local);
+        panel_changed();
+        input.held&=~KEY_A;
+        input.pressed&=~KEY_A;
+    }
+    if(lug_work())
+    {
+        const uint32_t keep=KEY_LEFT|KEY_RIGHT|KEY_UP|KEY_DOWN|KEY_TOUCH|KEY_SELECT|KEY_START;
+        input.held&=keep;
+        input.pressed&=keep;
+        h->pose.charge=0;
     }
     int action=-1;
     static bool worked; // A befejező A ne legyen ütés, amíg fel nem engedi
@@ -621,6 +652,22 @@ static void update(Input input)
     lock_target(h,&input);
     int32_t before_x=h->x,before_z=h->z;
     int strike=hero_update(h,&input,&camera);
+    if(lug_work())
+    {
+        strike=-1;
+        action=-1;
+        h->x=before_x+(h->x-before_x)*2/3;
+        h->z=before_z+(h->z-before_z)*2/3;
+    }
+    // Akit visznek, a cipelőjével megy.
+    int by=lug_carrier(v,local);
+    if(by>=0)
+    {
+        h->x=heroes[by].x;
+        h->z=heroes[by].z;
+        h->y=heroes[by].y;
+    }
+    else if(!v->rewards[local].hp && h->mount && v->players[local].id) ride_leave(h);
     int32_t push_x,push_z;
     if(in_hall(h->z>>12) && !h->pose.roll && trick_push(&v->live.trick,&push_x,&push_z))
     {
@@ -735,6 +782,8 @@ static void update(Input input)
         craft_draw_trip(other,frame);
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
+        if(mask&BIT(i)) lay(i);
     craft_work_update(h,local);
     quest_work_update();
     show_paint();
@@ -781,7 +830,7 @@ static void draw(void)
             if(scene==PLAY)
             {
                 const PlayerPacket *a=&net_party()->players[i];
-                int own=craft_gather.node>=0 || craft_panel_busy()?WORK_CRAFT:sing_work();
+                int own=craft_gather.node>=0 || craft_panel_busy()?WORK_CRAFT:lug_work()?lug_work():sing_work();
                 int set=i==local?set_full(h->equipment):a->work>>4;
                 if(set && other->pose.roll && frame%2==0)
                     effects_trail(other->x,other->y+FX(0.4),other->z,set_color(set),700);

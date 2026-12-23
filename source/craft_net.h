@@ -59,7 +59,9 @@ typedef struct
 // A felső négy bitje a teljes készlete, lásd sets.h.
 enum { WORK_NONE, WORK_GATHER, WORK_CRAFT,
        WORK_SING, WORK_SING_BAD, // Lásd sing.h
-       WORK_MASK = 15 };
+       WORK_LUG, // + hely: elterült társat visz, lásd lug.h
+       WORK_LUG_LAST = WORK_LUG + NET_MAX_PLAYERS - 1, WORK_MASK = 15 };
+_Static_assert(WORK_LUG_LAST <= WORK_MASK, "A munka négy biten utazik");
 
 struct NetParty;
 struct NetReward;

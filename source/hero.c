@@ -344,6 +344,20 @@ void hero_draw(const Hero *hero, int frame)
         return;
     }
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
+    if (hero->pose.fallen)
+    {
+        // Hanyatt, a dereka a saját helyén.
+        glPushMatrix();
+        gfx_translate(hero->x, hero->y + FX(0.16), hero->z);
+        glRotateYi(hero->yaw);
+        glRotateXi(-8192);
+        glTranslatef32(0, FX(-0.45), 0);
+        glRotateYi(-hero->yaw);
+        glTranslatef32(-VIEW_X(hero->x), -VIEW_Y(hero->y), -VIEW_Z(hero->z));
+        kobold_draw(&hero->look, hero->equipment, &(KoboldPose){ .fallen = true }, hero->x, hero->y, hero->z, hero->yaw, 0);
+        glPopMatrix(1);
+        return;
+    }
     if (hero->trip != G_GIANT)
     {
         kobold_draw(&hero->look, hero->equipment, &hero->pose, hero->x, hero->y, hero->z, hero->yaw, frame);

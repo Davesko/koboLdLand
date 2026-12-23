@@ -368,7 +368,7 @@ void craft_draw_worker(const Hero *h, int craft, int work, int frame)
             lit(side + 7, 24 + up / 2, 2, 3, 2, 2, 32, TILE_SNOW, color);
             lit(side + 8, 26 + up / 2, 2, 1, 5, 1, 32, TILE_SNOW, color);
         }
-    else if (work)
+    else if (work && work < WORK_SING)
     {
         int beat = frame * 900 & 32767, swing = sinLerp(beat);
         glPushMatrix();

@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "fx.h"
+#include "lug.h"
 #include "maps.h"
 #include "net_party.h"
 #include "pets.h"
@@ -536,6 +537,61 @@ static void test_grades(void)
         full();
         tick(500);
     }
+}
+
+// Elterült társ: a felsegítés áll, amíg viszik, letéve folytatódik.
+static void test_lug(void)
+{
+    cx = 832;
+    team(3, CLASS_WARRIOR, ITEM_SWORD, 20, 832, 744);
+    tick(5);
+    assert(lug_carrier(v, 1) < 0 && lug_reach(v, 0) < 0 && !lug_hint(v, 0));
+    party.heroes[1].hp = 0;
+    in[2].x += 100;
+    tick(2);
+    assert(lug_fallen(v, 1) && lug_reach(v, 0) == 1 && lug_reach(v, 2) < 0 && lug_reach(v, 1) < 0);
+    lug_toggle(v, 0);
+    in[0].work = lug_work();
+    assert(in[0].work == WORK_LUG + 1);
+    tick(1);
+    int lift = v->rewards[1].lift;
+    assert(lug_carrier(v, 1) == 0 && lift < LIFT_FRAMES / 2);
+    for (int t = 0; t < 100; t++)
+    {
+        in[0].x += 1;
+        in[1].x = in[0].x; // Az elterült saját gépe követi
+        in[1].y = in[0].y;
+        tick(1);
+        lug_update(v, 0, false);
+        assert(v->rewards[1].lift == lift && lug_work() && !v->rewards[1].hp);
+    }
+    // Másvalaki nem veheti el, letéve viszont feláll mellette.
+    in[2].x = in[0].x;
+    in[2].y = in[0].y;
+    tick(1);
+    assert(lug_reach(v, 2) < 0);
+    lug_toggle(v, 0);
+    in[0].work = lug_work();
+    assert(!in[0].work);
+    tick(LIFT_FRAMES + 2);
+    assert(v->rewards[1].hp && lug_carrier(v, 1) < 0);
+    // Ha a cipelő is elesik, leejti. Örökké senkit nem lehet vinni.
+    party.heroes[1].hp = 0;
+    in[2].x += 100;
+    tick(1);
+    lug_toggle(v, 0);
+    in[0].work = lug_work();
+    int frames = 0;
+    for (; frames < 2000 && !v->rewards[1].hp; frames++)
+        tick(1);
+    assert(frames > 200 && frames < 1300);
+    party.heroes[1].hp = 0;
+    tick(1);
+    party.heroes[0].hp = 0;
+    tick(1);
+    lug_update(v, 0, false);
+    assert(!lug_work() && lug_carrier(v, 1) < 0);
+    in[0].work = 0;
 }
 
 static bool even_hall(int hall) { return !(hall & 1); }
@@ -1160,6 +1216,7 @@ int main(void)
     test_tricks();
     test_grades();
     test_maps();
+    test_lug();
     test_mixed();
     test_tame();
     test_pals();

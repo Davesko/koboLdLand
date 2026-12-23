@@ -34,12 +34,6 @@ void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 void panel_notice(const char *text) { puts(text); }
 void panel_changed(void) { }
 void sfx_play(int sound, int32_t distance) { (void)sound; (void)distance; }
-int hero_item_level(const Item *item) { return item->level; }
-bool hero_can_wear(const Hero *hero, const Item *item) { (void)hero; (void)item; return true; }
-bool hero_wear(Hero *hero, int i) { (void)hero; (void)i; return false; }
-bool hero_take_off(Hero *hero, SlotId i) { (void)hero; (void)i; return false; }
-void hero_drop(Hero *hero, int i) { (void)hero; (void)i; }
-void hero_stats(const Hero *hero, const Item *item, Stats *out) { (void)hero; (void)item; *out = (Stats){ 0 }; }
 bool stable_owns(int id) { (void)id; return false; }
 void stable_choose(Hero *hero, int id) { (void)hero; (void)id; }
 const char *stable_adopt(const Hero *hero, int garas, int id) { (void)hero; (void)garas; (void)id; return ""; }
