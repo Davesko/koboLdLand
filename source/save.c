@@ -211,6 +211,7 @@ static bool clean_hero(SaveHero *h)
         h->junk[i] = !junk_def(i) ? 0 : h->junk[i] > STACK_MAX ? STACK_MAX : h->junk[i];
     duty_clean(&h->duty, c);
     book_clean(&h->book);
+    maps_clean(&h->maps);
     calling_clean(&h->calling, cls->id);
     return true;
 }

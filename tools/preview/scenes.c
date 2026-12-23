@@ -18,6 +18,7 @@
 #include "hall_gate.h"
 #include "happen_ui.h"
 #include "live_draw.h"
+#include "maps.h"
 #include "menu_style.h"
 #include "regions.h"
 #include "tavern_ui.h"
@@ -212,6 +213,22 @@ static void callings(void)
     sub("szornykonyv");
     guide_touch(150, 80);
     guide_close();
+
+    // Egy csarnokkapu választója kincses térképekkel, ahogy az explore.c kitölti.
+    maps_mine = (Maps){ .list = { { 41, 3 }, { 47, 90 }, { 58, 201 } } };
+    choice_open("Kincses térképek", NULL);
+    for (int k = 0; k < 3; k++)
+    {
+        const TreasureMap *m = &maps_mine.list[k];
+        char name[40], side[20], hint[64];
+        map_name(m->seed, name, sizeof(name));
+        snprintf(side, sizeof(side), "%d. szint", m->level);
+        snprintf(hint, sizeof(hint), "%s, %s", gates[HALL_GATE + 2 * map_hall(m->seed)].label, content_mob(map_boss(m->seed))->name);
+        choice_row(k, name, side, hint, true);
+    }
+    choice_draw();
+    sub("terkepek");
+    choice_close();
 
     static const uint8_t body[] = { ITEM_PLATE_BODY, ITEM_LEATHER_BODY, ITEM_CLOTH_BODY, ITEM_MAIL_BODY, ITEM_LEATHER_BODY, ITEM_PLATE_BODY };
     preview_clear(768, 256, 0x3c4a5c);

@@ -43,6 +43,7 @@ enum
     TAVERN, // arg: TABLE_, arg2: az értéke
     EVENT, // arg: az éjféli kereskedő árusora
     CALLING, // arg: a kész lépés. A kasztot a gazda tudja, lásd calling.h
+    MAP, // arg: egy kincses térkép szintje, arg2: a magja
     SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
     ACTION_END,
 };
@@ -208,6 +209,8 @@ typedef struct NetParty {
     PowerBrain powers;
     TrickBrain tricks;
     uint8_t wish, fresh; // Kért fokozat, és meddig kérhető még a belépés után
+    uint8_t wish_seed;   // A kért kincses térkép magja
+    uint32_t week;       // A gazda hete, a szabályok visszaállításához
     bool regrade;
     uint8_t tough; // A főellenség ennyi százalékkal kevesebb sebzést kap, lásd grades.c
     uint16_t rain;

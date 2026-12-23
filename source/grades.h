@@ -28,14 +28,15 @@ typedef enum
 
 typedef struct
 {
-    uint8_t grade;    // 0: rendes csarnok
-    uint8_t rules[2]; // A hét szabályai, fokozat nélkül is látszanak
+    uint8_t grade;    // 0: rendes csarnok, MAP_LIVE bittel egy kincses térkép szintje
+    uint8_t rules[2]; // A hét szabályai, fokozat nélkül is látszanak. Térképnél a szabály és a mag
 } GradeView;
 
 struct NetParty;
 
 void grades_week(struct NetParty *p, uint32_t week); // A gazda órája szerinti hét
 void grades_ask(struct NetParty *p, int i, int grade);
+void grades_ask_map(struct NetParty *p, int i, int level, int seed); // Lásd maps.h
 void grades_enter(struct NetParty *p); // Egy csapat belépett
 void grades_leave(struct NetParty *p);
 bool grade_rule(const struct NetParty *p, RuleId rule); // Most, ebben a csarnokban él-e

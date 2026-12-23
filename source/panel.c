@@ -9,6 +9,7 @@
 
 #include "bag.h"
 #include "calling.h"
+#include "maps.h"
 #include "chest.h"
 #include "names.h"
 #include "packs.h"
@@ -393,6 +394,35 @@ static void show_master(int trade)
         }
 }
 
+// A térképtok a Menüben. Aki rábök egyre, annak a világtérkép mutatja a kapuját.
+static void find_map(Hero *hero, int k)
+{
+    (void)hero;
+    const Passage *gate=&gates[HALL_GATE+2*map_hall(maps_mine.list[k].seed)];
+    pin.x=gate->x;
+    pin.z=gate->z;
+    pin.set=true;
+    choice_close();
+    panel_close();
+    panel_notice("Jelet tettem a térképre");
+}
+
+static void open_maps(void)
+{
+    int n=maps_count(),level=net_party()->rewards[net_local_slot()].progress.level;
+    choice_open("Kincses térképek",find_map);
+    for(int k=0;k<n;k++)
+    {
+        const TreasureMap *m=&maps_mine.list[k];
+        char name[40],side[20],hint[64];
+        map_name(m->seed,name,sizeof(name));
+        snprintf(side,sizeof(side),"%d. szint",m->level);
+        snprintf(hint,sizeof(hint),"%s, %s",gates[HALL_GATE+2*map_hall(m->seed)].label,ui_name(content_mob(map_boss(m->seed))->name));
+        choice_row(k,name,side,hint,true);
+    }
+    if(!n) choice_row(0,"Üres a tok","",level<MAP_FIRST?"A 35. szinttől a csarnokok urai ejtik.":"Csarnok ura, kincsvakond, nevesített ejti.",false);
+}
+
 PanelAction panel_touch(Hero *hero, int x, int y, int *index)
 {
     if (craft_panel_busy())
@@ -529,6 +559,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         else
         {
             if(active_tab==TAB_MENU && y<23 && x>=74 && x<170) { guide_open(hero); return PANEL_NONE; }
+            if(active_tab==TAB_MENU && y<23 && x>=174) { open_maps(); changed=true; return PANEL_NONE; }
             bool save=active_tab==TAB_MENU && save_ready() && x>=SAVE_BTN_X && x<SAVE_BTN_X+SAVE_BTN_W && y>=SAVE_BTN_Y && y<SAVE_BTN_Y+SAVE_BTN_H;
             panel_close();
             if(save) return PANEL_SAVE;
@@ -1385,7 +1416,7 @@ static void book(const Hero *hero,int local)
             }
     }
     else label(10,10,GOLD,heads[active_tab]);
-    if(active_tab!=TAB_SKILLS) label(175,10,MUTE,"START  vissza");
+    if(active_tab!=TAB_SKILLS && active_tab!=TAB_MENU) label(175,10,MUTE,"START  vissza");
     if(active_tab==TAB_QUESTS)
     {
         if(detail<0)
@@ -1504,6 +1535,8 @@ static void book(const Hero *hero,int local)
     {
         card(74,4,96,18,GOLD);
         ui_text_center(122,8,"Guide, Szörnykönyv",NIGHT,false);
+        card(174,4,78,18,GOLD);
+        ui_text_center(213,8,"Térképek",NIGHT,false);
         card(4,25,248,126,INK);
         label(12,29,PAPER,"A   Ütés, beszéd. Tartsd, villanáskor engedd el!");
         label(12,41,PAPER,"Y   Gurulás   B   Ugrás   L / R   Kamera");

@@ -1,5 +1,6 @@
 #include "net_party.h"
 #include "drop_table.h"
+#include "maps.h"
 #include "packs.h"
 #include "sets.h"
 #include "search.h"
@@ -210,7 +211,8 @@ static void spawn_wave(NetParty *p, int guide)
     // A történet változatában egyedül is legyőzhető a főellenség.
     bool easy = v->trial.mode!=TRIAL_GROUP, lone = easy && depth>=9 && hall_present(p)<2;
     level += 2*(depth-1)+v->wave-(lone?10:0);
-    if (v->wave == 2)
+    if (map_live(&v->live.grade)) maps_place(p,v->wave,cx,HALL_Z*16);
+    else if (v->wave == 2)
     {
         party_add_mob(p,0,hall_boss(depth-1),level,cx,(HALL_Z-3)*16);
         int hp = fx_clamp(p->enemy[0].hp*trial_health(p,depth-1)/100,1,60000);
@@ -253,7 +255,8 @@ static void call_guards(NetParty *p)
         ++p->calls;
         for(int k=1;k<WAVE_COUNT;k++)
         {
-            party_add_mob(p,k,guards[hall_index(m->kind)][k],m->level,m->x+(k==1?-48:48),m->y);
+            if(map_live(&v->live.grade)) maps_guard(p,k,m->x+(k==1?-48:48),m->y);
+            else party_add_mob(p,k,guards[hall_index(m->kind)][k],m->level,m->x+(k==1?-48:48),m->y);
             grades_mob(p,k);
         }
     }
@@ -520,6 +523,7 @@ static void reward_party(NetParty *p, int j)
         party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
              pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?50*(1+hall_index(kind)):(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
         if (boss_kind(kind)) grades_reward(p,i,j);
+        maps_loot(p,i,j);
         journal_update(&r->journal,0,0,mob_base(kind),friends);
         search_leave_body(p,i,&p->view.mobs[j]);
         if (r->kills < 3)
@@ -1153,6 +1157,7 @@ static void act(NetParty *p, int i)
     if(a->action==TAVERN) { tavern_act(p,i,a->arg,a->arg2); return; }
     if(a->action==EVENT) { events_buy(p,i,a->arg); return; }
     if(a->action==TAME) { tame_catch(p,i); return; }
+    if(a->action==MAP) { grades_ask_map(p,i,a->arg,a->arg2); return; }
     if(a->action==GRADE) { grades_ask(p,i,a->arg); return; }
     if(a->action>=ACCEPT)
     {

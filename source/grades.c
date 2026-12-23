@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "fx.h"
+#include "maps.h"
 #include "net_party.h"
 #include "regions.h"
 
@@ -15,6 +16,7 @@
 void grades_week(NetParty *p, uint32_t week)
 {
     uint8_t *rules = p->view.live.grade.rules;
+    p->week = week;
     int first = week % (RULE_COUNT - 1);
     // A második mindig más, és a párok is hetente váltanak.
     int second = (first + 1 + week / (RULE_COUNT - 1) % (RULE_COUNT - 2)) % (RULE_COUNT - 1);
@@ -30,32 +32,60 @@ static int allowed(const NetParty *p, int i)
     return r->grade < GRADE_MAX ? r->grade + 1 : GRADE_MAX;
 }
 
-void grades_ask(NetParty *p, int i, int grade)
+static void ask(NetParty *p, int grade, int seed)
 {
-    if (grade > allowed(p, i))
-        return;
+    const GradeView *g = &p->view.live.grade;
     // Ha a kérés a belépés után ér ide, a menet elölről indul. Később már nem váltható.
     if (p->area < 0)
     {
         p->wish = grade;
+        p->wish_seed = seed;
         p->fresh = 240; // Ha addig nem lép be, elfelejti
     }
-    else if (p->view.wave == 0 && p->view.live.grade.grade != grade && p->fresh)
+    else if (p->view.wave == 0 && p->fresh && (g->grade != grade || (map_live(g) && g->rules[1] != seed)))
     {
         p->wish = grade;
+        p->wish_seed = seed;
         p->regrade = true;
     }
 }
 
+void grades_ask(NetParty *p, int i, int grade)
+{
+    if (grade <= allowed(p, i))
+        ask(p, grade, 0);
+}
+
+void grades_ask_map(NetParty *p, int i, int level, int seed)
+{
+    if (map_allowed(p->view.rewards[i].progress.level, level))
+        ask(p, MAP_LIVE | level, seed);
+}
+
 void grades_enter(NetParty *p)
 {
-    p->view.live.grade.grade = p->wish;
+    GradeView *g = &p->view.live.grade;
+    if (map_live(g))
+        grades_week(p, p->week); // Az előző menet a térképé volt
+    g->grade = p->wish;
     p->fresh = 60;
     p->regrade = false;
+    if (!map_live(g))
+        return;
+    // A térkép csak a saját csarnokában él. A mag is a szabályok helyén utazik.
+    if (map_hall(p->wish_seed) != dungeon(p->area) - 1)
+        g->grade = 0;
+    else
+    {
+        g->rules[0] = map_rule(p->wish_seed);
+        g->rules[1] = p->wish_seed;
+    }
 }
 
 void grades_leave(NetParty *p)
 {
+    if (map_live(&p->view.live.grade))
+        grades_week(p, p->week);
     p->view.live.grade.grade = p->wish = 0;
 }
 
@@ -63,12 +93,13 @@ bool grade_rule(const NetParty *p, RuleId rule)
 {
     const GradeView *g = &p->view.live.grade;
     return p->area >= 0 && g->grade
-           && (g->rules[0] == rule || (g->grade >= GRADE_TWICE && g->rules[1] == rule));
+           && (g->rules[0] == rule || (!map_live(g) && g->grade >= GRADE_TWICE && g->rules[1] == rule));
 }
 
 void grades_mob(NetParty *p, int slot)
 {
-    int grade = p->view.live.grade.grade;
+    const GradeView *g = &p->view.live.grade;
+    int grade = map_live(g) ? map_power(g) : g->grade;
     Fighter *f = &p->enemy[slot];
     int hp = f->stats.value[STAT_HP] * (100 + grade * GRADE_HP) / 100;
     if (slot == 0)
@@ -104,7 +135,7 @@ void grades_reward(NetParty *p, int i, int j)
 {
     int grade = p->view.live.grade.grade, level = p->view.mobs[j].level;
     NetReward *r = &p->view.rewards[i];
-    if (!grade || p->area < 0)
+    if (!grade || p->area < 0 || map_live(&p->view.live.grade)) // A térképé: maps_loot
         return;
     int hall = hall_index(p->view.mobs[j].kind) + 1;
     r->garas = fx_clamp(r->garas + 50 * hall * grade * GRADE_GARAS / 100, 0, GARAS_MAX);

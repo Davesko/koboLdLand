@@ -6,11 +6,14 @@
 #include "bestiary.h"
 #include "calling.h"
 #include "effects.h"
+#include "maps.h"
 #include "net_party.h"
 #include "packs.h"
 #include "panel.h"
 #include "pocket.h"
+#include "regions.h"
 #include "sfx.h"
+#include "story.h"
 #include "ui.h"
 #include "world.h"
 
@@ -204,6 +207,21 @@ bool craft_work_input(const Hero *h, Input *input)
 
 static int my_class(void) { return net_party()->rewards[net_local_slot()].progress.class_id; }
 
+static bool hall_open(int hall) { return story_open(&gates[HALL_GATE + 2 * hall]); }
+
+static void take_map(int n)
+{
+    if (n & MAP_DONE)
+        maps_done();
+    if (maps_add(n & (MAP_DONE - 1), rng_next(&craft_rng) >> 8, hall_open))
+        snprintf(message, sizeof(message), "Kincses térkép, %d. szint. Menü: Térképek", n & (MAP_DONE - 1));
+    else
+        snprintf(message, sizeof(message), "Tele a térképtok, ez nem kellett");
+    sfx_play(SFX_READY, 0);
+    panel_notice(message);
+    panel_changed();
+}
+
 static void write_book(int mob)
 {
     int star = book_note(mob);
@@ -238,6 +256,11 @@ static void receive(const CraftSeat *seat)
             calling_note(my_class(), CALLING_KILL, mob_base(haul.n));
             write_book(haul.n);
             panel_changed();
+            continue;
+        }
+        if (haul.kind == HAUL_MAP)
+        {
+            take_map(haul.n);
             continue;
         }
         if (junk)

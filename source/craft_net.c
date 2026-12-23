@@ -26,7 +26,7 @@ void craft_haul(NetParty *p, int i, int kind, int n)
     Haul *queue = p->craft.queue[i];
     for (int k = 0; k < HAUL_QUEUE; k++)
     {
-        if (queue[k].kind == kind && kind < HAUL_KILL && queue[k].n && n && queue[k].n + n <= STACK_MAX)
+        if (queue[k].kind == kind && kind < HAUL_MAP && queue[k].n && n && queue[k].n + n <= STACK_MAX)
         {
             queue[k].n += n;
             return;

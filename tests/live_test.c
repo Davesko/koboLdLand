@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "fx.h"
+#include "maps.h"
 #include "net_party.h"
 #include "pets.h"
 #include "regions.h"
@@ -537,6 +538,111 @@ static void test_grades(void)
     }
 }
 
+static bool even_hall(int hall) { return !(hall & 1); }
+
+static void test_maps(void)
+{
+    // A mag minden tulajdonsága érvényes, és van választék.
+    int halls = 0, bosses = 0, rules = 0;
+    for (int seed = 0; seed < 256; seed++)
+    {
+        char name[40];
+        map_name(seed, name, sizeof(name));
+        assert(strlen(name) > 5 && boss_kind(map_boss(seed)));
+        assert(map_goal(seed, 0) && map_goal(seed, 1) && map_goal(seed, 0) != map_goal(seed, 1) && !map_goal(seed, 2));
+        halls |= 1 << map_hall(seed);
+        bosses |= 1 << hall_index(map_boss(seed));
+        rules |= 1 << map_rule(seed);
+        for (int w = 0; w < 2; w++)
+            for (int k = 0; k < 3; k++)
+                assert(content_mob(map_guard(seed, w, k)) && !boss_kind(map_guard(seed, w, k)));
+    }
+    assert(halls == (1 << HALL_COUNT) - 1 && bosses == halls && rules == (1 << RULE_COUNT) - 2);
+
+    // A térképtok: csak nyitott csarnokba visz, tele csak jobbat fogad el.
+    maps_mine = (Maps){ 0 };
+    assert(!maps_add(MAP_FIRST - 1, 1, NULL) && !maps_add(MAP_LAST + 1, 1, NULL));
+    for (int k = 0; k < MAP_MAX; k++)
+        assert(maps_add(40 + k, k * 37, even_hall) && even_hall(map_hall(maps_mine.list[k].seed)));
+    assert(!maps_add(40, 9, NULL) && maps_add(50, 9, NULL) && maps_count() == MAP_MAX && maps_mine.list[0].level == 50);
+    maps_mine.list[2].level = 200;
+    maps_clean(&maps_mine);
+    assert(maps_count() == MAP_MAX - 1 && !maps_mine.list[MAP_MAX - 1].level);
+
+    // Két menet: egy 45-ös és egy 60-as, abban a csarnokban, ahová a mag visz.
+    int seed = 0, attack[2], health[2];
+    while (map_hall(seed) != 0)
+        seed++;
+    for (int round = 0; round < 2; round++)
+    {
+        int level = round ? 60 : 45;
+        cx = 12 * 16;
+        team(4, CLASS_WARRIOR, ITEM_SWORD, 50, 832, 744);
+        grades_week(&party, 2900);
+        uint8_t week[2] = { v->live.grade.rules[0], v->live.grade.rules[1] };
+        in[0].arg = 61;
+        in[0].arg2 = seed;
+        press(0, MAP);
+        assert(!party.wish);
+        in[0].arg = level;
+        press(0, MAP);
+        for (int i = 0; i < 4; i++)
+            put(i, 0, 120);
+        tick(2);
+        assert(map_live(&v->live.grade) && map_level(&v->live.grade) == level);
+        assert(v->live.grade.rules[0] == map_rule(seed) && v->live.grade.rules[1] == seed);
+        assert(v->hall.goal == map_goal(seed, 0) && v->mobs[0].kind == map_guard(seed, 0, 0));
+        assert(v->mobs[0].level == (round ? 50 : 45));
+        maps_mine = (Maps){ .list = { { 38, 7 }, { level, seed } } };
+        maps_see(&v->live.grade);
+        for (int t = 0; t < 4000 && v->wave < 2; t++)
+        {
+            for (int m = 0; m < WAVE_COUNT; m++)
+                party.enemy[m].hp = 0;
+            v->hall.done = v->hall.need;
+            full();
+            tick(1);
+        }
+        assert(v->mobs[0].kind == map_boss(seed) && v->mobs[0].max_hp > 5000);
+        health[round] = v->mobs[0].max_hp;
+        attack[round] = party.enemy[0].stats.value[STAT_ATTACK];
+        int drops = v->rewards[1].drops, found = 0, grade = v->rewards[1].grade;
+        party.enemy[0].hp = 0;
+        for (int t = 0; t < 400; t++)
+        {
+            uint8_t was = v->craft.seats[1].hauls;
+            full();
+            tick(1);
+            if (was != v->craft.seats[1].hauls && v->craft.seats[1].haul[was % HAULS].kind == HAUL_MAP)
+                found = v->craft.seats[1].haul[was % HAULS].n;
+        }
+        assert(found & MAP_DONE && (found & 127) >= level && (found & 127) <= MAP_LAST);
+        assert(v->rewards[1].drops != drops && v->rewards[1].grade == grade);
+        for (int i = 0; i < 4; i++)
+        {
+            in[i].x = 832;
+            in[i].y = 744;
+        }
+        tick(1);
+        // Kilépve a hét szabályai jönnek vissza, és csak a bejárt lap fogy el.
+        assert(!v->live.grade.grade && v->live.grade.rules[0] == week[0] && v->live.grade.rules[1] == week[1]);
+        maps_done();
+        assert(maps_count() == 1 && maps_mine.list[0].level == 38);
+        maps_done();
+        assert(maps_count() == 1);
+    }
+    assert(health[1] > health[0] && attack[1] > attack[0] * 3 / 2);
+    // Másik csarnokban a térkép nem él, a rendes menet indul.
+    while (map_hall(seed) == 0)
+        seed++;
+    in[0].arg = 45;
+    in[0].arg2 = seed;
+    press(0, MAP);
+    put(0, 0, 120);
+    tick(2);
+    assert(party.area >= 0 && !v->live.grade.grade && v->mobs[0].kind == hall_guard(0, 0));
+}
+
 static void test_tame(void)
 {
     // Minden faj él valahol a vadonban, és van neve meg képessége.
@@ -1053,6 +1159,7 @@ int main(void)
     test_powers();
     test_tricks();
     test_grades();
+    test_maps();
     test_mixed();
     test_tame();
     test_pals();

@@ -1,4 +1,5 @@
 #include "explore.h"
+#include "maps.h"
 #include <nds.h>
 #include "arena_creator.h"
 #include "beasts.h"
@@ -314,12 +315,19 @@ static bool pass(Hero *h,const Passage *gate)
 }
 
 // Az 50. szinten a csarnok kapujában fokozat is választható.
+// A 35. szinttől a kincses térképek is itt nyílnak, abban a csarnokban, ahová szólnak.
+#define MAP_ROW 100
 static const Passage *hall_gate;
 static void pick_grade(Hero *h,int grade)
 {
     choice_close();
     if(near_gate(h->x>>12,h->z>>12)!=hall_gate) return;
-    net_craft_action(GRADE,grade,0);
+    if(grade>=MAP_ROW)
+    {
+        const TreasureMap *m=&maps_mine.list[grade-MAP_ROW];
+        net_craft_action(MAP,m->level,m->seed);
+    }
+    else if(net_party()->rewards[local].progress.level>=GRADE_LEVEL) net_craft_action(GRADE,grade,0);
     pass(h,hall_gate);
 }
 
@@ -330,13 +338,27 @@ static bool enter(Hero *h,const Passage *gate)
     if(den_gate(gate)) { den_knock(gate,step_in); return true; }
     const NetReward *r=&net_party()->rewards[local];
     // Előbb Történet vagy Csapat, utána a fokozat: a kérése csak pár másodpercig él.
-    if(gate->kind!=PASS_HALL || !hall_gate_shown() || r->progress.level<GRADE_LEVEL || !story_open(gate)) return pass(h,gate);
+    if(gate->kind!=PASS_HALL || !hall_gate_shown() || !story_open(gate)) return pass(h,gate);
+    int hall=(int)(gate-gates-HALL_GATE)/2,here=0;
+    for(int k=0;k<maps_count();k++) here+=map_hall(maps_mine.list[k].seed)==hall;
+    if(r->progress.level<GRADE_LEVEL && !here) return pass(h,gate);
     static const char *const names[]={"Rendes csarnok","I. fokozat","II. fokozat","III. fokozat","IV. fokozat","V. fokozat",
         "VI. fokozat","VII. fokozat","VIII. fokozat","IX. fokozat","X. fokozat"};
     const GradeView *g=&net_party()->live.grade;
     hall_gate=gate;
     choice_open(gate->label,pick_grade);
-    for(int k=0;k<=GRADE_MAX;k++)
+    for(int k=0;here && k<maps_count();k++)
+    {
+        const TreasureMap *m=&maps_mine.list[k];
+        char name[40],side[20],hint[64];
+        if(map_hall(m->seed)!=hall) continue;
+        map_name(m->seed,name,sizeof(name));
+        snprintf(side,sizeof(side),"térkép, %d.",m->level);
+        snprintf(hint,sizeof(hint),"%s. %s.",ui_name(content_mob(map_boss(m->seed))->name),rule_text(map_rule(m->seed)));
+        bool may=map_allowed(r->progress.level,m->level);
+        choice_row(MAP_ROW+k,name,side,may?hint:"Ehhez még erősödnöd kell.",may);
+    }
+    for(int k=0;k<=(r->progress.level<GRADE_LEVEL?0:GRADE_MAX);k++)
     {
         char side[20],hint[52];
         snprintf(side,sizeof(side),"+%d%% élet%s",k*18,k && k<=r->grade?", kész":"");
@@ -573,13 +595,17 @@ static void update(Input input)
     tavern_update(h,v,local);
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;
+    if(in_hall(h->z>>12)) maps_see(&v->live.grade);
     if(v->live.grade.grade!=grade)
     {
-        static char text[64];
+        static char text[96];
         grade=v->live.grade.grade;
         if(grade && in_hall(h->z>>12))
         {
-            snprintf(text,sizeof(text),"%d. fokozat: %s",grade,rule_text(v->live.grade.rules[0]));
+            char name[40];
+            map_name(v->live.grade.rules[1],name,sizeof(name));
+            if(map_live(&v->live.grade)) snprintf(text,sizeof(text),"%s: %s",name,rule_text(v->live.grade.rules[0]));
+            else snprintf(text,sizeof(text),"%d. fokozat: %s",grade,rule_text(v->live.grade.rules[0]));
             panel_notice(text);
         }
     }
