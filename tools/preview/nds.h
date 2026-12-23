@@ -87,15 +87,30 @@ extern uint16_t BG_PALETTE_SUB[256];
 extern uint16_t preview_sub[256 * 256 / 2];
 #define videoSetModeSub(x) ((void)0)
 #define bgInitSub(a, b, c, d, e) 0
+// A kerek térkép forgatható rétege a felület alatt, és a jelek sprite-jai
+extern uint16_t SPRITE_PALETTE_SUB[256];
+extern uint16_t preview_sheet[256 * 256 / 2], SPRITE_GFX_SUB[16 * 1024 / 2];
+#define bgInitHiddenSub(a, b, c, d, e) 2
+#define bgWrapOn(x) ((void)0)
+void bgSetAffineMatrixScroll(int id, int hdx, int vdx, int hdy, int vdy, int x, int y);
+#define vramSetBankI(x) ((void)0)
+extern int oamSub;
+enum { SpriteSize_16x16 = 16, SpriteSize_32x32 = 32 };
+#define oamInit(a, b, c) ((void)0)
+#define oamUpdate(a) ((void)(a))
+void oamSet(int *oam, int id, int x, int y, int priority, int alpha, int size, int format, const void *gfx, int affine,
+            bool twice, bool hide, bool hflip, bool vflip, bool mosaic);
+void oamClear(int *oam, int start, int count);
+#define SpriteColorFormat_256Color 1
 extern uint16_t BG_PALETTE[256];
 extern uint16_t preview_main[64 * 1024 / 2]; // A 2 KB-os helyek: térkép, a 16 KB-tól a csempék
 #define bgInit(a, b, c, d, e) 1
-#define bgGetGfxPtr(x) ((x) == 1 ? preview_main + 8192 : preview_sub)
+#define bgGetGfxPtr(x) ((x) == 1 ? preview_main + 8192 : (x) == 2 ? preview_sheet : preview_sub)
 #define bgGetMapPtr(x) (preview_main)
 #define bgSetPriority(a, b) ((void)0)
-extern int preview_banner;
-#define bgShow(x) (preview_banner = 1)
-#define bgHide(x) (preview_banner = 0)
+extern int preview_banner, preview_disc;
+#define bgShow(x) (*((x) == 2 ? &preview_disc : &preview_banner) = 1)
+#define bgHide(x) (*((x) == 2 ? &preview_disc : &preview_banner) = 0)
 #define vramSetBankE(x) ((void)0)
 #define DC_FlushRange(a, b) ((void)0)
 #define dmaCopy(from, to, size) memcpy(to, from, size)

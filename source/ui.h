@@ -66,7 +66,7 @@ enum
 
 void ui_init(void);
 void ui_flush(void);
-void ui_color(int index, uint16_t color); // RGB15, csak a szabad helyekre
+void ui_color(int index, uint16_t color); // RGB15. Futás közben csak a szabad helyekre
 
 uint8_t *ui_row(int y); // Közvetlen rajzoláshoz: a sort változottnak jelöli
 uint8_t ui_sheet(int x, int y); // A lap egy képpontja

@@ -10,26 +10,32 @@
 #define SLACK 6                       // Ennyi képpontot mozoghat a játékos új alap nélkül
 #define LEAD 10
 #define BASE_R (MAP_RADIUS + 25)      // Amíg az új alap készül, a régin marad hely továbbmenni
-#define BASE (BASE_R * 2 + 1)
-#define PIXEL 1024                    // Egy képpont a világban (20.12)
+#define BASE (BASE_R * 2 + 4)         // Néggyel osztható, hogy szavanként mehessen ki
 #define CELLS (BASE / CELL_PIXELS + 3)
+#define SHEET 256                     // A réteg oldala. Körbeér: minden képpontnak állandó helye van rajta
 
-// Két alap: az egyikből a korong látszik, közben a másik apránként készül.
-typedef struct { uint8_t color[BASE][BASE]; int x, z; bool built; } Base;
-static Base bases[2];
-static Base *shown = &bases[0], *making = &bases[1];
-#define base   making->color
-#define base_x making->x              // Az alap közepe, világképpontban
-#define base_z making->z
-#define base_built making->built
-static enum { STEP_CELLS, STEP_PLANS, STEP_PAINT, STEP_MARKS, STEP_DONE } state = STEP_DONE;
+// Az alap itt készül el apránként, aztán a rétegre kerül. Ami közös a régivel, az ott
+// ugyanaz és ugyanott van, ezért kiküldés közben sem látszik váltás.
+static uint8_t base[BASE][BASE] ALIGN(32);
+static int base_x, base_z;            // A közepe, világképpontban
+static bool base_built;
+static struct { int x, z; bool built; } shown; // Ami már a rétegen van
+static enum { STEP_CELLS, STEP_PLANS, STEP_PAINT, STEP_MARKS, STEP_SEND, STEP_DONE } state = STEP_DONE;
 static int row;                       // A mostani lépésben itt tart
 static uint8_t cells[CELLS][CELLS];   // A mezők színe egyszer kell, nem képpontonként
-static uint8_t disc[MAP_RADIUS * 2 + 1][MAP_RADIUS * 2 + 1];
-static int turned;                    // A korong eddig a soráig kész
-static int32_t me_x, me_z;
+static int32_t me_x, me_z, turn_s, turn_c;
 static int16_t yaw;
-static bool known;
+static bool known, wanted, visible;
+static int layer = -1;
+static uint8_t *sheet;
+
+void minimap_init(void)
+{
+    layer = bgInitHiddenSub(2, BgType_Bmp8, BgSize_B8_256x256, 4, 0); // A felület 64 KB-ja után
+    bgSetPriority(layer, 2);
+    bgWrapOn(layer);
+    sheet = (uint8_t *)bgGetGfxPtr(layer);
+}
 
 int minimap_prop_color(PropId prop)
 {
@@ -187,22 +193,41 @@ static bool draw_marks(void)
     return row > 2 * reach;
 }
 
+// Az alap következő sorai a rétegre. Ami a szélén túllógna, a másik oldalon folytatódik.
+static bool send(void)
+{
+    int left = (base_x - BASE_R) & (SHEET - 1), first = SHEET - left < BASE ? SHEET - left : BASE;
+    int end = row + 40 < BASE ? row + 40 : BASE;
+    DC_FlushRange(base[row], (end - row) * BASE);
+    for (; row < end; row++)
+    {
+        uint8_t *to = sheet + ((base_z - BASE_R + row) & (SHEET - 1)) * SHEET;
+        dmaCopy(base[row], to + left, first);
+        if (first < BASE)
+            dmaCopy(base[row] + first, to, BASE - first);
+    }
+    return row == BASE;
+}
+
 bool minimap_look(int32_t x, int32_t z, int16_t heading, bool built)
 {
     int px = x >> 10, pz = z >> 10;
+    bool moving = x != me_x || z != me_z;
     yaw = heading; // A kamera magától is lágyan fordul
+    turn_s = sinLerp(yaw);
+    turn_c = cosLerp(yaw);
     me_x = x;
     me_z = z;
-    turned = 0;
     // Ugrás után a régi alap már nem ér el idáig: azonnal kell az új.
-    int dx = px - shown->x, dz = pz - shown->z, slack = BASE_R - MAP_RADIUS - 2;
+    int dx = px - shown.x, dz = pz - shown.z, slack = BASE_R - MAP_RADIUS - 2;
     bool lost = !known || dx > slack || dx < -slack || dz > slack || dz < -slack;
-    bool off = built != shown->built || dx > SLACK || dx < -SLACK || dz > SLACK || dz < -SLACK;
+    bool off = built != shown.built || dx > SLACK || dx < -SLACK || dz > SLACK || dz < -SLACK;
     if (lost || (off && state == STEP_DONE))
     {
-        // Menet közben előre készül: mire kész, a játékos már ott jár.
-        base_x = px + (lost ? 0 : fx_clamp(dx, -LEAD, LEAD));
-        base_z = pz + (lost ? 0 : fx_clamp(dz, -LEAD, LEAD));
+        // Menet közben előre készül: mire kész, a játékos már ott jár. Állva nem kell.
+        int lead = lost || !moving ? 0 : LEAD;
+        base_x = (px + fx_clamp(dx, -lead, lead)) & ~3; // A réteg írása miatt néggyel osztható
+        base_z = pz + fx_clamp(dz, -lead, lead);
         base_built = built;
         state = STEP_CELLS;
         row = 0;
@@ -217,59 +242,55 @@ bool minimap_step(void)
 {
     if (state == STEP_DONE)
         return false;
-    bool ready = state == STEP_CELLS ? make_cells() : state == STEP_PLANS ? make_plans() : state == STEP_PAINT ? paint() : draw_marks();
+    bool ready = state == STEP_CELLS ? make_cells() : state == STEP_PLANS ? make_plans() : state == STEP_PAINT ? paint()
+                 : state == STEP_MARKS ? draw_marks() : send();
     if (!ready)
         return true;
     row = 0;
     state = state == STEP_CELLS ? base_built ? STEP_PLANS : STEP_PAINT
-            : state == STEP_PLANS ? STEP_PAINT : state == STEP_PAINT && !base_built ? STEP_MARKS : STEP_DONE;
+            : state == STEP_PLANS ? STEP_PAINT : state == STEP_PAINT && !base_built ? STEP_MARKS
+            : state == STEP_SEND ? STEP_DONE : STEP_SEND;
     if (state == STEP_DONE)
     {
-        Base *old = shown;
-        shown = making;
-        making = old;
+        shown.x = base_x;
+        shown.z = base_z;
+        shown.built = base_built;
     }
     return true;
 }
 
-void minimap_turn(int rows)
-{
-    // A képernyő jobbra és lefelé egy-egy képpontja mennyit lép az alapon (20.12).
-    int32_t s = sinLerp(yaw), c = cosLerp(yaw);
-    int32_t middle_u = (me_x - shown->x * PIXEL) * 4 + BASE_R * FX_ONE + FX_ONE / 2;
-    int32_t middle_v = (me_z - shown->z * PIXEL) * 4 + BASE_R * FX_ONE + FX_ONE / 2;
-    for (; rows-- && turned <= MAP_RADIUS * 2; turned++)
-    {
-        int dy = turned - MAP_RADIUS, half = fx_sqrt_int(MAP_RADIUS * MAP_RADIUS - dy * dy);
-        int32_t u = middle_u + half * c - dy * s, v = middle_v - half * s - dy * c;
-        uint8_t *to = &disc[turned][MAP_RADIUS - half], *end = to + half * 2 + 1;
-        for (; to < end; to++, u -= c, v += s)
-            *to = shown->color[v >> 12][u >> 12];
-    }
-}
+void minimap_show(void) { wanted = true; }
 
-void minimap_show(void)
+void minimap_commit(void)
 {
-    minimap_turn(MAP_RADIUS * 2 + 1); // Ami még hátravan
-    for (int y = 0; y <= MAP_RADIUS * 2; y++)
+    if (wanted)
     {
-        int dy = y - MAP_RADIUS, half = fx_sqrt_int(MAP_RADIUS * MAP_RADIUS - dy * dy);
-        memcpy(ui_row(MAP_Y + dy) + MAP_X - half, &disc[y][MAP_RADIUS - half], half * 2 + 1);
+        // Jobbra és lefelé egy-egy képpont mennyit lép a rétegen, 1/256 képpontban.
+        int s = turn_s >> 4, c = turn_c >> 4;
+        int u = (me_x >> 2 & (SHEET * 256 - 1)) + 128, v = (me_z >> 2 & (SHEET * 256 - 1)) + 128;
+        bgSetAffineMatrixScroll(layer, -c, -s, s, -c, u + MAP_X * c + MAP_Y * s, v - MAP_X * s + MAP_Y * c);
     }
+    if (wanted != visible)
+    {
+        if (wanted) bgShow(layer);
+        else bgHide(layer);
+    }
+    visible = wanted;
+    wanted = false;
 }
 
 int16_t minimap_yaw(void) { return yaw; }
 
 void minimap_point(int32_t x, int32_t z, int *dx, int *dy)
 {
-    int32_t s = sinLerp(yaw), c = cosLerp(yaw), a = (x - me_x) >> 6, b = (z - me_z) >> 6;
+    int32_t s = turn_s, c = turn_c, a = (x - me_x) >> 6, b = (z - me_z) >> 6;
     *dx = (b * s - a * c) >> 16;
     *dy = -(a * s + b * c) >> 16;
 }
 
 void minimap_world(int dx, int dy, int32_t *x, int32_t *z)
 {
-    int32_t s = sinLerp(yaw), c = cosLerp(yaw);
+    int32_t s = turn_s, c = turn_c;
     *x = me_x - ((dx * c + dy * s) >> 2);
     *z = me_z + ((dx * s - dy * c) >> 2);
 }

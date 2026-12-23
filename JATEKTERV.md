@@ -747,6 +747,11 @@ játékosok tömbje.
   tárgy, lakó, névtábla, lelőhely, zsákmány, szörny. Új tárgynál se legyen saját, a
   `gfx_sight`-nál közelebbi határ, inkább egyszerűbb távoli alak. Az apró növények
   messziről egyetlen lapok (`flora_flat`), a lakók pár dobozból állnak (`kobold_far`).
+- **Kerek térkép:** minden képkockában fordul, a processzor nélkül. A talaj az alsó
+  képernyő külön rétege, a videochip forgatja (`source/minimap.c`), a jelek sprite-ok
+  (`source/map_pins.c`), a felület rajza pedig ott átlátszó, ahol a színe 0. Új jelet a
+  `map_pin` tegyen ki, ne a felületre rajzoljunk. Az alsó képernyő C bankja így megtelt,
+  a sprite-oké az I bank.
 - **Háttérmunka:** a világ betöltése, a láthatár és a kistérkép képkockánként csak egy
   adagot készít el. Új, nagy számolást is így érdemes bekötni.
 - **Társak mozgása:** a helyzetek ritkábban érkeznek, mint a kép, ezért a `glide`
