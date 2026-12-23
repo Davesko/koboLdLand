@@ -71,6 +71,7 @@ void glEnd(void);
 void glColor(rgb color);
 void glTexCoord2t16(t16 u, t16 v);
 void glVertex3v16(v16 x, v16 y, v16 z);
+void glCallList(const void *list); // A csomagolt parancsokat visszafejti
 int sinLerp(int angle);
 int cosLerp(int angle);
 

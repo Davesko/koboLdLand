@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "gfx.h"
 
 #include <string.h>
@@ -182,6 +183,8 @@ void gfx_set_light(int r, int g, int b)
     light_b = b;
 }
 
+rgb gfx_light(void) { return RGB15(light_r, light_g, light_b); }
+
 void gfx_haze(rgb color, int amount)
 {
     haze = color;
@@ -217,8 +220,51 @@ ITCM_CODE rgb gfx_mix(rgb a, rgb b, int t)
     return out;
 }
 
+static inline void live_uv(int tile, int u, int v)
+{
+    (glTexCoord2t16)(inttot16((tile & 7) * 16 + u) - (u == 16), inttot16((tile >> 3) * 16 + v) - (v == 16));
+}
+
+// Rögzítve ugyanaz, de a csúcsok a tárba mennek. Külön van, hogy az élő rajzolás
+// minden csúcsnál ne kérdezze meg, hová kell írnia.
+static void box_list(const Box *box, rgb tint)
+{
+    int x = box->x * UNIT, z = box->z * UNIT, w = box->w * UNIT, d = box->d * UNIT;
+    int y0 = box->y * UNIT, y1 = y0 + box->h * UNIT, tw = w * box->top / 32, td = d * box->top / 32;
+    const int side_x[4] = { -1, 1, 1, -1 }, side_z[4] = { 1, 1, -1, -1 };
+    static const uint8_t shades[4] = { 28, 22, 25, 30 };
+    gfx_count += box->top ? 3 : 2;
+    glBegin(GL_QUADS);
+    for (int i = 0; i < 4; i++)
+    {
+        int j = (i + 1) & 3, tile = i == 0 ? box->front : box->side;
+        gfx_color(tint, shades[i]);
+        gfx_uv(tile, 0, 16);
+        glVertex3v16(x + side_x[i] * w, y0, z + side_z[i] * d);
+        gfx_uv(tile, 16, 16);
+        glVertex3v16(x + side_x[j] * w, y0, z + side_z[j] * d);
+        gfx_uv(tile, 16, 0);
+        glVertex3v16(x + side_x[j] * tw, y1, z + side_z[j] * td);
+        gfx_uv(tile, 0, 0);
+        glVertex3v16(x + side_x[i] * tw, y1, z + side_z[i] * td);
+    }
+    if (!box->top)
+        return;
+    gfx_color(tint, 31);
+    for (int i = 0; i < 4; i++)
+    {
+        gfx_uv(box->cap, (i == 1 || i == 2) ? 16 : 0, i < 2 ? 16 : 0);
+        glVertex3v16(x + side_x[i] * tw, y1, z + side_z[i] * td);
+    }
+}
+
 ITCM_CODE void gfx_box(const Box *box, rgb tint)
 {
+    if (list_on)
+    {
+        box_list(box, tint);
+        return;
+    }
     int x = box->x * UNIT, z = box->z * UNIT;
     int w = box->w * UNIT, d = box->d * UNIT;
     int y0 = box->y * UNIT, y1 = y0 + box->h * UNIT;
@@ -231,31 +277,31 @@ ITCM_CODE void gfx_box(const Box *box, rgb tint)
     static const uint8_t shades[4] = { 28, 22, 25, 30 };
     gfx_count += box->top ? 3 : 2; // A többi oldal háttal áll
 
-    glBegin(GL_QUADS);
+    (glBegin)(GL_QUADS);
     for (int i = 0; i < 4; i++)
     {
         int j = (i + 1) & 3;
         int tile = i == 0 ? box->front : box->side;
         gfx_color(tint, shades[i]);
-        gfx_uv(tile, 0, 16);
-        glVertex3v16(bx[i], y0, bz[i]);
-        gfx_uv(tile, 16, 16);
-        glVertex3v16(bx[j], y0, bz[j]);
-        gfx_uv(tile, 16, 0);
-        glVertex3v16(cx[j], y1, cz[j]);
-        gfx_uv(tile, 0, 0);
-        glVertex3v16(cx[i], y1, cz[i]);
+        live_uv(tile, 0, 16);
+        (glVertex3v16)(bx[i], y0, bz[i]);
+        live_uv(tile, 16, 16);
+        (glVertex3v16)(bx[j], y0, bz[j]);
+        live_uv(tile, 16, 0);
+        (glVertex3v16)(cx[j], y1, cz[j]);
+        live_uv(tile, 0, 0);
+        (glVertex3v16)(cx[i], y1, cz[i]);
     }
     if (box->top > 0)
     {
         gfx_color(tint, 31);
         for (int i = 0; i < 4; i++)
         {
-            gfx_uv(box->cap, (i == 1 || i == 2) ? 16 : 0, i < 2 ? 16 : 0);
-            glVertex3v16(cx[i], y1, cz[i]);
+            live_uv(box->cap, (i == 1 || i == 2) ? 16 : 0, i < 2 ? 16 : 0);
+            (glVertex3v16)(cx[i], y1, cz[i]);
         }
     }
-    glEnd();
+    (glEnd)();
 }
 
 // --- Festék ------------------------------------------------------------------

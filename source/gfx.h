@@ -7,6 +7,9 @@
 
 #include "fx.h"
 #include "tiles.h"
+#ifdef GFX_LISTS
+#include "list.h" // Innentől a rajzparancsok listába is mehetnek
+#endif
 
 
 // 1/32 mező egységben. A w és a d fél szélesség, a h teljes magasság, az y az
@@ -47,6 +50,7 @@ bool gfx_visible(int32_t x, int32_t z, int32_t margin);
 int32_t gfx_depth(int32_t x, int32_t z); // Milyen messze van a kamera előtt
 
 void gfx_set_light(int r, int g, int b); // 0-31
+rgb gfx_light(void); // A mostani fény. Az ennél készült lista színe jó.
 // Feliratok a képernyő képpontjain, a világban elfoglalt mélységükkel. A gfx_set_lookat
 // után és a képkocka vetítésével használható. Hamis: a kamera mögött van.
 void gfx_set_lookat(const int32_t eye[3], const int32_t target[3]);

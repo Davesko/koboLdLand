@@ -1,21 +1,27 @@
 #include "world_draw.h"
 
+#define GFX_LISTS
+#include "gfx.h"
+
 #include "flora.h"
 #include "signs.h"
 #include "wilds.h"
 
 #include <nds.h>
 #include <stdlib.h>
+#include <string.h>
 
-#include "gfx.h"
 #include "landmarks.h"
 #include "load.h"
 #include "world.h"
 #include "regions.h"
 
-#define COARSE     FX(11) // Innen 2x2 mező egyetlen lap
+#define COARSE     FX(11) // Innen 2x2 egyforma mező egyetlen lap
+#define MERGED     FX(18) // Innen a különbözők is
+#define BROAD      FX(27) // Innen 4x4 mező egyetlen lap
 #define SIMPLE     FX(12) // Innen a tárgyak egyszerűbb alakja kell
 #define TINY       FX(13) // Az apróság innen nem látszik
+#define TUFTS      FX(9)  // A fűcsomó innen
 #define BUSY       1250   // Ennyi lap után a távoli tárgyak kimaradnak
 #define BUSY_LEAST 750    // Ugyanez, ha a gép nem bírja a tempót
 
@@ -83,7 +89,7 @@ static inline int corner_height(const Chunk *chunk, int x, int z)
 }
 
 // Egy lap a darabon belül, x0..x1 és z0..z1 mező. A mátrix már a darab sarkán áll.
-ITCM_CODE static void ground_quad(const Chunk *chunk, int tile, int x0, int z0, int x1, int z1)
+static void ground_quad(const Chunk *chunk, int tile, int x0, int z0, int x1, int z1)
 {
     rgb tint = land(chunk->ground[z0][x0]);
     const uint8_t corner[4][4] = { { x0, z1, 0, 16 }, { x1, z1, 16, 16 }, { x1, z0, 16, 0 }, { x0, z0, 0, 0 } };
@@ -113,7 +119,7 @@ static void ground_half(const Chunk *chunk, int tile, int lx, int lz, int corner
     gfx_count++;
 }
 
-ITCM_CODE static void draw_ground(const Chunk *chunk, int lx, int lz)
+static void draw_ground(const Chunk *chunk, int lx, int lz)
 {
     int x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
     GroundId ground = chunk->ground[lz][lx];
@@ -133,16 +139,17 @@ ITCM_CODE static void draw_ground(const Chunk *chunk, int lx, int lz)
 }
 
 // Két mező széles, két mező hosszú folt: messze egy lap, közel négy.
-ITCM_CODE static void draw_block(const Chunk *chunk, int lx, int lz)
+enum { NEAR_GROUND, PLAIN_GROUND, MERGED_GROUND, BROAD_GROUND }; // Egyre durvább
+static void draw_block(const Chunk *chunk, int lx, int lz, int coarse)
 {
     const uint8_t *a = &chunk->ground[lz][lx], *b = &chunk->ground[lz + 1][lx];
     const uint8_t *p = &chunk->prop[lz][lx], *q = &chunk->prop[lz + 1][lx];
     if (p[0] == PROP_CAVE_WALL && p[1] == PROP_CAVE_WALL && q[0] == PROP_CAVE_WALL && q[1] == PROP_CAVE_WALL)
         return; // A szikla belsejében nincs padló
-    if (depth > COARSE || chunk->water == 2)
+    if (coarse || chunk->water == 2)
     {
         bool wet = chunk->water == 1;
-        if ((a[0] == a[1] && a[0] == b[0] && a[0] == b[1]) || (!wet && depth > FX(17)))
+        if ((a[0] == a[1] && a[0] == b[0] && a[0] == b[1]) || (!wet && coarse >= MERGED_GROUND))
         {
             gfx_glow(b[1] == GROUND_LAVA);
             ground_quad(chunk, ground_tile(b[1], chunk->cx * 8 + lx, chunk->cz * 8 + lz), lx, lz, lx + 2, lz + 2);
@@ -151,6 +158,35 @@ ITCM_CODE static void draw_block(const Chunk *chunk, int lx, int lz)
     }
     for (int i = 0; i < 4; i++)
         draw_ground(chunk, lx + (i & 1), lz + i / 2);
+}
+
+// Négyszer négy mező. Nagyon messziről egyetlen lap, a darab szélén kicsit túllógva:
+// így a szomszéd sűrűbb rácsa mellett sem nyílik rés.
+static void draw_patch(const Chunk *chunk, int lx, int lz, int coarse)
+{
+    bool whole = coarse == BROAD_GROUND && chunk->water != 1;
+    for (int z = lz; z < lz + 4 && whole; z++)
+        for (int x = lx; x < lx + 4; x++)
+            whole &= chunk->prop[z][x] != PROP_CAVE_WALL && chunk->ground[z][x] != GROUND_LAVA;
+    if (!whole)
+    {
+        for (int i = 0; i < 4; i++)
+            draw_block(chunk, lx + (i & 1) * 2, lz + (i & 2), coarse);
+        return;
+    }
+    int tile = ground_tile(chunk->ground[lz + 2][lx + 1], chunk->cx * 8 + lx, chunk->cz * 8 + lz);
+    rgb tint = land(chunk->ground[lz + 2][lx + 1]);
+    static const uint8_t corner[4][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 0, 0 } };
+    gfx_glow(false);
+    for (int i = 0; i < 4; i++)
+    {
+        int x = lx + corner[i][0] * 4, z = lz + corner[i][1] * 4;
+        gfx_color(tint, chunk->shade[z][x]);
+        gfx_uv(tile, corner[i][0] * 16, corner[i][1] * 16);
+        glVertex3v16(x * FX_ONE / 2 + (x == 8 ? 700 : x ? 0 : -700), corner_height(chunk, x, z),
+                     z * FX_ONE / 2 + (z == 8 ? 700 : z ? 0 : -700));
+    }
+    gfx_count++;
 }
 
 static void draw_boxes(const Box *boxes, int count, rgb tint)
@@ -226,12 +262,12 @@ static void draw_house(int seed,bool sign)
 
 // Az ajtó, ami a ház déli oldalán nyílik, vagy NULL. Aminek van, annak cégér jár.
 // Csak a közeli kapuk közt keres, az összeset nézni házanként lassú lenne.
-#define DOORS 24
+#define DOORS 64
 static const Passage *doors[DOORS];
 static int door_count,door_x=-999,door_z;
 static void find_doors(int x,int z)
 {
-    enum { AROUND=60 };
+    enum { AROUND=72 };
     if(abs(x-door_x)<8 && abs(z-door_z)<8) return;
     door_x=x;
     door_z=z;
@@ -392,7 +428,8 @@ static void draw_mine(void)
     DRAW(frame, WHITE);
 }
 
-static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
+// A tárgy a saját helyén, a mátrix már ott áll.
+static void prop_shape(PropId prop, int x, int z, bool snowy)
 {
     static const Box rock = { 0, -4, 0, 17, 22, 14, 18, TILE_ROCK, TILE_ROCK, TILE_ROCK };
     static const Box tent = { 0, -2, 0, 28, 42, 28, 0, TILE_CANVAS, TILE_TENT_DOOR, TILE_CANVAS };
@@ -410,8 +447,6 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
     int seed = (x * 31 + z * 17) & 255;
     int wide = world_prop_width(prop, z), high = world_prop_height(prop, z);
 
-    glPushMatrix();
-    gfx_translate(x * FX_ONE + FX_ONE / 2, y, z * FX_ONE + FX_ONE / 2);
     if (wide != 16 || high != 16)
         glScalef32(wide * FX_ONE / 16, high * FX_ONE / 16, wide * FX_ONE / 16);
 
@@ -462,7 +497,31 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
             else if(!flora_draw(prop,seed,scenery,snowy,now,simple) && !wilds_draw(prop,x,z,seed,now,simple) && !landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
             break;
     }
+}
+
+static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
+{
+    glPushMatrix();
+    gfx_translate(x * FX_ONE + FX_ONE / 2, y, z * FX_ONE + FX_ONE / 2);
+    prop_shape(prop, x, z, snowy);
     glPopMatrix(1);
+}
+
+// Amelyik minden képkockában más: ezt nem lehet előre elkészíteni. A list_test
+// végigpróbálja, hogy ami itt nincs, az tényleg mozdulatlan.
+static bool lively(PropId prop)
+{
+    switch (prop)
+    {
+        case PROP_CATHEDRAL: case PROP_FOUNTAIN: case PROP_SHIP: case PROP_WINDMILL: case PROP_EYE_FLOWER:
+        case PROP_LAVAFALL: case PROP_BUTT: case PROP_DRIFT: case PROP_SMOKE_GATE: case PROP_EMBER_GATE:
+        case PROP_HEARTH: case PROP_ROULETTE: case PROP_SLOTS: case PROP_TELESCOPE:
+        case PROP_GIANT_TREE: case PROP_GLOW_SHROOM: case PROP_CAVE_MOUTH: case PROP_TEMPLE: case PROP_PALACE:
+        case PROP_TRAP_FLOWER: case PROP_KELP: case PROP_WATERFALL:
+            return true;
+        default:
+            return false;
+    }
 }
 
 void world_draw_prop(PropId prop, int x, int z)
@@ -506,43 +565,150 @@ static bool blocks_view(PropId prop, int x, int z)
 static bool inside;
 static Area room;
 
-typedef void (*ChunkFn)(const Chunk *chunk);
+// --- Előre elkészített darabok -------------------------------------------------
+
+// Egy tárgy a darabban. A képe két részletességgel készül el, amikor először kell.
+enum { ITEM_PROP, ITEM_LIVELY, ITEM_DECK, ITEM_TUFT };
+typedef struct
+{
+    uint8_t cell, prop, kind; // cell: z * 8 + x
+    bool big;                 // A nagy épület zsúfolt képen is marad
+    uint16_t wide;            // Sugár a kiszűréshez, 1/16 mező
+    int32_t y;
+    GfxList looks[2];         // Közeli, távoli
+} Item;
+
+typedef struct
+{
+    int16_t cx, cz;
+    bool ready;
+    uint8_t count, large; // Az első large darab messziről is látszik, a többi apróság
+    GfxList near[4][2];   // Negyedenként: teljes, összevont
+    GfxList far[2];       // Az egész darab
+    Item *items;
+} Sketch;
+
+#define RING  16  // Ennyi darab széles a táblázat, a látható terület elfér benne
+#define ITEMS 64
+static Sketch *sketches; // NULL: nem jutott rá memória, minden képkocka újraszámol
+static int refresh;      // Ennyi elavult színű lista készülhet még újra ebben a képben
+
+void world_draw_init(void)
+{
+    list_init();
+    if (!list_works())
+        return;
+    sketches = calloc(RING * RING, sizeof(*sketches));
+    Item *items = malloc(RING * RING * ITEMS * sizeof(*items));
+    if (!sketches || !items)
+    {
+        free(sketches);
+        free(items);
+        sketches = NULL;
+        return;
+    }
+    for (int i = 0; i < RING * RING; i++)
+        sketches[i].items = items + i * ITEMS;
+}
+
+static void sketch_items(Sketch *sketch, const Chunk *chunk);
+
+static Sketch *sketch_of(const Chunk *chunk)
+{
+    if (!sketches)
+        return NULL;
+    Sketch *s = &sketches[(chunk->cz & (RING - 1)) * RING + (chunk->cx & (RING - 1))];
+    if (!s->ready || s->cx != chunk->cx || s->cz != chunk->cz)
+    {
+        Item *items = s->items;
+        *s = (Sketch){ .cx = chunk->cx, .cz = chunk->cz, .ready = true, .items = items };
+        sketch_items(s, chunk);
+    }
+    return s;
+}
+
+// Kell-e most (újra) elkészíteni. Ami hiányzik, az mindig, ami csak más fényben
+// készült, abból képkockánként néhány: egy árnyalat eltérés nem látszik.
+static bool stale(const GfxList *list)
+{
+    if (!list_ready(list))
+        return true;
+    if (list->light == gfx_light() || refresh <= 0)
+        return false;
+    refresh--;
+    return true;
+}
 
 // A látható darabok, közelről távolra: ha betelik a kép, a messzi marad ki.
-static void each_chunk(ChunkFn fn)
+#define SEEN 128
+static struct { const Chunk *chunk; Sketch *sketch; int32_t depth; } seen[SEEN];
+static int seen_count;
+
+static void find_seen(void)
 {
     int cx = view->x >> 15, cz = view->z >> 15, reach = (view_far >> 15) + 1;
+    seen_count = 0;
     for (int range = 0; range <= reach; range++)
         for (int z = cz - range; z <= cz + range; z++)
-            for (int x = cx - range; x <= cx + range; x++)
+            for (int x = cx - range; x <= cx + range; x += z > cz - range && z < cz + range && range ? 2 * range : 1)
             {
-                if (z > cz - range && z < cz + range && x > cx - range && x < cx + range)
-                    continue;
                 if (inside && ((unsigned)(x * 8 - room.x) >= (unsigned)room.w
                                || (unsigned)(z * 8 - room.z) >= (unsigned)room.h))
                     continue;
-                if (!in_view(view, x * FX(8) + FX(4), z * FX(8) + FX(4), FX(9)))
+                if (seen_count == SEEN || !in_view(view, x * FX(8) + FX(4), z * FX(8) + FX(4), FX(9)))
                     continue;
                 const Chunk *chunk = world_chunk(x, z);
-                if (chunk)
-                    fn(chunk);
+                if (!chunk)
+                    continue;
+                seen[seen_count].chunk = chunk;
+                seen[seen_count].depth = depth;
+                seen[seen_count++].sketch = sketch_of(chunk);
             }
 }
 
-static void ground_chunk(const Chunk *chunk)
+static void ground_part(const Chunk *chunk, int part, int coarse) // part: negyed, vagy -1 az egész
+{
+    glBegin(GL_QUADS);
+    for (int i = 0; i < 4; i++)
+        if (part < 0 || part == i)
+            draw_patch(chunk, (i & 1) * 4, (i & 2) * 2, coarse);
+    glEnd();
+    gfx_glow(false);
+}
+
+static void ground_list(const Chunk *chunk, GfxList *list, int part, int coarse)
+{
+    if (list && stale(list))
+    {
+        list_begin();
+        ground_part(chunk, part, coarse);
+        list_end(list);
+    }
+    if (list && list_ready(list))
+        list_draw(list);
+    else
+        ground_part(chunk, part, coarse);
+}
+
+static void ground_chunk(const Chunk *chunk, Sketch *sketch, int32_t away)
 {
     int32_t x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
     scenery = chunk->mood;
     glPushMatrix();
     gfx_translate(x0, chunk->base, z0);
-    glBegin(GL_QUADS);
-    for (int z = 0; z < CHUNK_CELLS; z += 2)
-        for (int x = 0; x < CHUNK_CELLS; x += 2)
-            if (in_view(view, x0 + (x + 1) * FX_ONE, z0 + (z + 1) * FX_ONE, FX(1.5)))
-                draw_block(chunk, x, z);
-    glEnd();
+    if (away > MERGED + FX(4))
+    {
+        int coarse = away > BROAD + FX(4) ? BROAD_GROUND : MERGED_GROUND;
+        ground_list(chunk, sketch ? &sketch->far[coarse - MERGED_GROUND] : NULL, -1, coarse);
+    }
+    else
+        for (int i = 0; i < 4; i++)
+            if (in_view(view, x0 + (i & 1 ? FX(6) : FX(2)), z0 + (i & 2 ? FX(6) : FX(2)), FX(2.9)))
+            {
+                int coarse = depth > COARSE + FX(1) ? PLAIN_GROUND : NEAR_GROUND;
+                ground_list(chunk, sketch ? &sketch->near[i][coarse] : NULL, i, coarse);
+            }
     glPopMatrix(1);
-    gfx_glow(false);
 }
 
 static bool tiny(PropId prop)
@@ -558,43 +724,139 @@ static bool tiny(PropId prop)
     }
 }
 
-static void prop_cell(const Chunk *chunk, int lx, int lz)
+static int32_t prop_wide(PropId prop, int z)
 {
-    PropId prop = chunk->prop[lz][lx];
-    int x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
-    if (prop != PROP_NONE && prop != PROP_SOLID && prop != PROP_CAVE_WALL && prop != PROP_CHEST)
-    {
-        // A nagy épületek széle már akkor is látszhat, amikor a közepük még nem.
-        int half = world_prop_half(prop);
-        int32_t wide = half || prop == PROP_CAVE_MOUTH ? (world_prop_reach(prop, z) + 2) * FX_ONE : prop == PROP_AQUEDUCT || prop == PROP_SHIP ? FX(8)
-                       : prop == PROP_ELDER_TREE || prop == PROP_ROCK_ARCH ? FX(4.5) : world_prop_width(prop, z) * FX(1.6) / 24;
-        int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
-        if (in_view(view, px, pz, wide)
-            && !(prop == PROP_CATHEDRAL
-                 && fx_length(px - gfx_origin[0], pz - gfx_origin[2]) > CATHEDRAL_NEAR)
-            && !(depth > TINY && tiny(prop)) && !(depth > FX(9) && gfx_count > busy && half < 2))
-        {
-            simple = depth > SIMPLE || (gfx_count > busy && depth > FX(5));
-            // Ami eltakarná a karaktert, az áttetsző.
-            bool faded = blocks_view(prop, x, z);
-            if (faded)
-                glPolyFmt(FADED);
-            draw_prop(prop, x, z, prop == PROP_SHIP ? WATER_Y : world_height(px, pz),
-                      chunk->ground[lz][lx] == GROUND_SNOW);
-            if (faded)
-                glPolyFmt(SOLID);
-        }
-    }
+    // A nagy épületek széle már akkor is látszhat, amikor a közepük még nem.
+    int half = world_prop_half(prop);
+    return half || prop == PROP_CAVE_MOUTH ? (world_prop_reach(prop, z) + 2) * FX_ONE : prop == PROP_AQUEDUCT || prop == PROP_SHIP ? FX(8)
+           : prop == PROP_ELDER_TREE || prop == PROP_ROCK_ARCH ? FX(4.5) : world_prop_width(prop, z) * FX(1.6) / 24;
+}
 
-    if (chunk->ground[lz][lx] == GROUND_BRIDGE
-        && in_view(view, x * FX_ONE + FX_ONE / 2, z * FX_ONE + FX_ONE / 2, FX(1.5)))
+static void deck_shape(void)
+{
+    static const Box deck = { 0, -4, 0, 16, 8, 16, 32, TILE_LOG, TILE_LOG, TILE_PLANKS };
+    gfx_box(&deck, WHITE);
+}
+
+// Fűcsomó a szabad mezőkön. A seed-et a helye adja.
+static unsigned tuft_seed(int x, int z) { return (unsigned)x * 2654435761u ^ (unsigned)z * 2246822519u; }
+static bool tuft_here(int ground, int x, int z)
+{
+    return (ground == GROUND_GRASS || ground == GROUND_MOSS || ground == GROUND_SNOW) && tuft_seed(x, z) >> 28 <= 5;
+}
+
+static void tuft_place(int x, int z, int32_t *px, int32_t *pz)
+{
+    unsigned seed = tuft_seed(x, z);
+    *px = x * FX_ONE + FX(0.25) + (seed & 2047);
+    *pz = z * FX_ONE + FX(0.25) + ((seed >> 12) & 2047);
+}
+
+static void tuft_shape(unsigned seed, bool snowy)
+{
+    int tile = snowy ? TILE_SNOW_LEAVES : TILE_LEAVES;
+    plain_box(0, -3, 0, 6, 9 + (seed % 7), 5, 4, tile, snowy ? WHITE : RGB15(23, 31, 15));
+    if (simple)
+        return;
+    plain_box(5, -2, 2, 4, 9, 4, 0, tile, WHITE);
+    if (seed & 4 && !snowy)
+        plain_box(0, 8 + seed % 7, 0, 3, 4, 3, 23, TILE_PLAIN, seed & 8 ? RGB15(31, 16, 24) : RGB15(31, 27, 8));
+}
+
+static void item_shape(const Item *item, int x, int z, int ground)
+{
+    if (item->kind == ITEM_DECK)
+        deck_shape();
+    else if (item->kind == ITEM_TUFT)
+        tuft_shape(tuft_seed(x, z), ground == GROUND_SNOW);
+    else
+        prop_shape(item->prop, x, z, ground == GROUND_SNOW);
+}
+
+// Összeszedi, mi áll a darabon. Előre a nagyok: messzebb a többit végig sem nézi.
+static void sketch_items(Sketch *sketch, const Chunk *chunk)
+{
+    for (int turn = 0; turn < 2; turn++)
     {
-        static const Box deck = { 0, -4, 0, 16, 8, 16, 32, TILE_LOG, TILE_LOG, TILE_PLANKS };
-        glPushMatrix();
-        gfx_translate(x * FX_ONE + FX_ONE / 2, 0, z * FX_ONE + FX_ONE / 2);
-        gfx_box(&deck, WHITE);
-        glPopMatrix(1);
+        for (int cell = 0; cell < CHUNK_CELLS * CHUNK_CELLS && sketch->count < ITEMS; cell++)
+        {
+            int lx = cell & 7, lz = cell >> 3, x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
+            PropId prop = chunk->prop[lz][lx];
+            bool deck = chunk->ground[lz][lx] == GROUND_BRIDGE, blank = prop == PROP_NONE;
+            Item item = { .cell = cell, .prop = prop };
+            int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
+            if (deck && !turn)
+            {
+                item.kind = ITEM_DECK;
+                item.wide = 24;
+                sketch->items[sketch->count++] = item;
+            }
+            if (sketch->count == ITEMS)
+                break;
+            if (blank && !deck && turn && !indoor(z) && tuft_here(chunk->ground[lz][lx], x, z))
+            {
+                tuft_place(x, z, &px, &pz);
+                item.kind = ITEM_TUFT;
+                item.wide = 7;
+                item.y = world_height(px, pz);
+                sketch->items[sketch->count++] = item;
+            }
+            if (blank || prop == PROP_SOLID || prop == PROP_CAVE_WALL || prop == PROP_CHEST || tiny(prop) != (turn == 1))
+                continue;
+            item.kind = lively(prop) ? ITEM_LIVELY : ITEM_PROP;
+            item.big = world_prop_half(prop) >= 2;
+            item.wide = prop_wide(prop, z) >> 8;
+            item.y = prop == PROP_SHIP ? WATER_Y : world_height(px, pz);
+            sketch->items[sketch->count++] = item;
+        }
+        if (!turn)
+            sketch->large = sketch->count;
     }
+}
+
+static void draw_item(const Chunk *chunk, Item *item)
+{
+    int lx = item->cell & 7, lz = item->cell >> 3, x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
+    int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
+    if (item->kind == ITEM_TUFT)
+        tuft_place(x, z, &px, &pz);
+    if (!in_view(view, px, pz, item->wide << 8))
+        return;
+    bool crowded = gfx_count > busy;
+    if (item->kind == ITEM_TUFT)
+    {
+        if (depth > TUFTS || gfx_count > busy - 80)
+            return;
+        simple = depth > FX(6);
+    }
+    else if (item->kind != ITEM_DECK)
+    {
+        if ((depth > TINY && tiny(item->prop)) || (crowded && depth > FX(9) && !item->big)
+            || (item->prop == PROP_CATHEDRAL && fx_length(px - gfx_origin[0], pz - gfx_origin[2]) > CATHEDRAL_NEAR))
+            return;
+        simple = depth > SIMPLE || (crowded && depth > FX(5));
+    }
+    int ground = chunk->ground[lz][lx];
+    GfxList *list = item->kind == ITEM_LIVELY || !sketches ? NULL : &item->looks[simple];
+    if (list && stale(list))
+    {
+        list_begin();
+        item_shape(item, x, z, ground);
+        list_end(list);
+    }
+    // Ami eltakarná a karaktert, az áttetsző.
+    bool faded = item->kind <= ITEM_LIVELY && blocks_view(item->prop, x, z);
+    if (faded)
+        glPolyFmt(FADED);
+    glPushMatrix();
+    gfx_translate(px, item->y, pz);
+    if (list && list_ready(list))
+        list_draw(list);
+    else
+        item_shape(item, x, z, ground);
+    glPopMatrix(1);
+    if (faded)
+        glPolyFmt(SOLID);
 }
 
 static bool rocky(const Chunk *chunk)
@@ -606,29 +868,7 @@ static bool rocky(const Chunk *chunk)
     return false;
 }
 
-static void meadow(const Chunk *chunk,int lx,int lz)
-{
-    int g=chunk->ground[lz][lx];
-    if(g!=GROUND_GRASS && g!=GROUND_MOSS && g!=GROUND_SNOW) return;
-    int x=chunk->cx*8+lx,z=chunk->cz*8+lz;
-    unsigned seed=(unsigned)x*2654435761u ^ (unsigned)z*2246822519u;
-    if((seed>>28)>5 || gfx_count>busy-80) return;
-    int32_t px=x*FX_ONE+FX(0.25)+(seed&2047),pz=z*FX_ONE+FX(0.25)+((seed>>12)&2047);
-    if(!in_view(view,px,pz,FX(0.4)) || depth>FX(9)) return;
-    glPushMatrix();
-    gfx_translate(px,world_height(px,pz),pz);
-    bool snowy=g==GROUND_SNOW;
-    int tile=snowy?TILE_SNOW_LEAVES:TILE_LEAVES;
-    plain_box(0,-3,0,6,9+(seed%7),5,4,tile,snowy?WHITE:RGB15(23,31,15));
-    if(depth<FX(6))
-    {
-        plain_box(5,-2,2,4,9,4,0,tile,WHITE);
-        if(seed&4 && !snowy) plain_box(0,8+seed%7,0,3,4,3,23,TILE_PLAIN,seed&8?RGB15(31,16,24):RGB15(31,27,8));
-    }
-    glPopMatrix(1);
-}
-
-static void prop_chunk(const Chunk *chunk)
+static void prop_chunk(const Chunk *chunk, Sketch *sketch, int32_t away)
 {
     scenery = chunk->mood;
     if (rocky(chunk))
@@ -638,11 +878,13 @@ static void prop_chunk(const Chunk *chunk)
         wilds_walls(chunk, view->x, view->z);
         glPopMatrix(1);
     }
-    for (int z = 0; z < CHUNK_CELLS; z++)
-        for (int x = 0; x < CHUNK_CELLS; x++)
-            if (chunk->prop[z][x] || chunk->ground[z][x] == GROUND_BRIDGE)
-                prop_cell(chunk, x, z);
-            else if(!inside) meadow(chunk,x,z);
+    static Item spare[ITEMS];
+    Sketch now_only = { .items = spare };
+    if (!sketch)
+        sketch_items(sketch = &now_only, chunk);
+    int count = away > TINY + FX(6) ? sketch->large : sketch->count;
+    for (int i = 0; i < count; i++)
+        draw_item(chunk, &sketch->items[i]);
 }
 
 static int water_shift;
@@ -821,10 +1063,12 @@ void world_draw(const Camera *camera)
     view_far=GFX_FAR - FX(8)*load_ease()/31;
     busy=BUSY-(BUSY-BUSY_LEAST)*load_ease()/31;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
-    each_chunk(ground_chunk);
+    refresh=12-load_ease()/4;
+    find_seen();
+    for(int i=0;i<seen_count;i++) ground_chunk(seen[i].chunk,seen[i].sketch,seen[i].depth);
 
     glPolyFmt(SOLID);
-    each_chunk(prop_chunk);
+    for(int i=0;i<seen_count;i++) prop_chunk(seen[i].chunk,seen[i].sketch,seen[i].depth);
     if(!inside)
     {
         for(int i=0;i<SKY_COUNT;i++)
@@ -889,5 +1133,5 @@ void world_draw_water(const Camera *camera, int frame)
     glPolyFmt(POLY_ALPHA(22) | POLY_CULL_NONE | POLY_ID(10) | POLY_FOG);
     view = camera;
     gfx_color(WHITE, 31);
-    each_chunk(water_chunk);
+    for(int i=0;i<seen_count;i++) water_chunk(seen[i].chunk);
 }

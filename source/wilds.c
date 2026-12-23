@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "wilds.h"
 
 #include <nds.h>

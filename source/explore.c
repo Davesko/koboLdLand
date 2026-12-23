@@ -1114,6 +1114,7 @@ void explore_run(void)
     disk_open();
     boot_step("A világ felépítése");
     world_init();
+    world_draw_init();
     nodes_init();
     journal_init();
     town_init();

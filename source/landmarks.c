@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "landmarks.h"
 
 #include <nds.h>

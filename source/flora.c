@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "flora.h"
 
 #include <nds.h>
