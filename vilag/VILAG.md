@@ -354,6 +354,13 @@ A boltosok és kocsmárosok a `source/town.c`-ben vannak, mind egy szóból él�
 **Miért libák a behajtók?** Mert a verőlegényeket le lehetett itatni. A liba
 józanul is ilyen.
 
+### A kasztmester
+
+**Hatszoros Hugó** a Céhház pultja mellett ül. Azt állítja, mind a hat kasztban
+mester volt, egyszerre. Mindenből kirúgták, a papírja mindről megvan. Kasztonként
+hat ügye van (`content/callings.def`), és a végén odaadja azt az egy fegyvert, amit
+annak idején ő maga sem mert elővenni.
+
 ### A mesterek ügyei
 
 Mindegyik mesternek nyolclépéses küldetéssora van (`content/duties.def`), a saját

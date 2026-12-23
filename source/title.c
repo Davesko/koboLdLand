@@ -37,7 +37,7 @@ void title_draw(void)
     static const char *names[]={"Egyedül","Haverokkal","Beállítások"};
     static const char *prefs[]={"Zene","Kamera","Vissza"};
     static const char *levels[]={"Ki","Halk","Közepes","Hangos"};
-    static const char *hints[]={"Egy játékos","2-3 játékos","Zene és kamera"};
+    static const char *hints[]={"Egy játékos","2-4 játékos","Zene és kamera"};
     wood(0,UI_HEIGHT);
     for(int i=0;i<2;i++) {
         ui_fill(14+160*i,21,68,1,EDGE);
