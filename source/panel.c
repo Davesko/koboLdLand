@@ -1275,9 +1275,9 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         if(next) text=xp_line;
     }
     if(aiming>=0) text="Hova? Bökj a térképre";
+    else if(signal_text) text=signal_text; // A főellenség jelzése a legfontosabb
     else if(lug_hint(net_party(),local)) text=lug_hint(net_party(),local);
     else if(sing_offered()) text="Bökj ide: énekelj neki!";
-    else if(signal_text) text=signal_text;
     else if(gate && !story_open(gate))
     {
         snprintf(line,sizeof(line),"Zárva: %s",gate->label);
@@ -1747,7 +1747,7 @@ static void ink_dot(int x,int y,int color)
     for(int k=0;k<4;k++)
     {
         int a=x+(k&1),b=y+(k>>1);
-        if((unsigned)(a-CHART_X)<CHART && (unsigned)(b-CHART_Y)<CHART) ui_fill(a,b,1,1,colors[color]);
+        if((unsigned)(a-CHART_X)<CHART && (unsigned)(b-CHART_Y)<CHART) ui_row(b)[a]=colors[color];
     }
 }
 

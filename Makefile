@@ -241,28 +241,28 @@ RULES_C		:= source/bestiary.c source/ink.c source/maps.c source/calling.c source
 
 test:
 	@$(MKDIR) -p build
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/rules_test tests/rules_test.c $(RULES_C)
 	$(V)./build/rules_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/look_test tests/look_test.c source/gear.c $(RULES_C)
 	$(V)./build/look_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 -fsanitize=address,undefined -Itools/preview -Isource -Icontent \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itools/preview -Isource -Icontent \
 		-o build/grip_test tests/grip_test.c source/grip.c source/fx.c -lm
 	$(V)./build/grip_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/net_party_test tests/net_party_test.c source/wire.c $(PARTY_C)
 	$(V)./build/net_party_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/live_test tests/live_test.c source/wire.c $(PARTY_C)
 	$(V)./build/live_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/wire.c $(PARTY_C)
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/wire.c $(PARTY_C)
 	$(V)./build/flight_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/boss_test tests/boss_test.c source/sing.c $(PARTY_C)
 	$(V)./build/boss_test
@@ -270,23 +270,23 @@ test:
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
 		-o build/craft_test tests/craft_test.c source/craft_game.c source/fx.c $(RULES_C)
 	$(V)./build/craft_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
 		-o build/quest_game_test tests/quest_game_test.c source/fx.c source/rng.c
 	$(V)./build/quest_game_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
 		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/save_test tests/save_test.c source/save.c source/names.c source/carry.c source/den.c source/journal.c source/tame_data.c $(RULES_C)
 	$(V)./build/save_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
 		-o build/radio_test tests/radio_test.c source/save.c source/names.c source/wire.c $(PARTY_C)
 	$(V)./build/radio_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/music_test tests/music_test.c source/songs.c $(PARTY_C)
 	$(V)./build/music_test
@@ -308,7 +308,7 @@ test: test-calling
 .PHONY: test-calling
 test-calling:
 	@$(MKDIR) -p build
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/calling_test tests/calling_test.c $(PARTY_C)
 	$(V)./build/calling_test
@@ -317,7 +317,7 @@ test: test-bestiary
 .PHONY: test-bestiary
 test-bestiary:
 	@$(MKDIR) -p build
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/bestiary_test tests/bestiary_test.c $(PARTY_C)
 	$(V)./build/bestiary_test
@@ -326,7 +326,7 @@ test: test-ink
 .PHONY: test-ink
 test-ink:
 	@$(MKDIR) -p build
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/ink_test tests/ink_test.c $(PARTY_C)
 	$(V)./build/ink_test

@@ -327,7 +327,7 @@ static void tool(int prof)
 void craft_draw_worker(const Hero *h, int craft, int work, int frame)
 {
     int prof = craft & 15, rank = craft >> 4;
-    if (prof >= PROF_COUNT || h->pose.roll || h->pose.swimming || (!prof && !work))
+    if (prof >= PROF_COUNT || h->pose.roll || h->pose.swimming || h->pose.fallen || (!prof && !work))
         return;
     bool singing = work == WORK_SING || work == WORK_SING_BAD;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
