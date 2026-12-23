@@ -1,5 +1,7 @@
 #include "hero.h"
 
+#include "sets.h"
+
 #include <string.h>
 
 #include "beasts.h"
@@ -35,8 +37,13 @@ void hero_stats(const Hero *hero, const Item *item, Stats *out)
 {
     int slot = item && item->base_id ? (int)content_item(item->base_id)->slot : -1;
     Stats gear = { 0 };
+    Item worn[SLOT_COUNT];
     for (int i = 0; i < SLOT_COUNT; i++)
-        item_add_stats(i == slot ? item : &hero->equipment[i], &gear);
+    {
+        worn[i] = i == slot ? *item : hero->equipment[i];
+        item_add_stats(&worn[i], &gear);
+    }
+    sets_add(worn, &gear);
     stats_for_player(&hero->progress, &gear, out);
 }
 

@@ -1,5 +1,7 @@
 #include "net_party.h"
+#include "drop_table.h"
 #include "packs.h"
+#include "sets.h"
 #include "pets.h"
 #include "regions.h"
 #include "world.h"
@@ -173,12 +175,9 @@ static void spawn_wave(NetParty *p, int guide)
     if (v->wave == 2)
     {
         party_add_mob(p,0,MOB_MOTHER+depth-1,level,cx,(HALL_Z-3)*16);
-        if (easy)
-        {
-            int hp = p->enemy[0].hp*2/3;
-            p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
-            v->mobs[0].hp = v->mobs[0].max_hp = hp;
-        }
+        int hp = fx_clamp(p->enemy[0].hp*trial_health(p,depth-1)/100,1,60000);
+        p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
+        v->mobs[0].hp = v->mobs[0].max_hp = hp;
     }
     else for (int m = 0; m < WAVE_COUNT; ++m)
         // A második hullám a csarnok rendes őrsége, az első gyengébb.
@@ -359,7 +358,7 @@ static int mates(const NetParty *p,int i)
 
 bool party_give(NetParty *p,int i,const Item *item)
 {
-    for(int k=0;k<4;k++)
+    for(int k=0;k<GIFTS;k++)
         if(!p->gifts[i][k].base_id) { p->gifts[i][k]=*item; return true; }
     return false;
 }
@@ -377,8 +376,8 @@ static void hand_over(NetParty *p,int i)
     if(!p->gifts[i][0].base_id) return;
     r->last_drop=p->gifts[i][0];
     ++r->drops;
-    memmove(&p->gifts[i][0],&p->gifts[i][1],3*sizeof(Item));
-    p->gifts[i][3]=(Item){0};
+    memmove(&p->gifts[i][0],&p->gifts[i][1],(GIFTS-1)*sizeof(Item));
+    p->gifts[i][GIFTS-1]=(Item){0};
     p->gift_wait[i]=20;
 }
 
@@ -398,6 +397,38 @@ static void gain(NetParty *p,int i,int xp,int garas)
     if(progress_add_xp(&r->progress,xp)) equip(p,i,false);
 }
 
+// Egy játékos zsákmánya a táblázatból (content/loot.def). Mindenkinek külön dob.
+static void loot(NetParty *p, int i, int kind, int level)
+{
+    NetReward *r = &p->view.rewards[i];
+    bool boss = boss_kind(kind), easy = boss && p->view.trial.mode != TRIAL_GROUP;
+    int count, prof = p->view.players[i].craft & 15;
+    const Drop *d = drop_rows(kind, &count);
+    for (int k = 0; k < count; k++)
+    {
+        // A történet főellensége csak sima holmit ad.
+        if (d[k].type == DROP_SKIN || (easy && drop_named(&d[k]))
+            || !rng_chance(&p->rng, drop_pct(&d[k], r->progress.class_id, prof), 100))
+            continue;
+        Item item;
+        if (d[k].type == DROP_JUNK)
+            craft_haul(p, i, JUNK_BASE + d[k].what, 1);
+        else if (d[k].type == DROP_MAT)
+            craft_haul(p, i, d[k].what, 1);
+        else if (drop_item(&p->rng, &d[k], easy ? RARITY_FINE : content_mob(kind)->min_rarity, level,
+                           r->progress.class_id, &item))
+        {
+            party_give(p, i, &item);
+            if (item.base_id == p->weapons[i].base_id && item.rarity > r->rarity && item.level <= r->progress.level)
+            {
+                p->weapons[i] = item;
+                r->rarity = item.rarity;
+                equip(p, i, false);
+            }
+        }
+    }
+}
+
 static void reward_party(NetParty *p, int j)
 {
     int kind = p->view.mobs[j].kind, level = p->view.mobs[j].level;
@@ -409,29 +440,9 @@ static void reward_party(NetParty *p, int j)
         if (!active(&p->view, i) || dist(p->view.players[i].x,p->view.players[i].y,x,z)>400*400)
             continue;
         NetReward *r = &p->view.rewards[i];
-        Item item;
-        bool relic=boss_kind(kind);
         int friends=mates(p,i);
         together|=friends>0;
-        // Az első három ékszert ad, a romvárak urai a kaszt saját fegyverét,
-        // az utolsó három egyedi fegyvert.
-        if(relic)
-        {
-            int base=kind<=MOB_CANTOR?ITEM_ROOT+kind-MOB_MOTHER:
-                     kind<=MOB_MOON?ITEM_SPEAR+r->progress.class_id-CLASS_WARRIOR:
-                     unique_for(p,r->progress.class_id);
-            item_make(&p->rng,base,kind<=MOB_CANTOR?RARITY_HEROIC:mob->min_rarity,level,&item);
-        }
-        if (relic || loot_roll(&p->rng, mob, level, r->progress.class_id, &item))
-        {
-            party_give(p,i,&item);
-            if (item.base_id == p->weapons[i].base_id && item.rarity > r->rarity && item.level <= r->progress.level)
-            {
-                p->weapons[i] = item;
-                r->rarity = item.rarity;
-                equip(p,i,false);
-            }
-        }
+        loot(p,i,kind,level);
         // A Bányarém után a kovács egy fokozattal fejleszti a fegyvert.
         if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY)
         {
@@ -446,7 +457,6 @@ static void reward_party(NetParty *p, int j)
         gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
              pets_coins(p->view.players[i].pet&15,mob->xp_pct/40+rng_range(&p->rng,0,level/4)));
         journal_update(&r->journal,0,0,mob_base(kind),friends);
-        craft_loot(p,i,kind);
         if (r->kills < 3)
             ++r->kills;
     }
@@ -894,8 +904,10 @@ static void strike(NetParty *p, int i, int action)
     charge_up(p, i, x, y);
     announce(p, i, action==PERFECT ? CAST_PERFECT : heavy ? CAST_HEAVY : CAST_LIGHT, fly, target, x, y);
     party_mana(p, i, action==PERFECT ? 10 : heavy ? 5 : 1);
-    shoot(p, i, (Shot){.target=target, .splash=heavy?26:0, .x=x, .y=y,
-        .power=action==PERFECT ? PERFECT_POWER : heavy ? 220 : 80}, fly);
+    int power = action==PERFECT ? PERFECT_POWER : heavy ? 220 : 80;
+    if (p->fury[i]) power = power * 17/10; // Behajtó készlet: gurulás utáni ütés
+    p->fury[i] = 0;
+    shoot(p, i, (Shot){.target=target, .splash=heavy?26:0, .x=x, .y=y, .power=power}, fly);
 }
 
 static void bless(NetParty *p, int i, int slot, const SkillDef *s)
@@ -1095,6 +1107,7 @@ static void act(NetParty *p, int i)
             r->evade = a->amulet==ITEM_COAL?24:16;
             if(a->ring==ITEM_STAR) restore_mana(hero,8);
             p->dodge[i] = 65;
+            set_rolled(p, i, a->work >> 4);
         }
     }
     else if (a->action >= X_SKILL && a->action <= R_SKILL)
@@ -1207,6 +1220,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (r->flash) --r->flash;
         if (p->cooldown[i]) --p->cooldown[i];
         if (p->dodge[i]) --p->dodge[i];
+        if (p->fury[i]) --p->fury[i];
         if (p->since[i] < 1000) ++p->since[i];
         skillbar_update(&p->bars[i]);
         fighter_update(&p->heroes[i]);
@@ -1266,10 +1280,12 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             m->warning = 0;
             reward_party(p,j);
             camps_killed(p,j);
+            corpse_add(p,j);
         }
     }
     if (p->area>=0) hall_settle(p);
     craft_tick(p);
+    corpse_tick(p);
     pets_tick(p);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)

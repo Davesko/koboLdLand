@@ -31,6 +31,8 @@ enum
     GATHER, PAY, GIFT, GIVE,
     BUY,   // arg: bolt, arg2: hely a pulton
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
+    SELL,  // arg | arg2 << 8: ennyi garast ad érte a boltos
+    SKIN,  // arg: tetem, arg2: ügyesség + sorszám * 4
     ACTION_END,
 };
 
@@ -121,6 +123,7 @@ typedef struct {
     uint16_t bond; // Közösen megölt szörnyek: ebből nő a csapatkötelék
     CraftView craft; // Innen a negyedik rész
     TrialView trial;
+    Corpse corpses[CORPSE_MAX];
 } HostPacket;
 
 _Static_assert(sizeof(PlayerPacket) == 88, "PlayerPacket");
@@ -135,11 +138,15 @@ typedef struct {
 } Shot;
 #define SHOTS 4
 
+#define GIFTS 8
+
 typedef struct NetParty {
     HostPacket view;
     int area; // A kazamata, ahol valaki harcol, különben -1
     int spawn_x; // Ebből tudni, melyik csarnok az
     TrialHost trial;
+    uint16_t corpse_left[CORPSE_MAX]; // Képkocka
+    uint8_t fury[NET_MAX_PLAYERS];    // Készlet: eddig üthet nagyobbat
     uint16_t hold; // A feladat számlálója másodpercen belül
     uint8_t blow;  // Hányadik csapásnál tart a főellenség
     uint8_t calls; // Hányszor hívott már segítséget
@@ -147,7 +154,7 @@ typedef struct NetParty {
     Carry carry[NET_MAX_PLAYERS];    // Ezzel a karakterrel érkezik
     bool ready[NET_MAX_PLAYERS];     // A carry érvényes
     PieceBox boxes[NET_MAX_PLAYERS]; // Csatlakozó: ebből áll össze a carry
-    Item gifts[NET_MAX_PLAYERS][4]; // Sorban, egyenként jutnak el a játékoshoz
+    Item gifts[NET_MAX_PLAYERS][GIFTS]; // Sorban, egyenként jutnak el a játékoshoz
     uint8_t gift_wait[NET_MAX_PLAYERS];
     uint16_t pet_clock[NET_MAX_PLAYERS];
     CampState camps;

@@ -585,7 +585,7 @@ static void draw(void)
         {
             const PlayerPacket *a=&net_party()->players[i];
             int own=craft_gather.node>=0 || craft_panel_busy();
-            if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
+            if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work&WORK_MASK,frame);
         }
         if(scene==PLAY) stable_draw(other,i,i==local?stable_mine.pet:net_party()->players[i].pet&15,frame);
     }

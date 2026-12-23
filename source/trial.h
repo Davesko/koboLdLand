@@ -39,6 +39,7 @@ struct NetParty;
 
 void trial_begin(struct NetParty *party); // Új hullám
 int trial_size(const struct NetParty *party); // Ennyi emberre van szabva a főellenség
+int trial_health(const struct NetParty *party, int hall); // A főellenség élete, %. hall: 0-tól
 bool trial_tick(struct NetParty *party); // Képkockánként. Igaz, ha most varázsol, és nem üt
 void trial_struck(struct NetParty *party, int player); // Képesség vagy bomba érte
 bool trial_held(const struct NetParty *party, int player); // Fogoly: nem tehet semmit

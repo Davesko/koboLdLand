@@ -93,7 +93,7 @@ void item_add_stats(const Item *item, Stats *stats)
     }
 }
 
-static int roll_rarity(Rng *rng, int min_rarity)
+int loot_rarity(Rng *rng, int min_rarity)
 {
     int total = 0;
     for (int i = min_rarity; i < content_rarity_count; i++)
@@ -144,7 +144,7 @@ bool loot_roll(Rng *rng, const MobDef *mob, int mob_level, int class_id,
             continue;
         if (pick-- == 0)
         {
-            item_make(rng, item->id, roll_rarity(rng, mob->min_rarity),
+            item_make(rng, item->id, loot_rarity(rng, mob->min_rarity),
                       mob_level, out);
             return true;
         }

@@ -32,6 +32,16 @@ int trial_size(const NetParty *p)
     return n < 1 ? 1 : n;
 }
 
+// A csapat ellen úgy másfél-két percig bírja, ha jól játszanak: legyen idő a
+// próbákra, de a bőszülésig is le lehessen győzni.
+int trial_health(const NetParty *p, int hall)
+{
+    static const uint16_t group[HALL_COUNT] = { 450, 380, 320, 420, 380, 260, 190, 180, 110 };
+    if (p->view.trial.mode == TRIAL_GROUP)
+        return group[hall];
+    return hall < 6 ? 100 : 67;
+}
+
 bool trial_held(const NetParty *p, int i) { return p->view.trial.captive == i + 1; }
 
 static void grab(NetParty *p)

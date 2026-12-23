@@ -1,5 +1,7 @@
 #include "net_party.h"
+#include "drop_table.h"
 #include "packs.h"
+#include "sets.h"
 #include "pets.h"
 #include "shops.h"
 #include "wire.h"
@@ -226,15 +228,43 @@ static void test_crafts(void)
     assert(party.enemy[0].statuses[STATUS_STUN].frames_left && !v->craft.seats[0].gadget);
     party_remove_mob(&party, 0);
 
-    // Zsákmány: a főellenség mindig ad szívet, a bőr a szabónak dupla.
+    // Tetem: aki előbb ér oda, azé. A saját mesterség anyagából több jár, és az sosem hiányzik.
+    memset(v->corpses, 0, sizeof(v->corpses));
     in[1].craft = PROF_TAILOR;
     tick(2);
-    collect(1, MAT_HIDE);
-    for (int k = 0; k < 6; k++) craft_loot(&party, 1, MOB_GOOSE);
-    int feathers = collect(1, MAT_FEATHER);
-    assert(feathers >= 4 && feathers % 2 == 0);
-    craft_loot(&party, 0, MOB_MINE_BRUTE);
-    assert(collect(0, MAT_BOSSHEART) == 1);
+    collect(1, MAT_FEATHER);
+    collect(0, MAT_FEATHER);
+    int feathers = 0;
+    for (int k = 0; k < 6; k++)
+    {
+        party_add_mob(&party, 0, MOB_GOOSE, 10, in[1].x + 10, in[1].y);
+        corpse_add(&party, 0);
+        party_remove_mob(&party, 0);
+        int c = corpse_near(v->corpses, in[1].x, in[1].y), serial = v->corpses[c].serial;
+        assert(c >= 0 && v->corpses[c].kind == MOB_GOOSE);
+        in[1].arg = c;
+        in[1].arg2 = 3 | serial << 2;
+        press(1, SKIN);
+        assert(!v->corpses[c].kind);
+        feathers += collect(1, MAT_FEATHER);
+        in[0].arg = c;
+        in[0].arg2 = 3 | serial << 2;
+        press(0, SKIN); // Ő már lekésett róla
+        assert(collect(0, MAT_FEATHER) == 0);
+    }
+    assert(feathers == 18);
+    corpse_tick(&party);
+    party_add_mob(&party, 0, MOB_GOOSE, 10, in[1].x + 10, in[1].y);
+    corpse_add(&party, 0);
+    party_remove_mob(&party, 0);
+    tick(CORPSE_STAY + 1);
+    assert(corpse_near(v->corpses, in[1].x, in[1].y) < 0);
+    // Limlom ára
+    v->rewards[0].garas = 30;
+    in[0].arg = 300 & 255;
+    in[0].arg2 = 300 >> 8;
+    press(0, SELL);
+    assert(v->rewards[0].garas == 330);
 
     // Ajándék és fizetés
     in[0].arg = MAT_IRON;
@@ -507,6 +537,83 @@ static void test_trial(void)
     assert(!t->rage && party.enemy[0].stats.value[STAT_ATTACK] == calm*3);
 }
 
+// A táblázat: minden szörnynek van, minden sora érvényes, és a főellenség
+// nevesített tárgyai csak csapatban esnek.
+static void test_loot(void)
+{
+    Rng rng;
+    rng_init(&rng, 77);
+    int set_pieces = 0, uniques = 0;
+    for (int m = 0; m < content_mob_count; m++)
+    {
+        int id = content_mobs[m].id, n, junk = 0, skin = 0;
+        const Drop *d = drop_rows(id, &n);
+        assert(d && n >= 5 && n <= 12);
+        for (int k = 0; k < n; k++)
+        {
+            char text[48];
+            Item item;
+            drop_name(&d[k], text, sizeof(text));
+            assert(text[0] && d[k].pct >= 1 && d[k].pct <= 100);
+            junk += d[k].type == DROP_JUNK;
+            skin += d[k].type == DROP_SKIN;
+            if (d[k].type == DROP_JUNK) assert(junk_def(d[k].what));
+            else if (d[k].type <= DROP_MAT) assert(craft_material(d[k].what));
+            else for (int c = 0; c < content_class_count; c++)
+            {
+                int own = 0;
+                const ClassDef *cls = &content_classes[c];
+                for (int t = 0; t < 200; t++)
+                {
+                    assert(drop_item(&rng, &d[k], RARITY_COMMON, 20, cls->id, &item) && item_valid(&item));
+                    own += class_can_use(cls, content_item(item.base_id));
+                }
+                assert(d[k].type == DROP_ITEM || own > 130);
+            }
+            if (d[k].type == DROP_ITEM)
+            {
+                assert(content_item(d[k].what));
+                if (set_of(d[k].what)) set_pieces |= 1 << (d[k].what - ITEM_BOUNCER_HEAD);
+                if (item_unique(d[k].what)) uniques |= 1 << (d[k].what - ITEM_STOOL);
+            }
+        }
+        assert(junk && (skin || boss_kind(id) || id == MOB_MINE_BRUTE));
+        for (int o = m + 1; o < content_mob_count; o++) assert(content_mobs[o].id != id);
+    }
+    assert(set_pieces == 0xffff && uniques == 0xfff); // Mindegyik megszerezhető
+
+    int named[2] = {0}, plain = 0;
+    for (int go = 0; go < 60; go++)
+    {
+        bool group = go & 1;
+        face_boss(6, 2, group, 20);
+        party.rng.state += go * 7919;
+        for (int i = 0; i < 2; i++) memset(party.gifts[i], 0, sizeof(party.gifts[i]));
+        party.enemy[0].hp = 0;
+        tick(1);
+        for (int i = 0; i < 2; i++)
+            for (int k = 0; k < GIFTS; k++)
+            {
+                int id = party.gifts[i][k].base_id;
+                named[group] += id >= ITEM_STOOL;
+                plain += id && id < ITEM_ROOT;
+            }
+    }
+    assert(!named[0] && named[1] > 8 && plain > 100);
+
+    // Készlet: két darab jellemzőt ad, négy darab hatást.
+    Item worn[SLOT_COUNT] = {{0}};
+    static const int slots[] = { SLOT_HEAD, SLOT_BODY, SLOT_HANDS, SLOT_LEGS };
+    for (int k = 0; k < 4; k++)
+    {
+        Stats sum = {{0}};
+        item_make(&rng, ITEM_BOUNCER_HEAD + k, RARITY_HEROIC, 20, &worn[slots[k]]);
+        assert((int)content_item(ITEM_BOUNCER_HEAD + k)->slot == slots[k]);
+        sets_add(worn, &sum);
+        assert((sum.value[STAT_HP] > 0) == (k >= 1) && set_full(worn) == (k == 3 ? SET_PLATE : 0));
+    }
+}
+
 static int quiet_mob(void)
 {
     // Egyetlen, mozdulatlan célpont a méréshez.
@@ -768,6 +875,7 @@ int main(void)
     test_camps();
     test_rare();
     test_trial();
+    test_loot();
     test_combat();
     test_study();
     test_wire();
@@ -952,9 +1060,8 @@ int main(void)
         for(int t=0;t<120;t++) party_tick(&party,solo);
         assert(v->wave==3 && !v->respawn);
         int got=v->rewards[0].last_drop.base_id;
-        // Az ékszerek után a mágus saját fegyvere jön, a végén egyedi.
-        if(d<6) assert(got==(d<3?ITEM_ROOT+d:ITEM_ORB));
-        else assert(item_unique(got) && class_can_use(content_class(CLASS_MAGE),content_item(got)));
+        // A történet főellensége sima tárgyat ad, nevesítettet nem.
+        assert(got && got<ITEM_ROOT);
         assert(item_valid(&v->rewards[0].last_drop));
         assert(!pair || v->bond>=10);
         solo[0].x=solo[1].x=52*16; solo[0].y=solo[1].y=44*16;
