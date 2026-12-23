@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "creature.h"
 
 #include "effects.h"
@@ -550,6 +551,20 @@ void creature_place(int index, int32_t *x, int32_t *z)
     *z = spots[index].z;
 }
 
+void creature_spot(int index, int32_t *x, int32_t *z, int16_t *yaw)
+{
+    creature_place(index, x, z);
+    *yaw = spots[index].yaw;
+}
+
+void creature_wake(int index, int kind, int32_t x, int32_t z, int16_t yaw)
+{
+    spots[index].x = x;
+    spots[index].z = z;
+    spots[index].yaw = yaw;
+    spots[index].kind = kind;
+}
+
 int32_t creature_height(int kind) { return bar_height(kind) * UNIT * 2; }
 
 #define ELITE_SIZE  FX(1.4)
@@ -702,6 +717,42 @@ void creature_corpse(int kind, bool elite, int32_t x, int32_t z, int32_t lift)
     glPopMatrix(1);
 }
 
+static bool floating(int kind)
+{
+    int base = mob_base(kind);
+    return base == MOB_THUNDERBIRD || base == MOB_LANTERN || base == MOB_SPORE || base == MOB_EMBER || base == MOB_WISP
+           || base == MOB_FROST;
+}
+
+void creature_still(int kind, bool elite, int32_t x, int32_t z, int16_t yaw)
+{
+    // Fajtánként három lista: közel minden részlete, messzebb egyre kevesebb.
+    static const uint8_t least[3] = { 0, 4, 7 };
+    static GfxList looks[256][3];
+    int32_t away = fx_length(x - gfx_origin[0], z - gfx_origin[2]);
+    int step = away < FX(12) ? 0 : away < FX(20) ? 1 : 2;
+    GfxList *list = &looks[kind & 255][step];
+    if (list_works() && (!list_ready(list) || list->light != gfx_light()))
+    {
+        gfx_smallest(least[step]);
+        list_begin();
+        resident_draw(kind, false, 0);
+        list_end(list);
+        gfx_detail_all();
+    }
+    glPolyFmt(SOLID);
+    glPushMatrix();
+    gfx_translate(x, world_height(x, z) + (floating(kind) ? FX(0.4) : 0), z);
+    glRotateYi(yaw);
+    if (elite)
+        glScalef32(ELITE_SIZE, ELITE_SIZE, ELITE_SIZE);
+    if (list_ready(list))
+        list_draw(list);
+    else
+        resident_draw(kind, false, 0);
+    glPopMatrix(1);
+}
+
 void creature_draw(const HostPacket *view, int index, const Camera *camera, bool target, int frame)
 {
     const ArenaMob *m = &view->mobs[index];
@@ -731,9 +782,15 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         x -= sinLerp(spots[index].yaw) * flash / 40;
         z -= cosLerp(spots[index].yaw) * flash / 40;
     }
+    // Messziről a nyugodt szörny is ugyanaz a kész alak, mint alva: a lépte onnan nem látszik.
+    if (!boss && !lord && !flash && !target && !m->warning && !m->state && m->hp == m->max_hp
+        && view->live.tame.slot != index + 1 && fx_beyond(x - gfx_origin[0], z - gfx_origin[2], FX(14)))
+    {
+        creature_still(m->kind, mob_elite(m), x, z, spots[index].yaw);
+        return;
+    }
     int32_t y = world_height(x, z);
-    int base = mob_base(m->kind);
-    if (base == MOB_THUNDERBIRD || base == MOB_LANTERN || base == MOB_SPORE || base == MOB_EMBER || base == MOB_WISP || base == MOB_FROST)
+    if (floating(m->kind))
         y += FX(0.4) + sinLerp((frame * 320) & 32767) / 7; // Lebeg
     if (leaping(m) && m->warning <= LEAP_FLIGHT)
         y += m->warning * (LEAP_FLIGHT - m->warning) * FX(1.3) / (LEAP_FLIGHT * LEAP_FLIGHT / 4);

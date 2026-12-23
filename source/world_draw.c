@@ -1166,7 +1166,7 @@ void world_draw(const Camera *camera)
     now++;
     // Ha tele a kép vagy nem bírja a gép, előbb az alakok egyszerűsödnek, aztán a köd
     // jön közelebb. Lassan, és köztük széles a sáv, hogy ne ingadozzon.
-    int full=gfx_fullness(), least=inside?GFX_FAR:SHORTEST;
+    int full=gfx_fullness(), least=SHORTEST;
     if(full>93 || spilled || load_ease()>4)
     {
         if(rich>0) rich--;
@@ -1237,7 +1237,7 @@ void world_draw_water(const Camera *camera, int frame)
     for(int i=8;i<12 && !inside;i++)
     {
         int32_t x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
-        if(fx_length(x-gfx_origin[0],z-gfx_origin[2])>FX(24) || !berth(i-8,&x,&z)) continue;
+        if(fx_beyond(x-gfx_origin[0],z-gfx_origin[2],gfx_sight+FX(14)) || !berth(i-8,&x,&z)) continue;
         glPushMatrix();
         gfx_translate(x,WATER_Y+sinLerp(frame*163)/18,z);
         gfx_box(&(Box){0,-5,0,38,12,16,39,TILE_LOG,TILE_PLANKS,TILE_PLANKS},WHITE);

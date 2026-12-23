@@ -391,7 +391,7 @@ void wilds_walls(const Chunk *chunk, int32_t eye_x, int32_t eye_z)
             if (!bare)
                 continue;
             int32_t dx = eye_x - (x0 + x) * FX_ONE - FX_ONE / 2, dz = eye_z - (z0 + z) * FX_ONE - FX_ONE / 2;
-            if (fx_length(dx, dz) > FX(24))
+            if (fx_beyond(dx, dz, gfx_sight))
                 continue;
             const int32_t facing[4] = { -dz, dx, dz, -dx };
             for (int k = 0; k < 4; k++)

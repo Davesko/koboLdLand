@@ -409,3 +409,26 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     glPopMatrix(1);
     gfx_detail_all();
 }
+
+void kobold_far(const KoboldLook *look, const Item equipment[SLOT_COUNT])
+{
+    rgb skin = look_color(look, LOOK_SKIN);
+    const Item *body = &equipment[SLOT_BODY], *head = &equipment[SLOT_HEAD];
+    if (body->base_id)
+    {
+        Gear g = gear_of(body);
+        box(0, 0, 0, 5, 16, 4, 34, g.tile, g.main);
+    }
+    else
+        box(0, 0, 0, 5, 16, 4, 34, TILE_SKIN, skin);
+    box(0, 16, 1, 8, 12, 7, 28, TILE_SKIN, skin);
+    if (look->ears != EARS_NONE)
+        box(0, 21, -1, 14, 6, 1, 38, TILE_SKIN, gfx_mix(skin, 0, 4));
+    if (head->base_id)
+    {
+        Gear g = gear_of(head);
+        box(0, 25, 1, 9, 7, 8, 20, g.tile, g.main);
+    }
+    else
+        box(0, 26, 0, 6, 6, 7, 22, TILE_STRANDS, look_color(look, LOOK_HAIR_COLOR));
+}

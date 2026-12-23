@@ -154,6 +154,7 @@ typedef struct {
     uint8_t wave;
     HallView hall;
     uint16_t bond; // Közösen megölt szörnyek: ebből nő a csapatkötelék
+    CampView camps;
     CraftView craft; // Innen külön rész
     TrialView trial;
     Corpse corpses[CORPSE_MAX];
