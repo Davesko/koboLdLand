@@ -199,7 +199,7 @@ bool events_start(NetParty *p, HappenKind kind, int who)
         if (distance2(a->x, a->y, x, y) > 50 * 50 * 256)
             return false;
     }
-    else if (!place(p, who, 12, 64, &x, &y))
+    else if (!place(p, who, 32, 64, &x, &y)) // A ködön túl, nem az orruk előtt
         return false;
     int first = 0;
     if (kind != HAPPEN_MERCHANT && !(first = camps_lend(p, HAPPEN_PACK)))

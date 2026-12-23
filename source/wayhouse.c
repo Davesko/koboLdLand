@@ -27,7 +27,6 @@
 
 #define SPEED  FX(0.38) // Képkockánként. A gyalogos ötszöröse, a táj még épp betöltődik.
 #define CRUISE FX(9)
-#define SEEN   FX(16)
 
 enum { ROW_REST = 1, ROW_DRINK, ROW_SHOP, ROW_FLY };
 
@@ -200,16 +199,11 @@ void wayhouse_push_out(int32_t *x, int32_t *z)
     *z += dz * (limit - d) / d;
 }
 
-void wayhouse_draw(int32_t x, int32_t z, int frame)
+static void draw_keeper(int at, int32_t x, int32_t z, int frame)
 {
-    if (indoor(z >> 12))
-        return;
-    int at = rest_near(x >> 12, z >> 12, SEEN >> 12);
-    if (at < 0)
-        return;
     const Rest *r = rest_at(at);
     int32_t px = middle(r->x), pz = middle(r->z);
-    if (!gfx_visible(px, pz, FX(3)))
+    if (fx_beyond(px - x, pz - z, gfx_sight) || !gfx_visible(px, pz, FX(4)))
         return;
     static const uint8_t bodies[4] = { ITEM_CLOTH_BODY, ITEM_LEATHER_BODY, ITEM_CLOTH_BODY, ITEM_MAIL_BODY };
     Npc who = { .name = "", .x = r->x, .z = r->z, .shape = LOOK_KOBOLD, .breed = at % 3, .hair = at / 3 % 3,
@@ -221,4 +215,10 @@ void wayhouse_draw(int32_t x, int32_t z, int frame)
     // A reptetőmester mellett ott vár a madár.
     if (r->town >= 0 && !flying)
         beast_draw(PET_BYTE(MOUNT_ROC, 0), px + FX(1.9), world_height(px + FX(1.9), pz - FX(0.8)), pz - FX(0.8), 2000, 0, 0, false, frame);
+}
+
+void wayhouse_draw(int32_t x, int32_t z, int frame)
+{
+    for (int i = 0; i < rest_count() && !indoor(z >> 12); i++)
+        draw_keeper(i, x, z, frame);
 }

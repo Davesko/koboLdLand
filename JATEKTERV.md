@@ -122,7 +122,9 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
 
 **Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
 helyeken élnek és ott járőröznek. Ha elfutsz, hazamennek és meggyógyulnak. A
-legyőzöttek 2,5 perc múlva térnek vissza, de csak ha senki sem látja. A helyüket a
+legyőzöttek 2,5 perc múlva térnek vissza, de csak ha mindenki legalább 34 mezőre van.
+Egyszerre 12 lehet ébren. A többi, még alvó falkát a gépek maguk rajzolják ki a
+helyére (`source/herds.c`), ezért már a ködből látszanak. A helyüket a
 `make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. A mobtanyákon
 vezér él, mellette láda.
 
@@ -621,13 +623,18 @@ játékosok tömbje.
 - **Tempó:** ami nem fér bele egy képkockába, attól a kép ritkul, de a játék nem
   lassul: a kimaradt lépést az `explore.c` rajz nélkül pótolja (`catch_up`). A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
   Makefile-ban), a legforróbb függvények a gyors memóriában vannak (`ITCM_CODE`).
-  A `source/load.c` méri a képkockát, és ha betelik, közelebb jön a köd és kevesebb
-  távoli tárgy látszik. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
+  A `source/load.c` méri a képkockát, és ha betelik, egyszerűbbek
+  a távoli alakok, aztán lassan közelebb jön a köd. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
 - **Kész listák:** a talaj, a mozdulatlan tárgyak és a távoli lakók rajza egyszer
   készül el parancslistának (`source/list.c`), utána a DMA viszi ki. Ami képkockánként
   változik, azt a `world_draw.c` `lively` függvényébe kell felvenni, különben megáll.
-- **Látótávolság:** 44 mező (`GFX_FAR`), az utolsó 16 ködbe vész. A részletek határa a
-  hardver csúcs- és lapszámlálójához igazodik (`gfx_fullness`).
+- **Látótávolság:** 44 mező (`GFX_FAR`), az utolsó 16 ködbe vész. Zsúfolt helyen a köd
+  26 mezőig jöhet közelebb (`gfx_sight`), a hardver csúcs- és lapszámlálója szerint
+  (`gfx_fullness`).
+- **Semmi nem villan fel [ELDÖNTVE]:** ami kint van, az a ködig teljes méretben látszik:
+  tárgy, lakó, névtábla, lelőhely, zsákmány, szörny. Új tárgynál se legyen saját, a
+  `gfx_sight`-nál közelebbi határ, inkább egyszerűbb távoli alak. Az apró növények
+  messziről egyetlen lapok (`flora_flat`), a lakók pár dobozból állnak (`kobold_far`).
 - **Háttérmunka:** a világ betöltése, a láthatár és a kistérkép képkockánként csak egy
   adagot készít el. Új, nagy számolást is így érdemes bekötni.
 - **Társak mozgása:** a helyzetek ritkábban érkeznek, mint a kép, ezért a `glide`

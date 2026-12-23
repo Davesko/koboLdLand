@@ -22,6 +22,8 @@ static int haze_amount;
 static int32_t right_x, right_z;
 static int32_t eye_x, eye_z, eye_sin, eye_cos, eye_wide;
 
+int32_t gfx_sight = GFX_FAR;
+
 bool gfx_init(void)
 {
     glInit();
@@ -105,7 +107,7 @@ bool gfx_visible(int32_t x, int32_t z, int32_t margin)
     if (side < 0)
         side = -side;
     // Vízszintesen kb. 71 fok látszik.
-    return depth > -margin && depth < GFX_FAR + margin && side < fx_mul(depth + eye_wide, FX(0.73)) + margin * 5 / 4;
+    return depth > -margin && depth < gfx_sight + margin && side < fx_mul(depth + eye_wide, FX(0.73)) + margin * 5 / 4;
 }
 
 // --- Feliratok ---------------------------------------------------------------
@@ -139,7 +141,7 @@ bool gfx_project(int32_t x, int32_t y, int32_t z, int *px, int *py, int32_t *dep
 {
     int32_t dx = x - look_from[0], dy = y - look_from[1], dz = z - look_from[2];
     int32_t w = fx_mul(dx, look_ahead[0]) + fx_mul(dy, look_ahead[1]) + fx_mul(dz, look_ahead[2]);
-    if (w < FX(0.4) || w > FX(15)) // A v16 legfeljebb 16 mezőig jó
+    if (w < FX(0.4) || w > gfx_sight)
         return false;
     int32_t side = fx_mul(dx, look_side[0]) + fx_mul(dz, look_side[2]);
     int32_t up = fx_mul(dx, look_up[0]) + fx_mul(dy, look_up[1]) + fx_mul(dz, look_up[2]);
@@ -152,11 +154,15 @@ bool gfx_project(int32_t x, int32_t y, int32_t z, int *px, int *py, int32_t *dep
 void gfx_screen_quad(int px, int py, int w, int h, int32_t depth, int u, int v, int uw, int vh)
 {
     // A kamera terében, így a vetítés pontosan a kért képpontokra viszi.
-    int32_t z = depth / 2;
+    // Messziről negyedében számolva, mert a v16 odáig nem érne el.
+    int part = depth > FX(15) ? 4 : 1;
+    int32_t z = depth / 2 / part;
     v16 left = (px - 128) * z * 2 / 361, right = (px + w - 128) * z * 2 / 361;
     v16 top = (96 - py) * z * 2 / 361, bottom = (96 - py - h) * z * 2 / 361;
     glPushMatrix();
     glLoadIdentity();
+    if (part > 1)
+        glScalef32(part * FX_ONE, part * FX_ONE, part * FX_ONE);
     glBegin(GL_QUADS);
     glTexCoord2t16(inttot16(u), inttot16(v + vh));
     glVertex3v16(left, bottom, -z);
@@ -282,6 +288,7 @@ void gfx_detail(int32_t x, int32_t z, int32_t size)
 }
 
 void gfx_detail_all(void) { smallest = 0; }
+void gfx_smallest(int half) { smallest = half; }
 
 // A legtöbbet hívott rajzoló: egy kobold is száz doboz. A csúcsok és a minta
 // sarkai előre, egyetlen szóba csomagolva készülnek, mert egy szó egy írás.
@@ -295,13 +302,13 @@ void gfx_detail_all(void) { smallest = 0; }
 
 ITCM_CODE void gfx_box(const Box *box, rgb tint)
 {
+    if (box->w < smallest && box->d < smallest && box->h < 2 * smallest)
+        return;
     if (list_on)
     {
         box_list(box, tint);
         return;
     }
-    if (box->w < smallest && box->d < smallest && box->h < 2 * smallest)
-        return;
     int x = box->x * UNIT, z = box->z * UNIT, w = box->w * UNIT, d = box->d * UNIT, top = box->top;
     uint32_t y0 = (uint32_t)(box->y * UNIT) << 16, y1 = (uint32_t)((box->y + box->h) * UNIT) << 16;
     int tw = w * top / 32, td = d * top / 32;

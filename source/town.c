@@ -2,6 +2,7 @@
 
 #include <nds.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "calling.h"
 #include "content.h"
@@ -389,7 +390,22 @@ const char *town_role(const Npc *npc,const Journal *journal)
 
 bool town_here(const Npc *npc)
 {
-    return npc->talk[0][0] || !npc->name[0] || dialog_present(npc->name, main_stage());
+    if (npc->talk[0][0] || !npc->name[0])
+        return true;
+    // Az összes jelenetet végignézni drága, és csak új szakasznál változik.
+    static uint8_t known[sizeof(npcs) / sizeof(npcs[0])];
+    static int stage = -1;
+    int i = npc - npcs;
+    if (npc < npcs || i >= town_count)
+        return dialog_present(npc->name, main_stage());
+    if (stage != main_stage())
+    {
+        stage = main_stage();
+        memset(known, 0, sizeof(known));
+    }
+    if (!known[i])
+        known[i] = 1 + dialog_present(npc->name, stage);
+    return known[i] == 2;
 }
 
 const Npc *town_near(int x, int z)
@@ -814,22 +830,13 @@ static void draw_chest(void)
     part(0, 7, 10, 3, 6, 1, 32, TILE_PLATE, RGB15(31, 24, 6));
 }
 
-#define STILLS 16
-// A legutóbb messziről látott lakók alakja. NULL: nincs rá memória.
-static GfxList *far_look(int number)
-{
-    static struct { int number; GfxList list; } looks[STILLS];
-    static int next;
-    if (!list_works() || number == 7) // A 7-esen több alkalmi alak osztozik
-        return NULL;
-    for (int i = 0; i < STILLS; i++)
-        if (looks[i].list.at && looks[i].number == number)
-            return &looks[i].list;
-    next = (next + 1) % STILLS;
-    looks[next].number = number;
-    looks[next].list.at = 0;
-    return &looks[next].list;
-}
+// A lakók előre elkészített alakjai: egy mozdulatlan, és messzire pár doboz.
+#define LIVE  FX(5)
+#define STILL FX(13)
+typedef struct { GfxList still, far; } Shape;
+static Shape shapes[sizeof(npcs) / sizeof(npcs[0])];
+
+static bool outdated(const GfxList *list) { return !list_ready(list) || list->light != gfx_light(); }
 
 static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t face_z, int frame)
 {
@@ -850,26 +857,37 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
             if (worn[i].base_id)
                 item_set_seed(&worn[i], number * 13 + i);
         // Közelről mozog, távolabb egy mozdulatlan, előre elkészített alak áll helyette.
-        GfxList *still = far_look(number);
-        if (!still || !fx_beyond(face_x - x, face_z - z, FX(5)))
+        int32_t away = fx_length(face_x - x, face_z - z);
+        bool known = npc >= npcs && npc < npcs + town_count && list_works();
+        if (away < LIVE || (!known && away < STILL))
         {
             kobold_draw(&look, worn, &(KoboldPose){ 0 }, x, y, z, yaw, frame + npc->x * 37);
             return;
         }
-        // Egy képben egy készül el: aki kimarad, a következőben sorra kerül.
+        // Egy képben egy részletes készül el. Amíg nincs kész, a messzi alakja áll ott.
         static int made;
-        if ((!list_ready(still) || still->light != gfx_light()) && made != frame)
+        Shape *shape = &shapes[number];
+        if (known && away < STILL && outdated(&shape->still) && made != frame)
         {
             made = frame;
             list_begin();
             kobold_draw(&look, worn, &(KoboldPose){ 0 }, gfx_origin[0], gfx_origin[1], gfx_origin[2], 0, npc->x * 37);
-            list_end(still);
+            list_end(&shape->still);
+        }
+        bool fine = known && away < STILL && list_ready(&shape->still);
+        if (known && !fine && outdated(&shape->far))
+        {
+            list_begin();
+            kobold_far(&look, worn);
+            list_end(&shape->far);
         }
         glPushMatrix();
         gfx_translate(x, y, z);
         glRotateYi(yaw);
-        if (list_ready(still))
-            list_draw(still);
+        if (known)
+            list_draw(fine ? &shape->still : &shape->far);
+        else
+            kobold_far(&look, worn);
         glPopMatrix(1);
         return;
     }
@@ -915,45 +933,27 @@ void town_draw_one(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t
 
 void town_draw(int32_t x, int32_t z, int frame)
 {
-    // Egyszerre legfeljebb nyolc: a kobold sok lapból áll. A névtáblát a nameplate rajzolja a végén.
+    // Mindenki kint van, akit a köd nem takar. A névtáblát a nameplate rajzolja a végén.
     const Journal *journal = &reward(net_local_slot())->journal;
-    enum { SHOWN = 8 };
-    const Npc *close[SHOWN];
-    int32_t far[SHOWN];
-    int count = 0;
     const Npc *talkable = town_near(x >> 12, z >> 12);
+    int room = area_at(x >> 12, z >> 12).x;
     for (int i = 0; i < town_count; i++)
     {
-        int32_t dx = npcs[i].x * FX_ONE + FX_ONE / 2 - x, dz = npcs[i].z * FX_ONE + FX_ONE / 2 - z;
-        if (npcs[i].shape == LOOK_NONE || fx_beyond(dx, dz, FX(16)))
-            continue;
-        int32_t d = fx_length(dx, dz) + i;
-        if (d >= FX(9) || (count == SHOWN && d >= far[SHOWN - 1]) || !town_here(&npcs[i]))
-            continue;
-        int at = count < SHOWN ? count++ : SHOWN - 1;
-        for (; at > 0 && far[at - 1] > d; at--)
-        {
-            far[at] = far[at - 1];
-            close[at] = close[at - 1];
-        }
-        far[at] = d;
-        close[at] = &npcs[i];
-    }
-    for (int n = 0; n < count; n++)
-    {
-        const Npc *next = close[n];
+        const Npc *next = &npcs[i];
         int32_t nx = next->x * FX_ONE + FX_ONE / 2, nz = next->z * FX_ONE + FX_ONE / 2;
-        if (!gfx_visible(nx, nz, FX(2)))
+        // A szobák egymás mellett vannak: a szomszédban lévő nem látszik át.
+        if (next->shape == LOOK_NONE || fx_beyond(nx - x, nz - z, gfx_sight) || !gfx_visible(nx, nz, FX(2))
+            || (indoor(next->z) && area_at(next->x, next->z).x != room) || !town_here(next))
             continue;
         glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(6) | POLY_FOG);
         draw_npc(next, nx, nz, x, z, frame);
-        if(!next->name[0]) continue;
-        char role=town_role(next,journal)[0];
-        int icon=role=='!'?ICON_OFFER:role=='?'?ICON_REWARD:
-                 next->trade!=TRADE_NONE?ICON_SHOP:0;
-        int32_t head=next->shape==LOOK_CHEST?FX(0.8):next->shape==LOOK_HARMONICA?FX(0.5):FX(1.65);
-        nameplate_add(next->name,folk_job(next->name),nx,floor_of(next,nx,nz)+head,nz,RGB15(31,30,25),
-                      next->line>=0?RGB15(31,22,10):next->trade!=TRADE_NONE?RGB15(14,27,31):RGB15(22,24,22),
-                      icon,next==talkable);
+        if (!next->name[0])
+            continue;
+        char role = town_role(next, journal)[0];
+        int icon = role == '!' ? ICON_OFFER : role == '?' ? ICON_REWARD : next->trade != TRADE_NONE ? ICON_SHOP : 0;
+        int32_t head = next->shape == LOOK_CHEST ? FX(0.8) : next->shape == LOOK_HARMONICA ? FX(0.5) : FX(1.65);
+        nameplate_add(next->name, folk_job(next->name), nx, floor_of(next, nx, nz) + head, nz, RGB15(31, 30, 25),
+                      next->line >= 0 ? RGB15(31, 22, 10) : next->trade != TRADE_NONE ? RGB15(14, 27, 31) : RGB15(22, 24, 22),
+                      icon, next == talkable);
     }
 }

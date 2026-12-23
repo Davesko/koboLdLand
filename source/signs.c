@@ -42,7 +42,7 @@ void signs_draw(int x, int z, bool simple)
     gfx_box(&(Box){ 0, -4, 0, 2, 52, 2, 30, TILE_BARK, TILE_BARK, TILE_BARK }, wood);
     int to[2];
     nearest(x, z, to);
-    for (int i = 0; i < 2 && !simple; i++)
+    for (int i = 0; i < 2; i++)
     {
         if (to[i] < 0)
             continue;
@@ -50,7 +50,8 @@ void signs_draw(int x, int z, bool simple)
         glRotateYi(way_to(x, z, &settlements[to[i]]));
         // A nyíl hegye a +z irányba mutat.
         gfx_box(&(Box){ 0, 36 - i * 13, 9, 2, 9, 13, 32, TILE_PLANKS, TILE_PLANKS, TILE_PLANKS }, WHITE);
-        gfx_box(&(Box){ 0, 38 - i * 13, 24, 2, 5, 4, 32, TILE_PLANKS, TILE_PLANKS, TILE_PLANKS }, WHITE);
+        if (!simple)
+            gfx_box(&(Box){ 0, 38 - i * 13, 24, 2, 5, 4, 32, TILE_PLANKS, TILE_PLANKS, TILE_PLANKS }, WHITE);
         glPopMatrix(1);
     }
 }

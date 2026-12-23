@@ -56,6 +56,7 @@
 #include "weather.h"
 #include "world_draw.h"
 #include "hero.h"
+#include "herds.h"
 #include "horizon.h"
 #include "music.h"
 #include "names.h"
@@ -663,6 +664,7 @@ static void update(Input input)
         else panel_world();
     }
     panel_guide(h,local);
+    herds_update(v,h->x,h->z,v->players[local].zone==v->zone);
     creature_update(v);
     sing_update(&v->boss,v->rewards[local].hp && panel_fighting());
     static uint8_t shamed;
@@ -896,7 +898,7 @@ static void draw(void)
     else for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         Hero *other=&heroes[i];
-        if(!(mask&BIT(i)) || (scene==PLAY && den_apart(net_party(),i)) || fx_length(other->x-h->x,other->z-h->z)>FX(30)) continue;
+        if(!(mask&BIT(i)) || (scene==PLAY && den_apart(net_party(),i)) || fx_beyond(other->x-h->x,other->z-h->z,gfx_sight)) continue;
         // Aki a kamera mögött van, nem kell. Az állata viszont előrébb is járhat.
         if(i==local || gfx_visible(other->x,other->z,FX(4)))
         {
@@ -933,10 +935,11 @@ static void draw(void)
             bool big=boss_kind(v->mobs[j].kind);
             int32_t x,z;
             creature_place(j,&x,&z);
-            if(v->mobs[j].hp && fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(big?FX(24):FX(17))
+            if(v->mobs[j].hp && !herds_waking(v,j) && !fx_beyond(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z,gfx_sight)
                && gfx_visible(x,z,big?FX(6):FX(4)))
                 creature_draw(v,j,&camera,locked==j,frame);
         }
+        herds_draw(frame);
         town_draw(h->x,h->z,frame);
         wayhouse_draw(h->x,h->z,frame);
         craft_draw_world(h->x,h->z,&v->craft,frame);

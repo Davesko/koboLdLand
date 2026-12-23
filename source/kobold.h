@@ -32,6 +32,8 @@ rgb rarity_color(int rarity);
 void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
                  const KoboldPose *pose, int32_t x, int32_t y, int32_t z,
                  int16_t yaw, int frame);
+// Ugyanő messziről: pár doboz a fő színeivel, a talpához tolt mátrixszal. Mozdulatlan.
+void kobold_far(const KoboldLook *look, const Item equipment[SLOT_COUNT]);
 // Csak a feje, a nyaka helyén álló mátrixszal. A kobold_head.c-ben van.
 void kobold_head(const KoboldLook *look, const Item *head);
 int kobold_skin_tile(const KoboldLook *look);

@@ -15,7 +15,6 @@
 #include "world.h"
 
 #define REACH FX(2.4)
-#define SEEN  FX(14)
 
 // Amivel éppen dolgozik. line: küldetésszál, vagy SEARCH_BODY.
 typedef struct
@@ -185,7 +184,7 @@ static void draw_barrier(const Hero *h)
     const Quest *q = journal_current(&then, line);
     int32_t x = q->x * FX_ONE + FX_ONE / 2, z = q->z * FX_ONE + FX_ONE / 2;
     const Journal *j = journal();
-    if (!fx_beyond(x - h->x, z - h->z, SEEN) && gfx_visible(x, z, FX(3)))
+    if (!fx_beyond(x - h->x, z - h->z, gfx_sight) && gfx_visible(x, z, FX(3)))
         quest_draw_barrier(j->stage[line] > stage || (j->stage[line] == stage && j->count[line]), x, world_height(x, z), z);
 }
 
@@ -193,7 +192,7 @@ void quest_work_draw(const Hero *h, const Camera *camera, int frame)
 {
     const CraftSeat *s = seat();
     int32_t x = s->body_x * 256, z = s->body_y * 256;
-    if (s->body && !fx_beyond(x - h->x, z - h->z, SEEN) && gfx_visible(x, z, FX(3)))
+    if (s->body && !fx_beyond(x - h->x, z - h->z, gfx_sight) && gfx_visible(x, z, FX(3)))
     {
         creature_corpse(s->body, s->body_level & MOB_ELITE, x, z, 0);
         if (frame % 24 == 0 && !quest_game_shown())
@@ -205,7 +204,7 @@ void quest_work_draw(const Hero *h, const Camera *camera, int frame)
         if (!q || q->game != TASK_SNEAK || journal_ready(journal(), line))
             continue;
         center(line, &x, &z);
-        if (!fx_beyond(x - h->x, z - h->z, SEEN) && gfx_visible(x, z, FX(2)))
+        if (!fx_beyond(x - h->x, z - h->z, gfx_sight) && gfx_visible(x, z, FX(2)))
             quest_draw_sleeper(x, world_height(x, z), z, fx_heading(h->x - x, h->z - z), frame);
     }
     draw_barrier(h);

@@ -496,6 +496,26 @@ static void test_camps(void)
     in[0].x += 48; tick(20); in[0].x -= 96; tick(20);
     for (int k = 0; k < n; k++) assert(camp_slot(&party,camp,k) == slot[k]);
 
+    // A többi gép tudja, melyik tábor lakói vannak ébren, és melyik ritkult meg.
+    for (int k = 0; k < n; k++)
+    {
+        assert(v->camps.camp[slot[k]] == camp + 1);
+        assert((v->camps.member[slot[k] / 2] >> slot[k] % 2 * 4 & 15) == k);
+        int x, y;
+        bool elite;
+        camp_member(camp, k, &x, &y, &elite);
+        assert(far(x, y, camp_at(camp)->x*16, camp_at(camp)->z*16) < 64*64);
+    }
+    party.camps.dead[camp] = 2;
+    bool told = false;
+    for (int f = 0; f < 600; f++)
+    {
+        tick(1);
+        told |= v->camps.fallen == camp + 1 && v->camps.mask == 2;
+    }
+    assert(told);
+    party.camps.dead[camp] = 0;
+
     // Közelről a falkából egyszerre csak ketten támadnak, elfutva hazamennek és meggyógyulnak.
     begin(9);
     visit(camp, 40);
