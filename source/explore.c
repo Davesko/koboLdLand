@@ -87,8 +87,11 @@ static int talk(Hero *h,Input *input)
     const HostPacket *v=net_party();
     const Npc *npc=town_near(h->x>>12,h->z>>12);
     int action=-1;
+    static bool quiet; // Az ablakot záró A ne legyen ütés, amíg fel nem engedi
+    if(!(input->held&KEY_A)) quiet=false;
     if(town_talking())
     {
+        quiet=true;
         if(npc && (input->pressed&KEY_B) && town_skip()) panel_changed();
         else if(!npc || (input->pressed&KEY_B)) panel_close();
         else if(input->pressed&KEY_A) { action=town_confirm(); panel_changed(); }
@@ -102,9 +105,10 @@ static int talk(Hero *h,Input *input)
         panel_close();
         town_open(npc);
         panel_changed();
-        input->held&=~KEY_A;
         input->pressed&=~KEY_A;
+        quiet=true;
     }
+    if(quiet) input->held&=~KEY_A;
     return action;
 }
 
