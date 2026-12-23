@@ -17,6 +17,9 @@
 #define HELP      (7 * 16)
 #define LEASH     (13 * 16)
 #define LOSE      (11 * 16)
+#define ROAD_CAMP 4  // Mező: ennyire laknak az úttól
+#define ROAD_WALK 3  // Járőrözni sem mennek közelebb hozzá
+#define ROAD_SEEN 20 // Az úton járót csak ennyiről veszik észre
 
 static Camp camps[CAMP_MAX];
 static int count;
@@ -37,6 +40,15 @@ static bool dry(int x, int z)
 {
     GroundId g = world_ground(x, z);
     return g != GROUND_WATER && g != GROUND_LAVA && g != GROUND_BRIDGE;
+}
+
+static bool near_road(int x, int z, int range)
+{
+    for (int dz = -range; dz <= range; dz++)
+        for (int dx = -range; dx <= range; dx++)
+            if (world_ground(x + dx, z + dz) == GROUND_PATH)
+                return true;
+    return false;
 }
 
 static bool good_place(int x, int z)
@@ -84,17 +96,61 @@ static void add_place(int x, int z, uint32_t r)
     settle(&camps[count++], r);
 }
 
-// Ahova egy küldetés szörnyért küld, ott lakjon is ilyen.
+static bool crowded(int x, int z, int range)
+{
+    for (int i = 0; i < count; i++)
+        if (distance2(x, z, camps[i].x, camps[i].z) < range * range)
+            return true;
+    return false;
+}
+
+static const Pack *lives_there(int area, int kind)
+{
+    for (int k = 0; region_pack(area, k); k++)
+        if (region_pack(area, k)->kind == kind)
+            return region_pack(area, k);
+    return NULL;
+}
+
+// Ahova egy küldetés szörnyért küld, ott lakjon is ilyen. A küldetés helye sokszor
+// épp az úton van: a tábor mellé kerül, a legközelebbi csendes helyre.
+static void beside(int x, int z, int kind)
+{
+    Camp found = { 0 };
+    for (int i = 0; i < count; i++)
+        if (camps[i].kind == kind && distance2(x, z, camps[i].x, camps[i].z) <= 10 * 10)
+            return;
+    // Szűk helyen, utak között, egy mezővel közelebb is jó az úthoz.
+    for (int road = ROAD_WALK; road >= ROAD_WALK - 1 && !found.kind; road--)
+    {
+        int best = 10 * 10 + 1;
+        for (int nz = z - 10; nz <= z + 10; nz++)
+            for (int nx = x - 10; nx <= x + 10; nx++)
+            {
+                int d = distance2(x, z, nx, nz);
+                if (d >= best || crowded(nx, nz, 7) || !good_place(nx, nz) || near_road(nx, nz, road))
+                    continue;
+                int area = habitat(nx, nz);
+                const Pack *own = lives_there(area, kind);
+                if (!own)
+                    continue;
+                best = d;
+                found = (Camp){ .x = nx, .z = nz, .area = area, .kind = kind, .count = own->max,
+                                .level = region_level(area, nx, nz) };
+            }
+    }
+    if (found.kind && count < CAMP_MAX)
+        camps[count++] = found;
+}
+
+// Ha mégsem fért el külön tábor, egy közeli lesz olyan.
 static void promise(int x, int z, int kind)
 {
     int best = -1, best_d = 11 * 11 + 1;
     for (int i = 0; i < count; i++)
     {
         int d = distance2(x, z, camps[i].x, camps[i].z);
-        const Pack *own = NULL;
-        for (int k = 0; region_pack(camps[i].area, k); k++)
-            if (region_pack(camps[i].area, k)->kind == kind)
-                own = region_pack(camps[i].area, k);
+        const Pack *own = lives_there(camps[i].area, kind);
         if (d <= 11 * 11 && camps[i].kind == kind)
             return;
         // Zöldhon közepén két faj is kell: a másikét ne vegye el.
@@ -106,9 +162,7 @@ static void promise(int x, int z, int kind)
     }
     if (best < 0)
         return;
-    for (int k = 0; region_pack(camps[best].area, k); k++)
-        if (region_pack(camps[best].area, k)->kind == kind)
-            camps[best].count = region_pack(camps[best].area, k)->max;
+    camps[best].count = lives_there(camps[best].area, kind)->max;
     camps[best].kind = kind;
 }
 
@@ -129,19 +183,29 @@ static void find_places(void)
     };
     count = 0;
     for (int i = 0; i < FIXED; i++)
-        add_place(fixed[i][0], fixed[i][1], 0);
+    {
+        // Ha épp úton lenne, pár mezővel odébb húzódik.
+        int x = fixed[i][0], z = fixed[i][1];
+        for (int k = 0; k < 49 && near_road(x, z, ROAD_WALK); k++)
+        {
+            int nx = fixed[i][0] + k % 7 - 3, nz = fixed[i][1] + k / 7 - 3;
+            if (!near_road(nx, nz, ROAD_WALK) && good_place(nx, nz) && habitat(nx, nz) == habitat(x, z))
+            {
+                x = nx;
+                z = nz;
+            }
+        }
+        add_place(x, z, 0);
+    }
+    for (unsigned i = 0; i < sizeof(wanted) / sizeof(wanted[0]); i++)
+        beside(wanted[i].x, wanted[i].z, wanted[i].kind);
     for (int gz = 0; gz * SPACING + 8 < OUTDOOR_DEPTH; gz++)
         for (int gx = 0; gx * SPACING + 8 < REGION_WIDTH; gx++)
-            for (int i = 0; i < 12 && count < CAMP_MAX; i++)
+            for (int i = 0; i < 40 && count < CAMP_MAX; i++)
             {
                 uint32_t r = scramble(gx * 7919 + gz * 104729 + i * 31 + 5);
-                int x = gx * SPACING + 3 + (int)(r % 4), z = gz * SPACING + 3 + (int)(r / 7 % 4);
-                if (!good_place(x, z))
-                    continue;
-                bool crowded = false;
-                for (int k = 0; k < FIXED; k++)
-                    crowded |= distance2(x, z, camps[k].x, camps[k].z) < 10 * 10;
-                if (crowded)
+                int x = gx * SPACING + (int)(r % 10), z = gz * SPACING + (int)(r / 16 % 10);
+                if (crowded(x, z, 7) || !good_place(x, z) || near_road(x, z, ROAD_CAMP))
                     continue;
                 add_place(x, z, scramble(r + 99));
                 break;
@@ -459,15 +523,40 @@ void camps_killed(NetParty *p, int mob)
     p->camps.rest[mob] = 90;
 }
 
-// Akit megütöttek, az támad. Hogy a fajtársai is, az a fajon múlik. A kazamata
-// őrei mindig együtt mozdulnak.
+static int hunters(const NetParty *p, int player)
+{
+    int n = 0;
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        n += p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player;
+    return n;
+}
+
+static bool on_road(const PlayerPacket *a) { return near_road(a->x >> 4, a->y >> 4, 1); }
+
+// A falkából ennyien támadhatnak egyszerre: egyedül kettő, minden közeli társsal
+// eggyel több. Az úton járóra csak egy.
+static int pack_limit(const NetParty *p, int player)
+{
+    const PlayerPacket *a = &p->view.players[player];
+    int limit = 1;
+    if (on_road(a))
+        return limit;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        limit += playing(p, i) && distance2(a->x, a->y, p->view.players[i].x, p->view.players[i].y) < UNSEEN * UNSEEN;
+    return limit;
+}
+
+// Akit megütöttek, az támad. Hogy a táborából segít-e valaki, az a fajon múlik.
+// A kazamata őrei mindig együtt mozdulnak.
 void camps_alert(NetParty *p, int mob, int player)
 {
     if (mob >= BOSS)
         return;
     const ArenaMob *hit = &p->view.mobs[mob];
     bool wild = p->camps.camp[mob] >= 0, social = !wild || mob_social(hit->kind);
-    int helpers = 0;
+    int helpers = 0, room = CAMP_SLOTS;
+    if (wild && social)
+        room = pack_limit(p, player) - hunters(p, player) - (p->minds[mob].state != MOB_HUNT);
     for (int m = 0; m < CAMP_SLOTS; m++)
     {
         const ArenaMob *other = &p->view.mobs[m];
@@ -475,9 +564,10 @@ void camps_alert(NetParty *p, int mob, int player)
         if (!other->hp || mind->state == MOB_HUNT)
             continue;
         if (m != mob && (!social || (p->camps.camp[m] >= 0) != wild
-                         || (wild && mob_base(other->kind) != mob_base(hit->kind))
+                         || (wild && (p->camps.camp[m] != p->camps.camp[mob] || room <= 0))
                          || distance2(other->x, other->y, hit->x, hit->y) > HELP * HELP))
             continue;
+        room -= m != mob;
         mind->state = MOB_HUNT;
         mind->blocked = 0;
         p->target[m] = player;
@@ -560,7 +650,7 @@ static void patrol(NetParty *p, int j)
     int roam = mob_roam(m->kind);
     int x = mind->home_x + (int)rng_range(&p->rng, 0, 2 * roam) - roam;
     int y = mind->home_y + (int)rng_range(&p->rng, 0, 2 * roam) - roam;
-    if (dry(x >> 4, y >> 4) && !sanctuary(habitat(x >> 4, y >> 4)))
+    if (dry(x >> 4, y >> 4) && !sanctuary(habitat(x >> 4, y >> 4)) && !near_road(x >> 4, y >> 4, ROAD_WALK))
     {
         mind->goal_x = x;
         mind->goal_y = y;
@@ -756,7 +846,15 @@ void mob_tick(NetParty *p, int j)
     {
         int who = -1, range = mind->leashed ? mob_notice(m->kind) : 380;
         int d = nearest_player(p, m->x, m->y, &who);
-        if (who >= 0 && d <= range * range && fighter_alive(&p->heroes[who]))
+        if (who >= 0 && d <= range * range && p->camps.camp[j] >= 0)
+        {
+            // Aki már harcol, abba más tábor nem köt bele.
+            if (hunters(p, who))
+                range = -1;
+            else if (range > ROAD_SEEN && on_road(&p->view.players[who]))
+                range = ROAD_SEEN;
+        }
+        if (who >= 0 && range >= 0 && d <= range * range && fighter_alive(&p->heroes[who]))
             camps_alert(p, j, who);
         else if (mind->leashed)
             patrol(p, j);

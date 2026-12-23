@@ -161,6 +161,9 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
   mutatja, a vadonban követ. Megérintve naggyá nyílik, fent az Itt és a Világ
   gomb vált. SELECT bárhonnan, szobából is a világtérképet nyitja. A Világ gombot
   újra megnyomva a többi világ térképe jön.
+- Az alsó kijelzőn a fülek fölötti aranycsík az XP: ha megtelik, szintet lépsz. A
+  szinted a kerek térkép alján áll. Az utakon nyugodtan lehet járni, a szörnyek
+  a vadonban laknak.
 - A világtérképre bökve saját jelet teszel le, a jelre bökve leveszed. A pontsor a
   járható úton vezet oda, hidakon, réveken, barlangokon és portálokon át.
 - A Napló fülön három küldetésszál van. Nyiss meg egyet,
