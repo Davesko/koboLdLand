@@ -44,6 +44,8 @@
 #define QUICK_Y       113
 #define QUICK_H       39
 #define TAB_Y         157
+#define XP_Y          152 // Az XP-csík a fülek fölött, teljes szélességben
+#define XP_SHOWN      110 // Ennyi képkockáig villog a friss XP
 #define NOTICE_FRAMES 100
 
 // A Mentés gomb a Menü fül alján
@@ -103,6 +105,9 @@ static int clock_frames;
 
 // A legutóbb kirajzolt állapot: csak a változás rajzolódik újra.
 static int drawn_skill[SKILL_SLOTS], drawn_life, drawn_smoke, drawn_potion, drawn_sky;
+static int drawn_xp, drawn_level; // Csíkhossz képpontban
+static uint32_t seen_xp, gained;  // A legutóbb látott XP, és amennyi most jött
+static int seen_level, gain_left;
 static char drawn_text[64];
 
 static void find_ring(void)
@@ -702,7 +707,7 @@ static void draw_gather(void)
 {
     int from, to;
     gather_window(&from, &to);
-    ui_background(SHEET_PLAY, 57, 134, 142, 22);
+    ui_background(SHEET_PLAY, 57, 134, 142, XP_Y - 134);
     ui_fill(64, 140, 128, 11, UI_INK);
     ui_fill(65, 141, 126, 9, UI_EMPTY);
     ui_fill(65 + 126 * from / 1000, 141, 126 * (to - from) / 1000, 9, gather_now() ? UI_SMOKE : UI_SMOKE_DARK);
@@ -737,7 +742,7 @@ static void draw_ring(int life, int smoke)
 
 static void draw_ribbon(const char *text, bool is_notice)
 {
-    ui_background(SHEET_PLAY, 57, 134, 142, 22);
+    ui_background(SHEET_PLAY, 57, 134, 142, XP_Y - 134);
     ui_text_center(MAP_X, 139, text, is_notice ? UI_LIFE_DARK : UI_INK, false);
 }
 
@@ -1000,6 +1005,51 @@ static int arc_level(int value, int max)
     return max > 0 ? value * RING_LEVELS / max : 0;
 }
 
+// Az aranycsík a következő szintig telik, a friss rész egy ideig fehér. A szint
+// a gyűrű alján, a két ív közötti résben áll.
+static void draw_xp(const Progress *p, bool all)
+{
+    uint32_t next = xp_to_next(p->level);
+    if (p->level != seen_level || p->xp != seen_xp)
+    {
+        // Belépéskor és karakterváltáskor ne villanjon.
+        if (seen_level && (p->level > seen_level || (p->level == seen_level && p->xp > seen_xp)))
+        {
+            gained = p->level > seen_level ? p->xp : p->xp - seen_xp + (gain_left ? gained : 0);
+            gain_left = XP_SHOWN;
+        }
+        else
+            gain_left = 0;
+        seen_level = p->level;
+        seen_xp = p->xp;
+    }
+    else if (gain_left)
+        gain_left--;
+    int full = next ? (int)((uint64_t)p->xp * UI_WIDTH / next) : UI_WIDTH;
+    int fresh = gain_left && next ? (int)((uint64_t)gained * UI_WIDTH / next) + 1 : 0;
+    if (fresh > full)
+        fresh = full;
+    int state = full * 512 + fresh;
+    if (all || state != drawn_xp)
+    {
+        ui_fill(0, XP_Y, UI_WIDTH, 5, UI_INK);
+        ui_fill(0, XP_Y + 1, UI_WIDTH, 3, UI_EMPTY);
+        ui_fill(0, XP_Y + 1, full - fresh, 3, UI_GOLD);
+        ui_fill(full - fresh, XP_Y + 1, fresh, 3, UI_WHITE);
+        for (int i = 1; i < 10; i++) // Tizedek, hogy ránézésre leolvasható legyen
+            ui_fill(i * UI_WIDTH / 10, XP_Y + 1, 1, 3, UI_INK);
+    }
+    drawn_xp = state;
+    if (all || p->level != drawn_level)
+    {
+        char text[8];
+        ui_background(SHEET_PLAY, MAP_X - 7, 126, 14, 9);
+        snprintf(text, sizeof(text), "%d", p->level);
+        ui_text_center(MAP_X, 126, text, GOLD, true);
+    }
+    drawn_level = p->level;
+}
+
 static void draw_play(const Hero heroes[], int count, int local, bool all)
 {
     const Hero *hero = &heroes[local];
@@ -1030,6 +1080,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         draw_ring(life, smoke);
     drawn_life = life;
     drawn_smoke = smoke;
+
+    draw_xp(&hero->progress, all);
 
     int sky = sky_phase();
     if (all || sky != drawn_sky)
@@ -1087,6 +1139,13 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
             text=line;
         }
         else if(inside && party->wave==3) text="Megtisztítva";
+    }
+    static char xp_line[48];
+    if(gain_left && !notice_left && !inside && !ready)
+    {
+        uint32_t next=xp_to_next(hero->progress.level);
+        if(next) snprintf(xp_line,sizeof(xp_line),"+%u XP, még %u",(unsigned)gained,(unsigned)(next-hero->progress.xp));
+        if(next) text=xp_line;
     }
     if(aiming>=0) text="Hova? Bökj a térképre";
     else if(signal_text) text=signal_text;

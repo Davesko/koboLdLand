@@ -333,6 +333,65 @@ static void test_crafts(void)
     assert(seen == WIRE_ALL && !memcmp(&other.craft, &v->craft, sizeof(other.craft)));
 }
 
+static int hunting(int player)
+{
+    int n = 0;
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        n += v->mobs[m].hp && party.minds[m].state == MOB_HUNT && party.target[m] == player;
+    return n;
+}
+
+static int road_far(int x, int z)
+{
+    int best = 1000;
+    for (int dz = -6; dz <= 6; dz++)
+        for (int dx = -6; dx <= 6; dx++)
+            if (world_ground(x+dx, z+dz) == GROUND_PATH && dx*dx + dz*dz < best) best = dx*dx + dz*dz;
+    return best;
+}
+
+// Az úton nyugodtan lehet járni, és harc közben más tábor nem köt bele a játékosba.
+static void test_roads(void)
+{
+    int close = 0;
+    for (int c = 0; c < camp_count(); c++) close += road_far(camp_at(c)->x, camp_at(c)->z) < 3*3;
+    assert(close <= 8); // Csak ahol a hely túl szűk
+    memset(in, 0, sizeof(in));
+    begin(9);
+    join(0, CLASS_WARRIOR, ITEM_SWORD, 0, 0);
+    // Zöldhontól északra, az úton fel és alá.
+    int fights = 0;
+    for (int f = 0; f < 60*60; f++)
+    {
+        int z = f*2 % (20*16*2);
+        in[0].y = 22*16 + (z < 20*16 ? z : 40*16 - z);
+        int x = 60; // Az út kanyarog
+        while (x < 75 && world_ground(x, in[0].y/16) != GROUND_PATH) x++;
+        in[0].x = x*16 + 8;
+        assert(world_ground(in[0].x/16, in[0].y/16) == GROUND_PATH);
+        tick(1);
+        fights += hunting(0) > 0;
+        assert(hunting(0) <= 1);
+    }
+    assert(!fights);
+    // Egy magányos farkassal harcol, közben egy másik tábor lakója mellé kerül.
+    int camp = pack_of(MOB_WOLF, 1);
+    begin(9);
+    int m = visit(camp, 0), other = -1;
+    tick(5);
+    assert(hunting(0) == 1);
+    for (int k = 0; k < CAMP_SLOTS; k++)
+        if (v->mobs[k].hp && party.camps.camp[k] >= 0 && party.camps.camp[k] != camp) other = k;
+    assert(other >= 0 && party.minds[m].state == MOB_HUNT);
+    v->mobs[other].x = in[0].x + 20;
+    v->mobs[other].y = in[0].y;
+    tick(5);
+    assert(hunting(0) == 1 && party.minds[other].state != MOB_HUNT);
+    // Akit megüt, az persze visszaüt.
+    camps_alert(&party, other, 0);
+    assert(hunting(0) == 2);
+}
+
 static void test_camps(void)
 {
     assert(camp_count() > 1000);
@@ -382,11 +441,23 @@ static void test_camps(void)
     in[0].x += 48; tick(20); in[0].x -= 96; tick(20);
     for (int k = 0; k < n; k++) assert(camp_slot(&party,camp,k) == slot[k]);
 
-    // Közelről az egész falka támad, elfutva hazamennek és meggyógyulnak.
+    // Közelről a falkából egyszerre csak ketten támadnak, elfutva hazamennek és meggyógyulnak.
     begin(9);
-    m = visit(camp, 40);
+    visit(camp, 40);
     tick(5);
-    for (int k = 0; k < n; k++) assert(party.minds[camp_slot(&party,camp,k)].state == MOB_HUNT);
+    assert(hunting(0) == 2);
+    for (int k = 0; k < n; k++)
+        if (party.minds[camp_slot(&party,camp,k)].state == MOB_HUNT) m = camp_slot(&party,camp,k);
+    for (int f = 0; f < 600; f++) { party.heroes[0].hp = 500; tick(1); assert(hunting(0) <= 2); }
+    // A többiek csak akkor jönnek, ha ez a kettő már elesett.
+    party.enemy[m].hp = 0;
+    tick(60);
+    assert(hunting(0) == 1);
+    begin(9);
+    visit(camp, 40);
+    tick(5);
+    for (int k = 0; k < n; k++)
+        if (party.minds[camp_slot(&party,camp,k)].state == MOB_HUNT) m = camp_slot(&party,camp,k);
     assert(party_in_fight(&party, 0));
     party.enemy[m].hp /= 2;
     in[0].x += 10*16;
@@ -1144,6 +1215,7 @@ int main(void)
             }
     test_crafts();
     test_camps();
+    test_roads();
     test_rare();
     test_trial();
     test_loot();

@@ -116,6 +116,11 @@ lusta. A csapatban élők egymásnak is segítenek, a többi csak magáért harc
 vidéknek saját szinttartománya van, a belépéstől befelé erősödik. Minden vidéken él
 egy ritka, nevesített szörny is, a térképen ezüst pont jelzi.
 
+**[ELDÖNTVE]** Az utak biztonságosak: a táborok az utaktól távolabb vannak, a lakóik
+nem járnak oda, és az úton menőt csak egészen közelről veszik észre. Aki már harcol,
+abba más tábor nem köt bele. Egy falkából egyszerre ketten támadnak, minden közeli
+társsal eggyel többen, az úton járóra csak egy. Akit megütsz, az mindig visszaüt.
+
 **Saját fogások [KIPRÓBÁLÁS ALATT]** (`source/feats.c`) Több fajnak van olyan
 mozdulata, amire más a jó válasz:
 
