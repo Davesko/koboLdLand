@@ -761,9 +761,9 @@ void spells_draw(const Hero *me, int frame)
         int32_t z = me->z + cosLerp(me->yaw) / 4 + sinLerp(me->yaw) / 3, y = me->y + FX(1.25);
         gfx_glow(true);
         solid(8);
-        gfx_color(ready ? WHITE : charge >= HOLD_FRAMES ? FIRE : GOLDEN, 31);
-        gfx_billboard(x, y, z, ready ? 1500 + (frame & 2) * 260 : 300 + fx_clamp(charge, 0, HOLD_FRAMES) * 18,
-                      TILE_SPARK);
+        gfx_color(WHITE, 31);
+        if (ready) // Addig a fegyvere mutatja, hol tart (weapons.c)
+            gfx_billboard(x, y, z, 1500 + (frame & 2) * 260, TILE_SPARK);
         glass(18, 38);
         int32_t r = ready ? FX(0.75) : FX(1.3) - fx_clamp(charge, 0, HOLD_FRAMES) * 70;
         ground_ring(me->x, me->z, r - 330, r, 330, ready ? WHITE : GOLDEN);
