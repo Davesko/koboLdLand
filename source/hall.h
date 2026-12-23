@@ -7,6 +7,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "net.h"
+
 typedef enum
 {
     GOAL_NONE,
@@ -45,7 +47,7 @@ typedef struct
     uint8_t taken;  // Kész pontok bitjei
     uint8_t blow, span; // A készülő csapás és a teljes ideje
     uint8_t shield; // 1: amíg a segítői élnek, a főellenség nem sebezhető
-    int8_t spots[3][2]; // A csapás helyei a csarnok közepétől, 2 egységenként
+    int8_t spots[NET_MAX_PLAYERS][2]; // A csapás helyei a csarnok közepétől, 2 egységenként
 } HallView;
 
 struct NetParty;

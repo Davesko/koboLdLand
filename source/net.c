@@ -3,9 +3,11 @@
 #include "paint.h"
 #include "pets.h"
 #include "wire.h"
+#include <stddef.h>
 #include <stdio.h>
 
 #include <string.h>
+#include <time.h>
 
 #include <nds.h>
 #include <dswifi9.h>
@@ -104,6 +106,7 @@ void net_art(int place, const uint8_t *from)
 static void begin_party(uint32_t start)
 {
     party_init(&party, start);
+    grades_week(&party, time(NULL) / (7 * 24 * 60 * 60));
     party_welcome(&party, local_slot, &mine);
 }
 
@@ -152,23 +155,28 @@ static void next_paint(void)
 
 // Minden válaszban elmegy a karakterem egy darabja. Körönként új pillanatkép,
 // utána a festésem egy része. Amíg csatlakozom, a gazdának csak az állásom kell.
+// A gazda állására viszont senki sem kíváncsi, ő a külsejével kezdi.
+enum { HOST_ROUND = 53, GUEST_ROUND = 67 };
 static void next_piece(void)
 {
-    enum { ROUND = 59 }; // Prím, ahogy a PIECES is
     static uint8_t pieces[PIECE * PIECES];
+    int first = want_host ? PIECE_WORN : 0;
+    int round = want_host ? HOST_ROUND : GUEST_ROUND; // Prímek, ahogy a PIECES is
+    if (next_part < first)
+        next_part = first;
     if (next_part >= PIECES)
         next_paint();
     else
     {
-        if (!next_part)
+        if (next_part == first)
             carry_pack(&mine, &outfit, pieces);
         me.page = 0;
         me.part = next_part;
         memcpy(me.piece, pieces + PIECE * next_part, PIECE);
     }
     bool painted = outfit.faces && state != NET_JOINING;
-    if (++next_part >= (painted ? ROUND : PIECES))
-        next_part = 0;
+    if (++next_part >= (painted ? first + round : PIECES))
+        next_part = first;
 }
 
 static uint8_t full_set; // SET_, a gazdának a work felső bitjeiben
@@ -233,6 +241,19 @@ bool net_give(const Item *item, int to)
 void net_pets(int mount, int pet)
 {
     me.pet = PET_BYTE(mount, pet);
+}
+
+void net_den(int host, const DenLook *look)
+{
+    me.den = host;
+    outfit.den = *look;
+}
+
+void net_mate(int species, int hue, int level)
+{
+    me.mate = species;
+    me.mate_hue = hue;
+    me.mate_level = level;
 }
 
 void net_controls(int action, bool change_zone)
@@ -537,6 +558,12 @@ static bool take_parts(void)
             continue; // Ha a gazda épp nem lát minket, a mi helyünkön nullák állnak
         if (!wire_unpack(&parts[part], &party.view))
             continue;
+        if (part == 0)
+        {
+            // Amit csak a gazdának küldünk, azt nem kapjuk vissza.
+            enum { SECRET = offsetof(PlayerPacket, attack) };
+            memcpy((uint8_t *)&party.view.players[local_slot] + SECRET, (uint8_t *)&me + SECRET, sizeof(me) - SECRET);
+        }
         last[part] = parts[part].sequence;
         parts_seen |= BIT(part);
         alive = true;
@@ -787,7 +814,7 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
     {
         static WirePacket packet;
         wire_pack(&party.view, wire_turn(next_turn), &packet);
-        next_turn = (next_turn + 1) % 10;
+        next_turn = (next_turn + 1) % WIRE_ROUND;
         Wifi_MultiplayerHostCmdTxFrame(&packet, sizeof(packet));
     }
     else

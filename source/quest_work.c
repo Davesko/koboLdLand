@@ -4,7 +4,6 @@
 
 #include "creature.h"
 #include "effects.h"
-#include "events.h"
 #include "fx.h"
 #include "gfx.h"
 #include "panel.h"
@@ -28,16 +27,11 @@ typedef struct
 
 static Job job;
 static struct { int line, score, tries, wait; } report; // Amíg a gazda el nem hiszi
-static int32_t cart_x, cart_z;
-static int16_t cart_yaw;
-static bool cart_moving;
-static EventView known;
 
 void quest_work_reset(void)
 {
     quest_game_close();
     report.tries = 0;
-    known = (EventView){ 0 };
 }
 
 static const Journal *journal(void) { return &net_party()->rewards[net_local_slot()].journal; }
@@ -151,7 +145,7 @@ static void send_report(void)
 
 const char *quest_work_hint(const Hero *h)
 {
-    static const char *const names[2][GAME_COUNT] = {
+    static const char *const names[2][TASK_COUNT] = {
         { "", "A: Gatyahalászat", "A: Szív kiolvasztása", "A: Csontok összerakása", "A: Bőrönd felnyitása",
           "A: Megnyúzás", "A: Sorompó festése", "A: Kulcs kicsenése" },
         { "", "A: Mit evett meg?", "A: Fagyott zsebek", "A: Csontleltár", "A: Ládája felnyitása", "A: Megnyúzás", "", "" },
@@ -160,96 +154,7 @@ const char *quest_work_hint(const Hero *h)
     return !report.tries && job_here(h, &found) ? names[found.elite][found.game] : NULL;
 }
 
-// --- Világesemények ------------------------------------------------------------------
-
-static bool event_near(const Hero *h, int32_t range)
-{
-    const EventView *e = &net_party()->craft.event;
-    if (!e->kind || fx_beyond(e->x * 256 - h->x, e->y * 256 - h->z, range))
-        return false;
-    Area a = area_at(h->x >> 12, h->z >> 12), b = area_at(e->x / 16, e->y / 16);
-    return a.x == b.x && a.z == b.z;
-}
-
-static void tell_news(const EventView *e)
-{
-    static const char *const start[HAPPEN_COUNT] = {
-        "", "Szekeret rabolnak a közelben!", "Behajtó libák! Három turnus", "Valami nagy jár a közelben",
-        "Kincsvakond! Kapd el!",
-    };
-    static const char *const won[HAPPEN_COUNT] = {
-        "", "Célba ért. A ló is előkerült", "Az összes tartozás törölve", "Ledőlt. Többen fizetnek érte", "Megvan a vakond kincse!",
-    };
-    static const char *const lost[HAPPEN_COUNT] = {
-        "", "A szekérnek annyi", "A libák mást is felkeresnek", "Az óriás hazament aludni", "A vakond elásta magát",
-    };
-    if (e->kind != known.kind)
-        panel_notice(e->phase == PHASE_ESCORT ? "Kísérd el a szekeret!" : start[e->kind]);
-    else if (e->phase != known.phase)
-        panel_notice(e->phase == PHASE_WON ? won[e->kind] : e->phase == PHASE_LOST ? lost[e->kind]
-                     : e->phase == PHASE_ESCORT ? "Megmenekült! Kísérd el" : "Lesben álltak! Védd meg");
-    else if (e->kind == HAPPEN_GEESE && e->value != known.value)
-        panel_notice(e->value == EVENT_WAVES ? "Jön az utolsó turnus" : "Jön a második turnus");
-    else
-        return;
-    sfx_play(e->phase == PHASE_WON ? SFX_BLESS : SFX_READY, 0);
-}
-
-const char *quest_work_event(const Hero *h)
-{
-    static char line[48];
-    const EventView *e = &net_party()->craft.event;
-    if (e->phase >= PHASE_WON || !event_near(h, FX(20)))
-        return NULL;
-    int left = e->left * 4;
-    switch (e->kind)
-    {
-        case HAPPEN_CART:
-            if (e->phase == PHASE_ESCORT)
-                snprintf(line, sizeof(line), "Kísérd a szekeret %d:%02d", left / 60, left % 60);
-            else
-                snprintf(line, sizeof(line), "Szekér: még %d%%", e->value);
-            return line;
-        case HAPPEN_GEESE:
-            snprintf(line, sizeof(line), "%d/%d. turnus %d:%02d", e->value, EVENT_WAVES, left / 60, left % 60);
-            return line;
-        case HAPPEN_MOLE:
-            snprintf(line, sizeof(line), "Kincsvakond %d:%02d", left / 60, left % 60);
-            return line;
-        default:
-            return NULL; // Az óriásnál a neve a fontos
-    }
-}
-
-void quest_work_update(const Hero *h)
-{
-    const EventView *e = &net_party()->craft.event;
-    send_report();
-    bool changed = e->kind != known.kind || e->phase != known.phase || e->value != known.value;
-    if (e->kind && event_near(h, FX(40)))
-    {
-        if (changed)
-            tell_news(e);
-        known = *e;
-    }
-    else if (!e->kind)
-        known = *e;
-    if (e->kind != HAPPEN_CART)
-        return;
-    // A gazda ritkán küldi a helyét, ezért simítva gurul.
-    int32_t dx = e->x * 256 - cart_x, dz = e->y * 256 - cart_z;
-    cart_moving = e->phase == PHASE_ESCORT && fx_beyond(dx, dz, FX(0.02));
-    if (fx_beyond(dx, dz, FX(3)))
-    {
-        cart_x += dx;
-        cart_z += dz;
-        return;
-    }
-    if (cart_moving && fx_beyond(dx, dz, FX(0.05)))
-        cart_yaw = fx_heading(dx, dz);
-    cart_x += dx / 12;
-    cart_z += dz / 12;
-}
+void quest_work_update(void) { send_report(); }
 
 // --- Rajz ----------------------------------------------------------------------------
 
@@ -266,7 +171,7 @@ static void draw_barrier(const Hero *h)
             {
                 probe.stage[line] = stage;
                 const Quest *q = journal_current(&probe, line);
-                if (q && q->game == GAME_PAINT)
+                if (q && q->game == TASK_PAINT)
                     break;
             }
             if (stage < STAGES)
@@ -297,16 +202,13 @@ void quest_work_draw(const Hero *h, const Camera *camera, int frame)
     for (int line = 0; line < LINES; line++)
     {
         const Quest *q = journal_current(journal(), line);
-        if (!q || q->game != GAME_SNEAK || journal_ready(journal(), line))
+        if (!q || q->game != TASK_SNEAK || journal_ready(journal(), line))
             continue;
         center(line, &x, &z);
         if (!fx_beyond(x - h->x, z - h->z, SEEN) && gfx_visible(x, z, FX(2)))
             quest_draw_sleeper(x, world_height(x, z), z, fx_heading(h->x - x, h->z - z), frame);
     }
     draw_barrier(h);
-    const EventView *e = &net_party()->craft.event;
-    if (e->kind == HAPPEN_CART && event_near(h, SEEN) && gfx_visible(cart_x, cart_z, FX(3)))
-        quest_draw_cart(e->value, cart_x, world_height(cart_x, cart_z), cart_z, cart_yaw, cart_moving, frame);
     if (quest_game_shown())
         quest_draw_clue(quest_game_clue(), job.x, world_height(job.x, job.z), job.z, camera->yaw, frame);
 }

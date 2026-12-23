@@ -7,15 +7,15 @@ int search_game(int kind)
     switch (kind)
     {
         case MOB_SLIME: case MOB_SPORE: case MOB_PUFFER:
-            return GAME_SCRUB; // Ami benne van, azt ki kell halászni
+            return TASK_SCRUB; // Ami benne van, azt ki kell halászni
         case MOB_FROST: case MOB_WARDEN_ICE:
-            return GAME_ICE;
+            return TASK_ICE;
         case MOB_BONES:
-            return GAME_BONES;
+            return TASK_BONES;
         case MOB_WOLF: case MOB_LYNX: case MOB_RIMEWOLF: case MOB_HART: case MOB_MAGMA: case MOB_BAT:
-            return GAME_PEEL; // Akinek jó a bőre
+            return TASK_PEEL; // Akinek jó a bőre
         default:
-            return GAME_LOCK; // A többi zárt ládában hordja a zsákmányát
+            return TASK_LOCK; // A többi zárt ládában hordja a zsákmányát
     }
 }
 

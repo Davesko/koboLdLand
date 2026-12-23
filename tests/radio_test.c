@@ -117,7 +117,7 @@ static void host(void)
     net_art(PAINT_HEAD, NULL);
     net_art(PAINT_BODY, drawing(3));
     net_host();
-    NetPosition at[3] = { { 68 * 16, 48 * 16 } };
+    NetPosition at[NET_MAX_PLAYERS] = { { 68 * 16, 48 * 16 } };
     bool seen = false, painted = false;
     for (int f = 0; f < END; f++)
     {
@@ -158,7 +158,7 @@ static void client(void)
     net_gear(h.equipment, false);
     net_art(PAINT_BODY, drawing(7));
     net_scan();
-    NetPosition at[3] = { [1] = { 69 * 16, 48 * 16 } };
+    NetPosition at[NET_MAX_PLAYERS] = { [1] = { 69 * 16, 48 * 16 } };
     at[0] = at[1];
     bool lost = false, painted = false;
     for (int f = 0; f < END; f++)

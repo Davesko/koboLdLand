@@ -420,8 +420,8 @@ bool town_goal(const Journal *journal, int line, int *x, int *z)
         *z = seat->body_y / 16;
     }
     // A futó világesemény helye, ha arra vár.
-    const EventView *event = &net_party()->craft.event;
-    if (quest->mob == KILL_EVENT && event->kind)
+    const HappenView *event = &net_party()->live.happen;
+    if (quest->mob == KILL_EVENT && event->kind && event->kind != HAPPEN_MERCHANT)
     {
         *x = event->x / 16;
         *z = event->y / 16;
@@ -726,7 +726,7 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
     int16_t yaw = npc->shape == LOOK_CHEST ? 0 : fx_heading(face_x - x, face_z - z);
     if (npc->shape == LOOK_KOBOLD)
     {
-        int number = npc - npcs;
+        int number = npc >= npcs && npc < npcs + town_count ? npc - npcs : 7;
         KoboldLook look = look_folk(npc->breed, npc->hair, npc->skin, number + npc->coat);
         Item worn[SLOT_COUNT] = { 0 };
         worn[SLOT_BODY] = (Item){ .base_id = npc->body, .rarity = npc->line >= 0 ? RARITY_HEROIC : 0 };
@@ -773,6 +773,12 @@ void town_push_out(int32_t *x, int32_t *z)
         *x += dx * (limit - distance) / distance;
         *z += dz * (limit - distance) / distance;
     }
+}
+
+void town_draw_one(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t face_z, int frame)
+{
+    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(6) | POLY_FOG);
+    draw_npc(npc, x, z, face_x, face_z, frame);
 }
 
 void town_draw(int32_t x, int32_t z, int frame)

@@ -288,7 +288,9 @@ static void measure(int players, const int *classes, const char *name)
         enum { RUNS = 30 };
         for (int run = 0; run < RUNS; run++)
         {
-            Bot bots[3] = { { pct, -1, false, 0 }, { pct, -1, false, 0 }, { pct, -1, false, 0 } };
+            Bot bots[NET_MAX_PLAYERS];
+            for (int i = 0; i < NET_MAX_PLAYERS; i++)
+                bots[i] = (Bot){ pct, -1, false, 0 };
             begin(players, classes, 100 + run);
             srand(run);
             for (int f = 0; f < 300 && b->state == BOSS_SLEEP; f++)
@@ -319,7 +321,7 @@ static void measure(int players, const int *classes, const char *name)
 int main(int argc, char **argv)
 {
     world_init();
-    static const struct { int count, classes[3]; const char *name; } teams[] = {
+    static const struct { int count, classes[NET_MAX_PLAYERS]; const char *name; } teams[] = {
         { 1, { CLASS_WARRIOR }, "Harcos" },
         { 1, { CLASS_HUNTER }, "Vadász" },
         { 1, { CLASS_MAGE }, "Mágus" },
@@ -329,6 +331,7 @@ int main(int argc, char **argv)
         { 2, { CLASS_WARRIOR, CLASS_MAGE }, "Harcos+Mágus" },
         { 3, { CLASS_WARRIOR, CLASS_HUNTER, CLASS_SHAMAN }, "Harcos+Vadász+Sámán" },
         { 3, { CLASS_ROGUE, CLASS_WARDEN, CLASS_MAGE }, "Árnyék+Rúna+Mágus" },
+        { 4, { CLASS_WARRIOR, CLASS_HUNTER, CLASS_MAGE, CLASS_SHAMAN }, "Négyen" },
     };
     if (argc > 1)
     {

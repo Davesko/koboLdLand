@@ -41,10 +41,10 @@ static int free_place(NetParty *p, int j)
     uint8_t slot;
     if (p->camps.camp[j] >= 0)
         return camps_room(p, p->area >= 0 ? WAVE_COUNT : 0, 1, &slot) ? slot : -1;
-    bool event = events_holds(p, j);
-    for (int m = 0; m < EVENT_SLOTS; m++)
+    // Eseménynél a kölcsönkapott helyek egyike, kazamatában a hullámé.
+    int first = p->camps.camp[j] == CAMP_LENT ? p->happen.first : 0;
+    for (int k = first; k < first + HAPPEN_PACK; k++)
     {
-        int k = event ? p->events.slot[m] : m;
         if (k != j && !p->view.mobs[k].hp)
             return k;
     }

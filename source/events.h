@@ -1,10 +1,7 @@
-// Világesemények: a nyílt világban néha történik valami a játékosok közelében.
-// Egyszerre egy, a gazda számolja, és mindenki látja (CraftView.event).
-//
-//  Szekér: útonállók rabolják. Ha elűzték őket, el kell kísérni egy darabon.
-//  Libák:  három hullám behajtó, akik nem mennek haza.
-//  Óriás:  magányos, elit vándor.
-//  Vakond: menekül a kincsével, amíg le nem jár az ideje.
+// Az élő világ: időnként történik valami a játékosok közelében. Kocsmai verekedés,
+// karavántámadás, kóborló óriás, az éjféli kereskedő, libahad vagy kincsvakond.
+// A karavánt két hullám után el is kell kísérni, félúton lesben állnak. Egyszerre egy esemény
+// van, a gazda számolja, a szörnyei egy lefoglalt táborhelyen élnek.
 
 #ifndef EVENTS_H
 #define EVENTS_H
@@ -12,35 +9,51 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "rng.h"
+#define HAPPEN_PACK 3 // Ennyi szörnye lehet egyszerre
 
-enum { HAPPEN_NONE, HAPPEN_CART, HAPPEN_GEESE, HAPPEN_GIANT, HAPPEN_MOLE, HAPPEN_COUNT };
-enum { PHASE_FIGHT, PHASE_ESCORT, PHASE_WON, PHASE_LOST };
-
-#define EVENT_NEAR    (24 * 16) // Ennyin belül vesz részt valaki
-#define EVENT_ESCORT  (7 * 16)  // A szekér csak akkor indul, ha van mellette valaki
-#define EVENT_WAVES   3
-#define EVENT_SLOTS   3         // Ennyi ellenfele lehet egyszerre
-#define EVENT_FIRST   150       // Másodperc az első eseményig
-#define EVENT_OFF     0xffff
-
-struct NetParty;
+typedef enum { HAPPEN_NONE, HAPPEN_BRAWL, HAPPEN_CARAVAN, HAPPEN_GIANT, HAPPEN_MERCHANT, HAPPEN_GEESE,
+               HAPPEN_MOLE, HAPPENS } HappenKind;
+typedef enum { HAPPEN_CALL, HAPPEN_RUN, HAPPEN_ROLL, HAPPEN_WON, HAPPEN_LOST } HappenState;
 
 typedef struct
 {
-    Rng rng;            // Saját, hogy a harc véletlenjét ne zavarja
-    uint16_t wait;      // Másodperc a következőig, EVENT_OFF: soha
-    uint16_t left;      // Másodperc a mostani végéig
-    uint8_t clock, last, alone, wave, step;
-    uint16_t road, done; // A szekér útja és ami megvan belőle, 1/16 mezőben
-    int8_t way_x, way_z;
-    int16_t from_x, from_y;
-    uint8_t slot[EVENT_SLOTS]; // Az ellenfelei a mobs tömbben
-} EventHost;
+    uint8_t kind, state;
+    uint8_t wave;    // Ennyi hullám van meg
+    uint8_t life;    // A karaván állapota, százalék
+    uint8_t left;    // Másodperc / 2
+    uint8_t serial;  // Minden eseménnyel nő, a kereskedő kínálata is ebből jön
+    int16_t x, y;    // 16 egység egy mező
+} HappenView;
 
-void events_reset(struct NetParty *party);
-bool events_holds(const struct NetParty *party, int mob); // A hely most az eseményé
-bool events_start(struct NetParty *party, int kind, int guide); // Hamis, ha nincs hely
-void events_tick(struct NetParty *party);
+// Nem megy át a hálózaton.
+typedef struct
+{
+    uint8_t first;  // Az első lefoglalt szörnyhely, 0: egyik sem
+    uint8_t clock;
+    uint16_t wait;  // Másodperc a következőig
+    uint16_t left;  // Másodperc a végéig
+    int16_t goal_x, goal_y;
+    // A karaván útja és ami megvan belőle egységben. 0: nem fér el, egy helyben marad.
+    uint16_t road, done;
+    int16_t from_x, from_y;
+    int8_t way_x, way_y;
+    uint8_t step;
+    uint8_t sold[4]; // Játékosonként a már megvett sorok bitjei
+} HappenBrain;
+
+#define HAPPEN_WAVES  3
+#define HAPPEN_ESCORT (7 * 16) // A karaván csak akkor indul, ha van mellette valaki
+#define MERCHANT_ROWS 4
+#define MERCHANT_NEAR 40 // Ennyin belül lehet nála vásárolni
+
+struct NetParty;
+
+void events_reset(struct NetParty *p);
+void events_tick(struct NetParty *p);
+bool events_start(struct NetParty *p, HappenKind kind, int who); // Hamis, ha most nincs rá hely
+void events_buy(struct NetParty *p, int i, int row);
+int merchant_price(int row);
+int merchant_paint(int serial); // A mai ritka festék
+const char *happen_name(int kind);
 
 #endif

@@ -263,7 +263,7 @@ bool blow_hits(const HallView *h, int boss_x, int boss_z, int x, int z)
         case BLOW_CROSS: return abs(x) < BLOW_CROSS_R || abs(z) < BLOW_CROSS_R;
         case BLOW_HALF:  return x * h->spots[0][0] + z * h->spots[0][1] > 0;
         case BLOW_MARKS:
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < NET_MAX_PLAYERS; i++)
             {
                 int a = x - h->spots[i][0] * 2, b = z - h->spots[i][1] * 2;
                 if (a * a + b * b <= BLOW_MARK_R * BLOW_MARK_R)

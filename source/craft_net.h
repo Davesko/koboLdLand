@@ -26,18 +26,10 @@ typedef struct
     uint8_t body_level, body_left; // body_level: MOB_ELITE bittel, mint az ArenaMob
 } CraftSeat;
 
-// A nyílt világ éppen futó eseménye, lásd events.c.
-typedef struct
-{
-    uint8_t kind, phase, value, left; // left: 4 másodpercenként fogy
-    int16_t x, y;
-} EventView;
-
 typedef struct
 {
     CraftSeat seats[NET_MAX_PLAYERS];
     uint8_t taken[NODE_MAX / 8]; // Üres lelőhelyek bitjei
-    EventView event;
 } CraftView;
 
 // Amikor nincs mit adni: a játékos gépe ezekből ír üzenetet.

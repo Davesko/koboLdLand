@@ -25,7 +25,7 @@
 
 // --- Amit a képernyők a játék többi részétől kapnának ----------------------
 
-static HostPacket packet = { .rewards[0].garas = 140 };
+HostPacket packet = { .rewards[0].garas = 140 };
 Stable stable_mine;
 const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
@@ -71,7 +71,7 @@ static void begin(int columns, int rows, int32_t up)
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK);
 }
 
-static void save(const char *name)
+void save(const char *name)
 {
     char path[256];
     snprintf(path, sizeof(path), "%s/%s.ppm", folder, name);
@@ -171,7 +171,7 @@ static void gear_sheet(const char *name, int family, int yaw)
     save(name);
 }
 
-static void sub(const char *name)
+void sub(const char *name)
 {
     ui_flush();
     char path[256];
@@ -276,24 +276,6 @@ static void painting(void)
     gfx_paint_use(-1);
 }
 
-void effects_puff(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
-void effects_dust(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
-void ground_ring(int32_t x, int32_t z, int32_t inner, int32_t outer, int32_t lift, rgb color)
-{
-    (void)x; (void)z; (void)inner; (void)outer; (void)lift; (void)color;
-}
-void ground_strip(int x0, int x1, int y0, int y1, int32_t lift, rgb color) { (void)x0; (void)x1; (void)y0; (void)y1; (void)lift; (void)color; }
-void ground_warning(int32_t x, int32_t z, int32_t radius, int done, rgb color) { (void)x; (void)z; (void)radius; (void)done; (void)color; }
-int spells_flash(int mob) { (void)mob; return 0; }
-void hall_boss_shape(const ArenaMob *boss, int frame) { (void)boss; (void)frame; }
-int hall_boss_height(int kind) { (void)kind; return 0; }
-void hall_shield_draw(const ArenaMob *boss, int32_t x, int32_t y, int32_t z) { (void)boss; (void)x; (void)y; (void)z; }
-void effects_burst(int32_t x, int32_t y, int32_t z, rgb color) { (void)x; (void)y; (void)z; (void)color; }
-void effects_rise(int32_t x, int32_t y, int32_t z, int32_t area, int count, rgb color)
-{
-    (void)x; (void)y; (void)z; (void)area; (void)count; (void)color;
-}
-
 // Amit a felső képernyő mutat: a kamera ugyanott áll, ahol a játékban.
 static void stage(int32_t x, int32_t z, int32_t back, int32_t up)
 {
@@ -314,15 +296,15 @@ static void quest_props(void)
     static const uint8_t bodies[] = { 0, MOB_SLIME, MOB_WARDEN_ICE, MOB_BONES, MOB_REEF_CRAB, MOB_MAGMA, 0, 0 };
     int32_t x = FX(68.5), z = FX(132.5), y = world_height(x, z);
     char name[32];
-    for (int game = 1; game < GAME_COUNT; game++)
+    for (int game = 1; game < TASK_COUNT; game++)
     {
         quest_game_open(game, 11 + game, 1, false);
-        for (int f = 0; game == GAME_SNEAK && f < 9000 && quest_game_clue()->eye != 2; f++)
+        for (int f = 0; game == TASK_SNEAK && f < 9000 && quest_game_clue()->eye != 2; f++)
             quest_game_update(&(Input){ 0 });
         stage(x, z, FX(3.4), FX(1.6));
         if (bodies[game])
             creature_corpse(bodies[game], false, x, z, 0);
-        else if (game == GAME_PAINT)
+        else if (game == TASK_PAINT)
             quest_draw_barrier(false, x, y, z);
         else
             quest_draw_sleeper(x, y, z, 20000, 1);
@@ -334,6 +316,9 @@ static void quest_props(void)
     stage(x, z, FX(4.5), FX(2.5));
     quest_draw_cart(100, x, y, z, 6000, true, 40);
     save("szeker");
+    stage(x, z, FX(4.5), FX(2.5));
+    quest_draw_cart(0, x, y, z, 6000, false, 40);
+    save("szeker_borult");
     stage(x, z, FX(5), FX(2));
     quest_draw_barrier(true, x + FX(1.5), y, z);
     creature_corpse(MOB_MOLE, false, x - FX(1.5), z, 0);
@@ -344,17 +329,17 @@ static void quest_props(void)
 // A küldetések kisjátékai, pár mozdulattal megkezdve.
 static void quest_games(void)
 {
-    static const uint8_t strokes[GAME_COUNT][5][4] = { // Honnan hova húz
-        [GAME_SCRUB] = { { 40, 60, 200, 60 }, { 200, 76, 40, 76 }, { 40, 92, 200, 92 }, { 200, 108, 40, 108 }, { 40, 124, 200, 124 } },
-        [GAME_ICE] = { { 60, 60, 60, 60 }, { 60, 60, 60, 60 }, { 60, 60, 60, 60 }, { 110, 90, 110, 90 }, { 130, 90, 130, 90 } },
-        [GAME_BONES] = { { 148, 48, 62, 44 }, { 186, 48, 62, 44 }, { 224, 48, 62, 44 }, { 148, 90, 62, 78 }, { 186, 90, 120, 120 } },
-        [GAME_LOCK] = { { 52, 90, 52, 130 }, { 128, 90, 128, 50 }, { 204, 90, 204, 110 } },
-        [GAME_PEEL] = { { 26, 48, 120, 48 } },
-        [GAME_PAINT] = { { 16, 48, 80, 48 }, { 218, 82, 218, 82 }, { 40, 66, 120, 66 }, { 218, 116, 218, 116 }, { 60, 90, 120, 100 } },
-        [GAME_SNEAK] = { { 22, 100, 22, 100 } },
+    static const uint8_t strokes[TASK_COUNT][5][4] = { // Honnan hova húz
+        [TASK_SCRUB] = { { 40, 60, 200, 60 }, { 200, 76, 40, 76 }, { 40, 92, 200, 92 }, { 200, 108, 40, 108 }, { 40, 124, 200, 124 } },
+        [TASK_ICE] = { { 60, 60, 60, 60 }, { 60, 60, 60, 60 }, { 60, 60, 60, 60 }, { 110, 90, 110, 90 }, { 130, 90, 130, 90 } },
+        [TASK_BONES] = { { 148, 48, 62, 44 }, { 186, 48, 62, 44 }, { 224, 48, 62, 44 }, { 148, 90, 62, 78 }, { 186, 90, 120, 120 } },
+        [TASK_LOCK] = { { 52, 90, 52, 130 }, { 128, 90, 128, 50 }, { 204, 90, 204, 110 } },
+        [TASK_PEEL] = { { 26, 48, 120, 48 } },
+        [TASK_PAINT] = { { 16, 48, 80, 48 }, { 218, 82, 218, 82 }, { 40, 66, 120, 66 }, { 218, 116, 218, 116 }, { 60, 90, 120, 100 } },
+        [TASK_SNEAK] = { { 22, 100, 22, 100 } },
     };
     static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs" };
-    for (int game = 1; game < GAME_COUNT; game++)
+    for (int game = 1; game < TASK_COUNT; game++)
     {
         quest_game_open(game, 11 + game, 1, false);
         for (int k = 0; k < 5; k++)
@@ -380,6 +365,7 @@ static void quest_games(void)
     sub("kisjatek_vege");
     quest_game_close();
 }
+void scenes(void);
 
 int main(int count, char **args)
 {
@@ -388,6 +374,12 @@ int main(int count, char **args)
         return 1;
     ui_init();
     menu_colors();
+    if (getenv("CSAK_JELENET"))
+    {
+        scenes();
+        return 0;
+    }
+    scenes();
     creator();
     painting();
     quest_games();

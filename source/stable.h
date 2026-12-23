@@ -13,6 +13,8 @@ typedef struct
 } Stable;
 extern Stable stable_mine;
 
+// Ami a hős mellett jár: kísérő azonosítója, vagy MATE_WALK(faj, szín, szint).
+#define MATE_WALK(species, hue, level) (16 + (species) + (hue) * 256 + (level) * 65536)
 void stable_init(void);
 bool stable_owns(int animal);                    // PET_BYTE
 int stable_price(int animal);

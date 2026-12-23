@@ -15,7 +15,7 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 
 - **[ELDÖNTVE]** A fő hajtóerő a farmolás és a loot.
 - **[ELDÖNTVE]** Minden végigjátszható egyedül, offline is.
-- **[ELDÖNTVE]** Hárman valós időben látják egymást, együtt küldeteznek és farmolnak.
+- **[ELDÖNTVE]** Legfeljebb négyen valós időben látják egymást, együtt küldeteznek és farmolnak.
 - **[ELDÖNTVE]** Könnyen érthető, de mély: kevés gomb, sok kombináció.
 - **[ELDÖNTVE]** Vannak petek, több város, több kontinens, sok mob és dungeon, XP és szintek.
 - **[ELDÖNTVE]** Nyílt világ felfedezhető helyekkel, zónaváltás nélkül.
@@ -160,9 +160,10 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 | Árnyékpenge | Méreg, kivégzés, eltűnés | Tőr, kard | Bőr |
 | Rúnavár | Véd, összehúz, lefog | Buzogány, balta, pajzs | Lemez |
 
-**Képességfa [KIPRÓBÁLÁS ALATT]** Kasztonként három ág, ágonként három fok, az
-ág végén egy nagy képesség. Az ágak keverhetők. A pontos számok:
-`content/skills.def`.
+**Képességfa [ELDÖNTVE]** Kasztonként három ág, ágonként három képesség és tíz
+passzív hely. A képességek számai: `content/skills.def`, a passzívoké:
+`content/talents.def`, a szabályok: `source/skills.c`, a harci hatások:
+`source/talents.c`.
 
 | Kaszt | Ágak | A nagy képességek |
 | --- | --- | --- |
@@ -173,9 +174,17 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 | Árnyékpenge | Méreg, Árnyék, Pengék | Kivégzés, Éjfél, Vérszomj |
 | Rúnavár | Rúna, Bástya, Föld | Rúnarobbanás, Őreskü, Hegyomlás |
 
-- Egy fokhoz pont, elég szint (1, 4, 8) és az ág előző foka kell. További pontok
-  a rangját növelik 5-ig: rangonként +10% sebzés vagy gyógyítás, a többi
-  hatásnál +10% idő.
+- **[ELDÖNTVE]** Szintenként egy pont, összesen 50. Egy ág 30 pont, így a fő ág a
+  30. szinten lehet teljes, a maradék 20 a másik kettőé.
+- **[ELDÖNTVE]** A fő ágat a pontok döntik el: amelyikbe előbb kerül 15. A nagy
+  képesség a 15. pont. A mellékágak 15 pontnál megállnak.
+- **[ELDÖNTVE]** Ágonként két elágazás van (5 és 20 ponttól): a kettőből csak az
+  egyik vehető fel. A 30. pont a mesterfok, ágonként egy saját új szabály.
+- **[ELDÖNTVE]** Kasztonként egy ágban van olyan hely, ami a közeli társakra is hat.
+- A képességek 3 rangosak: rangonként +15% sebzés vagy gyógyítás, a többi
+  hatásnál +15% idő.
+- **[KIPRÓBÁLÁS ALATT]** Az összes passzív együtt kb. másfélszeres erőt ad. Ez
+  becslés a `tests/talents_test.c`-ben, nem végigjátszott érték.
 - Négy képesség van a gombokon. Cserélni és a pontokat ingyen újraosztani
   bármikor lehet, csak harc közben nem.
 - A manaköltség a teljes mana százaléka. Másodpercenként 2% töltődik vissza, a
@@ -185,7 +194,7 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 
 ### Fejlődés [JAVASLAT]
 
-- Maximum szint 50, szintenként jellemzők, minden második szinten képességpont.
+- Maximum szint 50, szintenként jellemzők és egy képességpont.
 - Szintlépéshez azonos szintű mobból az 1. szinten 10, a 49.-en 106 kell.
   A háromnál több szinttel gyengébb mob egyre kevesebb XP-t ad.
 - A mesterségek külön fejlődnek, lásd lent.
@@ -261,12 +270,41 @@ Külön dolog a kettő, mindkettő Nyihaha Ubulnál vehető (`content/pets.def`)
   nincs nyereg. A repülés csak a domborzat fölött visz, másik világba nem.
 - **Kísérő:** melletted jön, és egyetlen képessége van. Egyszerre egy lehet kint.
 
-Későbbre: szelídítés a világban és a petek szintlépése.
+### Szelíd társak [KIPRÓBÁLÁS ALATT]
 
-### Petek, a távolabbi terv [JAVASLAT]
+A vadonban néha ritka színű szörny bukkan fel (`content/tame.def`, 23 faj). Ha
+legyengül, elfárad és nem sebezhető: aki odalép és megnyomja az A gombot, magához
+szelídíti. A társ veled harcol, a közös győzelmekből fejlődik, a 10. és a 20.
+szinten megnő. A képessége a fajától függ. Nyihahánál válogathatsz közülük.
 
-A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
-aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
+Későbbre: a lovagolható társ hátasként is használható.
+
+### Élő világ [KIPRÓBÁLÁS ALATT]
+
+Időnként történik valami a játékosok közelében (`source/events.c`). Egyszerre egy
+esemény van, a térképen lila pont jelzi, és minden közeli résztvevő kap jutalmat.
+
+| Esemény | Mi történik |
+| --- | --- |
+| Kocsmai verekedés | Három hullám a Részeg Vakond előtt |
+| Karaván | Két hullám rabló után el kell kísérni, félúton lesben áll a harmadik |
+| Kóborló óriás | Vándorol a vidéken. Elit, a tetemét ki lehet fosztani |
+| Libahad | Három turnus behajtó liba |
+| Kincsvakond | Menekül a kincsével, 50 mp után elássa magát |
+| Éjféli kereskedő | Ritka holmit árul |
+
+### Kobold-odú [KIPRÓBÁLÁS ALATT]
+
+Alsókortyban mindenkinek saját odúja van (`source/den.c`): tizenhat bútorhely,
+trófeák a legyőzött urakról, és egy próbababa a saját festett páncéloddal. A
+kapunál választható, kihez mész be, így egymást is meglátogathatjátok.
+
+### Kocsmai játékok [KIPRÓBÁLÁS ALATT]
+
+Mind a hét kocsma asztalainál három játék van garasért (`source/tavern.c`):
+huszonegy kockával, ivóverseny és libafuttatás. **[ELDÖNTVE]** Mindegyik négy
+főre szól. Az üres helyekre törzsvendégek ülnek, ezért egyedül is játszható. A
+kassza a négy tét, a győztes viszi, holtversenyben osztoznak.
 
 ### Alsókorty és a küldetésadók [KIPRÓBÁLÁS ALATT]
 
@@ -321,6 +359,19 @@ képessége tör meg. Négy perc után bőszül, és háromszorosát üti.
 felváltva kell megérinteni, a Záróra és az alvilági csarnokok ura pedig 10 szinttel
 gyengébb. Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbra is társ kell.
 
+Minden úrnak saját trükkje is van (`source/tricks.c`), és mindegyikre más a jó
+válasz. A teendőt az alsó képernyő kiírja. Trükk és csapatpróba sosem fut egyszerre,
+mert a fogoly nem tudna felelni rá.
+
+**Végjáték:** az 50. szinttől a csarnokok kapujában fokozat választható, 1-től
+10-ig (`source/grades.c`). Mindig a legjobb teljesített utáni nyílik meg. A
+magasabb fokozat erősebb ellenfeleket és jobb zsákmányt ad, és hetente váltó
+különös szabály él benne, az 5. fokozattól kettő. A Történet és a Csapat változatban
+is választható, de legendás ráadás csak a Csapatban jár.
+
+**Legendás fegyverek:** mindegyiknek van egy képessége, ami a játékmódot
+változtatja meg, nem csak a számokat (`content/powers.def`).
+
 ### Csapat [KIPRÓBÁLÁS ALATT]
 
 - Közeli társsal több az XP, és a közös győzelmek a kötelék öt szintjét
@@ -351,11 +402,7 @@ lehet, a megoldás kulcsa a felső képernyőn látszik:
 
 A nyom követése (tollak) is küldetéstípus.
 
-**Világesemények [KIPRÓBÁLÁS ALATT]** (`source/events.c`) A nyílt világban
-időnként történik valami a játékosok közelében, egyszerre egy: kirabolt szekér,
-amit utána el kell kísérni, három hullám behajtó liba, magányos elit óriás, vagy
-menekülő kincsvakond. A térképen villogó pont jelzi, és minden közeli résztvevő
-kap érte jutalmat.
+Világeseményen részt venni is lehet küldetés, lásd az Élő világ részt.
 
 ## Világ [JAVASLAT]
 
@@ -423,7 +470,7 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - **[ELDÖNTVE]** Konzolonként hat karakter, a választó egy tábortűz: a koboldok
   körülötte ülnek, a kiválasztott feláll. Törölni a név visszaírásával lehet.
 - **[ELDÖNTVE]** Új karakter 1. szintről, alap cuccal és egy képességgel indul.
-  Képességpont: 1, majd minden második szinten még egy. A 8. szint alattiak
+  Képességpont szintenként egy jár. A 8. szint alattiak
   gyengébb ellenfelekkel harcolnak, a Bányarém a csapat legerősebbjéhez igazodik.
 - **[ELDÖNTVE]** Automatikus mentés 5 percenként, kis ikonnal, mert a kártyára írás
   megakasztja a játékot. Harcban legfeljebb 10 percig vár. A Menü fülön Mentés gomb
@@ -439,7 +486,7 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 
 ## Közös játék
 
-- **[ELDÖNTVE]** Helyi vezeték nélküli kapcsolat, 3 játékos, internet nélkül.
+- **[ELDÖNTVE]** Helyi vezeték nélküli kapcsolat, legfeljebb 4 játékos, internet nélkül.
 - **[JAVASLAT]** Az egyik konzol a **gazda**. Ő számolja a mobokat, a sebzést
   és a dropot, a többiek a saját mozgásukat és képességeiket küldik neki.
 - **[JAVASLAT]** A csoport a gazda környékén marad, mert a mobokat ő számolja.
@@ -452,6 +499,9 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - A csatlakozó a mentett állását apró darabokban küldi a válaszcsomagjaiban, a
   gazda addig nem engedi be, amíg az egész meg nem érkezett (`source/carry.h`).
 - Mivel mindenki a saját mentését tárolja, csalni lehet. Barátok között ez rendben van.
+- Négyen úgy férnek a rádió csomagjába, hogy a gazda csak azt küldi tovább egy
+  játékosról, ami a társaira is tartozik, a lassan változó adatokat (szint,
+  napló, garas) pedig ritkábban (`source/wire.h`).
 - Mindenkinél azonos verziójú ROM kell, a kapcsolódás ezt ellenőrzi.
 
 Ami ebből minden kódra érvényes: a játékállapot (mob, játékos, loot) legyen
@@ -473,10 +523,10 @@ játékosok tömbje.
 | --- | --- |
 | Terep, víz és ég | 400 |
 | Fák, házak, sziklák | 400 |
-| 3 játékos | 330 |
-| 3 pet és 12 mob | 450 |
+| 4 játékos | 440 |
+| 4 pet és 12 mob | 480 |
 | Effektek | 250 |
-| Tartalék | 218 |
+| Tartalék | 78 |
 
 - **Tempó:** ami nem fér bele egy képkockába, attól az egész játék fele sebességre
   lassul. A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
@@ -498,7 +548,7 @@ játékosok tömbje.
 A sorrend fontos: a teljes világ csak kész alapokra épülhet.
 
 ### 1. Próba: látjuk egymást
-Három konzolon három mozgó figura, valós időben. **Akkor kész, ha igazi
+Négy konzolon négy mozgó figura, valós időben. **Akkor kész, ha igazi
 DSi-ken, DSi módban, 10 percig szakadás nélkül megy.** Ha nem megy, a
 többi terv előtt ezt kell megoldani.
 
@@ -510,7 +560,7 @@ Bejárható 3D terep, egy kaszt (Harcos), egy mobfajta, harc, XP, loot, táska, 
 
 ### 3. Első teljes szelet
 Egy város, két vadászterület, egy dungeon főellenséggel, 2 kaszt, 6 mob,
-20 alaptárgy, 3 pet, 10 küldetés. **Végig egyedül és hárman is játszható.**
+20 alaptárgy, 3 pet, 10 küldetés. **Végig egyedül és négyen is játszható.**
 
 ### 4. Zöldhon
 Az első teljes kontinens, 4 kaszt, 1–20. szint, 3 dungeon.
@@ -532,7 +582,7 @@ Külön modulokban vannak, így nem ütköznek.
 
 ## Nyitott kérdések
 
-- Mindhárman tudtok DSi módban homebrew-t indítani?
+- Mindenki tud DSi módban homebrew-t indítani?
 - Stoner vagy cigi-pia hangulat? A „Stílus” rész stoner koboldokat és mohafüvet ír,
   a `vilag/VILAG.md` cigit, piát és másnaposságot. Gergő az utóbbit tartaná meg.
 - Ki csinál zenét? (A grafika egyelőre ideiglenes, a Claude készíti.)

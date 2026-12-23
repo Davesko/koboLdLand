@@ -299,11 +299,11 @@ static void run_cart(NetParty *p)
         hurt(p, i, CART_PCT, true);
     }
     ArenaMob *m = &v->mobs[BOSS];
-    if (!(brain->cart_hit & 8) && m->x >= BOSS_HOME_X - CART_HALF - 6
+    if (!(brain->cart_hit & CART_BOSS) && m->x >= BOSS_HOME_X - CART_HALF - 6
         && m->x <= BOSS_HOME_X + CART_HALF + 6 && m->y >= y - 12 && m->y <= y + 12)
     {
         // A sínre csalva a saját csilléje üti el.
-        brain->cart_hit |= 8;
+        brain->cart_hit |= CART_BOSS;
         if (b->state == BOSS_WINDUP)
             enter(p, BOSS_RECOVER, 110);
         lose_poise(p, 300 * p->brain.players);

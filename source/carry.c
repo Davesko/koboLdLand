@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "grades.h"
+
 Carry carry_new(int class_id, int level)
 {
     Carry c = { .class_id = class_id, .level = level };
@@ -20,16 +22,7 @@ static bool book_ok(const Carry *c)
     Progress progress = { c->class_id, c->level, 0 };
     SkillBook book;
     memcpy(book.rank, c->rank, sizeof(book.rank));
-    for (int i = 0; i < SKILL_NODES; i++)
-    {
-        if (!c->rank[i])
-            continue;
-        const SkillDef *skill = skill_at(c->class_id, i);
-        if (!skill || c->rank[i] > SKILL_RANK_MAX || skill->level > c->level
-            || (skill->tier && !c->rank[i - 1]))
-            return false;
-    }
-    return skill_points_left(&progress, &book) >= 0;
+    return tree_valid(&book, &progress);
 }
 
 void carry_clean(Carry *c, int class_id)
@@ -44,10 +37,12 @@ void carry_clean(Carry *c, int class_id)
         memcpy(c->rank, fresh.rank, sizeof(c->rank));
         c->class_id = class_id;
     }
+    SkillBook book;
+    memcpy(book.rank, c->rank, sizeof(book.rank));
     for (int i = 0; i < SKILL_SLOTS; i++)
     {
         const SkillDef *skill = content_skill(c->bar[i]);
-        bool good = skill && skill->class_id == class_id && c->rank[skill_node(skill)];
+        bool good = skill && skill->class_id == class_id && skill_rank(&book, skill);
         for (int k = 0; k < i; k++)
             good = good && c->bar[k] != c->bar[i];
         if (!good)
@@ -76,6 +71,8 @@ void carry_clean(Carry *c, int class_id)
             c->journal.count[i] = quest->count;
     }
     c->journal.taken &= (1 << LINES) - 1;
+    if (c->grade > GRADE_MAX || c->level < GRADE_LEVEL)
+        c->grade = 0;
     memset(c->spare, 0, sizeof(c->spare));
 }
 
@@ -83,7 +80,7 @@ void carry_clean(Carry *c, int class_id)
 
 #define WORN_AT (PIECE * PIECE_WORN)
 _Static_assert(sizeof(Carry) + 2 <= WORN_AT, "A külső a PIECE_WORN. darabnál kezdődik");
-#define OUTFIT_SIZE (sizeof(KoboldLook) + 3 * (SLOT_COUNT - 1) + 1 + 4)
+#define OUTFIT_SIZE (sizeof(KoboldLook) + 3 * (SLOT_COUNT - 1) + 1 + 4 + sizeof(DenLook))
 _Static_assert(WORN_AT + OUTFIT_SIZE + 2 == PIECE * PIECES, "A külső helye");
 
 static uint16_t check(const uint8_t *data, int size)
@@ -118,6 +115,8 @@ void carry_pack(const Carry *carry, const Outfit *outfit, uint8_t out[PIECE * PI
     }
     for (int i = 0; i < 4; i++)
         *at++ = outfit->faces >> i * 8;
+    memcpy(at, &outfit->den, sizeof(outfit->den));
+    at += sizeof(outfit->den);
     crc = check(out + WORN_AT, OUTFIT_SIZE);
     *at++ = crc;
     *at = crc >> 8;
@@ -171,5 +170,7 @@ bool piece_outfit(PieceBox *box, Outfit *outfit)
     }
     for (int i = 0; i < 4; i++)
         outfit->faces |= (uint32_t)at[i] << i * 8;
+    memcpy(&outfit->den, at + 4, sizeof(outfit->den));
+    den_clean(&outfit->den);
     return true;
 }

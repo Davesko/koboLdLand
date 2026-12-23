@@ -5,6 +5,7 @@
 #ifndef CARRY_H
 #define CARRY_H
 
+#include "den.h"
 #include "journal.h"
 #include "look.h"
 #include "loot.h"
@@ -17,7 +18,8 @@ typedef struct
     uint8_t class_id, level, potions, kills;
     uint8_t bar[SKILL_SLOTS], rank[SKILL_NODES];
     Journal journal;
-    uint8_t spare[2];
+    uint8_t grade;    // A legjobb teljesített csarnokfokozat, lásd grades.h
+    uint8_t spare[1];
 } Carry;
 
 _Static_assert(sizeof(Carry) == 40, "A Carry mérete a mentés és a protokoll része");
@@ -37,12 +39,13 @@ typedef struct
     KoboldLook look;
     Item worn[SLOT_COUNT]; // Csak típus, ritkaság és külső, a fegyvernek csak a külseje
     uint32_t faces;
+    DenLook den; // Az odúja berendezése
 } Outfit;
 
 // A darabok száma prím, így akkor is mind odaér, ha a gazda csak minden n.
 // csomagot kapja el.
 #define PIECE      4
-#define PIECES     23
+#define PIECES     29
 #define PIECE_WORN 11 // Innen a külseje, ezt a társak is olvassák
 
 typedef struct

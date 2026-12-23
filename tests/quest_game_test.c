@@ -64,7 +64,7 @@ static void bot(void)
     int cx = g.pants.x + PANTS_W * GOO / 2, cy = g.pants.y + PANTS_H * GOO / 2;
     switch (g.clue.game)
     {
-        case GAME_SCRUB:
+        case TASK_SCRUB:
             if (g.loose)
             {
                 if (!g.down) { if (pen.touching) lift(10); else { touch(cx, cy); aim(cx > 128 ? cx - 90 : cx + 90, cy); } }
@@ -78,7 +78,7 @@ static void bot(void)
                 aim(g.pants.x + (g.drag & 1 ? 0 : 48), g.pants.y + g.drag % 6 * 8);
             }
             break;
-        case GAME_ICE:
+        case TASK_ICE:
             if (pen.touching) { lift(9); break; }
             for (int k = 0; k < 4; k++)
                 if (g.ice[g.clue.heart_y + k / 2][g.clue.heart_x + k % 2])
@@ -87,7 +87,7 @@ static void bot(void)
                     break;
                 }
             break;
-        case GAME_BONES:
+        case TASK_BONES:
             if (pen.touching)
             {
                 if (glide(7)) lift(20);
@@ -103,7 +103,7 @@ static void bot(void)
                 break;
             }
             break;
-        case GAME_LOCK:
+        case TASK_LOCK:
             if (pen.touching)
             {
                 if (glide(3)) lift(15);
@@ -119,7 +119,7 @@ static void bot(void)
                 break;
             }
             break;
-        case GAME_PEEL:
+        case TASK_PEEL:
         {
             int dir = g.strip & 1 ? -1 : 1, start = g.strip & 1 ? STRIP_B : STRIP_A;
             if (!g.down)
@@ -130,7 +130,7 @@ static void bot(void)
             else glide(2);
             break;
         }
-        case GAME_PAINT:
+        case TASK_PAINT:
             if (pen.touching)
             {
                 lift(g.color && pen.touch_x > 180 ? 12 : 4);
@@ -167,7 +167,7 @@ int main(void)
 {
     Rng rng;
     rng_init(&rng, 9);
-    for (int game = GAME_NONE + 1; game < GAME_COUNT; game++)
+    for (int game = TASK_NONE + 1; game < TASK_COUNT; game++)
     {
         int slowest = 0, worst = 100, great = 0, blind = 0, tries = 0;
         for (int hard = 0; hard < 4; hard++)
@@ -215,8 +215,8 @@ int main(void)
         printf("kisjáték %d: leglassabb %d mp, legrosszabb %d pont, mesteri %d/%d, vakon %d\n", game, slowest / 60, worst,
                great, tries, blind);
         // A nyálkánál a vad dörgölés maga a játék, máshol nem visz messzire.
-        assert(game == GAME_SCRUB || blind * 10 <= tries);
-        assert(slowest > 3 * 60 || game == GAME_ICE);
+        assert(game == TASK_SCRUB || blind * 10 <= tries);
+        assert(slowest > 3 * 60 || game == TASK_ICE);
     }
     quest_game_close();
     assert(!quest_game_shown());

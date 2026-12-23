@@ -233,6 +233,9 @@ dump: $(DUMP)
 
 # A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
 HOSTCC		?= cc
+# A gazda szabályai: minden, amire a net_party.c épít.
+PARTY_C		= source/net_party.c source/carry.c source/den.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+
 RULES_C		:= source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
 
@@ -248,13 +251,17 @@ test:
 	$(V)./build/look_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/net_party_test tests/net_party_test.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/feats.c source/search.c source/events.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/net_party_test tests/net_party_test.c source/wire.c $(PARTY_C)
 	$(V)./build/net_party_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/feats.c source/search.c source/events.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/live_test tests/live_test.c source/wire.c $(PARTY_C)
+	$(V)./build/live_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/wire.c $(PARTY_C)
 	$(V)./build/flight_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/boss_test tests/boss_test.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/feats.c source/search.c source/events.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/boss_test tests/boss_test.c $(PARTY_C)
 	$(V)./build/boss_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O2 \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
@@ -270,16 +277,29 @@ test:
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/save_test tests/save_test.c source/save.c source/names.c source/carry.c source/journal.c $(RULES_C)
+		-o build/save_test tests/save_test.c source/save.c source/names.c source/carry.c source/den.c source/journal.c source/tame_data.c $(RULES_C)
 	$(V)./build/save_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/radio_test tests/radio_test.c source/save.c source/names.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/feats.c source/search.c source/events.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/radio_test tests/radio_test.c source/save.c source/names.c source/wire.c $(PARTY_C)
 	$(V)./build/radio_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/music_test tests/music_test.c source/songs.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/feats.c source/search.c source/events.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/music_test tests/music_test.c source/songs.c $(PARTY_C)
 	$(V)./build/music_test
+
+# A teszteknél a szabályokhoz tartozik, mint a skills.c
+RULES_C		+= source/talents.c
+
+# Külön szabály, hogy a fenti hosszú lista ne változzon miatta.
+test: test-talents
+.PHONY: test-talents
+test-talents:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/talents_test tests/talents_test.c $(PARTY_C)
+	$(V)./build/talents_test
 
 clean:
 	@echo "  CLEAN"

@@ -78,7 +78,7 @@ void hall_gate_draw(void)
 {
     static const char *lines[2][4] = {
         { "Egyedül is megy.", "Gyengébb főellenség,", "a főszál halad vele.", "Nincs boss-zsákmány." },
-        { "Két-három embernek.", "Foglyot ejt, varázsol,", "négy perc után bőszül.", "Nevesített tárgyak!" },
+        { "Kettőtől négy főig.", "Foglyot ejt, varázsol,", "négy perc után bőszül.", "Nevesített tárgyak!" },
     };
     const MobDef *boss = content_mob(hall_boss(hall()));
     int fixed = decided(), mode = fixed ? fixed : group ? TRIAL_GROUP : TRIAL_STORY;

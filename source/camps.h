@@ -16,6 +16,7 @@
 #define WAVE_COUNT   3  // Ebből a kazamata hullámáé az első három hely
 #define CAMP_MAX     1500
 #define CAMP_CALLED  7  // A member helyén: vonyításra jött, nem lakik ott
+#define CAMP_LENT    (-2) // Egy esemény szörnyéé: lásd events.h
 #define CAMP_RESPAWN 150 // Másodperc
 #define RARE_REST    900 // Egy ritka szörny ennyi ideig biztosan nem jön vissza
 #define RARE_CHANCE  24  // Ennyi ébredő táborból egy helyén ő van
@@ -42,7 +43,7 @@ typedef struct
     uint8_t blocked;       // Ennyi próbálkozás óta áll az útjában valami
     uint16_t wait;
     int16_t home_x, home_y, goal_x, goal_y; // 16 egység egy mező
-    // A saját fogásai, lásd tricks.c.
+    // A saját fogásai, lásd feats.c.
     bool tricked;          // Amit egy életben egyszer tehet, azt már megtette
     int16_t face;          // Erre nézett, amikor ütni kezdett
     uint16_t rest;
@@ -51,7 +52,7 @@ typedef struct
 
 typedef struct
 {
-    int16_t camp[CAMP_SLOTS];    // Melyik tábor lakója áll itt, -1: szabad
+    int16_t camp[CAMP_SLOTS];    // Melyik tábor lakója áll itt, -1: szabad, vagy CAMP_LENT
     uint8_t member[CAMP_SLOTS];  // Hányadik lakója
     uint8_t rest[CAMP_SLOTS];    // Halála után amíg a gépek kirajzolják
     uint8_t dead[CAMP_MAX];      // Legyőzött lakók bitjei
@@ -72,6 +73,10 @@ void camps_tick(struct NetParty *party, bool dungeon);
 bool camps_free(const struct NetParty *party, int mob); // Üres hely a mobs tömbben
 // Ennyi üres hely first-től, ha kell, a legtávolabbi, senkitől sem látott tábor elaltatásával.
 bool camps_room(struct NetParty *party, int first, int need, uint8_t slots[]);
+// n egymás utáni hely egy eseménynek: üres, vagy senki sem látja a lakóját. Az
+// elsőt adja, 0, ha most nincs. A camps_return adja vissza őket.
+int camps_lend(struct NetParty *party, int n);
+void camps_return(struct NetParty *party, int first, int n);
 void camps_killed(struct NetParty *party, int mob);
 void camps_alert(struct NetParty *party, int mob, int player); // Megütötték
 void mob_tick(struct NetParty *party, int mob);

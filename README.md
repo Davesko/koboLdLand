@@ -3,7 +3,7 @@
 Közösen fejlesztett Nintendo DS játék. Mindenki a saját gépén, a saját
 Claude-jával dolgozik, a közös munka itt, a GitHubon találkozik.
 
-A közös 3D világban egyedül vagy három konzolon próbálható ki a hat kaszt.
+A közös 3D világban egyedül vagy legfeljebb négy konzolon próbálható ki a hat kaszt.
 Válassz kasztot, fegyvert és külsőt, majd olvasd el Bögre Mama üzenetét.
 
 Hogy mit építünk, és milyen sorrendben: [JATEKTERV.md](JATEKTERV.md).
@@ -43,11 +43,11 @@ az ott álló lépés, vagy a piros hibaképernyő szövege mutatja, hol a baj.
 
 Mindenkinél **ugyanabból a buildből** származó `.nds` legyen.
 
-1. Indítsátok el mindhárom gépen. Válasszátok a Haverokkal menüt, majd a tábortűznél a karaktereteket. A csapatkereső jobb felső sarkában `DSi` látszik.
+1. Indítsátok el mind a négy gépen (kevesebben is megy). Válasszátok a Haverokkal menüt, majd a tábortűznél a karaktereteket. A csapatkereső jobb felső sarkában `DSi` látszik.
    Ha `DS` van ott, a konzol nem DSi módban futtatja a játékot.
-2. Az egyik gépen **X** (közös játék indítása), a másik kettőn **Y**, majd ha
+2. Az egyik gépen **X** (közös játék indítása), a többin **Y**, majd ha
    megjelent a gazda neve, **A**.
-3. Mozogjatok mindhárman. Mindenkinél mindhárom koboldnak mozognia kell.
+3. Mozogjatok mindannyian. Mindenkinél az összes koboldnak mozognia kell.
 4. Teszteljétek tíz percig a közös harcot, a Csapat fülön az életet és a Naplóban a közös öléseket.
 5. Kapcsoljátok ki az egyik csatlakozót, várjatok 5 másodpercet, majd
    csatlakozzatok vissza. A többieknek közben zavartalanul kell játszaniuk.
@@ -145,7 +145,11 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
 - A négy képesség a térkép mellett érinthető. A szám a költség, töltéskor a
   hátralévő idő is látszik. Arany keret: a célponton most nagyobbat üt. A nagy
   varázslatnál a gomb után a térképen bökj oda, ahová szánod.
-- A Tudás fülön a képességfa: tanulás, fejlesztés, gombra tétel, újraosztás.
+- A Tudás fülön a képességfa. Szintenként egy pontot kapsz, a fülön zöld pötty
+  jelzi, ha van elkölthető. Ágonként három képesség és tíz passzív hely van,
+  köztük két elágazás, ahol csak az egyiket veheted fel. A 15. ponttal jön a nagy
+  képesség, és ez kijelöli a fő ágadat: csak az tölthető fel 30 pontig, a végén
+  egy mesterfokkal. A másik kettőbe legfeljebb 15-15 pont mehet. Az újraosztás ingyenes.
 - Balra lent a gyorsgomb: röviden érintve használja a rátett italt vagy eszközt,
   hosszan nyomva a készletet nyitja. Jobbra a társ jelzője.
 - A lakók mellett A vagy a szalag érintése nyitja a beszélgetést. Akinek jelenete
@@ -174,7 +178,7 @@ Ha a legyőzött ellenfél teteménél a szalag kisjátékot ajánl, A indítja,
 érintőceruzával kell megoldani. A segítség a felső képernyőn látszik. A B
 abbahagyja, a tetem ilyenkor megmarad. Csak akkor
 kezdhető, ha nincs ellenfél a közelben, és ha közben megtámadnak, megszakad.
-A térkép villogó pontja világeseményt jelez.
+A térkép lila pontja világeseményt jelez.
 
 ## Mesterségek
 
@@ -229,6 +233,17 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
   A bagoly, a viharmadár és a sárkány repül.
 - A kísérő melletted jön, és egy dolgot tud: gyógyít, harap, füstöt ad, pajzsot
   tart, zsákmányt szed, ládát szimatol vagy lassít. Egyszerre egy lehet veled.
+
+## Társak, események, odú, kocsma
+
+- **Szelíd társ:** a ritka színű szörnyet gyengítsd le. Ha elfáradt, állj mellé, és
+  nyomd meg az A gombot. A csordádat Nyihaha Ubulnál, a Szelídek fülön kezeled.
+- **Események:** a térképen lila pont mutatja, hol történik valami.
+- **Kobold-odú:** Alsókortyban van a kapuja. Bent egy bútorhelynél az A gomb nyitja a listát.
+- **Kocsmai játékok:** kocsmában egy asztal mellett nyomd meg az A gombot. A többiek
+  20 másodpercig ülhetnek be, utána törzsvendégek töltik ki a négy helyet. Kockánál A dob,
+  X megáll. Ivásnál a zöld sávban nyomd meg az A gombot. Libánál az A biztat, de fáraszt.
+- **Csarnokfokozat:** az 50. szinttől a csarnokok kapujában választható.
 
 ## Bányarém
 

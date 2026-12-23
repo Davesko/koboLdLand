@@ -9,6 +9,7 @@
 #include "feats.h"
 #include "wire.h"
 #include <string.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include "world.h"
 #include "regions.h"
@@ -17,7 +18,7 @@
 
 static NetParty party;
 static HostPacket *const v = &party.view;
-static PlayerPacket in[3];
+static PlayerPacket in[NET_MAX_PLAYERS];
 
 // A tesztek 10. szintű koboldokkal futnak.
 static void welcome(int i)
@@ -28,8 +29,8 @@ static void welcome(int i)
 static void begin(int seed)
 {
     party_init(&party, seed);
-    party.events.wait = EVENT_OFF; // Csak ott, ahol épp ezt nézzük
-    for (int i = 0; i < 3; i++) welcome(i);
+    party.happen.wait = 60000; // Az eseményeket a live_test nézi
+    for (int i = 0; i < NET_MAX_PLAYERS; i++) welcome(i);
 }
 
 static bool rares; // A ritkák véletlenül jönnek, azokat a test_rare nézi
@@ -39,6 +40,7 @@ static void tick(int frames)
     while (frames-- > 0)
     {
         for (int i = 0; i < 32 && !rares; i++) party.camps.rare_rest[i] = 60000;
+        if (!rares) v->live.tame.slot = v->live.tame.tired = 0; // A ritka színűt a live_test nézi
         party_tick(&party, in);
     }
 }
@@ -176,7 +178,7 @@ static void test_crafts(void)
         press(0, GATHER);
         tick(30);
         assert(craft_node_taken(&v->craft, box) && v->rewards[0].garas >= purse + 60);
-        assert(v->rewards[0].drops == (uint16_t)(had + 1) && item_valid(&v->rewards[0].last_drop));
+        assert(v->rewards[0].drops == (uint8_t)(had + 1) && item_valid(&v->rewards[0].last_drop));
     }
 
     // Erősítők: hatnak, lejárnak, az étel a társnak is jár.
@@ -321,7 +323,7 @@ static void test_crafts(void)
     // A negyedik csomagrész is átér, és a sorrendben minden rész szerepel.
     static HostPacket other;
     int seen = 0;
-    for (int t = 0; t < 10; t++)
+    for (int t = 0; t < WIRE_ROUND; t++)
     {
         WirePacket wire;
         wire_pack(v, wire_turn(t), &wire);
@@ -673,6 +675,13 @@ static void test_combat(void)
     begin(21);
     join(0, CLASS_MAGE, ITEM_STAFF, 0, 0);
     int m = quiet_mob();
+    // A Tűz ág három képessége a gombokon
+    static const uint8_t fire[] = { SPOT_S1, SPOT_S2, SPOT_S3 };
+    for (int k = 0; k < 3; k++)
+    {
+        tree_set(&party.books[0], fire[k], 1);
+        party.bars[0].id[k] = tree_skill(CLASS_MAGE, fire[k])->id;
+    }
 
     // Az időzítés számít: gyenge, nagy, tökéletes.
     int sum[3] = {0};
@@ -889,7 +898,7 @@ static void test_search(void)
     Journal *j = &v->rewards[0].journal;
     const CraftSeat *seat = &v->craft.seats[0];
     const Quest *q = journal_current(j, LINE_VELVET);
-    assert(q->game == GAME_SCRUB && q->mob == MOB_SLIME && journal_take(j, LINE_VELVET));
+    assert(q->game == TASK_SCRUB && q->mob == MOB_SLIME && journal_take(j, LINE_VELVET));
     j->count[LINE_VELVET] = q->count - 2;
     finish_game(SEARCH_BODY, 90);
     assert(j->count[LINE_VELVET] == q->count - 2);
@@ -948,7 +957,7 @@ static void test_search(void)
     in[0] = (PlayerPacket){.id=1, .class_id=CLASS_WARRIOR, .zone=2, .weapon=ITEM_SWORD, .x=12*16, .y=124*16};
     tick(1);
     q = journal_current(j, LINE_VELVET);
-    assert(q->game == GAME_SNEAK && !q->mob);
+    assert(q->game == TASK_SNEAK && !q->mob);
     for (int k = 0; k < BOSS; k++) party_remove_mob(&party, k);
     finish_game(LINE_VELVET, 90);
     assert(!j->count[LINE_VELVET]);
@@ -958,87 +967,6 @@ static void test_search(void)
     assert(journal_ready(j, LINE_VELVET));
 }
 
-static void keep_alive(void)
-{
-    party.heroes[0].hp = party.heroes[0].stats.value[STAT_HP];
-}
-
-static void test_events(void)
-{
-    const EventView *e = &v->craft.event;
-    #define FOE(k) (party.events.slot[k])
-    for (int kind = HAPPEN_CART; kind < HAPPEN_COUNT; kind++)
-        for (int win = 0; win < 2; win++)
-        {
-            memset(in, 0, sizeof(in));
-            begin(60 + kind);
-            join(0, CLASS_WARRIOR, ITEM_SWORD, 57*16, 158*16);
-            tick(20);
-            assert(!e->kind && events_start(&party, kind, 0) && events_holds(&party, FOE(0)));
-            assert(e->kind == kind && e->phase == PHASE_FIGHT && v->mobs[FOE(0)].hp);
-            assert(!sanctuary(habitat(e->x/16, e->y/16)) && story_need(e->x/16, e->y/16) == 0);
-            for (int k = 0; k < EVENT_SLOTS; k++) assert(FOE(k) >= WAVE_COUNT);
-            assert(kind != HAPPEN_GIANT || mob_elite(&v->mobs[FOE(0)]));
-            int garas = v->rewards[0].garas, frames = 0;
-            uint32_t xp = v->rewards[0].progress.xp;
-            Journal *j = &v->rewards[0].journal;
-            j->stage[LINE_GOOSE] = 4;
-            assert(journal_current(j, LINE_GOOSE)->mob == KILL_EVENT && journal_take(j, LINE_GOOSE));
-            for (; e->phase < PHASE_WON; frames++)
-            {
-                assert(frames < 260*60);
-                keep_alive();
-                for (int k = 0; k < EVENT_SLOTS; k++) assert(party.camps.camp[FOE(k)] < 0); // A tábor nem foglalja el a helyét
-                if (win)
-                {
-                    in[0].x = e->x + 30; in[0].y = e->y;
-                    if (frames % 90 == 89)
-                        for (int k = 0; k < EVENT_SLOTS; k++) party.enemy[FOE(k)].hp = 0;
-                }
-                tick(1);
-            }
-            assert(e->phase == (win ? PHASE_WON : PHASE_LOST));
-            for (int k = 0; k < EVENT_SLOTS; k++) assert(!v->mobs[FOE(k)].hp);
-            assert(journal_ready(j, LINE_GOOSE) == win);
-            if (win) assert(v->rewards[0].garas > garas + 40 && (v->rewards[0].progress.xp != xp || v->rewards[0].progress.level > 10));
-            tick(60*7);
-            assert(!e->kind && !events_holds(&party, FOE(0)) && party.events.wait >= 230);
-        }
-    // Esemény közben kazamatába mennek: a hullámot az esemény vége nem bántja.
-    begin(76);
-    memset(in, 0, sizeof(in));
-    join(0, CLASS_WARRIOR, ITEM_SWORD, 57*16, 158*16);
-    tick(20);
-    for (int m = 0; m < CAMP_SLOTS; m++) { party_remove_mob(&party, m); party.camps.camp[m] = -1; }
-    assert(events_start(&party, HAPPEN_GEESE, 0));
-    in[0].x = 12*16; in[0].y = HALL_Z*16 + 60;
-    int waves = 0;
-    for (int f = 0; f < 60*40 && (e->kind || !waves); f++)
-    {
-        keep_alive();
-        int before[WAVE_COUNT];
-        for (int m = 0; m < WAVE_COUNT; m++) before[m] = v->mobs[m].hp;
-        tick(1);
-        for (int m = 0; m < WAVE_COUNT; m++) { waves += before[m] > 0; assert(!before[m] || v->mobs[m].hp); }
-    }
-    assert(waves && !e->kind);
-    // Magától is elindul, de városban és kazamatában nem.
-    begin(77);
-    memset(in, 0, sizeof(in));
-    join(0, CLASS_WARRIOR, ITEM_SWORD, 69*16, 45*16);
-    tick(1);
-    party.events.wait = 2;
-    for (int f = 0; f < 60*30; f++) tick(1);
-    assert(!e->kind);
-    in[0].x = 57*16; in[0].y = 158*16;
-    for (int f = 0; f < 60*90 && !e->kind; f++) { keep_alive(); for (int m = 0; m < BOSS; m++) if (v->mobs[m].hp) party.enemy[m].hp = 0; tick(1); }
-    assert(e->kind);
-    // Ha mindenki otthagyja, vége.
-    in[0].x = 69*16; in[0].y = 45*16;
-    for (int f = 0; f < 60*30; f++) { keep_alive(); tick(1); }
-    assert(!e->kind);
-}
-
 static void test_study(void)
 {
     memset(in, 0, sizeof(in));
@@ -1046,26 +974,29 @@ static void test_study(void)
     join(0, CLASS_WARRIOR, ITEM_SWORD, 70*16, 47*16);
     tick(1);
     NetReward *r = &v->rewards[0];
-    assert(r->bar[0] && r->bar[3] && r->rank[0] == 1);
-    press(0, LEARN+4); // Roham: a Pajzs ág második foka
-    assert(r->rank[4] == 1);
-    press(0, LEARN+6);
-    assert(r->rank[6] == 1);
-    press(0, LEARN+7);
-    assert(!r->rank[7]); // Elfogyott a pont
-    press(0, EQUIP + 0*SKILL_NODES + 4);
-    assert(r->bar[0] == SKILL_CHARGE);
+    #define RANK(node) tree_rank(&party.books[0], node)
+    enum { BASH = TREE_SPOTS + SPOT_S1, CHARGE = TREE_SPOTS + SPOT_S2, SUNDER = 2 * TREE_SPOTS + SPOT_S1 };
+    // A három ág első képessége megvan, hét pont szabad.
+    assert(r->bar[0] && r->bar[2] && !r->bar[3] && RANK(BASH) == 1);
+    press(0, LEARN+CHARGE);
+    assert(!RANK(CHARGE)); // Kevés pont van az ágban
+    for (int k = 0; k < 4; k++)
+        press(0, LEARN+SUNDER);
+    assert(RANK(SUNDER) == 3); // Teljes rang
+    for (int k = 0; k < 9; k++)
+        press(0, LEARN+2*TREE_SPOTS + (k < 3 ? SPOT_P1 : SPOT_P2));
+    assert(RANK(2*TREE_SPOTS+SPOT_P1) == 3 && RANK(2*TREE_SPOTS+SPOT_P2) == 2); // Elfogyott a pont
+    press(0, EQUIP + 0*SKILL_NODES + 6);
+    assert(r->bar[0] == SKILL_SUNDER);
     press(0, RESPEC);
-    assert(!r->bar[0] && !r->rank[0]);
-    press(0, LEARN+1);
-    assert(!r->rank[1]);
-    press(0, LEARN+6);
-    assert(r->rank[6] == 1 && r->bar[0] == SKILL_SUNDER);
+    assert(!r->bar[0] && !RANK(BASH));
+    press(0, LEARN+SUNDER);
+    assert(RANK(SUNDER) == 1 && r->bar[0] == SKILL_SUNDER);
     // Harcban nem lehet.
     visit(pack_of(MOB_BONES, 2), 30);
     tick(5);
     press(0, RESPEC);
-    assert(r->rank[6] == 1);
+    assert(RANK(SUNDER) == 1);
 }
 
 static void test_wire(void)
@@ -1088,7 +1019,8 @@ static void test_wire(void)
         wire_pack(&b, part, &again);
         assert(!memcmp(&w, &again, sizeof(w)));
     }
-    assert(!memcmp(&a.rewards[2].journal, &b.rewards[2].journal, sizeof(Journal)));
+    assert(!memcmp(&a.rewards[3].journal, &b.rewards[3].journal, sizeof(Journal)));
+    assert(!memcmp(&a.players[3], &b.players[3], offsetof(PlayerPacket, attack)) && a.rewards[3].hp == b.rewards[3].hp);
     assert(!memcmp(&a.hall, &b.hall, sizeof(a.hall)) && a.bond == b.bond);
     w.part = WIRE_PARTS;
     assert(!wire_unpack(&w, &b));
@@ -1188,7 +1120,7 @@ int main(void)
                 }
                 if(q->game && j==q->count-1) {
                     // Az utolsó lépést se ölés, se odaérés nem váltja ki.
-                    assert(journal_game(&journal,i)==q->game && q->game<GAME_COUNT);
+                    assert(journal_game(&journal,i)==q->game && q->game<TASK_COUNT);
                     journal_update(&journal,a*16,b*16,q->mob,1);
                     assert(journal.count[i]==j && journal_solve(&journal,i) && !journal_solve(&journal,i));
                     break;
@@ -1218,7 +1150,6 @@ int main(void)
     test_combat();
     test_feats();
     test_search();
-    test_events();
     test_study();
     test_wire();
     // Kintről, tábor mellől belépve is megvan a szoba első hulláma.
@@ -1273,7 +1204,7 @@ int main(void)
         assert(in[0].weapon);
         int m=quiet_mob();
         party.bars[0].id[0]=s->id;
-        party.books[0].rank[skill_node(s)]=1;
+        for(int k=0;k<TREE_NODES;k++) if(tree_skill(s->class_id,k)==s) tree_set(&party.books[0],k,1);
         in[0].aim_x=in[0].x; in[0].aim_y=in[0].y;
         party.heroes[0].hp=1;
         int hp=party.enemy[m].hp, mana=party.heroes[0].mana;
@@ -1544,5 +1475,5 @@ int main(void)
     for(int i=0;i<content_item_count;i++)
         if(content_items[i].slot==SLOT_WEAPON && content_items[i].id>ITEM_MACE)
             assert(weapon_perk(content_items[i].id)->perk && weapon_perk(content_items[i].id)->text);
-    puts("A három játékos hálózati szabálypróbája sikerült.");
+    puts("A négy játékos hálózati szabálypróbája sikerült.");
 }

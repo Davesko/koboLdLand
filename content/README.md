@@ -13,6 +13,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `loot.def` | Melyik mob mit dob, hány százalékkal. A Guide is ebből dolgozik |
 | `junk.def` | Limlom és az ára, legfeljebb 31 féle |
 | `skills.def` | Képességek |
+| `talents.def` | A képességfa passzív helyei |
 | `materials.def` | Mesterségek anyagai |
 | `goods.def` | Készíthető italok, ételek, bombák, eszközök, rúnák, kövek |
 | `recipes.def` | Receptek mesterség és szint szerint |
@@ -22,6 +23,8 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `places.def` | Városok, szobák és csarnokok nagy rajzai, a jelkulccsal együtt |
 | `shops.def` | Boltok: árufajta és szinthatárok |
 | `pets.def` | Hátasok és kísérők, árral és szinttel |
+| `tame.def` | Szelídíthető szörnyek és a képességük |
+| `powers.def` | A legendás fegyverek képességei |
 | `dialogs.def` | A lakók jelenetei, a lakó nevéhez kötve (a lakók: `source/town.c`) |
 
 ## Szabályok

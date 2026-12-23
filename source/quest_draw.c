@@ -30,7 +30,7 @@ static void board(rgb back)
 
 static void draw_find(const QuestClue *c, int frame)
 {
-    bool ice = c->game == GAME_ICE;
+    bool ice = c->game == TASK_ICE;
     board(ice ? RGB15(12, 20, 28) : RGB15(5, 14, 5));
     rgb line = ice ? RGB15(18, 26, 31) : RGB15(8, 19, 7);
     for (int k = 1; k < 4; k++)
@@ -129,7 +129,7 @@ static void draw_eyes(const QuestClue *c, int frame)
 
 void quest_draw_clue(const QuestClue *c, int32_t x, int32_t y, int32_t z, int16_t yaw, int frame)
 {
-    if (c->game == GAME_PEEL)
+    if (c->game == TASK_PEEL)
         return; // Itt a tempó számít, nincs mit megnézni
     glPolyFmt(SOLID);
     gfx_glow(true);
@@ -139,10 +139,10 @@ void quest_draw_clue(const QuestClue *c, int32_t x, int32_t y, int32_t z, int16_
     glScalef32(FX(1.35), FX(1.35), FX(1.35));
     switch (c->game)
     {
-        case GAME_SCRUB: case GAME_ICE: draw_find(c, frame); break;
-        case GAME_BONES: draw_skeleton(c, frame); break;
-        case GAME_LOCK:  draw_code(c); break;
-        case GAME_PAINT: draw_pattern(c); break;
+        case TASK_SCRUB: case TASK_ICE: draw_find(c, frame); break;
+        case TASK_BONES: draw_skeleton(c, frame); break;
+        case TASK_LOCK:  draw_code(c); break;
+        case TASK_PAINT: draw_pattern(c); break;
         default:         draw_eyes(c, frame); break;
     }
     glPopMatrix(1);
@@ -202,6 +202,8 @@ void quest_draw_cart(int health, int32_t x, int32_t y, int32_t z, int16_t yaw, b
     glPushMatrix();
     gfx_translate(x, y, z);
     glRotateYi(yaw);
+    if (!health)
+        glRotateZi(2600); // Felborult
     part(0, 11, -4, 15, 3, 24, 32, TILE_PLANKS, wood);
     part(-14, 14, -4, 1, 8, 24, 32, TILE_PLANKS, wood);
     part(14, 14, -4, 1, 8, 24, 32, TILE_PLANKS, wood);
@@ -216,6 +218,11 @@ void quest_draw_cart(int health, int32_t x, int32_t y, int32_t z, int16_t yaw, b
         part(-5, 14, 4, 8, 11, 8, 20, TILE_STRAW, RGB15(30, 26, 14));
     if (health > 75)
         part(8, 14, 6, 5, 9, 6, 32, TILE_PLANKS, RGB15(31, 21, 11));
+    if (health > 40) // A ponyvát is elviszik
+    {
+        part(0, 22, -15, 16, 14, 12, 31, TILE_CLOTH, RGB15(29, 24, 17));
+        part(0, 36, -15, 11, 6, 12, 31, TILE_CLOTH, RGB15(31, 26, 19));
+    }
     wheel(-18, -16, turn, wood);
     wheel(18, -16, turn, wood);
     wheel(-18, 10, turn, wood);

@@ -4,13 +4,13 @@
 #include <stddef.h>
 
 // A térképi célok mezőben, a hálózati pozíciók 1/16 mezőben vannak.
-#define VISIT(title,story,goal,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false,GAME_NONE,NULL}
-#define KILL(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count,xp,x,z,garas,gift,false,GAME_NONE,NULL}
+#define VISIT(title,story,goal,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false,TASK_NONE,NULL}
+#define KILL(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count,xp,x,z,garas,gift,false,TASK_NONE,NULL}
 // Az összeszámolt ellenfelek után az utolsó tetemet át is kell kutatni.
-#define LOOT(title,story,goal,mob,count,game,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count+1,xp,x,z,garas,gift,false,GAME_##game,NULL}
-#define PLAY(title,story,goal,game,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false,GAME_##game,NULL}
-#define TRAIL(title,story,goal,trail,xp,garas,gift) {title,story,goal,0,sizeof(trail)/sizeof(trail[0]),xp,trail[0][0],trail[0][1],garas,gift,false,GAME_NONE,trail}
-#define SQUAD(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,mob,count,xp,x,z,garas,gift,true,GAME_NONE,NULL}
+#define LOOT(title,story,goal,mob,count,game,x,z,xp,garas,gift) {title,story,goal,MOB_##mob,count+1,xp,x,z,garas,gift,false,TASK_##game,NULL}
+#define PLAY(title,story,goal,game,x,z,xp,garas,gift) {title,story,goal,0,1,xp,x,z,garas,gift,false,TASK_##game,NULL}
+#define TRAIL(title,story,goal,trail,xp,garas,gift) {title,story,goal,0,sizeof(trail)/sizeof(trail[0]),xp,trail[0][0],trail[0][1],garas,gift,false,TASK_NONE,trail}
+#define SQUAD(title,story,goal,mob,count,x,z,xp,garas,gift) {title,story,goal,mob,count,xp,x,z,garas,gift,true,TASK_NONE,NULL}
 
 // Kampó nyomai a tótól a Libatelepig.
 static const int16_t feathers[][2]={{44,120},{40,126},{45,133},{40,140},{44,148}};
@@ -91,7 +91,7 @@ static const Quest quests[LINES][STAGES]={
         TRAIL("Gá!","Gá, gá.","Gá... (Kövesd a tollakat?)",feathers,400,2,0),
         KILL("Gá gá gá","Gá.","Gá! (Rákokra mutat. 2 darab.)",REEF_CRAB,2,108,44,700,3,GIFT_GEAR),
         VISIT("...","Kampó könnyezik.","(Egy sírra néz a temetőben.)",12,100,1200,3412,GIFT_UNIQUE),
-        {"Gá, gá!","Kampó megtörli a szemét. Szolgálatban van.","Gá! (Segíts egy világeseményben.)",KILL_EVENT,1,1500,52,60,4,GIFT_GEAR,false,GAME_NONE,NULL},
+        {"Gá, gá!","Kampó megtörli a szemét. Szolgálatban van.","Gá! (Segíts egy világeseményben.)",KILL_EVENT,1,1500,52,60,4,GIFT_GEAR,false,TASK_NONE,NULL},
     },
 };
 
@@ -132,7 +132,7 @@ void journal_spot(const Journal *j,int line,int *x,int *z)
 int journal_game(const Journal *j,int line)
 {
     const Quest *q=journal_current(j,line);
-    return journal_taken(j,line) && j->count[line]==q->count-1?q->game:GAME_NONE;
+    return journal_taken(j,line) && j->count[line]==q->count-1?q->game:TASK_NONE;
 }
 
 bool journal_solve(Journal *j,int line)

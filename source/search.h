@@ -12,7 +12,7 @@
 #define SEARCH_RANGE 56
 #define BODY_FRAMES  (150 * 60)
 
-int search_game(int kind); // Milyen kisjáték illik ehhez az ellenfélhez: GAME_
+int search_game(int kind); // Milyen kisjáték illik ehhez az ellenfélhez: TASK_
 // A küldetésszál, amelyik ezt a tetemet várja, vagy -1.
 int search_line(const Journal *journal, int kind);
 void search_leave_body(NetParty *party, int i, const ArenaMob *mob);

@@ -184,6 +184,11 @@ static bool clean_hero(SaveHero *h)
     h->pets &= 0xfe;
     if (h->mount > 7 || !(h->mounts >> h->mount & 1))
         h->mount = 0;
+    flock_clean(&h->flock);
+    den_clean(&h->den.look);
+    for (int k = 0; k < DEN_PLACES; k++)
+        if (h->den.look.place[k] && !(h->den.owned >> h->den.look.place[k] & 1))
+            h->den.look.place[k] = 0;
     if (h->pet > 7 || !(h->pets >> h->pet & 1))
         h->pet = 0;
 

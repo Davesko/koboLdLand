@@ -87,7 +87,7 @@ static void react(bool good)
 static void finish(bool won)
 {
     // Kényelmes időn belül csak a hiba számít. Ha sikerült, az mindig elég.
-    static const uint8_t easy[GAME_COUNT] = { 0, 15, 12, 20, 20, 18, 40, 25 };
+    static const uint8_t easy[TASK_COUNT] = { 0, 15, 12, 20, 20, 18, 40, 25 };
     int par = easy[g.clue.game] * 60, late = g.frame > par ? g.frame - par : 0;
     g.score = won ? fx_clamp(100 - g.faults * 10 - 50 * late / (g.limit - par), SEARCH_PASS, 100) : 0;
     g.over = true;
@@ -155,7 +155,7 @@ static Spot bone_home(int piece)
 
 void quest_game_open(int game, uint32_t seed, int hard, bool loot)
 {
-    static const uint8_t seconds[GAME_COUNT] = { 0, 45, 40, 60, 50, 50, 80, 60 };
+    static const uint8_t seconds[TASK_COUNT] = { 0, 45, 40, 60, 50, 50, 80, 60 };
     memset(&g, 0, sizeof(g));
     rng_init(&g.rng, seed);
     g.clue.game = game;
@@ -167,7 +167,7 @@ void quest_game_open(int game, uint32_t seed, int hard, bool loot)
     g.color = 1;
     switch (game)
     {
-        case GAME_SCRUB:
+        case TASK_SCRUB:
             for (int y = 0; y < GOO_H; y++)
                 for (int x = 0; x < GOO_W; x++)
                     g.goo[y][x] = rng_range(&g.rng, 5, GOO_MAX - 2 + hard / 2);
@@ -175,7 +175,7 @@ void quest_game_open(int game, uint32_t seed, int hard, bool loot)
             g.clue.at_x = g.pants.x + PANTS_W * GOO / 2;
             g.clue.at_y = (g.pants.y - TOP + PANTS_H * GOO / 2) * 256 / (GOO_H * GOO);
             break;
-        case GAME_ICE:
+        case TASK_ICE:
             for (int y = 0; y < ICE_H; y++)
                 for (int x = 0; x < ICE_W; x++)
                     g.ice[y][x] = rng_range(&g.rng, 2, 3);
@@ -184,18 +184,18 @@ void quest_game_open(int game, uint32_t seed, int hard, bool loot)
             g.clue.at_x = (g.clue.heart_x + 1) * 256 / ICE_W;
             g.clue.at_y = (g.clue.heart_y + 1) * 256 / ICE_H;
             break;
-        case GAME_BONES:
+        case TASK_BONES:
             shuffle_bones();
             for (int i = 0; i < PARTS; i++)
                 g.bone[i] = bone_home(i);
             break;
-        case GAME_LOCK:
+        case TASK_LOCK:
             new_code();
             break;
-        case GAME_PEEL:
+        case TASK_PEEL:
             g.along = 0;
             break;
-        case GAME_PAINT:
+        case TASK_PAINT:
         {
             int lean = rng_range(&g.rng, 0, 1) ? 1 : -1, shift = rng_range(&g.rng, 0, 3);
             for (int y = 0; y < GATE_H; y++)
@@ -205,7 +205,7 @@ void quest_game_open(int game, uint32_t seed, int hard, bool loot)
                 g.clue.want[rng_range(&g.rng, 0, GATE_H - 1)][rng_range(&g.rng, 0, GATE_W - 1)] = 3;
             break;
         }
-        case GAME_SNEAK:
+        case TASK_SNEAK:
             lay_path();
             g.eye_left = 120;
             break;
@@ -576,12 +576,12 @@ int quest_game_update(const Input *in)
     }
     switch (g.clue.game)
     {
-        case GAME_SCRUB: scrub(in, press); break;
-        case GAME_ICE:   chip(in, press); break;
-        case GAME_BONES: bones(in, press); break;
-        case GAME_LOCK:  lock(in, press); break;
-        case GAME_PEEL:  peel(in, press); break;
-        case GAME_PAINT: paint(in, press); break;
+        case TASK_SCRUB: scrub(in, press); break;
+        case TASK_ICE:   chip(in, press); break;
+        case TASK_BONES: bones(in, press); break;
+        case TASK_LOCK:  lock(in, press); break;
+        case TASK_PEEL:  peel(in, press); break;
+        case TASK_PAINT: paint(in, press); break;
         default:         sneak(in, press); break;
     }
     return QG_RUNNING;
@@ -881,7 +881,7 @@ static void draw_end(void)
 
 void quest_game_draw(void)
 {
-    static const char *const titles[2][GAME_COUNT] = {
+    static const char *const titles[2][TASK_COUNT] = {
         { "", "Gatyahalászat", "Hideg szív", "Aláírásra kész", "Idegen poggyász", "Csúszós bőr", "Sorompófestés", "Alvó vendég" },
         { "", "Mit evett meg?", "Fagyott zsebek", "Csontleltár", "Zárt láda", "Drága bőr", "", "" },
     };
@@ -893,12 +893,12 @@ void quest_game_draw(void)
     ui_text_center(226, 5, "B Elég", PAPER, false);
     switch (g.clue.game)
     {
-        case GAME_SCRUB: draw_scrub(); break;
-        case GAME_ICE:   draw_ice(); break;
-        case GAME_BONES: draw_bones(); break;
-        case GAME_LOCK:  draw_lock(); break;
-        case GAME_PEEL:  draw_peel(); break;
-        case GAME_PAINT: draw_paint(); break;
+        case TASK_SCRUB: draw_scrub(); break;
+        case TASK_ICE:   draw_ice(); break;
+        case TASK_BONES: draw_bones(); break;
+        case TASK_LOCK:  draw_lock(); break;
+        case TASK_PEEL:  draw_peel(); break;
+        case TASK_PAINT: draw_paint(); break;
         default:         draw_sneak(); break;
     }
     wood(BOTTOM, UI_HEIGHT - BOTTOM);
