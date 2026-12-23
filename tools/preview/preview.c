@@ -101,6 +101,28 @@ static void options(const char *name, int option, int yaw)
     save(name);
 }
 
+// Az orrok közelről, csak a fej: egy sor egy nézet.
+static void noses(const char *name, int option, int skin, int yaw)
+{
+    int count = look_options[option].count;
+    preview_clear(count * 148, 148, 0x3c4a5c);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspectivef32(131, count * FX_ONE, FX(1), FX(100));
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    gluLookAtf32(0, FX(0.2) + FX(1.5), FX(16), 0, FX(0.2), 0, 0, FX_ONE, 0);
+    for (int i = 0; i < count; i++)
+    {
+        KoboldLook look = { .skin = (skin + i) % 18, .eye_color = 4 };
+        *look_field(&look, option) = i;
+        if (option == LOOK_NOSE_SIZE)
+            look.nose = NOSE_POTATO;
+        kobold_draw(&look, (Item[SLOT_COUNT]){ { 0 } }, &(KoboldPose){ 0 }, (2 * i - count + 1) * FX(0.36), 0, 0, yaw, 0);
+    }
+    save(name);
+}
+
 static void random_look(void)
 {
     Rng rng;
@@ -261,6 +283,10 @@ int main(int count, char **args)
     options("szem", LOOK_EYES, 0);
     options("orr", LOOK_NOSE, 3600);
     options("orrmeret", LOOK_NOSE_SIZE, 3600);
+    noses("orr_szembol", LOOK_NOSE, 0, 0);
+    noses("orr_ferden", LOOK_NOSE, 0, 3600);
+    noses("orr_oldalt", LOOK_NOSE, 0, 7600);
+    noses("orr_meretek", LOOK_NOSE_SIZE, 0, 2600);
     options("szemmeret", LOOK_EYE_SIZE, 0);
     options("szaj", LOOK_MOUTH, 0);
     options("ful", LOOK_EARS, 1200);

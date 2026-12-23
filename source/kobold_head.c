@@ -70,55 +70,100 @@ static void draw_face(const KoboldLook *look)
         on_face(TILE_BROW + look->brows, WHITE, 7 * UNIT, middle + tall / 4, middle + tall / 4 + 4 * UNIT, 0, 6, 3);
 }
 
+// Az orr fél egységekben készül, így a kis formák is lekerekíthetők.
+// Gömbölyded rész: a közepe a legszélesebb, alul és felül szűkül.
+static void bulb(int x, int y, int z, int w, int h, int d, rgb tint)
+{
+    int edge = (h + 2) / 4;
+    box(x, y, z, w - 1, edge, d - 1, 32 * w / (w - 1), TILE_PLAIN, gfx_mix(tint, 0, 4));
+    box(x, y + edge, z, w, h - 2 * edge, d, 31, TILE_PLAIN, tint);
+    box(x, y + h - edge, z, w, edge, d, 21, TILE_PLAIN, tint);
+}
+
+static void nostrils(int x, int y, int z, rgb tint)
+{
+    for (int side = -1; side <= 1; side += 2)
+        box(side * x, y, z, 1, 1, 1, 32, TILE_PLAIN, tint);
+}
+
 static void draw_nose(const KoboldLook *look, rgb skin)
 {
-    int size = look_scale(look->nose_size);
-    rgb dark = gfx_mix(skin, RGB15(3, 2, 3), 20), pink = gfx_mix(skin, RGB15(31, 12, 12), 8);
+    int size = FX_ONE * look_scale(look->nose_size) / 200;
+    // Csak a bőr saját árnyalatai: idegen szín belekeverve sáros lenne.
+    rgb tone = gfx_mix(skin, WHITE, 5), light = gfx_mix(skin, WHITE, 11), hole = gfx_mix(skin, 0, 22);
     glPushMatrix();
     glTranslatef32(0, 4 * UNIT + UNIT / 2, 11 * UNIT);
-    glScalef32(FX_ONE * size / 100, FX_ONE * size / 100, FX_ONE * size / 100);
+    glScalef32(size, size, size);
     switch (look->nose)
     {
         case NOSE_SNUB:
-            box(0, 0, 1, 2, 2, 1, 24, TILE_PLAIN, dark);
+            bulb(0, -1, 1, 4, 4, 3, tone);
+            nostrils(2, 0, 4, hole);
             break;
         case NOSE_BALL:
-            box(0, -1, 2, 3, 4, 3, 22, TILE_PLAIN, RGB15(29, 8, 7));
+            bulb(0, -2, 3, 4, 7, 4, light);
             break;
         case NOSE_POTATO:
-            box(0, -2, 2, 4, 5, 3, 18, TILE_PATTERN + 4, pink);
+            for (int side = -1; side <= 1; side += 2)
+                bulb(side * 5, -2, 2, 3, 5, 3, tone);
+            bulb(0, -2, 4, 5, 7, 4, light);
+            nostrils(2, 0, 8, hole);
             break;
         case NOSE_LONG:
-            box(0, -1, 5, 2, 3, 6, 26, TILE_SKIN, pink);
+            turned(0, 0, 0, 7600, 0);
+            box(0, 0, 0, 3, 15, 3, 18, TILE_PLAIN, tone);
+            done();
             break;
         case NOSE_HOOK:
-            box(0, 0, 2, 2, 3, 3, 20, TILE_SKIN, pink);
-            box(0, -4, 4, 1, 5, 1, 40, TILE_SKIN, pink);
+            turned(0, 6, -8, 10400, 0);
+            box(0, 0, 0, 2, 14, 2, 44, TILE_PLAIN, tone);
+            glTranslatef32(0, 12 * UNIT, 0);
+            glRotateXi(4200);
+            box(0, 0, 0, 2, 5, 2, 10, TILE_PLAIN, light);
+            done();
             break;
         case NOSE_PIG:
-            box(0, -2, 1, 4, 5, 2, 28, TILE_PLAIN, RGB15(30, 19, 20));
-            box(-2, 0, 3, 1, 2, 1, 32, TILE_PLAIN, RGB15(12, 5, 6));
-            box(2, 0, 3, 1, 2, 1, 32, TILE_PLAIN, RGB15(12, 5, 6));
+            turned(0, 0, 0, 8192, 0);
+            box(0, 0, 0, 5, 5, 4, 28, TILE_PLAIN, light);
+            done();
+            nostrils(2, -1, 5, hole);
             break;
         case NOSE_BEAK:
-            box(0, -4, 1, 4, 5, 3, 24, TILE_PLAIN, RGB15(29, 18, 3));
-            box(0, -4, 5, 2, 4, 4, 16, TILE_PLAIN, RGB15(31, 22, 5));
+            turned(0, -3, 0, 8800, 0);
+            box(0, 0, 0, 4, 8, 2, 8, TILE_PLAIN, RGB15(24, 13, 2));
+            done();
+            turned(0, 0, -1, 8900, 0);
+            box(0, 0, 0, 5, 13, 4, 5, TILE_PLAIN, RGB15(31, 21, 4));
+            done();
             break;
         case NOSE_DOG:
-            box(0, 0, 2, 3, 3, 2, 26, TILE_PLAIN, RGB15(4, 3, 4));
+            bulb(0, -1, 2, 4, 5, 3, RGB15(5, 4, 5));
+            box(-1, 3, 3, 1, 1, 1, 24, TILE_PLAIN, RGB15(19, 19, 21)); // Csillogás
             break;
         case NOSE_HORN:
-            turned(0, 0, 0, 3000, 0);
-            box(0, 0, 1, 2, 9, 2, 0, TILE_STEM, look_color(look, LOOK_HORN_COLOR));
+            bulb(0, -1, 1, 4, 4, 3, tone);
+            turned(0, 1, 2, 4000, 0);
+            box(0, 0, 0, 2, 12, 2, 0, TILE_STEM, look_color(look, LOOK_HORN_COLOR));
             done();
             break;
         case NOSE_TRUNK:
-            box(0, -3, 2, 2, 5, 3, 24, TILE_PATTERN + 1, pink);
-            box(0, -9, 4, 2, 7, 2, 30, TILE_PATTERN + 1, pink);
-            box(0, -10, 6, 2, 3, 3, 28, TILE_PATTERN + 1, pink);
+        {
+            static const int16_t bends[3] = { 10500, 3000, -5000 };
+            static const uint8_t lengths[3] = { 7, 8, 5 };
+            glPushMatrix();
+            glTranslatef32(0, UNIT, -UNIT);
+            for (int i = 0; i < 3; i++)
+            {
+                glRotateXi(bends[i]);
+                box(0, 0, 0, 4 - i, lengths[i], 4 - i, 26, TILE_PLAIN, i & 1 ? tone : light);
+                glTranslatef32(0, (lengths[i] - 1) * UNIT, 0);
+            }
+            done();
             break;
+        }
         case NOSE_FLAT:
-            box(0, 0, 0, 4, 2, 1, 26, TILE_SKIN, dark);
+            bulb(0, -1, 1, 6, 3, 2, tone);
+            nostrils(3, -1, 3, hole);
             break;
         default:
             break;
