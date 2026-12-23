@@ -345,8 +345,9 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - **[ELDÖNTVE]** Új karakter 1. szintről, alap cuccal és egy képességgel indul.
   Képességpont: 1, majd minden második szinten még egy. A 8. szint alattiak
   gyengébb ellenfelekkel harcolnak, a Bányarém a csapat legerősebbjéhez igazodik.
-- **[ELDÖNTVE]** Automatikus mentés minden változás után, kis ikonnal. A hely
-  percenként mentődik. Csarnokból, harcból kilépve biztonságos helyen folytatod.
+- **[ELDÖNTVE]** Automatikus mentés 5 percenként, kis ikonnal, mert a kártyára írás
+  megakasztja a játékot. Harcban legfeljebb 10 percig vár. A Menü fülön Mentés gomb
+  van, a START és a közös láda azonnal ment. Csarnokból, harcból kilépve biztonságos helyen folytatod.
 - **[ELDÖNTVE]** Közös láda Alsókortyban, 40 tárgynak.
 - Minden fájl két példányban van, felváltva íródnak, ellenőrző összeggel: ha írás
   közben elmegy az áram, az előző állás él. Sérült mentést a játék jelez, újabb

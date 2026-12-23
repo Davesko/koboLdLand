@@ -93,9 +93,11 @@ mkdir -p build && cc -O2 -o build/xm tools/xm_render.c -lm && build/xm audio/zen
 - Új kobold 1. szinten indul: egy fegyver, egy ing, egy nadrág, egy képesség,
   három ital és a próba idejére 60 000 garas. A név legfeljebb 8 betű, a haverok is látják.
 - Ugyanaz a karakter játszik egyedül és közösen. A szintkülönbség nem számít.
-- **Magától ment** pár másodperccel azután, hogy új tárgyad, szinted, garasod,
-  küldetésed vagy anyagod lett: ilyenkor kis lemez villan a jobb felső sarokban.
-  A START ment és visszavisz a tábortűzhöz.
+- **Magától ment 5 percenként**, ha történt valami. Harcban megvárja a végét, de
+  legfeljebb 10 percig. Ilyenkor kis lemez villan a jobb felső sarokban.
+  A Menü fül alján a **Mentés** gomb azonnal ment, a START pedig ment és
+  visszavisz a tábortűzhöz. Kikapcsolás előtt használd valamelyiket, különben
+  az utolsó mentés óta történtek elvesznek.
 - Ott folytatod, ahol abbahagytad. Csarnokból a kapuja elé kerülsz.
 - A **Közös láda** Alsókortyban áll: 40 tárgy, a konzol minden karaktere eléri.
 - A mentés az SD-kártya `koboldland` mappájában van, mindenből két példányban.

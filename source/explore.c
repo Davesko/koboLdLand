@@ -352,6 +352,7 @@ static void update(Input input)
                 // A társ állása is számít, ezért hozzá mindig oda lehet jutni.
                 jump(h,positions[index].x>>4,positions[index].y>>4); break;
             case PANEL_HOME: jump(h,home_x>>12,home_z>>12); break;
+            case PANEL_SAVE: if(autosave_now(h)) panel_notice("Elmentve."); break;
             case PANEL_SKILL:
                 action=X_SKILL+index;
                 h->pose.charge=0;

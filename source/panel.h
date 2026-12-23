@@ -17,6 +17,7 @@ typedef enum
     PANEL_ACTION, // index: a gazdának szóló művelet (CLAIM + szál, UPGRADE...)
     PANEL_JOIN,   // index: ehhez a társhoz ugrik
     PANEL_HOME,
+    PANEL_SAVE,   // Mentés most
 } PanelAction;
 
 void panel_init(void);
