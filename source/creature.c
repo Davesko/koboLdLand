@@ -3,6 +3,7 @@
 #include "effects.h"
 #include "fauna.h"
 #include "gfx.h"
+#include "glide.h"
 #include "ground.h"
 #include "hall_draw.h"
 #include "packs.h"
@@ -540,6 +541,7 @@ static struct
     int32_t x, z;
     int16_t yaw;
     uint8_t kind;
+    Glide glide;
 } spots[MOB_COUNT];
 
 void creature_place(int index, int32_t *x, int32_t *z)
@@ -598,8 +600,7 @@ void creature_update(const HostPacket *view)
             spots[i].kind = m->kind;
             continue;
         }
-        spots[i].x += dx / 6;
-        spots[i].z += dz / 6;
+        glide_step(&spots[i].glide, &spots[i].x, &spots[i].z, x, z);
         if (!m->hp || m->state & MOB_STUNNED || (m->warning && feat_shelled(m->kind)))
             continue;
 

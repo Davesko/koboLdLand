@@ -44,6 +44,14 @@ void load_end(void)
     }
 }
 
+bool load_late(void)
+{
+    load_mark();
+    return spent > LINES;
+}
+
+int load_spent(void) { return spent; }
+
 int load_line(void) { return REG_VCOUNT; }
 
 int load_since(int line)

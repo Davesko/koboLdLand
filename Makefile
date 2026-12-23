@@ -370,6 +370,15 @@ test-ink:
 		-o build/ink_test tests/ink_test.c $(PARTY_C)
 	$(V)./build/ink_test
 
+test: test-glide
+.PHONY: test-glide
+test-glide:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource \
+		-o build/glide_test tests/glide_test.c source/glide.c
+	$(V)./build/glide_test
+
 test: test-slope
 .PHONY: test-slope
 test-slope:

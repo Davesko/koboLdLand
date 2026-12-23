@@ -510,8 +510,8 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
     glPopMatrix(1);
 }
 
-// Amelyik minden képkockában más: ezt nem lehet előre elkészíteni. A list_test
-// végigpróbálja, hogy ami itt nincs, az tényleg mozdulatlan.
+// Amelyik minden képkockában más: ezt nem lehet előre elkészíteni. Ha egy tárgy
+// rajza a now-t vagy a gfx_glow villogását használja, ide is fel kell venni.
 static bool lively(PropId prop)
 {
     switch (prop)

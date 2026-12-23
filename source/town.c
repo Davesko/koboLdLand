@@ -1,8 +1,5 @@
 #include "town.h"
 
-#define GFX_LISTS
-#include "gfx.h"
-
 #include <nds.h>
 #include <stdio.h>
 
@@ -10,8 +7,10 @@
 #include "content.h"
 #include "craft_work.h"
 #include "folk.h"
+#include "gfx.h"
 #include "kobold.h"
 #include "land.h"
+#include "list.h"
 #include "market.h"
 #include "menu_style.h"
 #include "nameplate.h"
@@ -857,8 +856,11 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
             kobold_draw(&look, worn, &(KoboldPose){ 0 }, x, y, z, yaw, frame + npc->x * 37);
             return;
         }
-        if (!list_ready(still) || still->light != gfx_light())
+        // Egy képben egy készül el: aki kimarad, a következőben sorra kerül.
+        static int made;
+        if ((!list_ready(still) || still->light != gfx_light()) && made != frame)
         {
+            made = frame;
             list_begin();
             kobold_draw(&look, worn, &(KoboldPose){ 0 }, gfx_origin[0], gfx_origin[1], gfx_origin[2], 0, npc->x * 37);
             list_end(still);
