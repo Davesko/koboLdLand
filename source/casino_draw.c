@@ -134,7 +134,7 @@ static void write_big(int x, int y, const char *text, rgb tint, int scale) // x:
     letters(x, y, text, tint, scale);
 }
 
-static void write(int x, int y, const char *text, rgb tint) { write_big(x, y, text, tint, 1); }
+static void print_at(int x, int y, const char *text, rgb tint) { write_big(x, y, text, tint, 1); }
 
 // Igazi kobold a színpadon. x, y: a talpa képpontban, size: 4096 az a méret, ahol egy mező 32 képpont.
 static void figure(const KoboldLook *look, const Item *worn, const KoboldPose *pose, int x, int y, int size, int16_t yaw, int frame)
@@ -182,7 +182,7 @@ static void header(const char *text, rgb tint)
     fill(0, 18, 256, 1, RGB15(27, 20, 8), RGB15(27, 20, 8));
     lamps(5);
     fill(127 - text_width(text, 1) / 2 - 5, 1, text_width(text, 1) + 11, 15, RGB15(6, 3, 6), RGB15(10, 5, 9));
-    write(128, 3, text, tint);
+    print_at(128, 3, text, tint);
 }
 
 static void name_of(const HostPacket *v, int i, int local, char out[NAME_TEXT])
@@ -311,7 +311,7 @@ static void draw_wheel(const Hero heroes[], const HostPacket *v)
         figure(&heroes[i].look, heroes[i].equipment, &(KoboldPose){ .airborne = happy }, x, y - (happy ? pulse(1400) / 900 : 0), 4300, at % 2 ? 1500 : -1500, tick + i * 40);
         gfx_paint_use(-1);
         snprintf(text, sizeof(text), happy ? "+%d" : sum ? "%d" : "-", (happy ? back : sum) * CHIP);
-        write(x, y + 1, text, happy ? YELLOW : seat_tint[i]);
+        print_at(x, y + 1, text, happy ? YELLOW : seat_tint[i]);
         if (r->phase == RT_BET && r->ready >> i & 1)
             sign(SIGN_SPARK, P(x + 14), P(y - 30), P(10), RGB15(20, 31, 14));
     }
@@ -423,7 +423,7 @@ static void sitter(const Hero *hero, int i, const char *name, rgb tint, bool hap
     }
     int half = text_width(name, 1) / 2 + 3;
     fill(seat_x(i) - half, 180, half * 2, 12, RGB15(6, 3, 7), RGB15(3, 1, 4));
-    write(seat_x(i), 181, name, tint);
+    print_at(seat_x(i), 181, name, tint);
 }
 
 static void turn_mark(int x, int y, int w, int h)
@@ -471,7 +471,7 @@ static void draw_blackjack(const Hero heroes[], const HostPacket *v, int local)
             if (!s->n[h])
                 continue;
             snprintf(text, sizeof(text), "%d", blackjack_total(s->card[h], s->n[h], NULL));
-            write(hands == 2 ? left + 13 : x + 8, 147, text, s->state[h] == HAND_BUST ? RED : s->state[h] == HAND_NATURAL ? YELLOW : CREAM);
+            print_at(hands == 2 ? left + 13 : x + 8, 147, text, s->state[h] == HAND_BUST ? RED : s->state[h] == HAND_NATURAL ? YELLOW : CREAM);
         }
         int bet = s->bet[0] + s->bet[1];
         if (!bet)
@@ -481,7 +481,7 @@ static void draw_blackjack(const Hero heroes[], const HostPacket *v, int local)
             snprintf(text, sizeof(text), "+%d", s->back * CHIP / 2);
         else
             snprintf(text, sizeof(text), "%d", bet * CHIP);
-        write(x + 8, 159, text, won ? YELLOW : CREAM);
+        print_at(x + 8, 159, text, won ? YELLOW : CREAM);
     }
     if (b->phase == BJ_BET)
         snprintf(text, sizeof(text), b->left ? "Blackjack, osztás %d mp múlva" : "Blackjack, jöhetnek a tétek", (b->left * 8 + 59) / 60);
@@ -512,7 +512,7 @@ static void draw_poker(const Hero heroes[], const HostPacket *v, int local)
     {
         chips(22, 98, poker_pot(p), YELLOW);
         snprintf(text, sizeof(text), "%d", poker_pot(p) * CHIP);
-        write(32, 101, text, YELLOW);
+        print_at(32, 101, text, YELLOW);
     }
     for (int i = 0; i < PUNTERS; i++)
     {
@@ -535,14 +535,14 @@ static void draw_poker(const Hero heroes[], const HostPacket *v, int local)
                 card(10 + i * 2 + k, open ? p->hole[i][k] : NO_CARD, x - 26 + k * 27, 114);
         }
         if (p->phase == PK_SHOW && !out && p->state[i] >= SEAT_LIVE)
-            write(x, 149, poker_name(p->rank[i]), won ? YELLOW : CREAM);
+            print_at(x, 149, poker_name(p->rank[i]), won ? YELLOW : CREAM);
         else if (playing && p->did[i] < 7)
-            write(x, 149, did[p->did[i]], p->did[i] >= DID_RAISE ? YELLOW : GREY);
+            print_at(x, 149, did[p->did[i]], p->did[i] >= DID_RAISE ? YELLOW : GREY);
         if (won)
             snprintf(text, sizeof(text), "+%d", p->won[i] * CHIP);
         else
             snprintf(text, sizeof(text), "%d", p->stack[i] * CHIP);
-        write(x, 160, text, won ? YELLOW : CREAM);
+        print_at(x, 160, text, won ? YELLOW : CREAM);
         if (p->bet[i] && p->phase != PK_SHOW)
             chips(x + 25, 153, p->bet[i], seat_tint[i]);
         if (playing && p->button == i)
@@ -664,7 +664,7 @@ static void slot_cells(const SlotGame *g, int t, int frames)
         {
             char text[8];
             snprintf(text, sizeof(text), "%dx", g->extra[c]);
-            write((x >> 6) + 7, (y >> 6) + 3, text, YELLOW);
+            print_at((x >> 6) + 7, (y >> 6) + 3, text, YELLOW);
         }
     }
     if (g->machine == SLOT_TOME && g->big_left)
@@ -689,7 +689,7 @@ static void slot_sides(const SlotGame *g)
             sign(1 + i, P(25), P(55 + i * 50), P(38) + (power && g->power == i ? pulse(1500) / 6 : 0), on || !g->mode ? WHITE : RGB15(15, 15, 17));
         }
         meter(236, 92, 76, g->meter, 4, RGB15(31, 12, 5));
-        write(221, 171, "Harag", CREAM);
+        print_at(221, 171, "Harag", CREAM);
     }
     else if (g->machine == SLOT_RATS)
     {
@@ -700,10 +700,10 @@ static void slot_sides(const SlotGame *g)
                 fill(3, 27 + i * 32, 42, 30, RGB15(30, 22, 8), RGB15(18, 10, 4));
             sign(first_sign[SLOT_RATS] + i, P(18), P(42 + i * 32), P(26), WHITE);
             snprintf(text, sizeof(text), "%d", g->level[i] + 1);
-            write(38, 37 + i * 32, text, g->level[i] ? YELLOW : CREAM);
+            print_at(38, 37 + i * 32, text, g->level[i] ? YELLOW : CREAM);
         }
         meter(236, 82, 60, g->meter, SLOT_FUEL, RGB15(31, 20, 5));
-        write(219, 146, g->boost ? "Turbó!" : "Benzin", g->boost ? YELLOW : CREAM);
+        print_at(219, 146, g->boost ? "Turbó!" : "Benzin", g->boost ? YELLOW : CREAM);
         for (int i = 0; i < 3; i++)
             sign(first_sign[SLOT_RATS] + SYM_PART + PART_BONUS - 1, P(218 + i * 14), P(168), P(14), i < g->keys ? WHITE : RGB15(6, 6, 7));
     }
@@ -716,22 +716,22 @@ static void slot_sides(const SlotGame *g)
         {
             bool on = g->used > i;
             fill(14, 169 - 98 * doors[i] / BOOK_FULL, 20, 1, on ? YELLOW : GREY, on ? YELLOW : GREY);
-            write(226, 92 + i * 22, powers[i], power && g->power == i ? YELLOW : on ? CREAM : RGB15(11, 9, 13));
+            print_at(226, 92 + i * 22, powers[i], power && g->power == i ? YELLOW : on ? CREAM : RGB15(11, 9, 13));
         }
         snprintf(text, sizeof(text), "%d/%d", g->meter > BOOK_FULL ? BOOK_FULL : g->meter, BOOK_FULL);
-        write(24, 172, text, g->meter >= BOOK_FULL ? YELLOW : CREAM);
+        print_at(24, 172, text, g->meter >= BOOK_FULL ? YELLOW : CREAM);
     }
     if (g->machine != SLOT_TOME)
     {
-        write(226, 30, "Szorzó", CREAM);
+        print_at(226, 30, "Szorzó", CREAM);
         snprintf(text, sizeof(text), "%dx", g->mult);
         write_big(226, 42, text, g->mult > 1 ? YELLOW : GREY, 2);
     }
     if (g->mode)
     {
-        write(226, g->machine == SLOT_TOME ? 30 : 66, "Pörgés", CREAM);
+        print_at(226, g->machine == SLOT_TOME ? 30 : 66, "Pörgés", CREAM);
         snprintf(text, sizeof(text), "%d", g->spins);
-        write(226, g->machine == SLOT_TOME ? 42 : 77, text, YELLOW);
+        print_at(226, g->machine == SLOT_TOME ? 42 : 77, text, YELLOW);
     }
 }
 
