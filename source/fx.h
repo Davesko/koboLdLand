@@ -26,6 +26,13 @@ static inline int fx_beyond(int32_t dx, int32_t dz, int32_t range)
     return dx > range || dx < -range || dz > range || dz < -range;
 }
 
+// Mennyit kell fordulni from-ból to felé a rövidebb úton, -16384..16383. A nyers
+// különbség int16_t-ben tárolva egy teljes kört is jelenthet, ezért kell ez.
+static inline int fx_turn(int from, int to)
+{
+    return ((to - from + 16384) & 32767) - 16384;
+}
+
 uint32_t fx_sqrt_int(uint32_t value);     // Egész szám gyöke
 int32_t fx_length(int32_t x, int32_t z);  // Vízszintes hossz
 int16_t fx_heading(int32_t x, int32_t z); // Ebbe az irányba néző szög

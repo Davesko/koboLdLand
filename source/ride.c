@@ -118,7 +118,7 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
         wanted = wanted * 2 / 3;
     hero->gallop += (wanted - hero->gallop) / 8 + (wanted > hero->gallop) - (wanted < hero->gallop);
     if (moving)
-        hero->yaw += (int16_t)(camera->yaw + fx_heading(-right, forward) - hero->yaw) / 5;
+        hero->yaw += fx_turn(hero->yaw, camera->yaw + fx_heading(-right, forward)) / 5;
 
     // Kis lépésekben, hogy gyorsan se menjen át a falon.
     int steps = hero->gallop / 400 + 1;

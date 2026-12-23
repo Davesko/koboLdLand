@@ -322,6 +322,15 @@ test-bestiary:
 		-o build/bestiary_test tests/bestiary_test.c $(PARTY_C)
 	$(V)./build/bestiary_test
 
+test: test-camera
+.PHONY: test-camera
+test-camera:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+		-Itests/stub -Isource -Icontent \
+		-o build/camera_test tests/camera_test.c source/fx.c -lm
+	$(V)./build/camera_test
+
 test: test-ink
 .PHONY: test-ink
 test-ink:

@@ -11,15 +11,21 @@
 #define LOOK_UP   FX(0.75) // A karakter feje fölé néz
 #define TURN      330
 #define SHOULDER  FX(0.95)
+#define TOO_CLOSE FX(0.6) // Ilyen közel a célpont iránya már csak kapkodna
+#define EASY      FX(2.4) // Eddig nő fel a követés teljes erőre
+#define TURN_MAX  900     // Célpontváltáskor sem pördül ennél gyorsabban
 
 static void place(Camera *camera, int32_t x, int32_t z)
 {
-    // Ház vagy fal elé behúzódik, utána lassan enged vissza.
+    // Ház vagy fal elé gyorsan behúzódik, utána lassan enged vissza.
     int32_t s = sinLerp(camera->yaw), c = cosLerp(camera->yaw);
     int32_t clear = world_clear_view(x, z, -s, -c, DISTANCE);
     if (clear < NEAREST)
         clear = NEAREST;
-    camera->back = clear < camera->back ? clear : camera->back + (clear - camera->back) / 12;
+    if (clear < camera->back)
+        camera->back -= (camera->back - clear + 1) / 2; // Pár képkocka alatt, nem egy ugrással
+    else
+        camera->back += (clear - camera->back) / 12;
     camera->x = x - fx_mul(s, camera->back) - fx_mul(c, camera->shift);
     camera->z = z - fx_mul(c, camera->back) + fx_mul(s, camera->shift);
 }
@@ -34,8 +40,10 @@ void camera_update(Camera *camera, int32_t x, int32_t y, int32_t z, int turn)
 {
     if (camera->locked)
     {
-        int16_t wanted = fx_heading(camera->target_x - x, camera->target_z - z);
-        camera->yaw += (int16_t)(wanted - camera->yaw) / 8;
+        int32_t dx = camera->target_x - x, dz = camera->target_z - z;
+        int32_t hold = fx_clamp(fx_length(dx, dz) - TOO_CLOSE, 0, EASY);
+        int step = fx_turn(camera->yaw, fx_heading(dx, dz)) / 8;
+        camera->yaw += fx_mul(fx_clamp(step, -TURN_MAX, TURN_MAX), hold * 5 / 12); // EASY * 5 / 12 = 1,0
     }
     else
         camera->yaw += turn * TURN;
