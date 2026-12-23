@@ -1,6 +1,7 @@
 #ifndef NET_PARTY_H
 #define NET_PARTY_H
 
+#include "casino.h"
 #include "net.h"
 #include "stack.h"
 #include "boss.h"
@@ -104,6 +105,7 @@ typedef struct {
     uint8_t lock;         // A befogott ellenfél a mobs tömbben + 1, 0: nincs
     uint16_t aim_x, aim_y; // A térképen kijelölt hely
     int16_t gear[STAT_COUNT];
+    Bid bid; // Kaszinó, lásd casino.h
 } PlayerPacket;
 
 // Az eleje harc közben folyton változik, a progress mezőtől a lassú rész jön:
@@ -144,7 +146,7 @@ typedef struct {
 static inline int mob_level(const ArenaMob *mob) { return mob->level & ~MOB_ELITE; }
 static inline bool mob_elite(const ArenaMob *mob) { return mob->level & MOB_ELITE; }
 
-typedef struct {
+typedef struct HostPacket {
     PlayerPacket players[NET_MAX_PLAYERS];
     NetReward rewards[NET_MAX_PLAYERS];
     // Innen a csomag harmadik része, lásd wire.c.
@@ -158,10 +160,11 @@ typedef struct {
     CraftView craft; // Innen külön rész
     TrialView trial;
     Corpse corpses[CORPSE_MAX];
-    LiveView live;   // Utolsó rész
+    LiveView live;   // Külön rész
+    CasinoView casino; // Az utolsó két rész
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 92, "PlayerPacket");
+_Static_assert(sizeof(PlayerPacket) == 100, "PlayerPacket");
 
 // Kilőtt, de még be nem csapódott támadás.
 typedef struct {
@@ -226,6 +229,8 @@ typedef struct NetParty {
     uint8_t pal_calm[NET_MAX_PLAYERS], pal_clock;
     HappenBrain happen;
     TavernBrain table;
+    CasinoBrain casino;
+    uint32_t purse[NET_MAX_PLAYERS]; // Ennyi zsetonnal érkezik
 } NetParty;
 
 int bond_level(int bond);
@@ -262,6 +267,11 @@ void party_harm(NetParty *party, int i, int mob, int power); // Mint a robbanás
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
 // A választott karakter. A seed a véletlen magja, minden induláskor más legyen.
 void net_character(const char name[8], const KoboldLook *look, const Item *weapon, const Carry *carry, uint32_t seed);
+uint32_t net_chips(void);            // A zsetonom, ahogy a gazda utoljára visszaigazolta
+void net_purse(uint32_t chips);      // A mentett zseton, a net_character előtt
+// Kaszinóparancs. Hamis, amíg az előzőt nem igazolta vissza a gazda.
+bool net_bid(int op, int a, int b, int sum);
+bool net_bid_busy(void);
 const Carry *net_carry(void);        // A saját állásom, az utolsó, amit a gazda visszaigazolt
 const Outfit *net_outfit(int slot);  // Ahogy egy társ kinéz. Az id nélküli hely üres
 const uint8_t *net_paint(int slot, int place); // Egy társ festése, PAINT_BYTES

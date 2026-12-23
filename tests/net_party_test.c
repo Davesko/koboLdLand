@@ -380,9 +380,9 @@ static void test_crafts(void)
     for (int t = 0; t < WIRE_ROUND; t++)
     {
         WirePacket wire;
-        wire_pack(v, wire_turn(t), &wire);
+        wire_pack(v, wire_turn(t, false), &wire);
         assert(wire_unpack(&wire, &other));
-        seen |= 1 << wire_turn(t);
+        seen |= 1 << wire_turn(t, false);
     }
     assert(seen == WIRE_ALL && !memcmp(&other.craft, &v->craft, sizeof(other.craft)));
 }

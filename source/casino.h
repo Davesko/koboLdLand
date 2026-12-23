@@ -14,8 +14,8 @@
 #define PUNTERS   4 // Ugyanannyi, mint NET_MAX_PLAYERS
 #define CHIP      10
 #define CHIPS_MAX 99999999u
-#define GIFT      200 // A napi ingyenzseton
-#define GIFT_UNDER 100 // Csak annak jár, akinek ennél kevesebbje van
+#define FREE_CHIPS      200 // A napi ingyenzseton
+#define FREE_UNDER 100 // Csak annak jár, akinek ennél kevesebbje van
 #define BET_MAX   500 // Egy helyre, 10 zsetonban
 #define NO_CARD   255 // Lefordított vagy hiányzó lap
 
@@ -123,13 +123,14 @@ typedef struct
     uint16_t raise; // A legkisebb emelés
 } PokerView;
 
-// Két csomagrészben utazik, lásd wire.c: a table[] a második eleje.
+// Két csomagrészben utazik: a második a blackjacknél kezdődik, lásd wire.c. A két
+// kaszinó asztalai közösek, a másikban ülőkkel is együtt játszanak.
 typedef struct
 {
     uint32_t chips[PUNTERS];
     uint8_t ack[PUNTERS];
     uint8_t seats[TABLES]; // Bitek: ki ül az asztalnál
-    uint8_t room;          // Melyik kaszinóban állnak most az asztalok: ROOM_ + 1
+    uint8_t spare;
     SlotView slots[PUNTERS];
     RouletteView roulette;
     BlackjackView blackjack;
@@ -146,22 +147,25 @@ typedef struct
     uint8_t acted;       // Póker, bitek: ebben a körben már lépett
     uint8_t ghosts;      // Póker, bitek: menet közben felállt, a lapja bedobva
     uint16_t high;       // A kör legnagyobb tétje
-    uint16_t rides[PUNTERS]; // A függő bónuszba ennyivel szállt be
+    uint16_t rides[PUNTERS]; // Ennyivel szállt be
+    uint8_t ride_on[PUNTERS]; // Kinek a gépén fut még a tétje, hely + 1
 } CasinoBrain;
 
 struct NetParty;
+struct HostPacket;
 
 bool casino_room(int room);
 void casino_arrive(struct NetParty *p, int i, uint32_t chips, const Bid *bid);
 void casino_leave(struct NetParty *p, int i); // Kiesett: a helyei megürülnek
 void casino_tick(struct NetParty *p);
+bool casino_inside(const struct HostPacket *v, int i);
 // Minden zsetonja: ami az asztalon még visszavehető, az is. Ez megy a mentésbe.
 uint32_t casino_worth(const CasinoView *view, int i);
 
 // A játékok használják:
 void casino_give(struct NetParty *p, int i, int64_t chips);
 bool casino_take(struct NetParty *p, int i, uint32_t chips); // Hamis, ha nincs annyi
-static inline bool seated(const CasinoView *v, int table, int i) { return v->seats[table] >> i & 1; }
+static inline bool casino_seated(const CasinoView *v, int table, int i) { return v->seats[table] >> i & 1; }
 
 // Mi van a mező mellett: TABLE_, SPOT_SLOT + SLOT_, SPOT_CASH vagy -1.
 enum { SPOT_SLOT = TABLES, SPOT_CASH = SPOT_SLOT + 3 };

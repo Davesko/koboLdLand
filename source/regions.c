@@ -107,6 +107,7 @@ static const Passage drawn_gates[]={
     DIVE(35,477,24,150,"Aranytavi örvény"),
     DIVE(155,485,72,152,"Sivatagi kút"),
     DIVE(299,365,120,150,"Gombaöböl"),
+    ROOM(77,38,GOLDBUTT,"Arany Csikk Kaszinó"),
 };
 const int gate_count=sizeof(drawn_gates)/sizeof(drawn_gates[0]);
 static Passage real_gates[sizeof(drawn_gates)/sizeof(drawn_gates[0])];

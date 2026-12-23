@@ -14,6 +14,7 @@
 #include "ink.h"
 #include "maps.h"
 #include "carry.h"
+#include "casino.h"
 #include "craft.h"
 #include "drop_table.h"
 #include "duties.h"
@@ -54,11 +55,14 @@ typedef struct
     Maps maps;               // Kincses térképek
     Ink ink;                 // Rajzok a térképen
     uint32_t found[2];       // Felfedezett települések (rests.h), a másik tartalék
+    uint32_t chips;          // Kaszinózseton
+    uint16_t gift_day;       // Melyik napon kapott ingyenzsetont
+    uint16_t spare2;
 } SaveHero;
 
 _Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Calling) == 4, "A zseb mérete a mentés része");
 _Static_assert(sizeof(Craft) == 112, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1144 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8, "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1144 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8 + 8, "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

@@ -366,7 +366,7 @@ static void arrange(NetParty *p)
     {
         if (human(v, i) && v->stack[i] < big)
             casino_give(p, i, v->stack[i] * CHIP), v->stack[i] = 0, v->humans &= ~(1 << i), c->seats[TABLE_POKER] &= ~(1 << i);
-        else if (seated(c, TABLE_POKER, i) && !human(v, i))
+        else if (casino_seated(c, TABLE_POKER, i) && !human(v, i))
         {
             if (casino_take(p, i, entry * CHIP))
                 v->humans |= 1 << i, v->stack[i] = entry;

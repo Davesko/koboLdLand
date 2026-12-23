@@ -229,6 +229,8 @@ static bool clean_hero(SaveHero *h)
     if (!h->world)
         h->ink.count = 0; // A régi kis világ térképére készült
     ink_clean(&h->ink);
+    if (h->chips > CHIPS_MAX)
+        h->chips = CHIPS_MAX;
     calling_clean(&h->calling, cls->id);
     return true;
 }

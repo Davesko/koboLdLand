@@ -321,6 +321,7 @@ void party_welcome(NetParty *p, int i, const Carry *carry)
 {
     p->carry[i] = *carry;
     p->ready[i] = true;
+    p->purse[i] = 0;
     pals_reset(p, i);
 }
 
@@ -352,7 +353,7 @@ static bool arrive(NetParty *p, int i, const PlayerPacket *a)
     {
         if (!a->page)
             piece_add(&p->boxes[i], a->part, a->piece);
-        if (!piece_carry(&p->boxes[i], &p->carry[i]))
+        if (!piece_carry(&p->boxes[i], &p->carry[i], &p->purse[i]))
             return false;
     }
     Carry c = p->carry[i];
@@ -363,6 +364,7 @@ static bool arrive(NetParty *p, int i, const PlayerPacket *a)
     if(weapon->min_level>c.level || (a->hand.base_id==a->weapon && a->hand.level>c.level))
         return false;
 
+    casino_arrive(p, i, p->purse[i], &a->bid);
     p->view.players[i] = *a;
     *r = (NetReward){ .progress = { c.class_id, c.level, c.xp }, .garas = c.garas,
                       .potions = c.potions, .kills = c.kills, .journal = c.journal, .grade = c.grade };
@@ -1303,6 +1305,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             !class_can_use(c, weapon) ||
             a.x > REGION_WIDTH*16 || a.y > WORLD_END*16)
         {
+            if (old->id) casino_leave(p, i);
             *old = (PlayerPacket){0};
             *r = (NetReward){0};
             memset(p->gifts[i],0,sizeof(p->gifts[i]));
@@ -1318,6 +1321,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             if (!arrive(p, i, &a))
             {
+                if (old->id) casino_leave(p, i);
                 *old = (PlayerPacket){0};
                 *r = (NetReward){0};
                 continue;
@@ -1387,6 +1391,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     events_tick(p);
     stack_tick(p);
     tavern_tick(p);
+    casino_tick(p);
     if (v->zone == 1)
         v->mobs[BOSS] = (ArenaMob){0};
     else

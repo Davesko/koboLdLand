@@ -3,6 +3,7 @@
 #define GFX_LISTS
 #include "gfx.h"
 
+#include "casino.h"
 #include "flora.h"
 #include "signs.h"
 #include "wilds.h"
@@ -314,10 +315,11 @@ static void plain_box(int x,int y,int z,int w,int h,int d,int top,int tile,rgb c
 static void draw_hall_house(const Passage *door)
 {
     int within=door && indoor(door->tz)?room_index(door->tx,door->tz):-1;
+    bool gold=within==ROOM_GOLDBUTT; // Az Arany Csikk: bíbor tető, sárga fény
     bool office=within==ROOM_OFFICE || within==ROOM_ARCHIVE; // Fehér és egyenes, a többi fából van
     gfx_box(&(Box){0,-8,0,70,72,62,32,office?TILE_PLATE:TILE_WALL,office?TILE_WALL:TILE_PLANKS,TILE_WALL},
             office?RGB15(30,31,28):RGB15(31,26,20));
-    plain_box(0,62,0,82,46,74,5,TILE_ROOF,office?RGB15(17,20,28):RGB15(31,17,9));
+    plain_box(0,62,0,82,46,74,5,TILE_ROOF,office?RGB15(17,20,28):gold?RGB15(22,6,18):RGB15(31,17,9));
     if(simple) return;
     gfx_box(&(Box){0,-8,64,16,52,4,26,TILE_DOOR,TILE_DOOR,TILE_LOG},WHITE);
     for(int s=-1;s<=1;s+=2)
@@ -326,6 +328,8 @@ static void draw_hall_house(const Passage *door)
         lit(s*36,22,63,8,16,1,32,TILE_PLAIN,RGB15(31,21,6));
     }
     lit(0,62,72,12,20,3,6,TILE_GEM,office?RGB15(12,24,31):RGB15(31,23,7));
+    for(int k=-3;gold && k<=3;k++) // Lámpasor az ereszen
+        lit(k*20,58,76,4,6,2,32,TILE_PLAIN,k&1?RGB15(31,26,8):RGB15(27,6,12));
 }
 
 static void draw_town(PropId prop,int x,int z,int seed)
@@ -500,6 +504,13 @@ static void prop_shape(PropId prop, int x, int z, bool snowy)
             break;
         case PROP_TABLE:
             gfx_box(&(Box){0,0,0,6,12,6,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
+            if(casino_room(room_index(x,z))) // Zöld posztó, zsetonok
+            {
+                gfx_box(&(Box){0,12,0,21,3,14,32,TILE_LOG,TILE_LOG,TILE_CLOTH},RGB15(10,25,13));
+                gfx_box(&(Box){-8,15,3,2,4,2,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},RGB15(29,6,6));
+                gfx_box(&(Box){7,15,-3,2,2,2,32,TILE_PLAIN,TILE_PLAIN,TILE_PLAIN},RGB15(30,25,8));
+                break;
+            }
             gfx_box(&(Box){0,12,0,21,3,11,32,TILE_LOG,TILE_LOG,TILE_PLANKS},WHITE);
             gfx_box(&(Box){5,15,0,3,6,3,32,TILE_ORE,TILE_ORE,TILE_DARK},WHITE);
             break;
@@ -1060,6 +1071,7 @@ static void draw_walls(const Camera *camera,bool hall)
         [ROOM_GUILD]={RGB15(28,20,12),TILE_PLANKS,TILE_LOG,130},
         [ROOM_SMITHY]={RGB15(22,17,16),TILE_ROCK,TILE_LOG,110},
         [ROOM_CATHEDRAL]={RGB15(28,25,23),TILE_ROCK,TILE_ROCK,220},
+        [ROOM_GOLDBUTT]={RGB15(25,9,20),TILE_CLOTH,TILE_PLATE,136},
         [ROOM_CASINO]={RGB15(28,6,7),TILE_CLOTH,TILE_PLATE,130},
         [ROOM_ARCHIVE]={RGB15(24,23,18),TILE_WALL,TILE_LOG,140},
         [ROOM_SEWER]={RGB15(14,21,14),TILE_ROCK,TILE_ROCK,100},

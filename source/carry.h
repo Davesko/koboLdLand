@@ -45,8 +45,8 @@ typedef struct
 // A darabok száma prím, így akkor is mind odaér, ha a gazda csak minden n.
 // csomagot kapja el.
 #define PIECE      4
-#define PIECES     29
-#define PIECE_WORN 11 // Innen a külseje, ezt a társak is olvassák
+#define PIECES     31
+#define PIECE_WORN 12 // Innen a külseje, ezt a társak is olvassák
 
 typedef struct
 {
@@ -54,10 +54,11 @@ typedef struct
     uint8_t data[PIECE * PIECES];
 } PieceBox;
 
-void carry_pack(const Carry *carry, const Outfit *outfit, uint8_t out[PIECE * PIECES]);
+// A chips a kaszinó zsetonja: a Carry mérete a mentés miatt kötött.
+void carry_pack(const Carry *carry, uint32_t chips, const Outfit *outfit, uint8_t out[PIECE * PIECES]);
 void piece_add(PieceBox *box, int part, const uint8_t bytes[PIECE]);
 // Igaz, ha mind megjött és ép. Hibásnál elölről kezdi a gyűjtést.
-bool piece_carry(PieceBox *box, Carry *out);
+bool piece_carry(PieceBox *box, Carry *out, uint32_t *chips);
 bool piece_outfit(PieceBox *box, Outfit *outfit);
 
 #endif

@@ -78,10 +78,11 @@ void carry_clean(Carry *c, int class_id)
 
 // --- Darabok ---------------------------------------------------------------
 
+#define STATE_SIZE (sizeof(Carry) + 4) // Utána a zseton
 #define WORN_AT (PIECE * PIECE_WORN)
-_Static_assert(sizeof(Carry) + 2 <= WORN_AT, "A külső a PIECE_WORN. darabnál kezdődik");
+_Static_assert(STATE_SIZE + 2 <= WORN_AT, "A külső a PIECE_WORN. darabnál kezdődik");
 #define OUTFIT_SIZE (sizeof(KoboldLook) + 3 * (SLOT_COUNT - 1) + 1 + 4 + sizeof(DenLook))
-_Static_assert(WORN_AT + OUTFIT_SIZE + 2 == PIECE * PIECES, "A külső helye");
+_Static_assert(WORN_AT + OUTFIT_SIZE + 2 <= PIECE * PIECES, "A külső helye");
 
 static uint16_t check(const uint8_t *data, int size)
 {
@@ -95,13 +96,15 @@ static uint16_t check(const uint8_t *data, int size)
     return crc;
 }
 
-void carry_pack(const Carry *carry, const Outfit *outfit, uint8_t out[PIECE * PIECES])
+void carry_pack(const Carry *carry, uint32_t chips, const Outfit *outfit, uint8_t out[PIECE * PIECES])
 {
     memset(out, 0, PIECE * PIECES);
     memcpy(out, carry, sizeof(*carry));
-    uint16_t crc = check(out, sizeof(*carry));
-    out[sizeof(*carry)] = crc;
-    out[sizeof(*carry) + 1] = crc >> 8;
+    for (int i = 0; i < 4; i++)
+        out[sizeof(*carry) + i] = chips >> i * 8;
+    uint16_t crc = check(out, STATE_SIZE);
+    out[STATE_SIZE] = crc;
+    out[STATE_SIZE + 1] = crc >> 8;
     uint8_t *at = out + WORN_AT;
     memcpy(at, &outfit->look, sizeof(outfit->look));
     at += sizeof(outfit->look);
@@ -130,18 +133,21 @@ void piece_add(PieceBox *box, int part, const uint8_t bytes[PIECE])
     box->have |= 1u << part;
 }
 
-bool piece_carry(PieceBox *box, Carry *out)
+bool piece_carry(PieceBox *box, Carry *out, uint32_t *chips)
 {
     const uint32_t all = (1u << PIECE_WORN) - 1;
     if ((box->have & all) != all)
         return false;
-    const uint8_t *crc = box->data + sizeof(*out);
-    if (check(box->data, sizeof(*out)) != (crc[0] | crc[1] << 8))
+    const uint8_t *crc = box->data + STATE_SIZE;
+    if (check(box->data, STATE_SIZE) != (crc[0] | crc[1] << 8))
     {
         box->have &= ~all; // Közben változott, két állapot keveredett
         return false;
     }
     memcpy(out, box->data, sizeof(*out));
+    *chips = 0;
+    for (int i = 0; i < 4; i++)
+        *chips |= (uint32_t)box->data[sizeof(*out) + i] << i * 8;
     return true;
 }
 

@@ -37,7 +37,7 @@ SongId song_at(int x, int z)
     {
         switch (room_index(x, z))
         {
-            case ROOM_TAVERN: case ROOM_VELVET: case ROOM_CASINO: case ROOM_BALLROOM: case ROOM_SHIPBAR:
+            case ROOM_TAVERN: case ROOM_VELVET: case ROOM_CASINO: case ROOM_GOLDBUTT: case ROOM_BALLROOM: case ROOM_SHIPBAR:
             case ROOM_FIRE_INN: case ROOM_ICE_INN: case ROOM_GOLD_INN: case ROOM_SAND_INN: case ROOM_DEEP_INN:
                 return SONG_KOCSMA;
         }

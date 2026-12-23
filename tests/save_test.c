@@ -398,6 +398,7 @@ static void test_before_den(void)
 static void test_pieces(void)
 {
     Carry c = carry_new(CLASS_ROGUE, 22), got;
+    uint32_t chips = 0;
     c.garas = 555;
     Outfit outfit = { .look = { .skin = 3, .nose = NOSE_PIG, .mark_color = 5 }, .faces = 0x1000401,
                       .den = { .place = { 1, 7, 21 }, .trophies = 0x1005 } }, seen;
@@ -415,12 +416,12 @@ static void test_pieces(void)
         bool done = false, looks = false;
         for (int k = 0; k < PIECES * 7 && !(done && looks); k += every)
         {
-            carry_pack(&c, &outfit, wire);
+            carry_pack(&c, 7654321, &outfit, wire);
             piece_add(&box, k % PIECES, wire + k % PIECES * PIECE);
-            done |= piece_carry(&box, &got);
+            done |= piece_carry(&box, &got, &chips);
             looks |= piece_outfit(&box, &seen);
         }
-        assert(done && looks && !memcmp(&got, &c, sizeof(c)));
+        assert(done && looks && chips == 7654321 && !memcmp(&got, &c, sizeof(c)));
         const Item *body = &seen.worn[SLOT_BODY];
         assert(body->base_id == ITEM_LEATHER_BODY && body->rarity == 3 && !seen.worn[SLOT_HEAD].base_id);
         assert(item_seed(body) == item_seed(&worn[SLOT_BODY]));
@@ -435,10 +436,10 @@ static void test_pieces(void)
     {
         c.garas = k < 1 ? 1 : 2;
         c.xp = k < 1 ? 5 : 900000;
-        carry_pack(&c, &outfit, wire);
+        carry_pack(&c, 7654321, &outfit, wire);
         piece_add(&box, k, wire + k * PIECE);
     }
-    assert(!piece_carry(&box, &got) && !box.have);
+    assert(!piece_carry(&box, &got, &chips) && !box.have);
 }
 
 int main(void)
