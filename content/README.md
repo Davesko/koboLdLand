@@ -11,8 +11,13 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `rarities.def` | Ritkaságok és esélyeik |
 | `mobs.def` | Mobok |
 | `skills.def` | Képességek |
+| `materials.def` | Mesterségek anyagai |
+| `goods.def` | Készíthető italok, ételek, bombák, eszközök, rúnák, kövek |
+| `recipes.def` | Receptek mesterség és szint szerint |
 | `pieces.def` | A világ 8x8 mezős darabjai, betűkkel kirajzolva |
 | `world.def` | A világ térképe a darabokból |
+| `places.def` | Városok, szobák és csarnokok nagy rajzai, a jelkulccsal együtt |
+| `dialogs.def` | A lakók jelenetei, a lakó nevéhez kötve (a lakók: `source/town.c`) |
 
 ## Szabályok
 
@@ -25,3 +30,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 - Az értékek az 1. szintre szólnak. Magasabb szinten a kód szorozza fel őket
   (`scale_by_level`): az 50. szinten kb. 10,8-szoros.
 - Módosítás után futtasd: `make test`. Ez az egyensúlyt is ellenőrzi.
+- A `dialogs.def` szövegei lehetnek ékezetesek, mert az alsó képernyő betűi
+  ismerik a magyar betűket. A `make test` szól, ha egy szöveg 90 karakternél
+  hosszabb, ismeretlen jel van benne, a jelenet lakója nem létezik, egy azonosító
+  kétszer szerepel, vagy Tiszta Vazul káromkodik.

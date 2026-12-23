@@ -19,9 +19,9 @@ uint32_t fx_sqrt_int(uint32_t value)
 int32_t fx_length(int32_t x, int32_t z)
 {
     // Az alsó bitek elhagyásával a négyzetösszeg nem csordul túl. Közelre
-    // pontosabb, messzire (128 mezőn túl is) durvább osztással.
+    // pontosabb, messzire (a világ két vége közt is) durvább osztással.
     int32_t limit = FX(32);
-    int step = x > -limit && x < limit && z > -limit && z < limit ? 4 : 32;
+    int step = x > -limit && x < limit && z > -limit && z < limit ? 4 : 64;
     x /= step;
     z /= step;
     return (int32_t)fx_sqrt_int((uint32_t)(x * x) + (uint32_t)(z * z)) * step;

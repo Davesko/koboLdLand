@@ -47,8 +47,18 @@ bool item_valid(const Item *item)
         const ItemAffix *affix = &item->affixes[i];
         if (i >= rar->affixes ? affix->id != 0 : !content_affix(affix->id))
             return false;
+        int stat, value;
+        bool scales;
+        if (affix->extra && (i > EXTRA_GEM || !item_extra(affix->extra, &stat, &value, &scales)))
+            return false;
     }
     return true;
+}
+
+void item_keep_extras(Item *item, const Item *old)
+{
+    for (int i = EXTRA_RUNE; i <= EXTRA_GEM; i++)
+        item->affixes[i].extra = old->affixes[i].extra;
 }
 
 void item_add_stats(const Item *item, Stats *stats)
@@ -66,6 +76,10 @@ void item_add_stats(const Item *item, Stats *stats)
         const AffixDef *affix = content_affix(item->affixes[i].id);
         if (affix)
             stats->value[affix->stat] += item->affixes[i].value;
+        int stat, value;
+        bool scales;
+        if (item_extra(item->affixes[i].extra, &stat, &value, &scales))
+            stats->value[stat] += scales ? scale_by_level(value, item->level) : value;
     }
 }
 

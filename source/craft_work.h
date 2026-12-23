@@ -1,0 +1,45 @@
+// A saját mesterségem a saját gépemen: gyűjtés, a kapott anyagok, a készletek
+// elhasználása és a mesterek ajánlata. A képernyője: craft_panel.
+
+#ifndef CRAFT_WORK_H
+#define CRAFT_WORK_H
+
+#include "craft.h"
+#include "craft_net.h"
+#include "hero.h"
+
+extern Craft craft_mine;
+extern Rng craft_rng;
+
+typedef struct
+{
+    int node;            // -1: nem gyűjt
+    int round, hits;     // Három kör
+    int frame, length;   // A kör állása
+    int flash;           // Az utolsó nyomás visszajelzése
+    bool good;
+} Gather;
+extern Gather craft_gather;
+#define GATHER_ROUNDS 3
+bool gather_now(void);         // Most kell nyomni
+void gather_window(int *from, int *to); // A kör ezredében
+
+void craft_work_init(void);
+// Az A gomb lelőhelynél. Igaz, ha elvette a gombokat.
+bool craft_work_input(const Hero *hero, Input *input);
+void craft_work_update(Hero *hero, int local); // A gazda csomagja után
+const char *craft_work_hint(const Hero *hero); // Mit lehet itt az A gombbal, vagy NULL
+bool craft_bench_near(const Hero *hero);
+bool craft_place_ok(const Hero *hero, const RecipeDef *recipe);
+const char *craft_place_name(const RecipeDef *recipe);
+
+bool craft_use(const Hero *hero, int good); // Hamis, ha most nem megy
+int craft_free_slot(const Hero *hero);      // Üres táskahely, vagy -1
+const char *craft_title(int prof, int rank);
+
+// A mester ajánlata két sorban és a gombja. accept: mit tesz a gomb.
+void craft_master_offer(int prof, char *first, char *second, char *button, int size);
+void craft_master_accept(int prof);
+void craft_master_leave(void);
+
+#endif

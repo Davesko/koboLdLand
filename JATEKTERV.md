@@ -115,7 +115,7 @@ ott áll, azt elüti, a Bányarémet is, és ez nagyot visz a tartásából. 25%
 alatt gyorsabb, és hármat csap egymás után. Aki legyőzi, annak a fegyvere egy
 fokozatot fejlődik.
 
-Még nincs kész: fegyvertípusok előnyei, társak felélesztése, a denevérek és az éneklés a harmadik szakaszban.
+Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harmadik szakaszban.
 
 ### Kasztok [JAVASLAT]
 
@@ -156,7 +156,7 @@ Még nincs kész: fegyvertípusok előnyei, társak felélesztése, a denevérek
 - Maximum szint 50, szintenként jellemzők, minden második szinten képességpont.
 - Szintlépéshez azonos szintű mobból az 1. szinten 10, a 49.-en 106 kell.
   A háromnál több szinttel gyengébb mob egyre kevesebb XP-t ad.
-- Később mesterségek: bányászat, gyógynövény, kovácsolás.
+- A mesterségek külön fejlődnek, lásd lent.
 
 ### Felszerelés és loot [JAVASLAT]
 
@@ -169,10 +169,85 @@ Még nincs kész: fegyvertípusok előnyei, társak felélesztése, a denevérek
 - Esélyek ritkaság szerint: 60%, 27%, 10%, 2,7%, 0,3%. Főellenségnél
   legalább ritka tárgy esik.
 
+### Mesterségek [KIPRÓBÁLÁS ALATT]
+
+Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról indul.
+
+| Mesterség | Mit készít | Kis játék |
+| --- | --- | --- |
+| Főzetkeverő | Italok, fegyverolajok | Kavarás |
+| Kovács | Nehéz páncél, fegyver, pajzs | Kalapálás |
+| Szabó és bőrös | Könnyű páncél, nagyobb táska | Varrás |
+| Rúnavéső | Rúnák viselt tárgyra, tárgyak zúzása | Jelrajzolás |
+| Ékszerész | Gyűrű, amulett, drágakő | Csiszolás |
+| Kotyvasztó szakács | Étel, a közeli csapatra is hat | Hozzávalók elkapása |
+| Bütykös | Bomba, ágyú, csapda, zsebtűzhely | Sorrend ismétlése |
+
+- Szint 1–300. A recept színe mutatja, mennyit tanít: narancs, sárga, zöld,
+  szürke. Végigvinni a becslés szerint 6–8 óra.
+- A jó kis játék jobb tárgyat ad. A készített holmi kicsit jobb a szokásos
+  zsákmánynál, de a legjobb tárgyak a főellenségektől jönnek.
+- Egyszerű dolog bárhol készülhet, komolyabb csak műhelynél. A hét mester
+  műhelye Alsókortyban van. Közös műhely: Üstváros, Dértorony, Lidércfalva,
+  Vulkánszáj, Utolsó Slukk, Csikkperem.
+- 240 lelőhely van. A sötét tájak és a portálvilágok a régi kontinensek anyagait
+  adják: Éjerdő 2., Lángtorok és Túlfüst 3., Feketejég és Hamutál 4. fok.
+- Recept jön mestertől, zsákmányból, elrejtett jegyzetből és kísérletezésből.
+- Mindenki mindent gyűjthet. A saját mesterség anyaga dupla, a ritka anyag csak
+  a mesteré. A lelőhely azé, aki előbb ér oda.
+- Egyszerre egy ital és egy étel hat. A mókás italok hatását a társak is látják.
+- Az anyag külön zsákban van. Ajándékozni a Csapat fülön lehet.
+- Mentés még nincs: kikapcsoláskor a mesterség is elvész.
+
+Szabályok: `source/craft.c`, a gazda dolga: `source/craft_net.c`, lelőhelyek és
+műhelyek: `source/nodes.c`, adatok: `content/`.
+
 ### Petek [JAVASLAT]
 
 A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
 aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
+
+### Alsókorty és a küldetésadók [KIPRÓBÁLÁS ALATT]
+
+A főváros a kezdőhely (`content/places.def`). A lakók és a boltok:
+`source/town.c`, a küldetések: `source/journal.c`. Az új feladatot a
+küldetésadónál kell elvállalni, a jutalmat a naplóból is át lehet venni.
+
+| Ki | Hol | Mit ad |
+| --- | --- | --- |
+| Bögre Mama | Részeg Vakond | Főszál, a végén A Záróra |
+| Öreg Csikk | Trafik | Felfedezés, ital garasért |
+| Tiszta Vazul | Elöljáróság | Vadászat |
+| Magányos Dezső | Céhház | Csak társsal teljesíthető feladatok |
+| Madame Puszedli | Bársony Vakondtúrás | Mellékszál |
+| Kampó | Főtér | Gá |
+| Kormos Ilka | Kovács | Fegyver nemesítése garasért |
+
+A város öt negyedből áll, 64×64 mezőn: az óváros a főtérrel, a Bögrekikötő, a
+Lánghajlék tere a székesegyházzal, az Adósnegyed a Füstkapuval, és a kapun túli
+rét. Kilenc épületbe és a csatornába lehet bemenni.
+
+A városban és környékén nyolc titok van, a Csapat fül számolja őket.
+
+A többszereplős jelenetek a `content/dialogs.def` fájlban vannak, a lakó nevéhez
+kötve. Megszólításkor előbb a jelenet jön, utána a feladat vagy a bolt. Aki
+feladatot ad vagy árul, minden jelenetét egyszer mondja el, a többiek körbejárnak.
+Hogy melyik jön szóba, a főszál állásától is függ.
+
+### Csarnokok [KIPRÓBÁLÁS ALATT]
+
+Kilenc dungeon, egyenként három szakasszal (`source/hall.c`). Az őrség
+legyőzése nem elég, a terem feladatát is meg kell oldani: rúnák sorrendben,
+kör megtartása, gyűjtés, két kő egyszerre. Az urak csapása a talajon látszik.
+Az utolsó három óriás, nem kábítható, és kétszer segítséget hív: addig
+sebezhetetlen. **A Záróra csak legalább két koboldnak indul el.**
+
+### Csapat [KIPRÓBÁLÁS ALATT]
+
+- Közeli társsal több az XP, és a közös győzelmek a kötelék öt szintjét
+  építik: szintenként +5% XP és +2% sebzés egymás mellett.
+- Az elterült társ mellé állva két másodperc alatt felsegíthető.
+- A Csapat fülön egy társhoz vagy haza lehet ugrani.
 
 ### Küldetések [JAVASLAT]
 
@@ -189,6 +264,19 @@ Végső cél 3 kontinens. Egyik a másik után készül el, nem párhuzamosan.
 | Zöldhon | Erdő, falvak, bányák | 1–20 | 2 |
 | Hamuföld | Sivatag, vulkán, romok | 18–35 | 2 |
 | Fagyperem | Hó, jég, ősi erődök | 33–50 | 2 |
+
+**Sötét tájak [KIPRÓBÁLÁS ALATT]:** minden kontinens déli fele. Az Éjerdőben
+nincs nappal, a Lángtorok vulkán, a Feketejégen befagyott flotta áll. Saját
+lényeik, településük és fényük van.
+
+**Portálvilágok [KIPRÓBÁLÁS ALATT]:** kétféle kapu, két külön világ. A Füstkapu
+Túlfüstbe visz, ahová minden kifújt füst felszáll. A Parázskapu a Hamutálba,
+ahol a világ összes csikkét elnyomták.
+
+**[KIPRÓBÁLÁS ALATT]** A tájak és a kapuk a főszál állásával nyílnak
+(`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre. Új
+tartalomnál is ez az alapelv. A csapatból a legelőrébb járó számít, és visszafelé
+minden kapu nyitva van. A főszál tizennégy feladat.
 
 Felépítés **[ELDÖNTVE]**: folyamatos világ, menet közben töltve. 8x8 mezős kész
 darabokból áll (`content/pieces.def`, `content/world.def`), és mindig csak a
@@ -297,6 +385,8 @@ Külön modulokban vannak, így nem ütköznek.
 ## Nyitott kérdések
 
 - Mindhárman tudtok DSi módban homebrew-t indítani?
+- Stoner vagy cigi-pia hangulat? A „Stílus” rész stoner koboldokat és mohafüvet ír,
+  a `vilag/VILAG.md` cigit, piát és másnaposságot. Gergő az utóbbit tartaná meg.
 - Ki csinál zenét? (A grafika egyelőre ideiglenes, a Claude készíti.)
 - Jó-e a történetvázlat és a négy kaszt?
 
@@ -309,8 +399,8 @@ A 10-es kezdőszint és a garantált fegyverfejlődés csak az aréna tesztbeál
 
 ## Közös 3D világpróba [JAVASLAT]
 
-A három táj korai térképrészletei most a játékmenet próbájához együtt érhetők el.
-A 288×96 mező kültérhez négy külön belső tér, két révút és hat kisebb sziget
-kapcsolódik. A régi kezdőpont és a három szál első
-három célja után további három-három cél próbálható ki. A végleges kontinensek
-történeti kapui és a mentés még hátravannak. A tartalmi terv marad a vilag/ alatt.
+A világ egyetlen 480×384 mezős rács (`source/regions.h`): az otthoni három
+kontinens 304×320 mező, mellette a két 160×152-es portálvilág, a kültér alatt
+tizenöt szoba és kilenc csarnok. A helyek rajza a `content/places.def`, a tájaké a
+`content/world.def` és a `content/pieces.def`. A történeti kapuk működnek, a
+mentés még hátravan: kilépéskor a főszál állása is elvész. A tartalmi terv marad a vilag/ alatt.

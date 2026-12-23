@@ -68,13 +68,14 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
-## Közös 3D próba, 10-es protokoll
+## Közös 3D próba
 
 A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
 választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
 A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal indulhatsz. A Multiplayer menüben X a gazda, Y a keresés.
 
 - D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT napszak.
+- Próbához: L + R + SELECT minden zárt kaput és tájat kinyit, még egyszer visszazárja.
 - A támadás: röviden gyenge. Tartsd nyomva, és a felvillanáskor engedd el: ez a
   legerősebb, és félbeszakítja az ellenfél ütését.
 - X röviden befog egy ellenfelet, újra röviden a következőre vált. Hosszan
@@ -83,8 +84,14 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
   hátralévő idő is látszik. Arany keret: a célponton most nagyobbat üt. A nagy
   varázslatnál a gomb után a térképen bökj oda, ahová szánod.
 - A Tudás fülön a képességfa: tanulás, fejlesztés, gombra tétel, újraosztás.
-- Balra lent ital, jobbra a társ jelzője.
-- A térkép az atlaszt nyitja. A Napló fülön három küldetésszál van. Nyiss meg egyet,
+- Balra lent a gyorsgomb: röviden érintve használja a rátett italt vagy eszközt,
+  hosszan nyomva a készletet nyitja. Jobbra a társ jelzője.
+- A lakók mellett A vagy a szalag érintése nyitja a beszélgetést. Akinek jelenete
+  van, azzal kezdi: A lép tovább, B átugorja, és utána jön a feladat vagy a bolt.
+- Városban, szobában és csarnokban a kerek térkép a hely egész alaprajzát
+  mutatja, a vadonban követ. Megérintve naggyá nyílik, onnan a Világtérkép gomb
+  visz tovább. Portálvilágban annak a térképe látszik.
+- A Napló fülön három küldetésszál van. Nyiss meg egyet,
   jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
   a sárga pont nyugodt, a piros támadó ellenfél, a fehér gyűrű a befogott. A harc a napló és a táska böngészése alatt is folytatódik.
 - A táskában koppints a tárgyra az összehasonlításhoz. Újabb koppintás megszünteti
@@ -93,12 +100,36 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
   A menet a 10. szintről indul. A próba nem ment, a gazda kiesésekor új helyi menet indul.
 
 A tömörített nyitány és a három szál a világterv próbaváltozata. A teljes történet
-a vilag/DEMO.md-ben található. A táska 20 férőhelyes. Minden legyőzött Bányarém
+a vilag/DEMO.md-ben található. A táska 20 férőhelyes, szabómunkával 40-ig nő. Minden legyőzött Bányarém
 egy fokozattal fejleszti a fegyvert. Az ellenfelek
 állandó táborokban élnek, egyszerre legfeljebb négy csapat ébren.
 A csoport együtt utazzon.
 
+## Mesterségek
+
+- Alsókortyban hét mester tanít, az első mesterség ingyenes. Egyszerre egy lehet.
+- Lelőhelynél A indítja a gyűjtést. Nyomd meg az A-t, amikor a jelölő a zöld
+  sávban jár, háromszor.
+- Tudás fül, Mesterség gomb: receptek, anyagok, készlet, kísérlet. A készítés
+  kis játék az alsó képernyőn, a jó munka jobb tárgyat ad.
+- Csapat fül: az Adok gombbal tárgyat, anyagot vagy készletet adhatsz egy társnak.
+
 ## Útikalauz
+
+A város kapuin belül a kaput vagy ajtót a kerek térkép alatti szalag nevezi meg:
+érintsd meg, és átlépsz. Ami zárva van, arra kiírja, hány főküldetés hiányzik.
+
+| Mi nyílik | Ennyi leadott főküldetés után |
+| --- | --- |
+| Hamuföld (rév) és az Éjerdő | 4 |
+| Füstkapu: Túlfüst | 5 |
+| Lángtorok | 7 |
+| Fagyperem (rév) | 8 |
+| Feketejég | 9 |
+| Parázskapu: a Hamutál | 11 |
+
+Füstkapu áll az Adósnegyedben és Lidércfalván, Parázskapu a Vulkánszájban és az
+Utolsó Tükörnél. A csapatból a legelőrébb járó játékos állása számít.
 
 A táborból keletre indulva az első keresztút után Alsókorty jön. A központi
 ház előtt érintsd meg a helyszín nevét a kör alakú térkép alatt. A fogadó
@@ -107,7 +138,7 @@ bejárata nyílik a Harmadik Műszakba.
 
 A keleti rév áthajóz Hamuföldre. Üstvárosban a Lángkohó, a második rév után
 Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
-Az atlaszon arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
+A térképen arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
 A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
 vedd át a kész feladat jutalmát. A próbaállapot a program bezárásával elvész.
 

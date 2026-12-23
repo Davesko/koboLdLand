@@ -9,7 +9,8 @@
 #include "camera.h"
 #include "skills.h"
 
-#define BAG_SIZE    20
+#define BAG_SIZE    20 // Egy lapnyi, ennyivel indul
+#define BAG_MAX     40
 #define POTION_REST (10 * COMBAT_FPS)
 
 typedef struct
@@ -26,7 +27,9 @@ typedef struct
 
     KoboldLook look;
     Item equipment[SLOT_COUNT];
-    Item bag[BAG_SIZE];
+    Item bag[BAG_MAX];
+    uint8_t bag_size;  // Ennyi hely van benne, a szabó növeli
+    uint8_t trip;      // Ható mellékhatás: G_ azonosító vagy 0
 
     Progress progress; // A kaszt is itt van
     Fighter fighter;   // Élet és füst (mana)

@@ -3,6 +3,7 @@
 #include "effects.h"
 #include "gfx.h"
 #include "ground.h"
+#include "hall_draw.h"
 #include "regions.h"
 #include "spells.h"
 #include "world.h"
@@ -105,23 +106,139 @@ static void giant(rgb color)
     eyes(5, 29, 15, 2, WHITE);
 }
 
-// A hat kazamata főellensége.
-static void relic(int kind, rgb color)
+static void goose(rgb color, bool warning, int frame)
 {
-    plain(0, 0, 0, 16, 38, 16, 24, color);
-    if (kind == MOB_MOTHER)
-        gfx_box(&(Box){ 0, 38, 0, 24, 14, 24, 12, TILE_CAP, TILE_CAP, TILE_CAP }, color);
-    else if (kind == MOB_MOON || kind == MOB_TIDE)
-        gfx_box(&(Box){ 0, 38, 0, kind == MOB_MOON ? 9 : 21, 18, 9, kind == MOB_MOON ? 4 : 20, TILE_GEM,
-                        TILE_GEM, TILE_GEM }, color);
-    else
-        for (int i = -1; i <= 1; i += 2)
-            gfx_box(&(Box){ i * 20, 13, 0, 7, kind == MOB_ANVIL ? 18 : 32, 8, 7, TILE_GEM, TILE_GEM,
-                            TILE_GEM }, color);
-    gfx_box(&(Box){ 0, 6, 16, 7, 12, 2, 16, TILE_GEM, TILE_GEM, TILE_GEM }, WHITE);
+    int step = sinLerp((frame * 1500) & 32767) * 3 / FX_ONE;
     for (int i = -1; i <= 1; i += 2)
-        gfx_box(&(Box){ i * 14, 36, 0, 4, 10, 5, 0, TILE_BLADE, TILE_BLADE, TILE_BLADE }, WHITE);
-    eyes(4, 32, 16, 2, RGB15(4, 3, 4));
+    {
+        plain(i * 3, 0, i * step, 2, 7, 3, 26, RGB15(31, 16, 3));
+        plain(i * (warning ? 12 : 8), 10, -1, warning ? 6 : 1, 6, 7, 22, color);
+    }
+    plain(0, 6, -1, 7, 11, 11, 22, color);
+    plain(0, 14, 8, 2, 17, 2, 28, color);
+    plain(0, 29, 10, 4, 6, 5, 24, color);
+    plain(0, 30, 16, 2, 2, 4, 20, RGB15(31, 16, 3));
+    eyes(3, 32, 13, 1, warning ? RED : RGB15(3, 3, 4));
+}
+
+static void bones(bool warning, int frame)
+{
+    rgb bone = warning ? RGB15(31, 24, 12) : RGB15(28, 28, 23);
+    int step = sinLerp((frame * 1100) & 32767) * 3 / FX_ONE;
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 4, 0, i * step, 1, 12, 1, 32, bone);
+        plain(i * 9, 11, 3 - i * step, 1, 13, 1, 32, bone);
+    }
+    plain(0, 11, 0, 5, 3, 3, 32, bone);
+    plain(0, 14, 0, 2, 5, 2, 32, bone);
+    plain(0, 18, 0, 8, 7, 4, 28, bone);
+    plain(0, 27, 1, 6, 10, 6, 28, bone);
+    plain(11, 16, 6, 4, 6, 1, 32, RGB15(31, 29, 20)); // A tartozása papíron
+    eyes(3, 31, 7, 1, warning ? RED : RGB15(6, 26, 14));
+}
+
+// Kialvatlan árny: lefelé foszlik, csak a szeme éles.
+static void shade(bool warning, int frame)
+{
+    int sway = sinLerp((frame * 420) & 32767) * 3 / FX_ONE;
+    rgb dusk = warning ? RGB15(20, 8, 22) : RGB15(7, 6, 13);
+    plain(sway, 4, 0, 7, 14, 6, 44, dusk);
+    plain(0, 18, 0, 12, 17, 9, 24, dusk);
+    plain(0, 33, 2, 8, 12, 8, 22, gfx_mix(dusk, WHITE, 3));
+    for (int i = -1; i <= 1; i += 2)
+        plain(i * 15, warning ? 26 : 14, 6 + i * sway, 3, 17, 3, 10, dusk);
+    eyes(4, 37, 10, 2, warning ? RED : RGB15(31, 30, 15));
+}
+
+// Izzó gyűrűk egymás mögött, a feje felemelve.
+static void magma(bool warning, int frame)
+{
+    rgb scale = warning ? RGB15(31, 22, 6) : RGB15(17, 8, 7);
+    for (int i = 3; i >= 0; i--)
+    {
+        int swing = sinLerp((frame * 700 + i * 6000) & 32767) * 6 / FX_ONE;
+        plain(swing, 0, -9 - i * 11, 8 - i, 12 - i * 2, 6, 24, scale);
+        gfx_glow(true);
+        gfx_box(&(Box){ swing, 10 - i * 2, -9 - i * 11, 4, 4, 5, 10, TILE_LAVA, TILE_LAVA, TILE_LAVA }, WHITE);
+        gfx_glow(false);
+    }
+    plain(0, 0, 3, 8, 24, 7, 26, scale);
+    plain(0, 21, 9, 9, 9, 11, 25, scale);
+    gfx_glow(true);
+    plain(0, 20, 14, 6, 3, 8, 32, RGB15(31, 13, 2));
+    gfx_glow(false);
+    eyes(5, 26, 19, 2, warning ? RED : YELLOW);
+}
+
+// Lebegő tengerész a befagyott flottáról.
+static void frost(bool warning, int frame)
+{
+    rgb ice = warning ? RGB15(31, 24, 12) : RGB15(16, 25, 31);
+    int step = sinLerp((frame * 500) & 32767) * 3 / FX_ONE;
+    gfx_box(&(Box){ 0, 0, 0, 5, 18, 5, 58, TILE_GEM, TILE_GEM, TILE_GEM }, ice);
+    plain(0, 17, 0, 10, 13, 6, 28, gfx_mix(ice, 0, 9));
+    plain(0, 30, 0, 7, 9, 7, 28, ice);
+    plain(0, 38, 0, 12, 3, 9, 32, RGB15(8, 10, 16)); // Kalap
+    plain(0, 41, 0, 7, 5, 6, 28, RGB15(8, 10, 16));
+    for (int i = -1; i <= 1; i += 2)
+        gfx_box(&(Box){ i * 13, 15 + i * step, 4, 3, 13, 3, 44, TILE_GEM, TILE_GEM, TILE_GEM }, ice);
+    eyes(3, 33, 7, 1, warning ? RED : WHITE);
+}
+
+// Kifújt füst, ami nem oszlott el.
+static void wisp(bool warning, int frame)
+{
+    rgb haze = warning ? RGB15(31, 17, 24) : RGB15(23, 19, 29);
+    for (int i = 0; i < 4; i++)
+    {
+        int swing = sinLerp((frame * 380 + i * 7000) & 32767) * (6 - i) / FX_ONE;
+        gfx_box(&(Box){ swing, i * 9, 0, 5 + i * 2, 11, 5 + i * 2, 36, TILE_SNOW, TILE_SNOW, TILE_SNOW },
+                gfx_mix(haze, WHITE, i * 4));
+    }
+    eyes(4, 30, 12, 2, warning ? RED : RGB15(9, 4, 14));
+    gfx_glow(true);
+    plain(5, 26, 13, 1, 2, 7, 32, RGB15(31, 30, 26)); // Még ez is cigizik
+    plain(5, 26, 21, 1, 2, 1, 32, RGB15(31, 9, 3));
+    gfx_glow(false);
+}
+
+// A harmadik zongora: a fedele a szája, a billentyűk a fogai.
+static void wild_piano(bool warning, int frame)
+{
+    int open = warning ? 14 : 5 + sinLerp((frame * 350) & 32767) * 3 / FX_ONE;
+    int step = sinLerp((frame * 900) & 32767) * 4 / FX_ONE;
+    rgb wood = RGB15(17, 8, 7);
+    for (int i = 0; i < 4; i++)
+        plain(i & 1 ? 19 : -19, 0, (i & 2 ? 9 : -9) + (i & 1 ? step : -step), 4, 14, 4, 24, gfx_mix(wood, 0, 8));
+    gfx_box(&(Box){ 0, 13, -2, 28, 18, 17, 32, TILE_BARK, TILE_BARK, TILE_BARK }, RGB15(23, 12, 10));
+    plain(0, 28, 11, 26, 3, 9, 32, RGB15(31, 30, 26));
+    for (int i = -2; i <= 2; i++)
+        plain(i * 10, 31, 9, 2, 2, 6, 32, RGB15(4, 3, 4));
+    for (int i = -3; i <= 3; i++)
+        plain(i * 7, 31 + open - 5, 17, 2, 6, 2, 32, RGB15(31, 30, 26));
+    gfx_box(&(Box){ 0, 31 + open, -3, 29, 22, 15, 26, TILE_BARK, TILE_BARK, TILE_BARK }, RGB15(23, 12, 10));
+    eyes(13, 39 + open, 12, 4, warning ? RED : YELLOW);
+}
+
+// Összegyúrt csikkekből álló óriás, parázsló fejjel.
+static void stub_golem(bool warning, int frame)
+{
+    int step = sinLerp((frame * 600) & 32767) * 4 / FX_ONE;
+    rgb paper = RGB15(29, 27, 23), filter = RGB15(30, 18, 8);
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 9, 0, i * step, 6, 15, 7, 32, filter);
+        plain(i * 23, 14 + i * step, 3, 6, 20, 6, 32, paper);
+        plain(i * 23, 6 + i * step, 3, 7, 9, 7, 32, filter);
+    }
+    plain(0, 14, 0, 18, 24, 13, 27, paper);
+    plain(0, 20, 0, 19, 4, 14, 32, filter);
+    gfx_box(&(Box){ 0, 37, 1, 11, 14, 11, 30, TILE_ASH, TILE_ASH, TILE_ASH }, WHITE);
+    gfx_glow(true);
+    gfx_box(&(Box){ 0, 50, 1, 11, 9, 11, 10, TILE_LAVA, TILE_LAVA, TILE_LAVA }, warning ? WHITE : RGB15(29, 22, 18));
+    gfx_glow(false);
+    eyes(5, 42, 12, 2, warning ? RED : RGB15(31, 17, 3));
 }
 
 // Az életcsíkja magassága.
@@ -133,10 +250,14 @@ static int bar_height(int kind)
         case MOB_SPORE: return 32;
         case MOB_EMBER: return 38;
         case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: return 54;
-        case MOB_MOTHER: case MOB_ANVIL: case MOB_CANTOR:
-        case MOB_TIDE: case MOB_CINDER: case MOB_MOON: return 60;
+        case MOB_GOOSE: return 40;
+        case MOB_BONES: return 42;
         case MOB_MINE_BRUTE: return 76;
-        default: return 24;
+        case MOB_SHADE: case MOB_FROST: return 50;
+        case MOB_MAGMA: return 38;
+        case MOB_WISP: return 46;
+        case MOB_WILD_PIANO: case MOB_STUB: return 66;
+        default: return boss_kind(kind) ? hall_boss_height(kind) : 24;
     }
 }
 
@@ -152,12 +273,14 @@ static void resident_draw(int kind, bool warning, int frame)
         case MOB_EMBER:      ember(warning ? WHITE : RGB15(31, 12, 3)); break;
         case MOB_LAVA_GIANT: giant(warning ? alert : RGB15(31, 12, 3)); break;
         case MOB_WARDEN_ICE: giant(warning ? alert : RGB15(10, 25, 31)); break;
-        case MOB_MOTHER:     relic(kind, warning ? alert : RGB15(24, 9, 29)); break;
-        case MOB_ANVIL:      relic(kind, warning ? alert : RGB15(31, 12, 3)); break;
-        case MOB_CANTOR:     relic(kind, warning ? alert : RGB15(10, 25, 31)); break;
-        case MOB_TIDE:       relic(kind, warning ? alert : RGB15(6, 22, 24)); break;
-        case MOB_CINDER:     relic(kind, warning ? alert : RGB15(31, 12, 3)); break;
-        case MOB_MOON:       relic(kind, warning ? alert : RGB15(20, 16, 31)); break;
+        case MOB_GOOSE:      goose(RGB15(30, 30, 28), warning, frame); break;
+        case MOB_BONES:      bones(warning, frame); break;
+        case MOB_SHADE:      shade(warning, frame); break;
+        case MOB_MAGMA:      magma(warning, frame); break;
+        case MOB_FROST:      frost(warning, frame); break;
+        case MOB_WISP:       wisp(warning, frame); break;
+        case MOB_WILD_PIANO: wild_piano(warning, frame); break;
+        case MOB_STUB:       stub_golem(warning, frame); break;
         default:             slime(warning, frame); break;
     }
 }
@@ -310,32 +433,7 @@ static void badges(const ArenaMob *m, int32_t x, int32_t y, int32_t z, int frame
 static void warn(const ArenaMob *m, int32_t x, int32_t z)
 {
     int done = (m->span - m->warning) * 256 / (m->span ? m->span : 1);
-    if (m->kind != MOB_TIDE && m->kind != MOB_CINDER)
-    {
-        ground_warning(x, z, mob_reach(m->kind) * 256, done, YELLOW);
-        return;
-    }
-    gfx_glow(true);
-    if (m->kind == MOB_TIDE)
-    {
-        // Csak mellette nem ér a hullám: a zöld körben biztonságos.
-        int32_t safe = TIDE_SAFE * 256;
-        glPolyFmt(POLY_ALPHA(12) | POLY_CULL_NONE | POLY_ID(62) | POLY_FOG);
-        ground_ring(x, z, safe, safe + FX(6) * done / 256, 260, RGB15(6, 17, 31));
-        glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(7) | POLY_FOG);
-        ground_ring(x, z, safe - FX(0.12), safe, 340, RGB15(8, 31, 10));
-    }
-    else
-    {
-        int cx = room_center(m->x / 16) * 16, cz = ROOM_Z * 16, reach = 100 * done / 256;
-        glPolyFmt(POLY_ALPHA(12) | POLY_CULL_NONE | POLY_ID(62) | POLY_FOG);
-        ground_strip(cx - CINDER_ROAD, cx + CINDER_ROAD, cz - 100, cz + 100, 260, RGB15(31, 10, 2));
-        ground_strip(cx - 100, cx + 100, cz - CINDER_ROAD, cz + CINDER_ROAD, 270, RGB15(31, 10, 2));
-        glPolyFmt(POLY_ALPHA(18) | POLY_CULL_NONE | POLY_ID(63) | POLY_FOG);
-        ground_strip(cx - CINDER_ROAD, cx + CINDER_ROAD, cz - reach, cz + reach, 300, YELLOW);
-        ground_strip(cx - reach, cx + reach, cz - CINDER_ROAD, cz + CINDER_ROAD, 310, YELLOW);
-    }
-    gfx_glow(false);
+    ground_warning(x, z, mob_reach(m->kind) * 256, done, YELLOW);
 }
 
 void creature_draw(const HostPacket *view, int index, const Camera *camera, bool target, int frame)
@@ -349,13 +447,14 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     int flash = spells_flash(index);
 
     // Az előjel: mekkora körben üt, és mikor.
-    if (m->warning && !boss)
+    bool lord = boss_kind(m->kind); // Az ő csapásait a hall_draw jelzi
+    if (m->warning && !boss && !lord)
         warn(m, x, z);
     if (target)
     {
         gfx_glow(true);
         glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(11) | POLY_FOG);
-        int32_t r = (boss ? FX(1.2) : FX(0.7)) + sinLerp((frame * 600) & 32767) / 24;
+        int32_t r = (boss || lord ? FX(1.6) : FX(0.7)) + sinLerp((frame * 600) & 32767) / 24;
         ground_ring(x, z, r - 360, r, 350, RGB15(31, 24, 5));
         gfx_glow(false);
     }
@@ -367,7 +466,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         z -= cosLerp(spots[index].yaw) * flash / 40;
     }
     int32_t y = world_height(x, z);
-    if (m->kind == MOB_SPORE || m->kind == MOB_EMBER)
+    if (m->kind == MOB_SPORE || m->kind == MOB_EMBER || m->kind == MOB_WISP || m->kind == MOB_FROST)
         y += FX(0.4) + sinLerp((frame * 320) & 32767) / 7; // Lebeg
 
     tint = flash > 2 ? WHITE : m->state & MOB_SLOWED ? RGB15(8, 20, 31) : RGB15(8, 29, 4);
@@ -386,11 +485,15 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     glRotateYi(spots[index].yaw);
     if (boss)
         brute(b, frame);
+    else if (lord)
+        hall_boss_shape(m, frame);
     else
         resident_draw(m->kind, m->warning, m->state & MOB_STUNNED ? index * 19 : frame + index * 19);
     glPopMatrix(1);
     tinted = 0;
 
+    if (lord && view->hall.shield)
+        hall_shield_draw(m, x, y, z);
     glPolyFmt(SOLID);
     badges(m, x, y + creature_height(m->kind) + FX(0.15), z, frame);
     glPushMatrix();
@@ -402,7 +505,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     {
         // A nyugodt, ép ellenfél fölött nincs csík.
         if (target || m->hp < m->max_hp || m->state & MOB_ANGRY)
-            bar(bar_height(m->kind), 12, 3, m->hp, m->max_hp, life);
+            bar(creature_height(m->kind) / (2 * UNIT), lord ? 30 : 12, lord ? 5 : 3, m->hp, m->max_hp, life);
     }
     else if (b->state != BOSS_SLEEP)
     {

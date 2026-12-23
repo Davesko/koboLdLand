@@ -28,6 +28,7 @@ void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, Kobo
     hero->look = look;
     hero->progress.class_id = class_id;
     hero->potions = 5;
+    hero->bag_size = BAG_SIZE;
 }
 
 static int next_usable(const Hero *hero, SlotId slot, int after)
@@ -114,7 +115,7 @@ bool hero_wear(Hero *hero, int bag_index)
 
 bool hero_take_off(Hero *hero, SlotId slot)
 {
-    for (int i = 0; i < BAG_SIZE; i++)
+    for (int i = 0; i < hero->bag_size; i++)
     {
         if (hero->bag[i].base_id)
             continue;
@@ -279,7 +280,7 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     }
     if (hero->y > floor)
     {
-        hero->vy -= GRAVITY;
+        hero->vy -= hero->trip == G_FLOAT ? GRAVITY / 2 : GRAVITY;
         hero->y += hero->vy;
     }
     if (hero->y <= floor)
@@ -334,6 +335,16 @@ void hero_draw(const Hero *hero, int frame)
     }
 
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
-    kobold_draw(&hero->look, hero->equipment, &hero->pose, hero->x, hero->y, hero->z,
-                hero->yaw, frame);
+    if (hero->trip != G_GIANT)
+    {
+        kobold_draw(&hero->look, hero->equipment, &hero->pose, hero->x, hero->y, hero->z, hero->yaw, frame);
+        return;
+    }
+    // A talpánál fogva nagyítva.
+    glPushMatrix();
+    gfx_translate(hero->x, hero->y, hero->z);
+    glScalef32(FX(1.5), FX(1.5), FX(1.5));
+    glTranslatef32(-VIEW_X(hero->x), -VIEW_Y(hero->y), -VIEW_Z(hero->z));
+    kobold_draw(&hero->look, hero->equipment, &hero->pose, hero->x, hero->y, hero->z, hero->yaw, frame);
+    glPopMatrix(1);
 }

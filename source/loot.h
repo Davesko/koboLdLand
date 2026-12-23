@@ -11,7 +11,8 @@
 
 typedef struct
 {
-    uint16_t id;    // 0: üres hely
+    uint8_t id;     // 0: üres hely
+    uint8_t extra;  // Az EXTRA_ helyeken rúna vagy kő: G_ azonosító a goods.def-ből
     uint16_t value; // A már kisorsolt, szinthez igazított érték
 } ItemAffix;
 
@@ -27,6 +28,13 @@ typedef struct
 _Static_assert(sizeof(Item) == 20, "Az Item mérete a mentés része");
 
 void item_make(Rng *rng, int base_id, int rarity, int level, Item *out);
+
+// Melyik tulajdonság extra mezőjében mi van.
+enum { EXTRA_RUNE, EXTRA_GEM };
+// Újrakovácsolt tárgy megtartja a régi rúnáját és kövét.
+void item_keep_extras(Item *item, const Item *old);
+// A craft modul adja: hamis, ha ez nem rúna és nem kő.
+bool item_extra(int good, int *stat, int *value, bool *scales);
 
 // Mentésből vagy hálózatról jött tárgy ellenőrzése.
 bool item_valid(const Item *item);

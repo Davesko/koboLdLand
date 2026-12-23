@@ -3,10 +3,15 @@
 #include "arena_creator.h"
 #include "lobby.h"
 #include "menu_style.h"
+#include "town.h"
 #include <string.h>
 #include "creature.h"
 #include "effects.h"
 #include "gfx.h"
+#include "craft_draw.h"
+#include "craft_panel.h"
+#include "craft_work.h"
+#include "hall_draw.h"
 #include "panel.h"
 #include "sky.h"
 #include "world.h"
@@ -14,6 +19,7 @@
 #include "hero.h"
 #include "sfx.h"
 #include "spells.h"
+#include "story.h"
 #include "regions.h"
 
 #include "title.h"
@@ -65,13 +71,67 @@ static void start(void)
     }
     Hero *h=&heroes[local];
     outfit(h,a,0);
+    craft_work_init();
     if(scene==PLAY)
     {
         hero_fill_bag(h,&rng);
-        for(int i=5;i<BAG_SIZE;i++) h->bag[i]=(Item){0};
+        for(int i=5;i<BAG_MAX;i++) h->bag[i]=(Item){0};
         net_gear(h->equipment,false);
     }
     camera_init(&camera,h->x,h->y,h->z,16384);
+}
+
+// A párbeszéd elveszi a gombokat. Kétes esetben (csata) bezárul.
+static int talk(Hero *h,Input *input)
+{
+    const HostPacket *v=net_party();
+    const Npc *npc=town_near(h->x>>12,h->z>>12);
+    int action=-1;
+    if(town_talking())
+    {
+        if(npc && (input->pressed&KEY_B) && town_skip()) panel_changed();
+        else if(!npc || (input->pressed&KEY_B)) panel_close();
+        else if(input->pressed&KEY_A) { action=town_confirm(); panel_changed(); }
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+    }
+    else if(npc && (input->pressed&KEY_A))
+    {
+        for(int i=0;i<MOB_COUNT;i++)
+            if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
+        panel_close();
+        town_open(npc);
+        panel_changed();
+        input->held&=~KEY_A;
+        input->pressed&=~KEY_A;
+    }
+    return action;
+}
+
+// Mesterség: gyűjtés, műhely, kis játék, italgomb. Igaz, ha a gombok az övé.
+static void work(Hero *h,Input *input,int *action)
+{
+    if(craft_panel_busy())
+    {
+        if(input->pressed&(KEY_B|KEY_START)) craft_panel_leave(), panel_changed();
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+    }
+    craft_panel_update(h,input);
+    if(!town_talking() && !craft_work_input(h,input) && input->pressed&KEY_A && !h->pose.charge
+       && craft_bench_near(h) && !camera.locked)
+    {
+        panel_craft(PAGE_RECIPES);
+        input->held&=~KEY_A;
+        input->pressed&=~KEY_A;
+    }
+    if(panel_quick(input->touching))
+    {
+        if(craft_mine.quick) craft_use(h,craft_mine.quick);
+        else *action=DRINK;
+    }
+    net_craft(craft_mine.prof,craft_mine.rank,
+              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:WORK_NONE);
 }
 
 #define LOCK_FAR   FX(10)
@@ -82,6 +142,24 @@ static void unlock(void)
 {
     camera.locked=false;
     locked=-1;
+}
+
+// Átlépés máshova: kapu, rév, társhoz vagy haza. Mezőben.
+static void jump(Hero *h,int x,int z)
+{
+    h->x=x*FX_ONE+FX_ONE/2;
+    h->z=z*FX_ONE+FX_ONE/2;
+    world_stream(h->x,h->z,25);
+    world_push_out(&h->x,&h->z,FX(0.25));
+    h->y=world_height(h->x,h->z);
+    h->vy=0;
+    h->pose=(KoboldPose){0};
+    h->yaw=16384;
+    camera_init(&camera,h->x,h->y,h->z,h->yaw);
+    unlock();
+    effects_init();
+    spells_init();
+    panel_changed();
 }
 
 // Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
@@ -170,9 +248,10 @@ static void update(Input input)
     if(v->players[local].id && !v->rewards[local].hp)
     {
         input=(Input){0};
-        panel_notice("Újjáéledés...");
+        panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
-    int action=-1;
+    int action=talk(h,&input);
+    work(h,&input,&action);
     bool pet=false;
     if(input.pressed&KEY_TOUCH)
     {
@@ -185,40 +264,45 @@ static void update(Input input)
             {
                 const Passage *gate=near_gate(h->x>>12,h->z>>12);
                 if(!gate) break;
-                h->x=gate->tx*FX_ONE+FX_ONE/2;
-                h->z=gate->tz*FX_ONE+FX_ONE/2;
-                world_stream(h->x,h->z,25);
-                world_push_out(&h->x,&h->z,FX(0.25));
-                h->y=world_height(h->x,h->z);
-                h->vy=0;
-                h->pose=(KoboldPose){0};
-                h->yaw=16384;
-                camera_init(&camera,h->x,h->y,h->z,h->yaw);
-                unlock();
-                effects_init();
-                spells_init();
-                panel_changed();
+                if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); break; }
+                jump(h,gate->tx,gate->tz);
                 action=-1;
                 break;
             }
-            case PANEL_CLAIM: action=CLAIM+index; break;
+            case PANEL_ACTION: case PANEL_STUDY: action=index; break;
+            case PANEL_JOIN:
+                // A társ állása is számít, ezért hozzá mindig oda lehet jutni.
+                jump(h,positions[index].x>>4,positions[index].y>>4); break;
+            case PANEL_HOME: jump(h,home_x>>12,home_z>>12); break;
             case PANEL_SKILL:
                 action=X_SKILL+index;
                 h->pose.charge=0;
                 break;
-            case PANEL_STUDY: action=index; break;
             case PANEL_PET: pet=true; panel_changed(); break;
-            case PANEL_POTION: action=DRINK; break;
             case PANEL_LOOK: case PANEL_CLASS:
                 panel_close(); panel_notice("Külső a főmenüben"); break;
             default: break;
         }
         net_gear(h->equipment,memcmp(&before,&h->equipment[0],sizeof(Item))!=0);
     }
-    if(input.pressed&KEY_SELECT) sky_skip();
+    if(input.pressed&KEY_SELECT)
+    {
+        // L + R + SELECT: próbához kinyit minden kaput.
+        if((input.held&(KEY_L|KEY_R))==(KEY_L|KEY_R)) { story_unlock_all(); panel_notice("Próba: a kapuk váltottak"); panel_changed(); }
+        else sky_skip();
+    }
     creature_update(v);
     lock_target(h,&input);
+    int32_t before_x=h->x,before_z=h->z;
     int strike=hero_update(h,&input,&camera);
+    // Úszva sem lehet megelőzni a történetet.
+    if(!story_may_enter(h->x>>12,h->z>>12) && story_may_enter(before_x>>12,before_z>>12))
+    {
+        panel_locked(h->x>>12,h->z>>12,0);
+        h->x=before_x;
+        h->z=before_z;
+    }
+    if(!h->pose.roll) { town_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
     if(h->pose.roll==ROLL_FRAMES-1) { action=EVADE; sfx_play(SFX_DODGE,0); }
@@ -254,9 +338,9 @@ static void update(Input input)
             if(r->drops!=last && r->drops)
             {
                 int k=0;
-                while(k<BAG_SIZE && h->bag[k].base_id) ++k;
-                if(k<BAG_SIZE) h->bag[k]=r->last_drop;
-                panel_notice(k<BAG_SIZE?"Új zsákmány":"Tele a táska");
+                while(k<h->bag_size && h->bag[k].base_id) ++k;
+                if(k<h->bag_size) h->bag[k]=r->last_drop;
+                panel_notice(k<h->bag_size?"Új zsákmány":"Tele a táska");
                 panel_changed();
             }
             last=r->drops;
@@ -289,8 +373,11 @@ static void update(Input input)
             other->pose.stride+=a->pose*40;
             if(other->pose.attack) other->pose.attack--;
         }
+        other->trip=v->craft.seats[i].trip;
+        craft_draw_trip(other,frame);
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
+    craft_work_update(h,local);
     spells_update(v,heroes,local);
 }
 
@@ -304,6 +391,12 @@ static void draw(void)
     shaken.y+=shake;
     shaken.x+=fx_mul(cosLerp(camera.yaw),shake);
     shaken.z-=fx_mul(sinLerp(camera.yaw),shake);
+    if(scene==PLAY && (h->trip==G_WOBBLE || h->trip==G_PALINKA))
+    {
+        // Imbolygó: a kép lassan ide-oda ring.
+        shaken.yaw+=sinLerp(frame*170&32767)/5;
+        shaken.y+=sinLerp(frame*240&32767)/12;
+    }
     camera_apply(&shaken,h->x,h->y,h->z);
     sky_draw(&camera);
     world_draw(&camera);
@@ -312,26 +405,35 @@ static void draw(void)
         Hero *other=&heroes[i];
         if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(11)) continue;
         hero_draw(other,frame);
+        if(scene==PLAY)
+        {
+            const PlayerPacket *a=&net_party()->players[i];
+            int own=craft_gather.node>=0 || craft_panel_busy();
+            craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
+        }
         if(scene==PLAY && net_party()->players[i].pet)
-            gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM);
+            { gfx_color(WHITE,31); gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM); }
     }
     if(scene==PLAY)
-        for(int i=12;i<gate_count;i+=2) {
+        for(int i=HALL_GATE;i<HALL_GATE+2*HALL_COUNT;i+=2) {
             int x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
             if(fx_length(x-h->x,z-h->z)<FX(10))
-                gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM);
+                { gfx_color(WHITE,31); gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM); }
         }
     if(scene==PLAY)
     {
         const HostPacket *v=net_party();
         for(int j=0;j<MOB_COUNT;j++)
-            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=FX(11))
+            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(11)))
                 creature_draw(v,j,&camera,locked==j,frame);
+        town_draw(h->x,h->z,frame);
+        craft_draw_world(h->x,h->z,&v->craft,frame);
         creature_ground(&v->boss,frame);
+        hall_draw(v,frame);
     }
     world_draw_water(&camera,frame);
     effects_draw();
-    if(scene==PLAY) spells_draw(h,frame);
+    if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); }
     glFlush(0);
 }
 
@@ -424,9 +526,9 @@ void explore_run(void)
                 label(16,77,PAPER,"A Lángmag darabokban. Az ablak is.");
                 label(16,92,PAPER,"A két zongorával 3412 garas lesz.");
                 label(16,115,MINT,"Első nyom");
-                label(16,131,PAPER,"Menj a tűzhöz. A napló a középső fül.");
+                label(16,131,PAPER,"Mama a Részeg Vakondban vár rád.");
                 card(8,161,240,26,GOLD);
-                ui_text_center(128,168,"A   Indulás a táborba",NIGHT,false);
+                ui_text_center(128,168,"A   Felkelés",NIGHT,false);
             }
             else lobby_draw();
             ui_flush();
