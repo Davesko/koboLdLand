@@ -288,8 +288,7 @@ bool panel_pal(bool touching)
     if(++pal_hold>QUICK_FRAMES)
     {
         pal_hold=0;
-        if(!flock_mine.last || flock_mine.last>FLOCK_PET) market_pets();
-        else flock_open();
+        flock_open();
     }
     return false;
 }
@@ -336,6 +335,16 @@ bool panel_fighting(void)
             return true;
     return boss_fighting(&v->boss)
            && fx_length(a->x - BOSS_HOME_X, a->y - BOSS_HOME_Y) < 256;
+}
+
+void panel_battle(bool struck)
+{
+    static bool fought;
+    bool fight = panel_fighting(), first = fight && !fought;
+    fought = fight;
+    if (!first && !(struck && panel_danger()))
+        return;
+    while (panel_close()) {} // Amit utána ütés nélkül maga nyit ki, az nyitva maradhat
 }
 
 static PanelAction study(int action, int *index)
@@ -533,8 +542,9 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         }
         else
         {
-            if(active_tab==TAB_MENU && y<23 && x>=74 && x<170) { guide_open(hero); return PANEL_NONE; }
-            if(active_tab==TAB_MENU && y<23 && x>=174) { open_maps(); changed=true; return PANEL_NONE; }
+            if(active_tab==TAB_MENU && y<23 && x>=44 && x<140) { guide_open(hero); return PANEL_NONE; }
+            if(active_tab==TAB_MENU && y<23 && x>=142 && x<198) { open_maps(); changed=true; return PANEL_NONE; }
+            if(active_tab==TAB_MENU && y<23 && x>=200) { flock_open(); changed=true; return PANEL_NONE; }
             bool save=active_tab==TAB_MENU && save_ready() && x>=SAVE_BTN_X && x<SAVE_BTN_X+SAVE_BTN_W && y>=SAVE_BTN_Y && y<SAVE_BTN_Y+SAVE_BTN_H;
             panel_close();
             if(save) return PANEL_SAVE;
@@ -1355,7 +1365,7 @@ static void book(const Hero *hero,int local)
     const NetReward *r=&v->rewards[local];
     const Journal *j=&r->journal;
     static const char *lines[]={"Főszál","Utak","Vadászat","Csapat","Bársony","Gá"};
-    static const char *heads[]={"Táska","Képességek","Küldetésnapló","Csapat","Irányítás"};
+    static const char *heads[]={"Táska","Képességek","Küldetésnapló","Csapat","Menü"};
     char buf[64];
     wood(0,156);
     if(active_tab==TAB_SKILLS || gifting)
@@ -1493,10 +1503,12 @@ static void book(const Hero *hero,int local)
     }
     if(active_tab==TAB_MENU)
     {
-        card(74,4,96,18,GOLD);
-        ui_text_center(122,8,"Guide, Szörnykönyv",NIGHT,false);
-        card(174,4,78,18,GOLD);
-        ui_text_center(213,8,"Térképek",NIGHT,false);
+        card(44,4,96,18,GOLD);
+        ui_text_center(92,8,"Guide, Szörnykönyv",NIGHT,false);
+        card(142,4,56,18,GOLD);
+        ui_text_center(170,8,"Térképek",NIGHT,false);
+        card(200,4,52,18,GOLD);
+        ui_text_center(226,8,"Petek",NIGHT,false);
         card(4,25,248,126,INK);
         label(12,29,PAPER,"A   Ütés, beszéd. Tartsd, villanáskor engedd el!");
         label(12,41,PAPER,"Y   Gurulás   B   Ugrás   L / R   Kamera");

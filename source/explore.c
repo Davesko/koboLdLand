@@ -781,6 +781,7 @@ static void update(Input input)
     flock_update(h,v,local);
     den_update(h,v,local);
     net_pets(h->mount,stable_mine.pet);
+    panel_battle(action>=BASIC && action<EVADE);
     net_controls(action,false);
     mask=net_exchange(positions);
     const char *signal=creature_events(v,local);

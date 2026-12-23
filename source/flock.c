@@ -124,9 +124,10 @@ void flock_update(const Hero *hero, const HostPacket *v, int local)
             if (t->who == local && k >= 0)
             {
                 flock_mine.list[k] = (Beast){ .species = t->species, .hue = t->got, .level = t->level };
-                flock_mine.active = k + 1;
-                stable_mine.pet = 0;
-                snprintf(text, sizeof(text), "%s: mostantól veled tart!", title_of(&flock_mine.list[k]));
+                bool alone = !flock_mine.active && !stable_mine.pet; // Akit kiválasztott, azt nem küldi el
+                if (alone)
+                    flock_mine.active = k + 1;
+                snprintf(text, sizeof(text), alone ? "%s: mostantól veled tart!" : "%s a tiéd! Menü: Petek", title_of(&flock_mine.list[k]));
                 panel_notice(text);
                 sfx_play(SFX_BLESS, 0);
                 panel_changed();
@@ -202,7 +203,7 @@ const char *flock_hint(const Hero *hero, const HostPacket *v)
 
 // --- A lista ---------------------------------------------------------------
 
-enum { LET_GO = 100, SURE = 200 };
+enum { NOBODY = 40, BOUGHT = 50, LET_GO = 100, SURE = 200 }; // BOUGHT: + PET_
 
 static void fill(int sure);
 
@@ -218,11 +219,16 @@ static void pick(Hero *hero, int id)
     }
     else if (id >= LET_GO)
         fill(id - LET_GO);
+    else if (id >= NOBODY)
+    {
+        flock_mine.active = 0;
+        stable_mine.pet = id >= BOUGHT ? id - BOUGHT : 0;
+        fill(-1);
+    }
     else
     {
-        flock_mine.active = flock_mine.active == id + 1 ? 0 : id + 1;
-        if (flock_mine.active)
-            stable_mine.pet = 0;
+        flock_mine.active = id + 1;
+        stable_mine.pet = 0;
         fill(-1);
     }
 }
@@ -231,7 +237,7 @@ static void fill(int sure)
 {
     char side[20], hint[52];
     if (sure < 0)
-        choice_again("Szelíd társaim", pick);
+        choice_again("Petek: ki jöjjön veled?", pick);
     else
         choice_again("Biztosan elengeded?", pick);
     int n = 0;
@@ -249,6 +255,14 @@ static void fill(int sure)
         else
             choice_row(SURE + k, title_of(b), "Igen, menjen", "Nem jön vissza. A B gomb mégsem.", true);
     }
+    for (int k = 1; sure < 0 && k <= PET_COUNT; k++)
+        if (stable_owns(PET_BYTE(0, k)))
+        {
+            n++;
+            choice_row(BOUGHT + k, pet_def(k)->name, stable_mine.pet == k ? "veled" : "", pet_def(k)->text, true);
+        }
+    if (sure < 0 && n)
+        choice_row(NOBODY, "Senki se jöjjön", flock_mine.active || stable_mine.pet ? "" : "most ez", "Mind pihennek, bármikor visszahívhatod őket.", true);
     for (int k = 0; sure < 0 && k < TAME_MAX; k++)
         if (flock_mine.list[k].species)
         {

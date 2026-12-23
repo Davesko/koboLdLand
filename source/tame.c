@@ -5,7 +5,7 @@
 #include "fx.h"
 #include "net_party.h"
 
-#define RARE_ONE_IN 9  // Ennyi táborból egyben van
+#define RARE_ONE_IN 50 // Ennyi táborból egyben van: a szelídített társ ritka kincs
 #define TIRED_PCT   35
 #define TIRED_TIME  18 // Másodperc
 #define RARE_HP     130
