@@ -13,7 +13,7 @@
 
 #define WAKE      (21 * 16)
 #define SLEEP     (26 * 16)
-#define UNSEEN    (13 * 16) // Ezen túl biztosan nem látszik
+#define UNSEEN    (17 * 16) // Ezen túl biztosan nem látszik
 #define HELP      (7 * 16)
 #define LEASH     (13 * 16)
 #define LOSE      (11 * 16)
@@ -296,15 +296,16 @@ void camps_tick(NetParty *p, bool dungeon)
         for (unsigned i = 0; i < sizeof(s->rare_rest) / sizeof(s->rare_rest[0]); i++)
             if (s->rare_rest[i])
                 s->rare_rest[i]--;
-        for (int c = 0; c < baked()->camp_count; c++)
-        {
-            if (!s->timer[c] || --s->timer[c])
-                continue;
-            if (!awake(p, c) && camp_distance(p, c, NULL) > UNSEEN * UNSEEN)
-                s->dead[c] = 0;
-            else
-                s->timer[c] = 1; // Amíg ott állnak, nem jelenik meg az orruk előtt
-        }
+    }
+    // Másodpercenként mindegyik tábor sorra kerül, képkockánként a hatvanada.
+    for (int c = s->clock; c < baked()->camp_count; c += 60)
+    {
+        if (!s->timer[c] || --s->timer[c])
+            continue;
+        if (!awake(p, c) && camp_distance(p, c, NULL) > UNSEEN * UNSEEN)
+            s->dead[c] = 0;
+        else
+            s->timer[c] = 1; // Amíg ott állnak, nem jelenik meg az orruk előtt
     }
     if (s->clock % 6)
         return;

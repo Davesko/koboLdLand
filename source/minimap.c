@@ -8,15 +8,25 @@
 #include "ui.h"
 
 #define SLACK 6                       // Ennyi képpontot mozoghat a játékos új alap nélkül
-#define BASE_R (MAP_RADIUS + 9)       // Így a sarkok felé mozogva sem lóg ki a korong
+#define LEAD 10
+#define BASE_R (MAP_RADIUS + 25)      // Amíg az új alap készül, a régin marad hely továbbmenni
 #define BASE (BASE_R * 2 + 1)
 #define PIXEL 1024                    // Egy képpont a világban (20.12)
 #define CELLS (BASE / CELL_PIXELS + 3)
 
-static uint8_t base[BASE][BASE];
-static enum { BASE_EMPTY, BASE_GROUND, BASE_DONE } state;
-static int base_x, base_z;            // Az alap közepe, világképpontban
-static bool base_built;
+// Két alap: az egyikből a korong látszik, közben a másik apránként készül.
+typedef struct { uint8_t color[BASE][BASE]; int x, z; bool built; } Base;
+static Base bases[2];
+static Base *shown = &bases[0], *making = &bases[1];
+#define base   making->color
+#define base_x making->x              // Az alap közepe, világképpontban
+#define base_z making->z
+#define base_built making->built
+static enum { STEP_CELLS, STEP_PLANS, STEP_PAINT, STEP_MARKS, STEP_DONE } state = STEP_DONE;
+static int row;                       // A mostani lépésben itt tart
+static uint8_t cells[CELLS][CELLS];   // A mezők színe egyszer kell, nem képpontonként
+static uint8_t disc[MAP_RADIUS * 2 + 1][MAP_RADIUS * 2 + 1];
+static int turned;                    // A korong eddig a soráig kész
 static int32_t me_x, me_z;
 static int16_t yaw;
 static bool known;
@@ -98,53 +108,69 @@ static bool outside(const Area *area, int x, int z)
     return (unsigned)(x - area->x) >= (unsigned)area->w || (unsigned)(z - area->z) >= (unsigned)area->h;
 }
 
-static void draw_ground(void)
+// Az alap egy része. Igaz, ha a lépés minden sora kész.
+static bool make_cells(void)
 {
-    // A mezők színe egyszer kell, nem képpontonként.
-    static uint8_t cells[CELLS][CELLS];
     int left = (base_x - BASE_R) >> 2, top = (base_z - BASE_R) >> 2;
     Area area = area_at(base_x >> 2, base_z >> 2);
-    for (int j = 0; j < CELLS; j++)
+    for (int end = row + 12; row < end && row < CELLS; row++)
         for (int i = 0; i < CELLS; i++)
         {
-            int x = left + i, z = top + j;
-            cells[j][i] = outside(&area, x, z) || world_prop(x, z) == PROP_CAVE_WALL
-                              ? NIGHT : minimap_ground_color(world_ground(x, z));
+            int x = left + i, z = top + row;
+            cells[row][i] = outside(&area, x, z) || world_prop(x, z) == PROP_CAVE_WALL
+                                ? NIGHT : minimap_ground_color(world_ground(x, z));
         }
-    // Házak és bútorok alaprajza. A nagyok a széléről is belógnak.
+    return row == CELLS;
+}
+
+// Házak és bútorok alaprajza. A nagyok a széléről is belógnak.
+static bool make_plans(void)
+{
     enum { WIDE = 9 }; // A Lánghajlék fele
-    for (int j = -WIDE; j < CELLS + WIDE && base_built; j++)
-        for (int i = -WIDE; i < CELLS + WIDE; i++)
+    int left = (base_x - BASE_R) >> 2, top = (base_z - BASE_R) >> 2;
+    Area area = area_at(base_x >> 2, base_z >> 2);
+    for (int end = row + 10; row < end && row < CELLS + 2 * WIDE; row++)
+        for (int j = row - WIDE, i = -WIDE; i < CELLS + WIDE; i++)
         {
             if (outside(&area, left + i, top + j))
                 continue;
             PropId prop = world_prop(left + i, top + j);
-            int color = minimap_prop_color(prop), half = world_prop_reach(prop, top + j);
-            for (int b = j - half; b <= j + half && color >= 0; b++)
+            int color = prop ? minimap_prop_color(prop) : -1;
+            if (color < 0)
+                continue;
+            int half = world_prop_reach(prop, top + j);
+            for (int b = j - half; b <= j + half; b++)
                 for (int a = i - half; a <= i + half; a++)
                     if (a >= 0 && a < CELLS && b >= 0 && b < CELLS && !outside(&area, left + a, top + b))
                         cells[b][a] = color;
         }
-    for (int v = 0; v < BASE; v++)
+    return row == CELLS + 2 * WIDE;
+}
+
+static bool paint(void)
+{
+    int left = (base_x - BASE_R) >> 2, top = (base_z - BASE_R) >> 2;
+    for (int end = row + 32; row < end && row < BASE; row++)
     {
-        int z = base_z - BASE_R + v;
+        int z = base_z - BASE_R + row;
         const uint8_t *from = cells[(z >> 2) - top];
         for (int u = 0; u < BASE; u++)
         {
             int x = base_x - BASE_R + u, color = from[(x >> 2) - left];
             // Ritkás pöttyök, hogy ne legyen egyszínű.
             bool spot = ((x * 7 + z * 13) & 15) < 3 && ((x ^ z) & 3) == 1;
-            base[v][u] = spot && color >= UI_GROUND && color < UI_WHITE ? color + 1 : color;
+            base[row][u] = spot && color >= UI_GROUND && color < UI_WHITE ? color + 1 : color;
         }
     }
+    return row == BASE;
 }
 
-static void draw_marks(void)
+static bool draw_marks(void)
 {
     int reach = BASE_R / CELL_PIXELS;
     Area area = area_at(base_x >> 2, base_z >> 2);
-    for (int cz = (base_z >> 2) - reach; cz <= (base_z >> 2) + reach; cz++)
-        for (int cx = (base_x >> 2) - reach; cx <= (base_x >> 2) + reach; cx++)
+    for (int end = row + 9; row < end && row <= 2 * reach; row++)
+        for (int cz = (base_z >> 2) - reach + row, cx = (base_x >> 2) - reach; cx <= (base_x >> 2) + reach; cx++)
         {
             int mark = outside(&area, cx, cz) ? -1 : map_mark(world_prop(cx, cz), world_ground(cx, cz));
             if (mark < 0)
@@ -158,6 +184,7 @@ static void draw_marks(void)
                         base[top + v][left + u] = color;
                 }
         }
+    return row > 2 * reach;
 }
 
 bool minimap_look(int32_t x, int32_t z, int16_t heading, bool built)
@@ -166,46 +193,68 @@ bool minimap_look(int32_t x, int32_t z, int16_t heading, bool built)
     yaw = heading; // A kamera magától is lágyan fordul
     me_x = x;
     me_z = z;
-    int dx = px - base_x, dz = pz - base_z;
-    if (!known || built != base_built || dx > SLACK || dx < -SLACK || dz > SLACK || dz < -SLACK)
+    turned = 0;
+    // Ugrás után a régi alap már nem ér el idáig: azonnal kell az új.
+    int dx = px - shown->x, dz = pz - shown->z, slack = BASE_R - MAP_RADIUS - 2;
+    bool lost = !known || dx > slack || dx < -slack || dz > slack || dz < -slack;
+    bool off = built != shown->built || dx > SLACK || dx < -SLACK || dz > SLACK || dz < -SLACK;
+    if (lost || (off && state == STEP_DONE))
     {
-        base_x = px;
-        base_z = pz;
+        // Menet közben előre készül: mire kész, a játékos már ott jár.
+        base_x = px + (lost ? 0 : fx_clamp(dx, -LEAD, LEAD));
+        base_z = pz + (lost ? 0 : fx_clamp(dz, -LEAD, LEAD));
         base_built = built;
-        state = BASE_EMPTY;
+        state = STEP_CELLS;
+        row = 0;
         known = true;
     }
-    return state != BASE_DONE;
+    if (lost)
+        while (minimap_step()) {}
+    return state != STEP_DONE;
 }
 
 bool minimap_step(void)
 {
-    if (state == BASE_DONE)
+    if (state == STEP_DONE)
         return false;
-    if (state == BASE_EMPTY)
-        draw_ground();
-    else
-        draw_marks();
-    state = state == BASE_EMPTY && !base_built ? BASE_GROUND : BASE_DONE;
+    bool ready = state == STEP_CELLS ? make_cells() : state == STEP_PLANS ? make_plans() : state == STEP_PAINT ? paint() : draw_marks();
+    if (!ready)
+        return true;
+    row = 0;
+    state = state == STEP_CELLS ? base_built ? STEP_PLANS : STEP_PAINT
+            : state == STEP_PLANS ? STEP_PAINT : state == STEP_PAINT && !base_built ? STEP_MARKS : STEP_DONE;
+    if (state == STEP_DONE)
+    {
+        Base *old = shown;
+        shown = making;
+        making = old;
+    }
     return true;
+}
+
+void minimap_turn(int rows)
+{
+    // A képernyő jobbra és lefelé egy-egy képpontja mennyit lép az alapon (20.12).
+    int32_t s = sinLerp(yaw), c = cosLerp(yaw);
+    int32_t middle_u = (me_x - shown->x * PIXEL) * 4 + BASE_R * FX_ONE + FX_ONE / 2;
+    int32_t middle_v = (me_z - shown->z * PIXEL) * 4 + BASE_R * FX_ONE + FX_ONE / 2;
+    for (; rows-- && turned <= MAP_RADIUS * 2; turned++)
+    {
+        int dy = turned - MAP_RADIUS, half = fx_sqrt_int(MAP_RADIUS * MAP_RADIUS - dy * dy);
+        int32_t u = middle_u + half * c - dy * s, v = middle_v - half * s - dy * c;
+        uint8_t *to = &disc[turned][MAP_RADIUS - half], *end = to + half * 2 + 1;
+        for (; to < end; to++, u -= c, v += s)
+            *to = shown->color[v >> 12][u >> 12];
+    }
 }
 
 void minimap_show(void)
 {
-    // A képernyő jobbra és lefelé egy-egy képpontja mennyit lép az alapon (20.12).
-    int32_t s = sinLerp(yaw), c = cosLerp(yaw);
-    int32_t middle_u = (me_x - base_x * PIXEL) * 4 + BASE_R * FX_ONE + FX_ONE / 2;
-    int32_t middle_v = (me_z - base_z * PIXEL) * 4 + BASE_R * FX_ONE + FX_ONE / 2;
-    for (int dy = -MAP_RADIUS, half = 0; dy <= MAP_RADIUS; dy++)
+    minimap_turn(MAP_RADIUS * 2 + 1); // Ami még hátravan
+    for (int y = 0; y <= MAP_RADIUS * 2; y++)
     {
-        while (half < MAP_RADIUS && on_map(half + 1, dy))
-            half++;
-        while (!on_map(half, dy))
-            half--;
-        int32_t u = middle_u + half * c - dy * s, v = middle_v - half * s - dy * c;
-        uint8_t *to = ui_row(MAP_Y + dy) + MAP_X - half, *end = to + half * 2 + 1;
-        for (; to < end; to++, u -= c, v += s)
-            *to = base[v >> 12][u >> 12];
+        int dy = y - MAP_RADIUS, half = fx_sqrt_int(MAP_RADIUS * MAP_RADIUS - dy * dy);
+        memcpy(ui_row(MAP_Y + dy) + MAP_X - half, &disc[y][MAP_RADIUS - half], half * 2 + 1);
     }
 }
 

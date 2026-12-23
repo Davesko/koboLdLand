@@ -21,6 +21,7 @@
 #include "creature.h"
 #include "effects.h"
 #include "gfx.h"
+#include "glide.h"
 #include "craft_draw.h"
 #include "doors.h"
 #include "drops.h"
@@ -815,10 +816,22 @@ static void update(Input input)
         }
         if(i!=local)
         {
-            other->x=positions[i].x*256;
-            other->z=positions[i].y*256;
-            other->y=a->height*64;
-            other->yaw=a->yaw;
+            // Ritkábban jön a helye, mint a kép: siklik odáig. Az ugrást (kapu, belépés) nem játssza el.
+            static Glide glides[NET_MAX_PLAYERS];
+            static uint32_t who[NET_MAX_PLAYERS];
+            int32_t to_x=a->x*256,to_z=a->y*256,to_y=a->height*64;
+            if(who[i]!=a->id || fx_beyond(to_x-other->x,to_z-other->z,FX(4)))
+            {
+                who[i]=a->id;
+                glides[i]=(Glide){.x=to_x,.z=to_z};
+                other->x=to_x;
+                other->z=to_z;
+                other->y=to_y;
+                other->yaw=a->yaw;
+            }
+            int part=glide_step(&glides[i],&other->x,&other->z,to_x,to_z);
+            other->y+=(to_y-other->y)/part;
+            other->yaw+=fx_turn(other->yaw,a->yaw)/part;
             other->mount=mount_def(a->pet>>4)?a->pet>>4:0;
             other->aloft=other->mount && a->pose&POSE_ALOFT;
             other->pose.riding=other->mount;
@@ -882,7 +895,7 @@ static void draw(void)
     else for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         Hero *other=&heroes[i];
-        if(!(mask&BIT(i)) || (scene==PLAY && den_apart(net_party(),i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
+        if(!(mask&BIT(i)) || (scene==PLAY && den_apart(net_party(),i)) || fx_length(other->x-h->x,other->z-h->z)>FX(30)) continue;
         // Aki a kamera mögött van, nem kell. Az állata viszont előrébb is járhat.
         if(i==local || gfx_visible(other->x,other->z,FX(4)))
         {
@@ -919,7 +932,7 @@ static void draw(void)
             bool big=boss_kind(v->mobs[j].kind);
             int32_t x,z;
             creature_place(j,&x,&z);
-            if(v->mobs[j].hp && fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(big?FX(18):FX(15))
+            if(v->mobs[j].hp && fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(big?FX(24):FX(17))
                && gfx_visible(x,z,big?FX(6):FX(4)))
                 creature_draw(v,j,&camera,locked==j,frame);
         }
@@ -939,7 +952,7 @@ static void draw(void)
     effects_draw();
     weather_draw();
     if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); autosave_draw(); nameplate_draw(frame,!painting && !solving); }
-    glFlush(GL_WBUFFERING);
+    gfx_end_frame();
 }
 
 static void draw_intro(void)
@@ -1108,12 +1121,40 @@ static void music(void)
     music_update(song_boss(net_party(),x,z)?SONG_FOELLENSEG:place,sky_phase()==3,title_volume());
 }
 
+// Ha a kép nem készült el egy hatvanad másodperc alatt, a játék ettől még nem lassulhat
+// le: a kimaradt lépést rajz nélkül pótolja. A hálózat is így kapja meg a maga ütemét.
+static void catch_up(Input input)
+{
+    input.pressed=0; // Egy gombnyomás csak egyszer számít
+    net_update();
+    update(input);
+    sky_update();
+    effects_update(heroes[local].x,heroes[local].z,frame);
+    frame++;
+}
+
+// L + R + START: a gép terhelése az alsó képernyőn, hogy igazi konzolon is mérhető legyen.
+static bool metering;
+static void meter(void)
+{
+    static int most,late,clock;
+    if(!metering) { most=late=clock=0; return; }
+    if(load_spent()>most) most=load_spent();
+    late+=load_late();
+    if(++clock<60) return;
+    static char text[64];
+    snprintf(text,sizeof(text),"Kép %d%%  késő %d  rajz %d%%  spór %d",most*100/263,late,gfx_fullness(),load_ease());
+    panel_notice(text);
+    most=late=clock=0;
+}
+
 void explore_run(void)
 {
     boot_step("SD-kártya olvasása");
     disk_open();
     boot_step("A világ felépítése");
     world_init();
+    world_draw_init();
     nodes_init();
     journal_init();
     town_init();
@@ -1140,13 +1181,15 @@ void explore_run(void)
             menu(&input);
             if(scene==PLAY) input=(Input){0};
         }
+        else if((input.pressed&KEY_START) && (input.held&(KEY_L|KEY_R))==(KEY_L|KEY_R)) metering=!metering;
         else if((input.pressed&KEY_START) && !paint_ui_shown() && !quest_game_shown() && !panel_close())
         {
             autosave_now(&heroes[local]);
             net_leave();
             go(CAMP);
         }
-        if(scene==PLAY)
+        bool playing=scene==PLAY;
+        if(playing)
         {
             update(input);
             load_mark();
@@ -1163,7 +1206,9 @@ void explore_run(void)
         load_mark();
         effects_update(heroes[local].x,heroes[local].z,frame);
         draw();
-        load_end();
         frame++;
+        if(load_late() && scene==PLAY && playing) catch_up(input);
+        load_end();
+        meter();
     }
 }

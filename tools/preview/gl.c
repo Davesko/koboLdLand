@@ -304,3 +304,42 @@ void preview_save_sub(const char *path)
             out[i * 3 + k] = (BG_PALETTE_SUB[((uint8_t *)preview_sub)[i]] >> k * 5 & 31) * 255 / 31;
     save(path, out, 256, 192);
 }
+
+// Csomagolt parancslista, ahogy a hardver olvassa: egy szóban négy parancs, utána az adataik.
+void glCallList(const void *list)
+{
+    static Mat kept[32];
+    const uint32_t *at = list, *end = at + 1 + at[0];
+    at++;
+    while (at < end)
+    {
+        uint32_t pack = *at++;
+        for (int i = 0; i < 4; i++, pack >>= 8)
+        {
+            const int32_t *p = (const int32_t *)at;
+            switch (pack & 255)
+            {
+                case 0: break;
+                case 0x13: kept[p[0]] = view; at += 1; break;
+                case 0x14: view = kept[p[0]]; at += 1; break;
+                case 0x1A:
+                {
+                    Mat t = identity();
+                    for (int k = 0; k < 9; k++)
+                        t.m[k % 3 * 4 + k / 3] = p[k] / 4096.0;
+                    view = times(view, t);
+                    at += 9;
+                    break;
+                }
+                case 0x1B: glScalef32(p[0], p[1], p[2]); at += 3; break;
+                case 0x1C: glTranslatef32(p[0], p[1], p[2]); at += 3; break;
+                case 0x20: glColor(p[0]); at += 1; break;
+                case 0x22: glTexCoord2t16(p[0], p[0] >> 16); at += 1; break;
+                case 0x23: glVertex3v16(p[0], p[0] >> 16, p[1]); at += 2; break;
+                case 0x29: glPolyFmt(p[0]); at += 1; break;
+                case 0x40: glBegin(p[0]); at += 1; break;
+                default: fprintf(stderr, "Ismeretlen parancs a listában: %x\n", pack & 255); abort();
+            }
+        }
+    }
+}

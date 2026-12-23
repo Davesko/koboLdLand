@@ -7,6 +7,7 @@
 #include "nodes.h"
 #include "folk.h"
 #include "gfx.h"
+#include "../source/list.h"
 #include "kobold.h"
 #include "market.h"
 #include "menu_style.h"
@@ -40,6 +41,13 @@ void sfx_play(int sound, int32_t distance) { (void)sound; (void)distance; }
 void effects_burst(int32_t x, int32_t y, int32_t z, rgb c) { (void)x; (void)y; (void)z; (void)c; }
 void effects_dust(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
 const char *ui_name(const char *name) { return name; }
+int32_t gfx_origin[3];
+bool list_works(void) { return false; }
+bool list_ready(const GfxList *l) { (void)l; return false; }
+void list_begin(void) {}
+bool list_end(GfxList *l) { (void)l; return false; }
+void list_draw(const GfxList *l) { (void)l; }
+rgb gfx_light(void) { return 0; }
 void gfx_box(const Box *b, rgb c) { (void)b; (void)c; }
 void gfx_translate(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
 bool gfx_visible(int32_t x, int32_t z, int32_t m) { (void)x; (void)z; (void)m; return true; }

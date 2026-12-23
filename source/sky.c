@@ -47,12 +47,12 @@ static const struct { Phase sky; uint8_t zenith,horizon,light; } moods[MOODS] = 
 
 static int day_time;
 
-// A mélység a távolsággal egyenletes (W-puffer), egy lépés negyed mező. A köd
-// Az utolsó nyolc mező a terheléshez igazodó ködsáv.
+// A mélység a távolsággal egyenletes (W-puffer), egy lépés negyed mező. Az
+// utolsó tizenhat mező a terheléshez igazodó ködsáv.
 static void fog(void)
 {
-    glFogShift(10);
-    glFogOffset((23 - 8 * load_ease() / 31) * 4);
+    glFogShift(9);
+    glFogOffset((GFX_FAR - FX(17) - FX(12) * load_ease() / 31) * 4 >> 12);
     for (int i = 0; i < 32; i++)
         glFogDensity(i, i * 4);
     glFogDensity(31, 127);
@@ -234,7 +234,7 @@ void sky_draw(const Camera *camera)
 
     glPushMatrix();
     gfx_translate(camera->x, camera->y, camera->z);
-    glScalef32(FX(2.6), FX(2.6), FX(2.6)); // A legtávolabbi mező mögé
+    glScalef32(FX(3.8), FX(3.8), FX(3.8)); // A legtávolabbi mező mögé
 
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(1));
     glBegin(GL_QUADS);

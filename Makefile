@@ -184,7 +184,7 @@ DEPS		:= $(OBJS:.o=.d)
 # tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
 # könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
 # gyorsítótárban.
-ARM_MODULES	:= baked camera camps chart drawing effects fx gfx ground land minimap nodes panel plan roads route shape slope ui voice ways world world_draw
+ARM_MODULES	:= baked camera camps chart creature drawing effects fx gfx ground kobold kobold_head land list minimap nodes panel plan roads route shape slope ui voice ways world world_draw
 
 $(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
 
@@ -234,7 +234,7 @@ dump: $(DUMP)
 # A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
 HOSTCC		?= cc
 # A világ rajza: a tervrajztól a mezőkig.
-WORLD_C		:= source/world.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/baked.c
+WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/baked.c
 
 # A gazda szabályai: minden, amire a net_party.c épít.
 PARTY_C		= source/net_party.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
@@ -369,6 +369,15 @@ test-ink:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/ink_test tests/ink_test.c $(PARTY_C)
 	$(V)./build/ink_test
+
+test: test-glide
+.PHONY: test-glide
+test-glide:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource \
+		-o build/glide_test tests/glide_test.c source/glide.c
+	$(V)./build/glide_test
 
 test: test-slope
 .PHONY: test-slope

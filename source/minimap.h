@@ -21,6 +21,7 @@ int minimap_ground_color(GroundId ground);
 // built: épített hely, ott a tárgyak alaprajza látszik jelek helyett.
 bool minimap_look(int32_t x, int32_t z, int16_t yaw, bool built);
 bool minimap_step(void);    // Az alap következő része. Hamis, ha már kész volt.
+void minimap_turn(int rows); // Ennyi sort fordít el a korongból, hogy ne egyszerre kelljen
 void minimap_show(void);    // A korong a képernyőre
 int16_t minimap_yaw(void);  // Amerre a térkép teteje mutat: a kamera iránya
 

@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "signs.h"
 
 #include <nds.h>

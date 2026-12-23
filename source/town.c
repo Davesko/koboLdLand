@@ -10,6 +10,7 @@
 #include "gfx.h"
 #include "kobold.h"
 #include "land.h"
+#include "list.h"
 #include "market.h"
 #include "menu_style.h"
 #include "nameplate.h"
@@ -813,6 +814,23 @@ static void draw_chest(void)
     part(0, 7, 10, 3, 6, 1, 32, TILE_PLATE, RGB15(31, 24, 6));
 }
 
+#define STILLS 16
+// A legutóbb messziről látott lakók alakja. NULL: nincs rá memória.
+static GfxList *far_look(int number)
+{
+    static struct { int number; GfxList list; } looks[STILLS];
+    static int next;
+    if (!list_works() || number == 7) // A 7-esen több alkalmi alak osztozik
+        return NULL;
+    for (int i = 0; i < STILLS; i++)
+        if (looks[i].list.at && looks[i].number == number)
+            return &looks[i].list;
+    next = (next + 1) % STILLS;
+    looks[next].number = number;
+    looks[next].list.at = 0;
+    return &looks[next].list;
+}
+
 static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t face_z, int frame)
 {
     int32_t y = floor_of(npc, x, z);
@@ -831,7 +849,28 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
         for (int i = 0; i < SLOT_COUNT; i++)
             if (worn[i].base_id)
                 item_set_seed(&worn[i], number * 13 + i);
-        kobold_draw(&look, worn, &(KoboldPose){ 0 }, x, y, z, yaw, frame + npc->x * 37);
+        // Közelről mozog, távolabb egy mozdulatlan, előre elkészített alak áll helyette.
+        GfxList *still = far_look(number);
+        if (!still || !fx_beyond(face_x - x, face_z - z, FX(5)))
+        {
+            kobold_draw(&look, worn, &(KoboldPose){ 0 }, x, y, z, yaw, frame + npc->x * 37);
+            return;
+        }
+        // Egy képben egy készül el: aki kimarad, a következőben sorra kerül.
+        static int made;
+        if ((!list_ready(still) || still->light != gfx_light()) && made != frame)
+        {
+            made = frame;
+            list_begin();
+            kobold_draw(&look, worn, &(KoboldPose){ 0 }, gfx_origin[0], gfx_origin[1], gfx_origin[2], 0, npc->x * 37);
+            list_end(still);
+        }
+        glPushMatrix();
+        gfx_translate(x, y, z);
+        glRotateYi(yaw);
+        if (list_ready(still))
+            list_draw(still);
+        glPopMatrix(1);
         return;
     }
     glPushMatrix();
@@ -876,9 +915,9 @@ void town_draw_one(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t
 
 void town_draw(int32_t x, int32_t z, int frame)
 {
-    // Egyszerre legfeljebb négy: a kobold sok lapból áll. A névtáblát a nameplate rajzolja a végén.
+    // Egyszerre legfeljebb nyolc: a kobold sok lapból áll. A névtáblát a nameplate rajzolja a végén.
     const Journal *journal = &reward(net_local_slot())->journal;
-    enum { SHOWN = 4 };
+    enum { SHOWN = 8 };
     const Npc *close[SHOWN];
     int32_t far[SHOWN];
     int count = 0;
@@ -886,7 +925,7 @@ void town_draw(int32_t x, int32_t z, int frame)
     for (int i = 0; i < town_count; i++)
     {
         int32_t dx = npcs[i].x * FX_ONE + FX_ONE / 2 - x, dz = npcs[i].z * FX_ONE + FX_ONE / 2 - z;
-        if (npcs[i].shape == LOOK_NONE || fx_beyond(dx, dz, FX(9)))
+        if (npcs[i].shape == LOOK_NONE || fx_beyond(dx, dz, FX(16)))
             continue;
         int32_t d = fx_length(dx, dz) + i;
         if (d >= FX(9) || (count == SHOWN && d >= far[SHOWN - 1]) || !town_here(&npcs[i]))

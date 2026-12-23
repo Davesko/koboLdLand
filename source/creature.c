@@ -3,6 +3,7 @@
 #include "effects.h"
 #include "fauna.h"
 #include "gfx.h"
+#include "glide.h"
 #include "ground.h"
 #include "hall_draw.h"
 #include "packs.h"
@@ -540,6 +541,7 @@ static struct
     int32_t x, z;
     int16_t yaw;
     uint8_t kind;
+    Glide glide;
 } spots[MOB_COUNT];
 
 void creature_place(int index, int32_t *x, int32_t *z)
@@ -598,8 +600,7 @@ void creature_update(const HostPacket *view)
             spots[i].kind = m->kind;
             continue;
         }
-        spots[i].x += dx / 6;
-        spots[i].z += dz / 6;
+        glide_step(&spots[i].glide, &spots[i].x, &spots[i].z, x, z);
         if (!m->hp || m->state & MOB_STUNNED || (m->warning && feat_shelled(m->kind)))
             continue;
 
@@ -713,7 +714,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
 
     // Az előjel: mekkora körben üt, és mikor.
     bool lord = boss_kind(m->kind); // Az ő csapásait a hall_draw jelzi
-    if (m->warning && !boss && !lord)
+    if (m->warning && !boss && !lord && !fx_beyond(x - gfx_origin[0], z - gfx_origin[2], FX(12)))
         warn(m, x, z);
     if (target)
     {
@@ -769,6 +770,8 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     glRotateYi(spots[index].yaw);
     if (elite)
         glScalef32(ELITE_SIZE, ELITE_SIZE, ELITE_SIZE);
+    if (!boss && !lord)
+        gfx_detail(x, z, elite ? ELITE_SIZE : FX_ONE);
     if (boss)
         brute(b, frame);
     else if (lord)
@@ -776,6 +779,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     else
         resident_draw(m->kind, m->warning, m->state & MOB_STUNNED ? index * 19 : frame + index * 19);
     glPopMatrix(1);
+    gfx_detail_all();
     tinted = 0;
 
     if (lord && view->hall.shield)

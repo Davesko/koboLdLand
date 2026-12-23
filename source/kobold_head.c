@@ -1,7 +1,9 @@
 // A kobold feje: arc, orr, szarv, fül, haj, szakáll és a fejfedők.
 
-#include "gear.h"
+
+#define GFX_LISTS
 #include "gfx.h"
+#include "gear.h"
 #include "kobold.h"
 #include "paint.h"
 

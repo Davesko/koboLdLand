@@ -948,7 +948,16 @@ static void draw_map(const Hero heroes[], int count, int local)
         }
         cell_point(tx,tz,&x,&z);
         // A járható út pöttyei a korong széléig. Szörny felé és út híján egyenesen.
-        int count=hunting?0:route_trace(at_x,at_z,trail,200);
+        // Az út mezőnként változik, nem képkockánként: addig a régi pontok is jók.
+        static int traced,from[4],age;
+        if(hunting) traced=0;
+        else if(!traced || from[0]!=at_x || from[1]!=at_z || from[2]!=tx || from[3]!=tz || ++age>=10)
+        {
+            traced=route_trace(at_x,at_z,trail,200);
+            from[0]=at_x; from[1]=at_z; from[2]=tx; from[3]=tz;
+            age=0;
+        }
+        int count=traced;
         int last_x=0,last_z=0,skip=8; // A pontok ritkák: köztük is pöttyök kellenek
         for(int i=0;i<count;i++)
         {
@@ -1196,12 +1205,11 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     int phase = clock_frames % MAP_FRAMES;
     if (all || phase == 0)
         minimap_look(hero->x, hero->z, view_yaw, chart_plan_here(hero->x >> 12, hero->z >> 12));
-    if (!all)
-        minimap_step();
-    else
-        while (minimap_step()) {}
+    minimap_step();
     if (all || phase == MAP_FRAMES - 1)
         draw_map(heroes, count, local);
+    else
+        minimap_turn(52); // A fele most, a másik a következő képkockában
 }
 
 static void draw_tree(const NetReward *r)

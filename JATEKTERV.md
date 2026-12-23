@@ -618,11 +618,21 @@ játékosok tömbje.
 | Effektek | 250 |
 | Tartalék | 78 |
 
-- **Tempó:** ami nem fér bele egy képkockába, attól az egész játék fele sebességre
-  lassul. A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
+- **Tempó:** ami nem fér bele egy képkockába, attól a kép ritkul, de a játék nem
+  lassul: a kimaradt lépést az `explore.c` rajz nélkül pótolja (`catch_up`). A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
   Makefile-ban), a legforróbb függvények a gyors memóriában vannak (`ITCM_CODE`).
-  A `source/load.c` méri a képkockát, és ha betelik, kevesebb távoli tárgy
-  látszik. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
+  A `source/load.c` méri a képkockát, és ha betelik, közelebb jön a köd és kevesebb
+  távoli tárgy látszik. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
+- **Kész listák:** a talaj, a mozdulatlan tárgyak és a távoli lakók rajza egyszer
+  készül el parancslistának (`source/list.c`), utána a DMA viszi ki. Ami képkockánként
+  változik, azt a `world_draw.c` `lively` függvényébe kell felvenni, különben megáll.
+- **Látótávolság:** 44 mező (`GFX_FAR`), az utolsó 16 ködbe vész. A részletek határa a
+  hardver csúcs- és lapszámlálójához igazodik (`gfx_fullness`).
+- **Háttérmunka:** a világ betöltése, a láthatár és a kistérkép képkockánként csak egy
+  adagot készít el. Új, nagy számolást is így érdemes bekötni.
+- **Társak mozgása:** a helyzetek ritkábban érkeznek, mint a kép, ezért a `glide`
+  egyenletesen viszi őket két helyzet között. A csomagok nem változtak.
+- **Mérés konzolon:** L + R + START. A „Kép” 100% fölött csúszik ki az időből.
 - **Kapcsolat:** DSWifi helyi többjátékos mód. A könyvtár a DSi új
   wifi-chipjével ezt nem tudja, de a forrása szerint DSi módban futó
   programból is átkapcsol a DS-kompatibilis rádióra (`WIFI_LOCAL_ONLY`).

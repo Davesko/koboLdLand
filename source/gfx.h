@@ -7,6 +7,9 @@
 
 #include "fx.h"
 #include "tiles.h"
+#ifdef GFX_LISTS
+#include "list.h" // Innentől a rajzparancsok listába is mehetnek
+#endif
 
 
 // 1/32 mező egységben. A w és a d fél szélesség, a h teljes magasság, az y az
@@ -41,17 +44,21 @@ void gfx_translate(int32_t x, int32_t y, int32_t z); // Világkoordinátába tol
 
 // Látszhat-e, ami a hely körül margin sugarú körben van. A lista elemeit rajzolás
 // előtt érdemes vele kiszűrni. A gfx_set_view adja meg, honnan nézünk.
-#define GFX_FAR FX(32) // Kint eddig látni, a köd épp előtte zár
+#define GFX_FAR FX(44) // Kint eddig látni, a köd épp előtte zár
+#define GFX_CLOSE FX(15) // Eddig pontosak a világ mezőin álló csúcsok (v16)
 void gfx_set_view(int32_t x, int32_t z, int16_t yaw);
 bool gfx_visible(int32_t x, int32_t z, int32_t margin);
 int32_t gfx_depth(int32_t x, int32_t z); // Milyen messze van a kamera előtt
 
 void gfx_set_light(int r, int g, int b); // 0-31
+rgb gfx_light(void); // A mostani fény. Az ennél készült lista színe jó.
 // Feliratok a képernyő képpontjain, a világban elfoglalt mélységükkel. A gfx_set_lookat
 // után és a képkocka vetítésével használható. Hamis: a kamera mögött van.
 void gfx_set_lookat(const int32_t eye[3], const int32_t target[3]);
 bool gfx_project(int32_t x, int32_t y, int32_t z, int *px, int *py, int32_t *depth);
 void gfx_screen_quad(int px, int py, int w, int h, int32_t depth, int u, int v, int uw, int vh); // u, v: textúrapont
+int gfx_fullness(void); // Az előző kép ennyi százalékát töltötte meg annak, ami a hardverbe fér
+void gfx_end_frame(void);
 void gfx_atlas(void); // Vissza a közös textúralapra
 
 void gfx_glow(bool on);                  // Igaz: a napszak nem sötétíti
@@ -67,6 +74,10 @@ static inline void gfx_uv(int tile, int u, int v) // u, v: 0-16
 }
 
 void gfx_box(const Box *box, rgb tint);
+// Messziről a két képpontnál kisebb dobozok nem látszanak: ezek kimaradnak. A size a
+// modell nagyítása. A modell után vissza kell állítani: gfx_detail_all.
+void gfx_detail(int32_t x, int32_t z, int32_t size);
+void gfx_detail_all(void);
 
 // A festett felszerelés rétege. Egy kobold öt tárgyának öt-öt oldala egy
 // textúrán van, lásd paint.h. A 0. szín átlátszó: alatta a tárgy anyaga látszik.
