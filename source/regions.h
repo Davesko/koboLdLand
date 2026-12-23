@@ -2,7 +2,9 @@
 #define REGIONS_H
 #include <stdbool.h>
 #include <stdint.h>
-// A világ egyetlen nagy rács. Bal oldalon az otthoni kontinensek, jobb oldalon
+// A világ egyetlen nagy rács, a mezőit a land modul nyújtja szét a kézzel rajzolt
+// tervrajzból. A REALM_ és ABYSS_ állandók, a SOUTH és a FAR_SOUTH a tervrajz
+// mezőin értendők, minden függvény a világ mezőin. Bal oldalon az otthoni kontinensek, jobb oldalon
 // egymás alatt a két portálvilág és az Alvilág, a szélén a Tengerfenék. A kültér alatt több sorban a
 // szobák, legalul a csarnokok.
 
@@ -29,10 +31,11 @@
 enum { ROOM_LIST(ROOM) ROOM_COUNT };
 #undef ROOM
 enum {
-    REGION_WIDTH=640, OUTDOOR_DEPTH=512, HOME_WIDTH=304,
+    REGION_WIDTH=2880, OUTDOOR_DEPTH=2304, // Négy és félszer a tervrajz: hússzoros terület
+    HOME_WIDTH=304,
     REALM_X=320, REALM_DEPTH=152, REALM_TWO=168, REALM_THREE=336, DEEP_DEPTH=176,
     REALM_WIDTH=160, ABYSS_X=496, ABYSS_WIDTH=144, ABYSS_DEPTH=176,
-    ROOM_TOP=520, ROOMS_ACROSS=15,
+    ROOM_TOP=OUTDOOR_DEPTH+8, ROOMS_ACROSS=15,
     HALL_TOP=ROOM_TOP+(ROOM_COUNT+ROOMS_ACROSS-1)/ROOMS_ACROSS*32,
     HALL_Z=HALL_TOP+12, HALL_DOOR=HALL_TOP+21, WORLD_END=HALL_TOP+24,
     HALL_COUNT=12, HALL_GATE=12 // Az első csarnok kapuja a gates[] tömbben
@@ -52,9 +55,11 @@ enum { REALM_HOME, REALM_SMOKE, REALM_EMBER, REALM_DEEP, REALM_ABYSS };
 
 // Települések: ott az alsó kijelző az egész hely térképét mutatja.
 typedef struct { int16_t x,z,w,h; const char *name; } Settlement;
-extern const Settlement settlements[];
+extern const Settlement *const settlements; // A világ mezőin
 extern const int settlement_count;
 const Settlement *settlement_at(int x,int z); // NULL: vadon
+void regions_init(void); // A plan_init előtt kell a kapuk helye, utána a világbeli helyek
+Area plan_area_at(int x,int z); // Ugyanaz, mint az area_at, a tervrajz mezőin
 
 enum { PASS_DOOR, PASS_FERRY, PASS_HALL, PASS_SMOKE, PASS_EMBER, PASS_CAVE };
 typedef struct {
@@ -63,7 +68,7 @@ typedef struct {
     uint8_t kind;
     uint8_t need; // A főszál ennyi leadott feladata után nyílik
 } Passage;
-extern const Passage gates[];
+extern const Passage *const gates;
 extern const int gate_count;
 const Passage *near_gate(int x,int z);
 bool indoor(int z);

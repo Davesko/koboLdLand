@@ -1,0 +1,82 @@
+// A vidékek résztájai. ZONE(x, z, "név", "darabok"): a hely a tervrajz mezőin a
+// résztáj közepe, minden szabad darab a hozzá legközelebbié lesz a saját földrészén.
+// A darabok betűiből sorsol a táj (pieces.def, délen south.def), amelyik többször
+// szerepel, gyakoribb. A ^ hegycsúcs, a ~ tisztás.
+
+// Zöldhon
+ZONE(12, 20, "Vénkoboldok erdeje", "ffffgf")
+ZONE(24, 52, "Harmatos tisztások", "~~.f~")
+ZONE(76, 12, "Szürkefog-hegység", "^^rr^r")
+ZONE(20, 84, "Patakjárás", "~.f~F")
+ZONE(92, 100, "Rozsdás domb", "FF.F^")
+ZONE(20, 124, "Koplaló rengeteg", "fffgf")
+ZONE(76, 142, "Libajárta legelő", "~~~.")
+ZONE(16, 160, "Süllyedt berek", "mfgmf")
+// Hamuföld
+ZONE(144, 16, "Kormosfok", "O^Oaa")
+ZONE(176, 22, "Vakító dűnék", "ddd~")
+ZONE(140, 72, "Pernyemező", "aaa~O")
+ZONE(184, 80, "Üvegtenger", "dddOd")
+ZONE(140, 112, "Izzó katlan", "aOQ^a")
+ZONE(180, 132, "Salakhegy", "^O^Oa")
+// Fagyperem
+ZONE(240, 16, "Csipkehegyek", "h^h^s")
+ZONE(272, 28, "Farkasordító fennsík", "sss~h")
+ZONE(236, 76, "Hósipka-erdő", "sshs")
+ZONE(276, 84, "Kékkristály-völgy", "KKs~K")
+ZONE(236, 132, "Zúzmarás lejtők", "h^sh")
+ZONE(272, 132, "Nyögő jégmező", "~s~K")
+// Éjerdő
+ZONE(24, 192, "Pislogó rengeteg", "2212")
+ZONE(80, 196, "Holdtalan lapály", "1~1~1")
+ZONE(20, 236, "Suttogó mocsár", "m121")
+ZONE(84, 240, "Bordás-völgy", "616~")
+ZONE(28, 276, "Fekete gerinc", "^1^61")
+ZONE(80, 280, "Lidérctisztás", "~12~")
+// Lángtorok
+ZONE(136, 192, "Bazaltkatedrális", "###8")
+ZONE(192, 196, "Fuldokló-hasadék", "$$8$")
+ZONE(132, 248, "Vörös-síkság", "88~8")
+ZONE(196, 256, "Tűzokádó-hegység", "^#^8")
+ZONE(164, 288, "Hamvadó-part", "8~$8")
+// Feketejég
+ZONE(232, 192, "Csillagtalan-jég", "&&~&")
+ZONE(268, 196, "Sarkfény-legelő", "===&")
+ZONE(236, 244, "Fogcsikorgató-bérc", "^&^&")
+ZONE(272, 236, "Tükörtörés", "&=~&")
+ZONE(256, 280, "Végső-fehérség", "~&~=")
+// Aranyerdő
+ZONE(16, 332, "Mézszín-liget", "fff~")
+ZONE(80, 340, "Avarhegy", "^f^d")
+ZONE(20, 396, "Rókalyuk-rengeteg", "ggfg")
+ZONE(80, 416, "Szüretelő-domb", "~d~f")
+ZONE(24, 456, "Mókuskirályság", "fgfd")
+ZONE(80, 468, "Csendes-avar", "dd~f")
+// Szomjas-sivatag
+ZONE(128, 336, "Vörös-kanyon", "R^R^s")
+ZONE(192, 336, "Skorpiókert", "kkks")
+ZONE(124, 392, "Vándorhomok", "SSs~")
+ZONE(208, 400, "Csontszárító", "rrs~")
+ZONE(136, 452, "Délibáb-síkság", "~s~k")
+ZONE(192, 484, "Sárkánygerinc", "^RSR")
+// Pöfetegdzsungel
+ZONE(240, 336, "Lomb-katedrális", "JJjJ")
+ZONE(288, 344, "Hangyajárta-sűrű", "jjJ~")
+ZONE(240, 396, "Kristályfakadás", "KKj^")
+ZONE(288, 412, "Böfögő-láp", "wwjj")
+ZONE(236, 468, "Indás-szakadék", "^j^J")
+ZONE(292, 460, "Húsevők kertje", "JJ~j")
+// Túlfüst
+ZONE(344, 24, "Kifújt-ködök", "((~(")
+ZONE(408, 28, "Elszállt-sziklák", "))^)")
+ZONE(348, 116, "Csikk-liget", "}}(}")
+ZONE(408, 92, "Félálom-rét", "~(~)")
+ZONE(460, 88, "Szédülő-szirtek", ")^)(")
+ZONE(448, 128, "Párafonó", "(}~(")
+// Hamutál
+ZONE(344, 196, "Porhanyós-puszta", "HH~H")
+ZONE(408, 200, "Zsarátnokhegy", "R^R^")
+ZONE(460, 236, "Parázsfonat", "LLHL")
+ZONE(348, 284, "Szürke-homok", "H~HR")
+ZONE(408, 272, "Kialudt-kráterek", "LRH~")
+ZONE(456, 296, "Utolsó-szikra", "^RHL")

@@ -1,7 +1,7 @@
 // A nyílt világ adatai: talaj, magasság, tárgyak, ütközés. Nem rajzol.
 // Egy mező 1,0 széles. Az x keletre, a z délre nő.
 //
-// A világ 8x8 mezős darabokból áll (content/world.def). Egyszerre csak a
+// A világot a land modul számolja ki 8x8 mezős darabokban. Egyszerre csak a
 // játékos környéke van kibontva: menet közben tölt, nincs zónaváltás.
 
 #ifndef WORLD_H
@@ -89,6 +89,10 @@ typedef enum
     PROP_TRAP_FLOWER,
     PROP_CHEST,      // Rejtett láda, a chests modul rajzolja
     PROP_CORAL, PROP_KELP,
+    // A nagy vadon növényei és sziklái, lásd flora.c
+    PROP_ELDER_TREE, PROP_PINE, PROP_BIRCH, PROP_MANGROVE, PROP_BOULDER, PROP_CRAG,
+    PROP_BUSH, PROP_FERN, PROP_LOG, PROP_STUMP, PROP_FLOWERS, PROP_REEDS, PROP_PEBBLES, PROP_THORNS, PROP_ICICLES,
+    PROP_WATERFALL, PROP_ROCK_ARCH,
     PROP_COUNT
 } PropId;
 
@@ -96,6 +100,8 @@ typedef struct
 {
     int16_t cx, cz;
     bool loaded;
+    uint8_t mood;  // MOOD_
+    int32_t base;  // A legmélyebb sarka: a rajzhoz ehhez képest kell a magasság
     uint8_t water; // 0: száraz, 1: vegyes, 2: csupa víz
     uint8_t ground[CHUNK_CELLS][CHUNK_CELLS]; // [z][x]
     uint8_t prop[CHUNK_CELLS][CHUNK_CELLS];
@@ -106,10 +112,9 @@ typedef struct
     uint8_t shade[CHUNK_CELLS + 1][CHUNK_CELLS + 1];  // 0-31
 } Chunk;
 
-void world_loading(void (*show)(int percent)); // A world_init előtt: ezzel jelzi, hol tart
 typedef struct { int x,z,y; } SkyIsle;
 #define SKY_COUNT 4
-extern const SkyIsle sky_isles[SKY_COUNT];
+extern SkyIsle sky_isles[SKY_COUNT];
 int32_t world_floor(int32_t x,int32_t z,int32_t feet);
 void world_init(void);
 void world_start(int32_t *x, int32_t *z); // A kezdőhely
@@ -128,7 +133,15 @@ bool world_tall(PropId prop); // Fal vagy ház: a kamera nem mehet át rajta
 // Meddig szabad a kilátás a dir irányba (egységvektor), legfeljebb length.
 int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length);
 bool world_blocks(PropId prop, int dx, int dz); // A közepétől ennyi mezőre állva útban van-e
-int world_prop_half(PropId prop); // Ennyi mezőt foglal a közepétől minden irányban
+int world_prop_half(PropId prop); // Ennyi mezőt foglal a közepétől minden irányban, a rajzán
+// Kint minden nagyobb, mint a rajza: a házak és a fák kétszeresek. Tizenhatodban.
+int world_prop_width(PropId prop, int cell_z);
+int world_prop_height(PropId prop, int cell_z);
+// Mennyire meredek a terep, ha (dx, dz) egységvektor felé lép: emelkedés mezőnként.
+#define STEEP FX(0.82) // Ennél meredekebbre nem lehet felmenni
+int32_t world_climb(int32_t x, int32_t z, int32_t dx, int32_t dz);
+// A lejtő iránya lefelé, egységvektor. Visszaadja a meredekségét.
+int32_t world_downhill(int32_t x, int32_t z, int32_t *dx, int32_t *dz);
 const char *world_place_name(int cell_x, int cell_z);
 
 int32_t world_height(int32_t x, int32_t z); // A járható felszín
