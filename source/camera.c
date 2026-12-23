@@ -49,6 +49,7 @@ void camera_update(Camera *camera, int32_t x, int32_t y, int32_t z, int turn)
     if (wanted_y < ground)
         wanted_y = ground;
     camera->y += (wanted_y - camera->y) / 8;
+    if(camera->y<ground) camera->y=ground;
 }
 
 void camera_apply(const Camera *camera, int32_t x, int32_t y, int32_t z)

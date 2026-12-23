@@ -61,6 +61,22 @@ static int ring_count;
 static bool bag_shown, chest_shown;
 static enum { ATLAS_CLOSED, ATLAS_LOCAL, ATLAS_WORLD } atlas_open; // Nagy térkép
 static int active_tab=-1, tracked, detail=-1;
+static bool changed;
+static int zoom=1;
+static bool dragging;
+static void set_zoom(int x)
+{
+    int next=1+fx_clamp(x-156+6,0,91)/13;
+    if(next!=zoom) { zoom=next; changed=true; }
+}
+
+void panel_zoom_drag(const Input *input)
+{
+    if(!(input->held&KEY_TOUCH) || !atlas_open || (input->pressed&KEY_TOUCH))
+        dragging=false;
+    if(dragging) set_zoom(input->touch_x);
+}
+
 static int atlas_realm=-1;       // A világtérképen másik világ, -1: ahol vagyok
 static struct { int x, z; bool set; } pin; // A térképen megjelölt saját cél
 static int aiming=-1;            // Erre a gombra várja a helyet a térképen
@@ -72,7 +88,6 @@ static bool gifting;            // A Csapat fülön az ajándék
 static int saddle_hold;         // Mióta nyomja a nyereg gombját
 static int quick_hold;          // Mióta nyomja az italgombot
 static bool sure;                // Az újraosztás első nyomása megvolt
-static bool changed;
 static const char *notice, *signal_text;
 static int notice_left;
 static int clock_frames;
@@ -353,7 +368,12 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     if(atlas_open)
     {
         changed=true;
-        if(y<19 && x>=146)
+        if(y>=131 && x>=145)
+        {
+            dragging=true;
+            set_zoom(x);
+        }
+        else if(y<19 && x>=146)
         {
             // Itt | Világ. A Világ még egyszer: a következő világ térképe.
             if(x<196 && plan_here(hero->x>>12,hero->z>>12)) atlas_open=ATLAS_LOCAL;
@@ -730,7 +750,7 @@ static int plan_x, plan_z; // A bal felső mezője
 
 static void survey(Area area)
 {
-    if(plan_of.x==area.x && plan_of.z==area.z && plan_of.w==area.w) return;
+    if(plan_of.x==area.x && plan_of.z==area.z && plan_of.w==area.w && plan_of.h==area.h) return;
     plan_of=area;
     plan_x=area.x+area.w/2-PLAN_CELLS/2;
     plan_z=area.z+area.h/2-PLAN_CELLS/2;
@@ -1525,8 +1545,8 @@ static uint8_t chart[CHART][CHART];
 static Area chart_of; // w == 0: még nincs kész
 static int chart_scale; // Egy mező, 256-od képpontban
 
-static int chart_x(int x) { return CHART_X+((x-chart_of.x)*chart_scale>>8); }
-static int chart_y(int z) { return CHART_Y+((z-chart_of.z)*chart_scale>>8); }
+static int chart_x(int x) { return CHART_X+(((x-chart_of.x)*2+1)*chart_scale>>9); }
+static int chart_y(int z) { return CHART_Y+(((z-chart_of.z)*2+1)*chart_scale>>9); }
 
 // Bent a bejárat helyét adja, mert a szobák nincsenek a térképen.
 static void surface(int *x,int *z)
@@ -1539,10 +1559,13 @@ static void surface(int *x,int *z)
 
 static void chart_make(Area area,bool local)
 {
-    if(chart_of.x==area.x && chart_of.z==area.z && chart_of.w==area.w) return;
+    static bool was_local;
+    if(chart_of.x==area.x && chart_of.z==area.z && chart_of.w==area.w &&
+       chart_of.h==area.h && local==was_local) return;
+    was_local=local;
     chart_of=area;
     chart_scale=CHART*256/(area.w>area.h?area.w:area.h);
-    if(local) survey(area);
+
     for(int y=0;y<CHART;y++)
         for(int x=0;x<CHART;x++)
         {
@@ -1550,7 +1573,12 @@ static void chart_make(Area area,bool local)
             if(a>=area.w || b>=area.h) { chart[y][x]=NIGHT; continue; }
             a+=area.x;
             b+=area.z;
-            if(local) { chart[y][x]=plan[b-plan_z][a-plan_x]; continue; }
+            if(local)
+            {
+                chart[y][x]=(unsigned)(b-plan_z)<PLAN_CELLS && (unsigned)(a-plan_x)<PLAN_CELLS
+                             ?plan[b-plan_z][a-plan_x]:NIGHT;
+                continue;
+            }
             GroundId ground=world_ground(a,b);
             int color=ground_color(ground)+((x*13+y*3)%11==0);
             PropId prop=world_prop(a,b);
@@ -1581,6 +1609,7 @@ static int atlas_shown(const Hero *hero)
 
 static void atlas_pin(const Hero *hero,int x,int y)
 {
+    if(!chart_scale || (unsigned)(x-CHART_X)>=CHART || (unsigned)(y-CHART_Y)>=CHART) return;
     int a=chart_of.x+((x-CHART_X)<<8)/chart_scale,b=chart_of.z+((y-CHART_Y)<<8)/chart_scale;
     (void)hero;
     if(x<CHART_X || y<CHART_Y || a>=chart_of.x+chart_of.w || b>=chart_of.z+chart_of.h) return;
@@ -1607,7 +1636,22 @@ static void draw_atlas(const Hero *h,int local)
     bool away=!near && shown_realm!=mine; // Másik világ térképe: ott nem vagyok
     if(away) { x=spots[shown_realm][0]; z=spots[shown_realm][1]; }
     if(drawn_stage!=story_stage()) { drawn_stage=story_stage(); chart_of.w=0; }
-    chart_make(near?plan_area(x,z):area_at(x,z),near);
+    Area full=near?plan_area(x,z):area_at(x,z),crop=full;
+    if(near) survey(full);
+    if(zoom>1)
+    {
+        int side=(full.w>full.h?full.w:full.h)/zoom;
+        if(side<8) side=8;
+        if(crop.w>side) crop.w=side;
+        if(crop.h>side) crop.h=side;
+        bool focus=pin.set && (unsigned)(pin.x-full.x)<(unsigned)full.w &&
+                   (unsigned)(pin.z-full.z)<(unsigned)full.h;
+        int cx=focus?pin.x:away?full.x+full.w/2:x;
+        int cz=focus?pin.z:away?full.z+full.h/2:z;
+        crop.x=fx_clamp(cx-crop.w/2,full.x,full.x+full.w-crop.w);
+        crop.z=fx_clamp(cz-crop.h/2,full.z,full.z+full.h-crop.h);
+    }
+    chart_make(crop,near);
 
     wood(0,156);
     const Settlement *town=settlement_at(x,z);
@@ -1618,7 +1662,12 @@ static void draw_atlas(const Hero *h,int local)
     for(int y=0;y<CHART;y++) memcpy(ui_row(y+CHART_Y)+CHART_X,chart[y],CHART);
     for(int i=8;i<12 && !near && !realm(x,z);i+=2)
         for(a=gates[i].x+3;a<gates[i+1].x;a+=6)
-            ui_fill(chart_x(a),chart_y(gates[i].z),1,1,BLUE);
+            if((unsigned)(a-crop.x)<(unsigned)crop.w &&
+               (unsigned)(gates[i].z-crop.z)<(unsigned)crop.h)
+                ui_fill(chart_x(a),chart_y(gates[i].z),1,1,BLUE);
+    if(!near && !shown_realm)
+        for(int i=0;i<SKY_COUNT;i++)
+            chart_dot(sky_isles[i].x,sky_isles[i].z,2,MINT);
     #define SHOWN(px,pz) ((unsigned)((px)-chart_of.x)<(unsigned)chart_of.w && (unsigned)((pz)-chart_of.z)<(unsigned)chart_of.h)
     for(int i=0;i<gate_count;i++)
     {
@@ -1664,9 +1713,10 @@ static void draw_atlas(const Hero *h,int local)
         ui_outline(px-4,py-4,9,9,NIGHT);
         ui_outline(px-3,py-3,7,7,ROSE);
     }
+    bool player_visible=SHOWN(x,z);
     #undef SHOWN
     int px=fx_clamp(chart_x(x),CHART_X+8,CHART_X+CHART-9),py=fx_clamp(chart_y(z),CHART_Y+8,CHART_Y+CHART-9);
-    if(!away) draw_arrow(px,py,h->yaw);
+    if(!away && player_visible) draw_arrow(px,py,h->yaw);
 
     for(int i=0;i<2;i++)
     {
@@ -1712,13 +1762,19 @@ static void draw_atlas(const Hero *h,int local)
             for(int i=0;i<settlement_count;i++)
                 if(realm(settlements[i].x,settlements[i].z)==realm(x,z)) { label(150,y,PAPER,settlements[i].name); y+=11; }
     }
-    for(int i=0;i<5 && y+3+i*11<136;i++)
+    for(int i=0;i<5 && y+3+i*11<118;i++)
     {
         ui_fill(150,y+6+i*11,5,5,NIGHT);
         ui_fill(151,y+7+i*11,3,3,key[i].color);
         label(160,y+3+i*11,key[i].color,key[i].name);
     }
-    label(150,143,GOLD,"B   Vissza");
+    label(149,120,GOLD,"Zoom");
+    char factor[]="1x";
+    factor[0]+=zoom-1;
+    label(228,120,MINT,factor);
+    ui_fill(156,142,92,3,NIGHT);
+    ui_fill(156,142,1+13*(zoom-1),3,GOLD);
+    ui_fill(153+13*(zoom-1),137,7,13,MINT);
 }
 
 void panel_draw(const Hero heroes[], int count, int local)

@@ -67,7 +67,7 @@ void gfx_begin_frame(void)
     gfx_count = 0;
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    gluPerspectivef32(degreesToAngle(56), 4 * FX_ONE / 3, FX(0.15), FX(18));
+    gluPerspectivef32(degreesToAngle(56), 4 * FX_ONE / 3, FX(0.15), FX(21));
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glBindTexture(0, texture);

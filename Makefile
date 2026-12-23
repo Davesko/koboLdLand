@@ -250,6 +250,8 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/net_party_test tests/net_party_test.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/net_party_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/wire.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+	$(V)./build/flight_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/boss_test tests/boss_test.c source/net_party.c source/carry.c source/craft_net.c source/pets.c source/shops.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)

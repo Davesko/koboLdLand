@@ -1,4 +1,5 @@
 #include "world.h"
+#include <stdlib.h>
 #include "regions.h"
 
 #include <stddef.h>
@@ -72,7 +73,7 @@ static const Place *place_at(int x, int z)
 
 // A betöltött darabok gyűrűje: kint 9x9 kell belőle, a maradék tartalék.
 #define CACHE_SIZE 16
-#define LOAD_RANGE 4
+#define LOAD_RANGE 5
 
 static Chunk cache[CACHE_SIZE][CACHE_SIZE];
 static const Piece *by_letter[2][128]; // Északon és délen
@@ -498,6 +499,43 @@ static int32_t chunk_hills(int x, int z, int x0, int z0, const uint8_t corners[3
     return high * hills / 768 * shore(x, z) / 4;
 }
 
+// Hegyi ugrópont és lebegő udvarok. Alattuk a felszín is járható.
+const SkyIsle sky_isles[SKY_COUNT]={{98,20,7},{106,24,10},{218,18,9},{87,14,9}};
+
+int32_t world_floor(int32_t x,int32_t z,int32_t feet)
+{
+    int32_t ground=world_height(x,z);
+    for(int i=0;i<SKY_COUNT;i++)
+    {
+        SkyIsle p=sky_isles[i];
+        int32_t deck=p.y*FX_ONE;
+        if(feet>=deck && ground<deck && abs(x-p.x*FX_ONE)<=FX(3) && abs(z-p.z*FX_ONE)<=FX(3))
+            return deck;
+    }
+    return ground;
+}
+
+static int32_t relief(int x,int z,int32_t base)
+{
+    // Lapos felsőváros, széles rámpa a külső városrészek felé.
+    int dx=abs(x-72),dz=abs(z-48);
+    int edge=dx>dz?dx:dz;
+    if(edge<29)
+        return fx_clamp(29-edge,0,13)*FX(0.35);
+    static const int peaks[][3]={{81,13,12},{64,13,9},{252,20,13},{262,26,10},{173,25,11}};
+    for(unsigned i=0;i<sizeof(peaks)/sizeof(peaks[0]);i++)
+    {
+        dx=abs(x-peaks[i][0]); dz=abs(z-peaks[i][1]);
+        int d=(dx>dz?dx:dz)+(dx+dz)/3;
+        if(d<14)
+        {
+            int32_t crest=(14-d)*peaks[i][2]*FX_ONE/14;
+            if(crest>base) base=crest;
+        }
+    }
+    return base;
+}
+
 static void chunk_load(Chunk *chunk, int cx, int cz)
 {
     int x0 = cx * CHUNK_CELLS, z0 = cz * CHUNK_CELLS;
@@ -570,7 +608,7 @@ static void chunk_load(Chunk *chunk, int cx, int cz)
             int around = wet[z][x] + wet[z][x + 1] + wet[z + 1][x] + wet[z + 1][x + 1];
             int a = x & ~1, b = z & ~1, c = (x + 1) & ~1, d = (z + 1) & ~1;
             out[z][x] = around == 4 ? FX(-1.2) : around ? FX(-0.45)
-                        : (high[b][a] + high[b][c] + high[d][a] + high[d][c]) / 4;
+                        : relief(x0+x,z0+z,(high[b][a] + high[b][c] + high[d][a] + high[d][c]) / 4);
         }
     for (int z = 0; z <= CHUNK_CELLS; z++)
         for (int x = 0; x <= CHUNK_CELLS; x++)
