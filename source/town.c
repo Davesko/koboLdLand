@@ -571,8 +571,23 @@ void town_panel(int local)
     else if (master(open->trade))
     {
         craft_master_offer(open->trade - TRADE_MASTER, first, second, offer, sizeof(offer));
-        label(12, 70, GOLD, first);
-        label(12, 86, MINT, second);
+        if (craft_master_duty(open->trade - TRADE_MASTER))
+        {
+            const DutyDef *duty = duty_def(craft_mine.prof, duty_mine.step);
+            snprintf(text, sizeof(text), "%d / %d", duty_mine.step + 1, DUTY_STEPS);
+            card(4, 25, 248, 34, SLATE); // A mester a küldetésről beszél
+            label(12, 30, PAPER, duty->story[0]);
+            label(12, 43, PAPER, duty->story[1]);
+            label(12, 66, GOLD, duty->title);
+            label(244 - ui_text_width(text), 66, MUTE, text);
+            label(12, 82, MINT, first);
+            label(12, 98, GOLD, second);
+        }
+        else
+        {
+            label(12, 70, GOLD, first);
+            label(12, 86, MINT, second);
+        }
         button = offer;
     }
     else if (open->secret >= 0)

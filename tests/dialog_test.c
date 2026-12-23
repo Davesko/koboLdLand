@@ -25,6 +25,7 @@ const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 bool net_craft_busy(void) { return false; }
+void craft_haul(NetParty *p, int i, int kind, int n) { (void)p; (void)i; (void)kind; (void)n; }
 void panel_notice(const char *text) { (void)text; }
 void panel_changed(void) { }
 bool panel_close(void) { return town_close(); }

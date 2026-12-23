@@ -159,6 +159,8 @@ static const uint8_t guards[HALL_COUNT][3]={
     {MOB_BONES,MOB_GOOSE,MOB_BONES}
 };
 
+int hall_guard(int hall, int i) { return guards[hall][i]; }
+
 // Kazamatában három hullám, a harmadik a főellenség.
 static void spawn_wave(NetParty *p, int guide)
 {
@@ -390,7 +392,7 @@ static int unique_for(NetParty *p,int class_id)
     return found[rng_range(&p->rng,0,n-1)];
 }
 
-static void gain(NetParty *p,int i,int xp,int garas)
+void party_gain(NetParty *p,int i,int xp,int garas)
 {
     NetReward *r=&p->view.rewards[i];
     r->garas=fx_clamp(r->garas+garas,0,GARAS_MAX);
@@ -442,6 +444,7 @@ static void reward_party(NetParty *p, int j)
         NetReward *r = &p->view.rewards[i];
         int friends=mates(p,i);
         together|=friends>0;
+        craft_haul(p,i,HAUL_KILL,mob_base(kind));
         loot(p,i,kind,level);
         // A Bányarém után a kovács egy fokozattal fejleszti a fegyvert.
         if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY)
@@ -454,7 +457,7 @@ static void reward_party(NetParty *p, int j)
         }
         // Közös harcért több XP jár, a kötelékkel még több.
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0);
-        gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
+        party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
              pets_coins(p->view.players[i].pet&15,mob->xp_pct/40+rng_range(&p->rng,0,level/4)));
         journal_update(&r->journal,0,0,mob_base(kind),friends);
         if (r->kills < 3)
@@ -1047,7 +1050,7 @@ static void act(NetParty *p, int i)
     {
         const Quest *q=journal_claim(&r->journal,a->action-CLAIM);
         if(!q) return;
-        gain(p,i,q->xp,q->garas);
+        party_gain(p,i,q->xp,q->garas);
         Item item={0};
         int level=r->progress.level;
         if(q->gift==GIFT_UNIQUE)

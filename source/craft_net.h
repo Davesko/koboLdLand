@@ -31,7 +31,8 @@ typedef struct
 } CraftView;
 
 // Amikor nincs mit adni: a játékos gépe ezekből ír üzenetet.
-enum { HAUL_NOTHING = 254, HAUL_GONE };
+// HAUL_KILL: nem holmi, az n a legyőzött faj, a mesterek küldetéseihez.
+enum { HAUL_KILL = 253, HAUL_NOTHING, HAUL_GONE };
 
 #define HAUL_QUEUE 16
 typedef struct

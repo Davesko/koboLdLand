@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "duties.h"
 #include "net_party.h"
 #include "pets.h"
 #include "shops.h"
@@ -24,7 +25,7 @@ void craft_haul(NetParty *p, int i, int kind, int n)
     Haul *queue = p->craft.queue[i];
     for (int k = 0; k < HAUL_QUEUE; k++)
     {
-        if (queue[k].kind == kind && queue[k].n && n && queue[k].n + n <= STACK_MAX)
+        if (queue[k].kind == kind && kind < HAUL_KILL && queue[k].n && n && queue[k].n + n <= STACK_MAX)
         {
             queue[k].n += n;
             return;
@@ -272,6 +273,17 @@ bool craft_act(NetParty *p, int i)
             r->garas = price > GARAS_MAX ? GARAS_MAX : price;
             return true;
         }
+        case DUTY:
+            if (!duty_def(a->arg, a->arg2))
+                return true;
+            party_gain(p, i, xp_to_next(r->progress.level) * duty_xp_pct(a->arg2) / 100, duty_garas(a->arg2));
+            if (duty_prize(a->arg, a->arg2))
+            {
+                Item item;
+                item_make(&p->rng, duty_prize(a->arg, a->arg2), RARITY_HEROIC, r->progress.level, &item);
+                party_give(p, i, &item);
+            }
+            return true;
         case SKIN:
             corpse_skin(p, i, a->arg, a->arg2 >> 2, a->arg2 & 3);
             return true;

@@ -9,6 +9,7 @@
 #include "net_party.h"
 #include "paint.h"
 #include "panel.h"
+#include "pocket.h"
 #include "regions.h"
 #include "stable.h"
 #include "story.h"
@@ -49,6 +50,8 @@ void autosave_begin(Hero *hero, int *x, int *z)
     craft_work_init();
     craft_panel_reset();
     craft_mine = last.craft;
+    memcpy(pocket_mine, last.junk, sizeof(pocket_mine));
+    duty_mine = last.duty;
     paint_mine = last.paint;
     rng_init(&craft_rng, 4711 + last.saves * 7919);
     dialog_remember(last.heard);
@@ -93,6 +96,8 @@ static void snapshot(const Hero *h)
     now.tracked = panel_tracked();
     now.heard = dialog_memory();
     now.craft = craft_mine;
+    memcpy(now.junk, pocket_mine, sizeof(now.junk));
+    now.duty = duty_mine;
     now.paint = paint_mine;
     now.mounts = stable_mine.mounts;
     now.pets = stable_mine.pets;

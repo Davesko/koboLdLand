@@ -32,6 +32,7 @@ enum
     BUY,   // arg: bolt, arg2: hely a pulton
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
     SELL,  // arg | arg2 << 8: ennyi garast ad érte a boltos
+    DUTY,  // arg: mesterség, arg2: a kész lépés. Lásd duties.h
     SKIN,  // arg: tetem, arg2: ügyesség + sorszám * 4
     ACTION_END,
 };
@@ -199,6 +200,7 @@ void party_event(NetParty *party, int i, int event);
 void party_refresh(NetParty *party, int i); // Változott az erősítése
 bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el, és ő sem üt
 bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van
+void party_gain(NetParty *party, int i, int xp, int garas);
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
