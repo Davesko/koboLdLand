@@ -115,7 +115,7 @@ lusta. A csapatban élők egymásnak is segítenek, a többi csak magáért harc
 vidéknek saját szinttartománya van, a belépéstől befelé erősödik. Minden vidéken él
 egy ritka, nevesített szörny is, a térképen ezüst pont jelzi.
 
-**Saját fogások [KIPRÓBÁLÁS ALATT]** (`source/tricks.c`) Több fajnak van olyan
+**Saját fogások [KIPRÓBÁLÁS ALATT]** (`source/feats.c`) Több fajnak van olyan
 mozdulata, amire más a jó válasz:
 
 | Ellenfél | Fogása | Teendő |

@@ -3,7 +3,7 @@
 #include "net_party.h"
 #include "packs.h"
 #include "regions.h"
-#include "tricks.h"
+#include "feats.h"
 #include "world.h"
 
 #define SLOT(k) (p->events.slot[k])

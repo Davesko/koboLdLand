@@ -1,4 +1,4 @@
-#include "tricks.h"
+#include "feats.h"
 
 #include "fx.h"
 #include "packs.h"
@@ -7,19 +7,19 @@
 
 static int near2(int x, int y, int a, int b) { return (x - a) * (x - a) + (y - b) * (y - b); }
 
-bool trick_leaps(int kind) { return mob_base(kind) == MOB_SLIME || mob_base(kind) == MOB_LYNX; }
-bool trick_howls(int kind) { return mob_base(kind) == MOB_WOLF || mob_base(kind) == MOB_RIMEWOLF; }
-bool trick_shelled(int kind) { return mob_base(kind) == MOB_SCARAB; }
-bool trick_flees(int kind) { return kind == MOB_MOLE; }
+bool feat_leaps(int kind) { return mob_base(kind) == MOB_SLIME || mob_base(kind) == MOB_LYNX; }
+bool feat_howls(int kind) { return mob_base(kind) == MOB_WOLF || mob_base(kind) == MOB_RIMEWOLF; }
+bool feat_shelled(int kind) { return mob_base(kind) == MOB_SCARAB; }
+bool feat_flees(int kind) { return kind == MOB_MOLE; }
 
-bool trick_howling(const ArenaMob *m)
+bool feat_howling(const ArenaMob *m)
 {
-    return m->warning && m->span == HOWL_SPAN && trick_howls(m->kind);
+    return m->warning && m->span == HOWL_SPAN && feat_howls(m->kind);
 }
 
-int trick_radius(const ArenaMob *m)
+int feat_radius(const ArenaMob *m)
 {
-    if (trick_leaps(m->kind) && m->span == LEAP_SPAN)
+    if (feat_leaps(m->kind) && m->span == LEAP_SPAN)
         return 25;
     if (mob_base(m->kind) == MOB_PUFFER && m->span == FUSE_SPAN)
         return 46;
@@ -76,13 +76,13 @@ static bool blink(NetParty *p, int j, int target)
     return true;
 }
 
-bool trick_hunt(NetParty *p, int j, int target, int distance)
+bool feat_hunt(NetParty *p, int j, int target, int distance)
 {
     ArenaMob *m = &p->view.mobs[j];
     MobBrain *mind = &p->minds[j];
     if (mind->rest)
         mind->rest--;
-    if (trick_howls(m->kind) && !mind->tricked && m->hp * 2 < m->max_hp && free_place(p, j) >= 0)
+    if (feat_howls(m->kind) && !mind->tricked && m->hp * 2 < m->max_hp && free_place(p, j) >= 0)
     {
         mind->tricked = true;
         warn(m, HOWL_SPAN);
@@ -94,22 +94,22 @@ bool trick_hunt(NetParty *p, int j, int target, int distance)
         p->swing[j] = 50;
         return true;
     }
-    if (trick_leaps(m->kind) && !p->swing[j] && distance <= LEAP_RANGE * LEAP_RANGE)
+    if (feat_leaps(m->kind) && !p->swing[j] && distance <= LEAP_RANGE * LEAP_RANGE)
     {
-        trick_windup(p, j, target);
+        feat_windup(p, j, target);
         return true;
     }
     return false;
 }
 
-void trick_windup(NetParty *p, int j, int target)
+void feat_windup(NetParty *p, int j, int target)
 {
     ArenaMob *m = &p->view.mobs[j];
     const PlayerPacket *a = &p->view.players[target];
     p->minds[j].face = fx_heading(a->x - m->x, a->y - m->y);
-    if (trick_shelled(m->kind))
+    if (feat_shelled(m->kind))
         warn(m, SHELL_SPAN);
-    else if (trick_leaps(m->kind) && standable(a->x, a->y))
+    else if (feat_leaps(m->kind) && standable(a->x, a->y))
     {
         // Már az érkezési helyén számít, a rajzolón a teste csak a végén ér oda.
         m->x = a->x;
@@ -120,10 +120,10 @@ void trick_windup(NetParty *p, int j, int target)
         warn(m, mob_reach(m->kind) > 27 ? 42 : 32);
 }
 
-bool trick_finish(NetParty *p, int j)
+bool feat_finish(NetParty *p, int j)
 {
     ArenaMob *m = &p->view.mobs[j];
-    if (m->span != HOWL_SPAN || !trick_howls(m->kind))
+    if (m->span != HOWL_SPAN || !feat_howls(m->kind))
         return false;
     int slot = free_place(p, j);
     if (slot < 0)
@@ -144,7 +144,7 @@ bool trick_finish(NetParty *p, int j)
     return true;
 }
 
-void trick_hit(NetParty *p, int j, int i)
+void feat_hit(NetParty *p, int j, int i)
 {
     ArenaMob *m = &p->view.mobs[j];
     MobBrain *mind = &p->minds[j];
@@ -165,7 +165,7 @@ void trick_hit(NetParty *p, int j, int i)
     party_event(p, i, EVENT_ROB);
 }
 
-void trick_refund(NetParty *p, int j)
+void feat_refund(NetParty *p, int j)
 {
     MobBrain *mind = &p->minds[j];
     NetReward *r = &p->view.rewards[mind->robbed];
@@ -174,11 +174,11 @@ void trick_refund(NetParty *p, int j)
     mind->purse = 0;
 }
 
-int trick_guard(NetParty *p, int i, int j)
+int feat_guard(NetParty *p, int i, int j)
 {
     const ArenaMob *m = &p->view.mobs[j];
     const PlayerPacket *a = &p->view.players[i];
-    if (!trick_shelled(m->kind) || p->enemy[j].statuses[STATUS_STUN].frames_left)
+    if (!feat_shelled(m->kind) || p->enemy[j].statuses[STATUS_STUN].frames_left)
         return 100;
     if (!m->warning)
         return 75;
@@ -188,12 +188,12 @@ int trick_guard(NetParty *p, int i, int j)
     return behind ? 220 : 35;
 }
 
-bool trick_lit(const NetParty *p, int j)
+bool feat_lit(const NetParty *p, int j)
 {
     return mob_base(p->view.mobs[j].kind) == MOB_PUFFER && p->minds[j].tricked;
 }
 
-bool trick_cling(NetParty *p, int j)
+bool feat_cling(NetParty *p, int j)
 {
     ArenaMob *m = &p->view.mobs[j];
     Fighter *f = &p->enemy[j];

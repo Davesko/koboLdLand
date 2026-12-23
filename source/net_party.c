@@ -3,7 +3,7 @@
 #include "packs.h"
 #include "sets.h"
 #include "search.h"
-#include "tricks.h"
+#include "feats.h"
 #include "pets.h"
 #include "regions.h"
 #include "world.h"
@@ -492,7 +492,7 @@ static void reward_party(NetParty *p, int j)
         if (r->kills < 3)
             ++r->kills;
     }
-    trick_refund(p,j);
+    feat_refund(p,j);
     if(together && p->view.bond<BOND_MAX) p->view.bond+=boss_kind(kind) || kind==MOB_MINE_BRUTE?10:1;
 }
 
@@ -717,7 +717,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     int bond = 100 + (mates(p,i) ? 2*bond_level(v->bond) : 0);
     bool stuns = s && s->status == STATUS_STUN, mighty = power >= PERFECT_POWER;
     bool third = !v->rewards[i].charge; // Minden harmadik ütés
-    bond = bond * trick_guard(p, i, j) / 100; // A páncélos elölről alig sebződik
+    bond = bond * feat_guard(p, i, j) / 100; // A páncélos elölről alig sebződik
     Hit hit;
     if (s)
     {
@@ -748,7 +748,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     }
     camps_alert(p, j, i);
     // Kábítás vagy jól időzített nagy ütés megszakítja a támadását.
-    if (m->warning && fighter_alive(enemy) && (stuns || mighty) && !steady(m->kind) && !trick_lit(p, j))
+    if (m->warning && fighter_alive(enemy) && (stuns || mighty) && !steady(m->kind) && !feat_lit(p, j))
     {
         m->warning = 0;
         if (boss_kind(m->kind)) v->hall.blow = BLOW_NONE;
@@ -780,7 +780,7 @@ static void harm(NetParty *p, int i, int j, int power, StatusId status, int valu
         return;
     }
     camps_alert(p, j, i);
-    if (m->warning && status == STATUS_STUN && fighter_alive(enemy) && !steady(m->kind) && !trick_lit(p, j))
+    if (m->warning && status == STATUS_STUN && fighter_alive(enemy) && !steady(m->kind) && !feat_lit(p, j))
     {
         m->warning = 0;
         if (boss_kind(m->kind)) v->hall.blow = BLOW_NONE;
@@ -1322,7 +1322,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             continue;
         if (p->combo[j]) --p->combo[j];
         fighter_update(&p->enemy[j]);
-        if (j!=BOSS && (trick_cling(p,j) || fighter_alive(&p->enemy[j])) && !(chanting && j==0))
+        if (j!=BOSS && (feat_cling(p,j) || fighter_alive(&p->enemy[j])) && !(chanting && j==0))
             mob_tick(p,j);
         m->hp = p->enemy[j].hp;
         show_state(p,j);

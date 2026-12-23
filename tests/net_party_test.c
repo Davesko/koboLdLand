@@ -6,7 +6,7 @@
 #include "pets.h"
 #include "search.h"
 #include "shops.h"
-#include "tricks.h"
+#include "feats.h"
 #include "wire.h"
 #include <string.h>
 #include <stdlib.h>
@@ -789,7 +789,7 @@ static void until_warning(ArenaMob *m)
     assert(m->warning);
 }
 
-static void test_tricks(void)
+static void test_feats(void)
 {
     // A nyálka oda ugrik, ahol álltunk: aki ellép, azt nem éri el.
     for (int step = 0; step < 2; step++)
@@ -808,11 +808,11 @@ static void test_tricks(void)
     int slot = m - v->mobs, others = 0;
     party.enemy[slot].hp = m->max_hp / 3;
     tick(2);
-    for (int f = 0; f < 300 && !trick_howling(m); f++) { party.heroes[0].hp = 100; tick(1); }
-    assert(trick_howling(m));
+    for (int f = 0; f < 300 && !feat_howling(m); f++) { party.heroes[0].hp = 100; tick(1); }
+    assert(feat_howling(m));
     for (int f = 0; f < 1200; f++) { party.heroes[0].hp = 100; tick(1); }
     for (int k = 0; k < BOSS; k++) others += v->mobs[k].hp && party.camps.member[k] == CAMP_CALLED;
-    assert(others == 1 && !trick_howling(m));
+    assert(others == 1 && !feat_howling(m));
     // A páncél elölről fog, hátulról nem.
     int sum[2] = {0};
     for (int side = 0; side < 2; side++)
@@ -1216,7 +1216,7 @@ int main(void)
     test_trial();
     test_loot();
     test_combat();
-    test_tricks();
+    test_feats();
     test_search();
     test_events();
     test_study();

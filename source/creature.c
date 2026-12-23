@@ -7,7 +7,7 @@
 #include "packs.h"
 #include "regions.h"
 #include "spells.h"
-#include "tricks.h"
+#include "feats.h"
 #include "world.h"
 
 #define SOLID (POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(5) | POLY_FOG)
@@ -545,7 +545,7 @@ int32_t creature_height(int kind) { return bar_height(kind) * UNIT * 2; }
 
 static bool leaping(const ArenaMob *m)
 {
-    return m->warning && m->span == LEAP_SPAN && trick_leaps(m->kind);
+    return m->warning && m->span == LEAP_SPAN && feat_leaps(m->kind);
 }
 
 // A gazda 1/16 mezőnként lépteti őket, itt lesz belőle folyamatos mozgás.
@@ -590,7 +590,7 @@ void creature_update(const HostPacket *view)
         }
         spots[i].x += dx / 6;
         spots[i].z += dz / 6;
-        if (!m->hp || m->state & MOB_STUNNED || (m->warning && trick_shelled(m->kind)))
+        if (!m->hp || m->state & MOB_STUNNED || (m->warning && feat_shelled(m->kind)))
             continue;
 
         int16_t wanted = spots[i].yaw;
@@ -639,7 +639,7 @@ static void badges(const ArenaMob *m, int32_t x, int32_t y, int32_t z, int frame
 static void warn(const ArenaMob *m, int32_t x, int32_t z)
 {
     int done = (m->span - m->warning) * 256 / (m->span ? m->span : 1);
-    if (trick_howling(m))
+    if (feat_howling(m))
     {
         // Nem üt: táguló hangkörök, amíg félbe nem szakítják.
         gfx_glow(true);
@@ -657,7 +657,7 @@ static void warn(const ArenaMob *m, int32_t x, int32_t z)
         x = m->x * 256;
         z = m->y * 256;
     }
-    ground_warning(x, z, trick_radius(m) * 256, done, m->kind == MOB_PUFFER && m->span == FUSE_SPAN ? RED : YELLOW);
+    ground_warning(x, z, feat_radius(m) * 256, done, m->kind == MOB_PUFFER && m->span == FUSE_SPAN ? RED : YELLOW);
 }
 
 // A tetem a hátán fekszik, a világ megállt számára.
