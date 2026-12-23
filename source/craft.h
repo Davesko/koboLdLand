@@ -62,7 +62,7 @@ typedef struct
     uint8_t icon, ramp;
 } GoodDef;
 
-typedef enum { FROM_TEACH, FROM_DROP, FROM_HIDDEN, FROM_TRY } RecipeSource;
+typedef enum { FROM_TEACH, FROM_DROP, FROM_HIDDEN, FROM_TRY, FROM_QUEST } RecipeSource;
 typedef enum { AT_ANYWHERE, AT_BENCH, AT_FIRE } RecipePlace;
 typedef enum { OUT_GOOD, OUT_ITEM, OUT_BAG } RecipeOut;
 

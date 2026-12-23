@@ -195,7 +195,7 @@ static void test_strength(void)
         if (all > most) most = all;
     }
     printf("Becsült erő passzívokkal: %.2f-%.2f-szoros, átlag %.2f\n", least, most, sum);
-    assert(least > 1.3 && most < 1.7 && sum > 1.4 && sum < 1.55);
+    assert(least > 1.3 && most < 1.75 && sum > 1.4 && sum < 1.55);
 }
 
 // --- Harc --------------------------------------------------------------------

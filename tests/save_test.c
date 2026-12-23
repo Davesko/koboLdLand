@@ -98,6 +98,21 @@ static void test_start(void)
     }
 }
 
+// Hibás zseb és küldetés nem jut be a játékba.
+static void test_pocket(void)
+{
+    assert(save_open(folder));
+    SaveHero h = kobold("Zsebes", CLASS_ROGUE, 5);
+    craft_choose(&h.craft, PROF_SMITH);
+    h.junk[JUNK_BOOT] = 200;
+    h.junk[JUNK_END - 1] = 9; // Nincs ilyen limlom
+    h.duty = (Duty){ .step = 77, .taken = 1 };
+    assert(save_write(4, &h) && save_open(folder));
+    const SaveHero *back = save_hero(4);
+    assert(back->junk[JUNK_BOOT] == STACK_MAX && !back->junk[JUNK_END - 1] && !back->duty.step && !back->duty.taken);
+    assert(save_delete(4));
+}
+
 static void test_round(void)
 {
     assert(save_open(folder) && save_ready() && !save_count() && save_free() == 0);
@@ -113,6 +128,8 @@ static void test_round(void)
     h.craft.skill = 80;
     h.craft.rank = 1;
     craft_add(&h.craft, MAT_COPPER, 7);
+    h.junk[JUNK_CHEWED] = 12;
+    h.duty = (Duty){ .step = 3, .taken = 1, .count = 5 };
     Rng rng;
     rng_init(&rng, 5);
     for (int i = 0; i < SAVE_BAG; i++)
@@ -357,6 +374,7 @@ int main(void)
 
     assert(mkdtemp(folder));
     test_round();
+    test_pocket();
     test_power();
     test_broken();
     test_clean();

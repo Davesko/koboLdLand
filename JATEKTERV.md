@@ -67,7 +67,7 @@ terület vagy dungeon → jobb loot.**
 | --- | --- |
 | Iránygombok | Futás a kamerához képest, vízben úszás |
 | L, R | Kamera forgatása |
-| A | Alaptámadás: röviden gyenge, tartva és a felvillanáskor elengedve hatalmas. Beszéd, felvétel |
+| A | Alaptámadás: röviden gyenge, tartva és a felvillanáskor elengedve hatalmas. Beszéd, felvétel, tetem nyúzása |
 | B | Ugrás |
 | Y | Gurulás (kitérés) |
 | X | Röviden: célpont rögzítése, majd váltás a következőre. Hosszan: elengedés |
@@ -79,7 +79,9 @@ terület vagy dungeon → jobb loot.**
 képernyőre kerül. A képességek ezért nagy, hüvelykujjal elérhető gombok.
 
 **[ELDÖNTVE]** Az alsó képernyő faragott fa és bronz. Harc közben középen kerek
-térkép van, körülötte az élet (piros) és a füst (zöld) íve. Alul öt fül: táska,
+térkép van, körülötte az élet (piros) és a füst (zöld) íve. A térkép közepe mindig
+a játékos, aki felfelé néz: a világ forog alatta (`source/minimap.c`), az észak
+betűje a korong szélén vándorol. Alul öt fül: táska,
 képességek, küldetések, csapat, menü. A világ nyitott fülnél sem áll meg.
 Új képernyőhöz a `menu_style` `wood()`, `card()` és `label()` függvényét
 használjátok, ezek adják a deszkafalat, a bronzkeretet és az árnyékos betűt.
@@ -104,10 +106,14 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
   messze kerül, a befogás megszűnik, magától sosem ugrik másikra.
 
 **Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
-helyeken élnek és ott járőröznek, a biomhatár nem számít. Egy csapat együtt
-támad. Ha elfutsz, hazamennek és meggyógyulnak. A legyőzött csapat 2,5 perc
-múlva tér vissza, de csak ha senki sem látja. Egyszerre négy csapat ébred fel a
-játékosok közelében. Egy csapat egyedül legyőzhető, kettő már veszélyes.
+helyeken élnek és ott járőröznek. Ha elfutsz, hazamennek és meggyógyulnak. A
+legyőzöttek 2,5 perc múlva térnek vissza, de csak ha senki sem látja.
+
+**[ELDÖNTVE]** Minden faj a maga módján él (`source/packs.c`): a farkas, a hiúz és
+a skorpió magányos vándor, a libák és a denevérek népes csapatban járnak, a nyálka
+lusta. A csapatban élők egymásnak is segítenek, a többi csak magáért harcol. Minden
+vidéknek saját szinttartománya van, a belépéstől befelé erősödik. Minden vidéken él
+egy ritka, nevesített szörny is, a térképen ezüst pont jelzi.
 
 **Főellenségek [KIPRÓBÁLÁS ALATT]** Az első a Bányarém a bánya előtt
 (`source/boss.c`). Minden nagy ütését szín jelzi előre a talajon:
@@ -184,11 +190,18 @@ passzív hely. A képességek számai: `content/skills.def`, a passzívoké:
 - Egy tárgy = **alaptípus + ritkaság + véletlen tulajdonságok**. Így 60
   alaptípusból és 40 tulajdonságból nagyon sokféle tárgy lesz, kevés rajzzal.
 - Együtt játszva mindenkinek **saját lootja** esik, nincs veszekedés rajta.
-- Mindenkinek csak a saját kasztja által használható tárgy esik.
-- Esélyek ritkaság szerint: 60%, 27%, 10%, 2,7%, 0,3%. Főellenségnél
-  legalább ritka tárgy esik.
+- **[ELDÖNTVE]** Minden szörnynek saját táblázata van (`content/loot.def`): limlom,
+  mesterséganyag, hozzá illő páncél és fegyver, meg egy ritka különlegesség. A sima
+  tárgyak háromnegyede a saját kasztnak való, a többi eladó vagy ajándék.
+- **[ELDÖNTVE]** A Menü fül Guide-ja vidékenként és csarnokonként mutatja, mi mit dob
+  és hány százalékkal. Ugyanabból a táblázatból számol, mint a gazda.
+- **[ELDÖNTVE]** Négy készlet esik a főellenségektől, páncélfajtánként egy
+  (`source/sets.c`). Két darab jellemzőt ad, négy a gurulást erősíti.
+- **[ELDÖNTVE]** A limlom külön zsebbe megy, nem foglal helyet. Minden boltos megveszi
+  egyben, és a tárgyakat is átveszi (Eladás oldal, Y).
+- Esélyek ritkaság szerint: 60%, 27%, 10%, 2,7%, 0,3%.
 - **[KIPRÓBÁLÁS ALATT]** A tárgy a földre esik, fényoszloppal, és oda kell menni
-  érte (`source/drops.c`). Az ellenfelek 47–66%-ban dobnak tárgyat.
+  érte (`source/drops.c`). Mindenki csak a sajátját látja.
 - **[KIPRÓBÁLÁS ALATT]** Minden tárgy szinthez kötött. A boltok
   (`content/shops.def`) egyszerűbb holmit árulnak, a jó loot az ellenfeleknél van.
 - Kezdő garas a próbához: 60 000 (`START_GARAS`). Az éles érték még nincs meg.
@@ -207,6 +220,12 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
 | Kotyvasztó szakács | Étel, a közeli csapatra is hat | Hozzávalók elkapása |
 | Bütykös | Bomba, ágyú, csapda, zsebtűzhely | Sorrend ismétlése |
 
+- **[ELDÖNTVE]** A legyőzött szörny teteméből A-val anyag nyerhető ki (`source/corpses.c`).
+  Egy percig marad ott, azé, aki előbb ér oda. Akinek a mesterségéhez való, annak
+  a kiírt esély jár, másnak annak 30%-a.
+- **[ELDÖNTVE]** Mesterenként nyolclépéses küldetéssor van (`content/duties.def`), a Napló
+  Mester sorában követhető. Minden fokhoz két újabb lépés kell, a garas mellett.
+  Két egyedi receptet tanít, a végén a mester saját tárgya jár.
 - Szint 1–300. A recept színe mutatja, mennyit tanít: narancs, sárga, zöld,
   szürke. Végigvinni a becslés szerint 6–8 óra.
 - A jó kis játék jobb tárgyat ad. A készített holmi kicsit jobb a szokásos
@@ -272,15 +291,28 @@ Hogy melyik jön szóba, a főszál állásától is függ. Ha egy feladat lead�
 
 ### Csarnokok [KIPRÓBÁLÁS ALATT]
 
-Kilenc dungeon, egyenként három szakasszal (`source/hall.c`). Az őrség
+Tizenkét dungeon, egyenként három szakasszal (`source/hall.c`). Az őrség
 legyőzése nem elég, a terem feladatát is meg kell oldani: rúnák sorrendben,
 kör megtartása, gyűjtés, két kő egyszerre. Az urak csapása a talajon látszik.
-Az utolsó három óriás, nem kábítható, és kétszer segítséget hív: addig
-sebezhetetlen.
+A Vámház, a Behajtóiroda és a Záróra ura óriás, nem kábítható, és kétszer segítséget
+hív: addig sebezhetetlen.
+
+**[ELDÖNTVE]** Az ajtóban két változat közül lehet választani (`source/trial.c`). Aki
+másodiknak ér oda, az elsőét kapja.
+
+| | Történet | Csapat |
+| --- | --- | --- |
+| Kinek | Egyedül is végigvihető, a főszálhoz elég | Két ügyes játékosra szabva, hárman könnyebb |
+| Főellenség | Gyengébb | Egyedül is kétemberes az élete |
+| Zsákmány | Sima tárgyak | Készletek, egyedi fegyverek, szív |
+
+A Csapat változat próbái: a főellenség foglyot ejt, akit egy társ mellé állva szabadít
+ki (különben 15 mp alatt elfogy az élete). Hosszú varázslatba kezd, amit két játékos
+képessége tör meg. Négy perc után bőszül, és háromszorosát üti.
 
 **[ELDÖNTVE]** A Záróra egyedül is végigvihető, így a főszál is. Egyedül a két követ
-felváltva kell megérinteni, a főellenség pedig 10 szinttel gyengébb, és kétharmad
-élete van. Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbra is társ kell.
+felváltva kell megérinteni, a Záróra és az alvilági csarnokok ura pedig 10 szinttel
+gyengébb. Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbra is társ kell.
 
 ### Csapat [KIPRÓBÁLÁS ALATT]
 
@@ -366,6 +398,7 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - **[ELDÖNTVE]** Automatikus mentés 5 percenként, kis ikonnal, mert a kártyára írás
   megakasztja a játékot. Harcban legfeljebb 10 percig vár. A Menü fülön Mentés gomb
   van, a START és a közös láda azonnal ment. Csarnokból, harcból kilépve biztonságos helyen folytatod.
+  A limlomzseb és a mester küldetéssora is a mentés része.
 - **[ELDÖNTVE]** Közös láda Alsókortyban, 40 tárgynak.
 - Minden fájl két példányban van, felváltva íródnak, ellenőrző összeggel: ha írás
   közben elmegy az áram, az előző állás él. Sérült mentést a játék jelez, újabb

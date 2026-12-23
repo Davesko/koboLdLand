@@ -59,3 +59,10 @@ GOOD(54, RUNE_EYE,  "Szem rúnája",      RUNE,  STAT_CRIT,     20,  0,   TABLET
 GOOD(55, RUNE_CLAW2,"Vihar rúnája",     RUNE,  STAT_ATTACK,   4,   1,   TABLET, RARITY + 4, "Nagy támadás a tárgyra")
 GOOD(56, RUNE_BARK2,"Hegy rúnája",      RUNE,  STAT_ARMOR,    5,   1,   TABLET, MAIL,       "Nagy páncél a tárgyra")
 GOOD(57, RUNE_HEART2,"Óriás rúnája",    RUNE,  STAT_HP,       18,  1,   TABLET, RARITY + 3, "Nagy élet a tárgyra")
+// A mesterek küldetéseinek egyedi receptjei
+GOOD(36, PHOENIX,   "Főnixkönny",       HEAL,  0,             100, 0,   FLASK,  GOLD,       "Az egész élet")
+GOOD(37, ELIXIR,    "Bugyborék elixír", BREW,  STAT_COUNT,    10,  300, FLASK,  RARITY + 3, "Minden +10%, öt percig")
+GOOD(38, GEM_BLUE2, "Kék csillag",      GEM,   STAT_MANA,     17,  1,   CUT,    RARITY + 2, "Nagy füst a tárgyra")
+GOOD(39, REPEAT,    "Gizi repetája",    MEAL,  STAT_COUNT,    14,  900, LEG,    GOLD,       "Csapat: minden +14%")
+GOOD(48, RUNE_SMOKE2,"Köd rúnája",      RUNE,  STAT_MANA,     18,  1,   TABLET, RARITY + 2, "Nagy füst a tárgyra")
+GOOD(49, RUNE_EYE2, "Hajnal rúnája",    RUNE,  STAT_CRIT,     36,  0,   TABLET, RARITY + 4, "Kritikus +3,6%")

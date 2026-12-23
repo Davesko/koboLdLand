@@ -7,13 +7,13 @@
 #include "carry.h"
 #include "craft_net.h"
 #include "hall.h"
+#include "trial.h"
 #include "journal.h"
 #include "loot.h"
 #include "skills.h"
 #include "talents.h"
 
-#define WAVE_COUNT GROUP_SIZE                 // Kazamatában egy hullám, a mobs elején
-#define BOSS       (GROUP_COUNT * GROUP_SIZE) // A Bányarém helye a mobs tömbben
+#define BOSS       CAMP_SLOTS // A Bányarém helye a mobs tömbben
 #define MOB_COUNT  (BOSS + 1)
 
 // CLAIM + szál: küldetésjutalom. ACCEPT + szál: küldetés elvállalása. LEARN + hely: pont a képességfára.
@@ -32,6 +32,9 @@ enum
     GATHER, PAY, GIFT, GIVE,
     BUY,   // arg: bolt, arg2: hely a pulton
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
+    SELL,  // arg | arg2 << 8: ennyi garast ad érte a boltos
+    DUTY,  // arg: mesterség, arg2: a kész lépés. Lásd duties.h
+    SKIN,  // arg: tetem, arg2: ügyesség + sorszám * 4
     ACTION_END,
 };
 _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
@@ -47,7 +50,7 @@ _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
 #define PERFECT_FRAMES 14 // Ennyi ideig tart a felvillanás
 
 // NetReward.event: mi történt utoljára. Az events számláló jelzi az újat.
-enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE };
+enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE };
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.
 enum { CAST_GOOD = 128, // + G_ azonosító: bomba
@@ -121,7 +124,9 @@ typedef struct {
     uint8_t wave;
     HallView hall;
     uint16_t bond; // Közösen megölt szörnyek: ebből nő a csapatkötelék
-    CraftView craft; // Negyedik rész
+    CraftView craft; // Innen a negyedik rész
+    TrialView trial;
+    Corpse corpses[CORPSE_MAX];
 } HostPacket;
 
 _Static_assert(sizeof(PlayerPacket) == 88, "PlayerPacket");
@@ -136,10 +141,15 @@ typedef struct {
 } Shot;
 #define SHOTS 4
 
+#define GIFTS 8
+
 typedef struct NetParty {
     HostPacket view;
     int area; // A kazamata, ahol valaki harcol, különben -1
     int spawn_x; // Ebből tudni, melyik csarnok az
+    TrialHost trial;
+    uint16_t corpse_left[CORPSE_MAX]; // Képkocka
+    uint8_t fury[NET_MAX_PLAYERS];    // Készlet: eddig üthet nagyobbat
     uint16_t hold; // A feladat számlálója másodpercen belül
     uint8_t blow;  // Hányadik csapásnál tart a főellenség
     uint8_t calls; // Hányszor hívott már segítséget
@@ -147,7 +157,7 @@ typedef struct NetParty {
     Carry carry[NET_MAX_PLAYERS];    // Ezzel a karakterrel érkezik
     bool ready[NET_MAX_PLAYERS];     // A carry érvényes
     PieceBox boxes[NET_MAX_PLAYERS]; // Csatlakozó: ebből áll össze a carry
-    Item gifts[NET_MAX_PLAYERS][4]; // Sorban, egyenként jutnak el a játékoshoz
+    Item gifts[NET_MAX_PLAYERS][GIFTS]; // Sorban, egyenként jutnak el a játékoshoz
     uint8_t gift_wait[NET_MAX_PLAYERS];
     uint16_t pet_clock[NET_MAX_PLAYERS];
     CampState camps;
@@ -186,12 +196,14 @@ int mob_reach(int kind); // Eddig ér el az ütése
 bool mob_has(const ArenaMob *mob, StatusId status); // Rá lehet-e épülni
 // A gazda szabályaihoz, a camps és a boss használja.
 void party_add_mob(NetParty *party, int slot, int kind, int level, int x, int y);
+void party_place_mob(NetParty *party, int slot, int kind, int level, int x, int y); // Pontosan ezen a szinten
 void party_remove_mob(NetParty *party, int slot);
 void party_mana(NetParty *party, int i, int pct);
 void party_event(NetParty *party, int i, int event);
 void party_refresh(NetParty *party, int i); // Változott az erősítése
 bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el, és ő sem üt
 bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van
+void party_gain(NetParty *party, int i, int xp, int garas);
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
