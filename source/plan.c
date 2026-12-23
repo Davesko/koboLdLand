@@ -102,7 +102,8 @@ static GroundId land_soil(int land, char letter)
 // világban, köréjük nyúlik a vadon. Az at a rajzbeli hely, a new az itteni.
 typedef struct { int16_t x, z, w, h; uint8_t to_x, to_z; } Block; // to: rögzített új hely darabban, 0: a táj szerint
 static const Block drawn[] = {
-    { 40, 32, 64, 64 }, { 144, 352, 56, 40 }, { 32, 352, 40, 40 }, { 200, 416, 40, 32 }, { 152, 216, 32, 32 },
+    { 40, 32, 88, 64, 19, 22 }, { // A főváros az öblével és a zátonnyal
+       144, 352, 56, 40 }, { 32, 352, 40, 40 }, { 200, 416, 40, 32 }, { 152, 216, 32, 32 },
     { 88, 160, 32, 32, 33, 23 }, { 96, 224, 24, 72, 35, 35 }, { 136, 32, 24, 24 }, { 232, 32, 24, 24 }, { 240, 104, 24, 24 },
     { 40, 224, 24, 24 }, { 336, 64, 24, 24 }, { 336, 224, 24, 24 }, { 256, 440, 24, 24 }, { 240, 408, 24, 24 },
     { 232, 216, 16, 16 }, { 440, 24, 16, 16 }, { 440, 192, 16, 16 }, { 120, 424, 16, 16 }, { 72, 400, 16, 16 }, { 176, 456, 16, 16 },
@@ -225,6 +226,7 @@ static void put(int ox, int oz, int w, int h, int at)
         {
             int cell = at + b * GRID_W + a, from = (oz + b) * DRAWING_W + ox + a;
             (&origin[0][0])[cell] = from;
+            (&region[0][0])[cell] = field_at(ox, oz); // Az egész rajz egy tájhoz tartozik
             moved[from] = cell;
         }
 }
@@ -586,10 +588,15 @@ static void find_kin(void)
             char letter = drawing_piece(ox, oz)->letter;
             open[oz][ox] = !drawing_place(ox, oz) && letter != 'l' && letter != ';' && letter != 'z' && !in_block(ox, oz);
         }
+    for (int from = 0; from < DRAWING_D * DRAWING_W; from++)
+        if (moved[from] != NONE)
+            (&kin[0][0])[moved[from]] = from;
     for (int cz = 0; cz < GRID_D; cz++)
         for (int cx = 0; cx < GRID_W; cx++)
         {
             int land = region[cz][cx];
+            if (kinds[cz][cx] & KEPT)
+                continue; // Pontosan a rajz egyik darabja
             kin[cz][cx] = 0;
             if (land == LAND_NONE || origin[cz][cx] != NONE)
                 continue;

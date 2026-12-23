@@ -83,6 +83,13 @@ Shape shape_at(int u, int v)
             other = p->region;
         }
     }
+    if (home)
+    {
+        // A főváros öble a nyílt tengerre néz. A helye pontos, nem hajlik el.
+        int x = (u >> 3) - P(31.5), z = (v >> 3) - P(26), d = ((x * 256 / P(5.6)) * (x * 256 / P(5.6)) + (z * 256 / P(4.4)) * (z * 256 / P(4.4))) >> 8;
+        if (d < 80 * 16)
+            sum -= fade[d >> 4] * 5 / 2;
+    }
     int rough = (noise_turned(nx + 210, nz + 1200, 300) * 8 + noise_turned(nx + 5, nz + 640, 130) * 5 + noise_turned(nx + 1700, nz + 88, 58) * 3) / 16 - FX_ONE / 2;
     int level = sum - 868 - rough * 2 / 5;
     out.land = 2048 + level * 5;
