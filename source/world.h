@@ -133,6 +133,7 @@ PropId world_prop(int cell_x, int cell_z);
 bool world_tall(PropId prop); // Fal vagy ház: a kamera nem mehet át rajta
 // Meddig szabad a kilátás a dir irányba (egységvektor), legfeljebb length.
 int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length);
+void world_prop_solid(PropId prop, int cell_z, int32_t *half_x, int32_t *half_z); // Ekkora részén áll meg a test, 0: átjárható
 bool world_blocks(PropId prop, int dx, int dz); // A közepétől ennyi mezőre állva útban van-e
 int world_prop_half(PropId prop); // Ennyi mezőt foglal a közepétől minden irányban, a rajzán
 // Kint minden nagyobb, mint a rajza: a házak és a fák kétszeresek. Tizenhatodban.
@@ -149,6 +150,9 @@ const char *world_place_name(int cell_x, int cell_z);
 int32_t world_height(int32_t x, int32_t z); // A járható felszín
 int32_t world_rough(int32_t x, int32_t z);  // Ugyanaz, de a még be nem töltött tájon is tudja, nagyjából
 void world_push_out(int32_t *x, int32_t *z, int32_t radius); // Tárgyakból kitol
+bool world_free(int32_t x, int32_t z, int32_t radius);        // Semmi sem áll ott útban
+// Egy lépés után: kitol, vagy ha nincs hova, visszaállít a kiindulópontra.
+void world_walk(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t radius);
 void world_keep_in(int32_t *x, int32_t *z); // Csak a világ széle állítja meg
 bool world_find_target(int32_t x, int32_t z, int32_t range, int32_t *tx, int32_t *tz);
 

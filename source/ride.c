@@ -144,12 +144,13 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
     int steps = hero->gallop / 400 + 1;
     for (int i = 0; i < steps; i++)
     {
+        int32_t step_x = hero->x, step_z = hero->z;
         hero->x += fx_mul(sinLerp(hero->yaw), hero->gallop / steps);
         hero->z += fx_mul(cosLerp(hero->yaw), hero->gallop / steps);
         if (hero->aloft && hero->y > world_rough(hero->x, hero->z) + OVER - FX(0.3))
             world_keep_in(&hero->x, &hero->z);
         else
-            world_push_out(&hero->x, &hero->z, BODY);
+            world_walk(&hero->x, &hero->z, step_x, step_z, BODY);
     }
     if (!hero->aloft && hero->y > FLOATS + FX(0.1) && slope_hold(&hero->x, &hero->z, from_x, from_z, hero->y))
         hero->gallop = hero->gallop * 7 / 8;

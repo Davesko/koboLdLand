@@ -435,6 +435,32 @@ static void panels(void)
 }
 
 // Repülés: egymás utáni képkockák emelkedve, fordulva. A kamera a játéké.
+// Minden tárgy látható kiterjedése a kobold magasságában, és hogy hol állítja meg.
+extern bool preview_measure;
+extern double preview_reach[4];
+static void solids(void)
+{
+    static const char *const names[] = { "NONE", "TREE", "MUSHROOM", "BIG_MUSHROOM", "ROCK", "HOUSE", "TENT", "CAMPFIRE", "DUMMY", "MINE", "BEACON", "TABLE", "SHELF", "HALL", "BOAT", "TOWER", "WALL", "LAMP", "STALL", "WELL", "PILLAR", "BOARD", "BARREL", "CROP", "FENCE", "GRAVE", "CRYSTAL", "PRIVY", "PIANO", "SOLID", "CATHEDRAL", "ARCH", "STATUE", "FOUNTAIN", "TALL_HOUSE", "BARREL_HOUSE", "BOOT_HOUSE", "AQUEDUCT", "SHIP", "WINDMILL", "CRANE", "DEAD_TREE", "EYE_FLOWER", "RIBS", "SPIRE", "VENT", "LAVAFALL", "BUTT", "DRIFT", "SMOKE_GATE", "EMBER_GATE", "BAR", "BOOKS", "HEARTH", "CHANDELIER", "ALTAR", "PEW", "COLUMN", "ROULETTE", "SLOTS", "CURTAIN", "STOOL", "PLANT", "ANVIL", "TELESCOPE", "CART", "BED", "RUG", "TUB", "CAVE_WALL", "PALM", "CACTUS", "GOLD_TREE", "GIANT_TREE", "PYRAMID", "GLOW_SHROOM", "STALAGMITE", "CAVE_MOUTH", "TEMPLE", "PALACE", "MUD_HOUSE", "MENHIR", "COLOSSUS", "TRAP_FLOWER", "CHEST", "CORAL", "KELP", "ELDER_TREE", "PINE", "BIRCH", "MANGROVE", "BOULDER", "CRAG", "BUSH", "FERN", "LOG", "STUMP", "FLOWERS", "REEDS", "PEBBLES", "THORNS", "ICICLES", "WATERFALL", "ROCK_ARCH", "SIGNPOST" };
+    int x = 700, z = 700;
+    while (world_ground(x, z) == GROUND_WATER || indoor(z))
+        x++;
+    int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
+    gfx_set_origin(px, world_height(px, pz), pz);
+    glMatrixMode(GL_MODELVIEW);
+    for (int prop = 1; prop < PROP_COUNT; prop++)
+    {
+        glLoadIdentity();
+        memset(preview_reach, 0, sizeof(preview_reach));
+        preview_measure = true;
+        world_draw_prop(prop, x, z);
+        preview_measure = false;
+        int32_t rx, rz;
+        world_prop_solid(prop, z, &rx, &rz);
+        printf("%-14s látszik x %.2f/%.2f z %.2f/%.2f   megállít %.2f %.2f\n", names[prop], preview_reach[0] * 2, preview_reach[1] * 2,
+               preview_reach[2] * 2, preview_reach[3] * 2, rx / 4096.0, rz / 4096.0);
+    }
+}
+
 static void flights(void)
 {
     static Hero h;
@@ -489,6 +515,11 @@ void scenes(void)
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
     if (!getenv("CSAK_TERKEP"))
         flights();
+    if (getenv("CSAK_MERES"))
+    {
+        solids();
+        return;
+    }
     if (getenv("CSAK_TERKEP"))
         return panels();
     if (getenv("CSAK_REPULES"))

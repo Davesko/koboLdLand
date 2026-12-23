@@ -156,9 +156,10 @@ static void dash_step(Hero *hero)
     int32_t dx = (hero->dash_x - hero->x) / hero->dash, dz = (hero->dash_z - hero->z) / hero->dash;
     for (int i = 0; i < 4; i++)
     {
+        int32_t x = hero->x, z = hero->z;
         hero->x += dx / 4;
         hero->z += dz / 4;
-        world_push_out(&hero->x, &hero->z, BODY);
+        world_walk(&hero->x, &hero->z, x, z, BODY);
     }
     hero->dash--;
     if (hero->dash % 3 == 0)
@@ -250,7 +251,7 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     {
         hero->x += fx_mul(sinLerp(direction), speed);
         hero->z += fx_mul(cosLerp(direction), speed);
-        world_push_out(&hero->x, &hero->z, BODY);
+        world_walk(&hero->x, &hero->z, from_x, from_z, BODY);
         pose->stride += speed * 4;
     }
     if (hero->dash)

@@ -280,7 +280,7 @@ static void work(Hero *h,Input *input,int *action)
     }
     craft_panel_update(h,input);
     if(!h->mount && !town_talking() && !craft_work_input(h,input) && input->pressed&KEY_A && !h->pose.charge
-       && craft_bench_near(h) && !camera.locked)
+       && craft_bench_near(h) && !camera.locked && !panel_danger())
     {
         panel_craft(PAGE_RECIPES);
         input->held&=~KEY_A;
@@ -398,6 +398,28 @@ static bool enemy_within(const Hero *h,int32_t range)
     return false;
 }
 static bool enemy_near(const Hero *h) { return enemy_within(h,FX(6)); }
+
+// Lakó, bútor, műhely és szörny is tömör, a falak és a fák mellett.
+static void push_bodies(int32_t *x,int32_t *z)
+{
+    town_push_out(x,z);
+    den_push_out(x,z);
+    wayhouse_push_out(x,z);
+    station_push(x,z);
+}
+static void stand_clear(Hero *h,const HostPacket *v,int32_t from_x,int32_t from_z)
+{
+    int32_t x=h->x,z=h->z;
+    push_bodies(&h->x,&h->z);
+    if(!h->pose.roll) creature_push_out(v,&h->x,&h->z); // A gurulás épp az elhajlásra való
+    if(h->x==x && h->z==z) return;
+    world_push_out(&h->x,&h->z,FX(0.25));
+    // Ha a fal visszatolta valakibe, akkor ott nincs hely: marad, ahol volt.
+    x=h->x;
+    z=h->z;
+    push_bodies(&x,&z);
+    if(fx_beyond(x-h->x,z-h->z,FX(0.1)) && !fx_beyond(from_x-h->x,from_z-h->z,FX(1)) && world_free(from_x,from_z,FX(0.25))) { h->x=from_x; h->z=from_z; }
+}
 
 // Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
 // elenged. Magától sosem ugrik másikra: ha a célpont meghal vagy messze kerül,
@@ -737,7 +759,7 @@ static void update(Input input)
         h->x=before_x;
         h->z=before_z;
     }
-    if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); den_push_out(&h->x,&h->z); wayhouse_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
+    if(!h->aloft) stand_clear(h,v,before_x,before_z);
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
     // Nyeregből nem lehet harcolni: a földön leszáll, a levegőben nem üt.
