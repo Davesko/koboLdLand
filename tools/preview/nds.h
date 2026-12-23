@@ -38,6 +38,7 @@ void preview_clear(int w, int h, uint32_t color);
 void preview_save(const char *path);
 void preview_save_sub(const char *path);
 
+#define isDSiMode() 1
 #define glInit() ((void)0)
 #define GL_WBUFFERING 0
 #define GL_ZBUFFERING 2

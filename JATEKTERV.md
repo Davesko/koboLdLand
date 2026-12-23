@@ -405,6 +405,8 @@ kassza a négy tét, a győztes viszi, holtversenyben osztoznak.
 - **Együtt a gépnél:** a társ pörgetése nézhető, saját téttel be is lehet szállni, és egy
   gombbal saját géphez lehet ülni.
 - A gazda sorsol és számol. A nyerőgépnél csak egy mag utazik, abból mindenki ugyanazt látja.
+- A kaszinó képernyői a DSi többletmemóriájában vannak (`source/casino_door.h`), mert a DS mód
+  3,5 MB-ja betelt. DS módban a kaszinó zárva tart, a játék többi része megy.
 
 ### Alsókorty és a küldetésadók [KIPRÓBÁLÁS ALATT]
 

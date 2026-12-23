@@ -17,8 +17,6 @@
 #define BUTTON_Y 131
 #define BID_TOP  60000 // Egy parancsban ennyi garas vagy zseton mehet
 
-uint16_t casino_day;
-
 enum { WIN_NONE, WIN_CASH, WIN_TABLE, WIN_BLINDS, WIN_LOBBY, WIN_SLOT };
 static int window, table, me; // table: TABLE_, WIN_LOBBY alatt a gép, SLOT_
 static const int seat_colors[PUNTERS] = { GOLD, MINT, BLUE, PLUM };
@@ -166,16 +164,16 @@ static uint32_t chips(void)
 static int age;
 
 int casino_age(void) { return age; }
-bool casino_shown(void) { return window != WIN_NONE; }
+bool casino_window_shown(void) { return window != WIN_NONE; }
 
-int casino_stage(void)
+int casino_window_stage(void)
 {
     if (window == WIN_TABLE)
         return STAGE_WHEEL + table;
     return window == WIN_SLOT && owner >= 0 ? STAGE_SLOT : STAGE_NONE;
 }
 
-bool casino_close(void)
+bool casino_window_close(void)
 {
     const SlotView *mine = &view()->slots[me];
     if (window == WIN_NONE)
@@ -188,24 +186,6 @@ bool casino_close(void)
     owner = -1;
     running = false;
     return true;
-}
-
-static int spot_of(const Hero *hero) { return casino_spot(hero->x >> 12, hero->z >> 12); }
-bool casino_offer(const Hero *hero) { return spot_of(hero) >= 0; }
-
-const char *casino_hint(const Hero *hero)
-{
-    static const char *const tables[] = { "A: rulett", "A: blackjack", "A: póker" };
-    static char text[40];
-    int spot = spot_of(hero);
-    if (spot < 0)
-        return NULL;
-    if (spot == SPOT_CASH)
-        return "A: zsetonpénztár";
-    if (spot < SPOT_SLOT)
-        return tables[spot];
-    snprintf(text, sizeof(text), "A: %s", slot_name(spot - SPOT_SLOT));
-    return text;
 }
 
 static void sit(int which, int blind)
@@ -225,7 +205,7 @@ static void take_slot(int machine)
 void casino_open(const Hero *hero)
 {
     const CasinoView *c = view();
-    int spot = spot_of(hero);
+    int spot = casino_near(hero);
     if (spot < 0)
         return;
     choice_close();
@@ -288,7 +268,7 @@ static void news(const CasinoView *c, int phase)
         sfx_play(c->poker.winners >> me & 1 ? SFX_BLESS : SFX_HURT, 0);
 }
 
-void casino_update(const HostPacket *v, int local)
+void casino_window_update(const HostPacket *v, int local)
 {
     static int seen_phase, seen_turn;
     const CasinoView *c = &v->casino;

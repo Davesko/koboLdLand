@@ -1225,7 +1225,7 @@ void explore_run(void)
     boot_step("A világ felépítése");
     world_init();
     world_draw_init();
-    casino_draw_init();
+    casino_init();
     nodes_init();
     journal_init();
     town_init();
