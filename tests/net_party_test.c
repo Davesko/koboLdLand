@@ -1,6 +1,7 @@
 #include "net_party.h"
 #include "pets.h"
 #include "shops.h"
+#include "tricks.h"
 #include "wire.h"
 #include <string.h>
 #include <stdlib.h>
@@ -159,6 +160,7 @@ static void test_crafts(void)
 
     // Erősítők: hatnak, lejárnak, az étel a társnak is jár.
     in[0].x = in[1].x = in[2].x = 70*16; in[0].y = in[1].y = in[2].y = 47*16;
+    for (int i = 0; i < 3; i++) party.heroes[i].hp = party.heroes[i].stats.value[STAT_HP]; // A ládánál megüthették
     tick(2);
     int hp = v->rewards[1].max_hp, attack = party.heroes[0].stats.value[STAT_ATTACK];
     use_good(0, G_STEW);
@@ -454,6 +456,113 @@ static void test_combat(void)
     assert(v->rewards[0].event == EVENT_BREAK && !v->mobs[m].warning);
 }
 
+// Egyetlen ellenfél a semmi közepén, a játékos mellette dx egységgel.
+static ArenaMob *duel(int kind, int level, int dx)
+{
+    memset(in, 0, sizeof(in));
+    begin(31);
+    join(0, CLASS_WARRIOR, ITEM_SWORD, 0, 0);
+    int g = visit(reference_camp(), 40);
+    for (int k = 0; k < BOSS; k++) party_remove_mob(&party, k);
+    int x = camp_at(reference_camp())->x*16, y = camp_at(reference_camp())->z*16;
+    party_add_mob(&party, g*GROUP_SIZE, kind, level, x, y);
+    party.minds[g*GROUP_SIZE].leashed = true;
+    ArenaMob *m = &v->mobs[g*GROUP_SIZE];
+    in[0].x = m->x + dx; in[0].y = m->y;
+    return m;
+}
+
+static void until_warning(ArenaMob *m)
+{
+    for (int f = 0; f < 900 && !m->warning; f++) tick(1);
+    assert(m->warning);
+}
+
+static void test_tricks(void)
+{
+    // A nyálka oda ugrik, ahol álltunk: aki ellép, azt nem éri el.
+    for (int step = 0; step < 2; step++)
+    {
+        ArenaMob *m = duel(MOB_SLIME, 5, 50);
+        until_warning(m);
+        assert(m->span == LEAP_SPAN && far(m->x,m->y,in[0].x,in[0].y) <= 4);
+        party.heroes[0].hp = 100;
+        if (step) in[0].x += 40;
+        int hp = party.heroes[0].hp;
+        tick(LEAP_SPAN);
+        assert(step ? party.heroes[0].hp >= hp : party.heroes[0].hp < hp);
+    }
+    // A farkas félholtan egy elesett társa helyére hív másikat, de csak egyszer.
+    ArenaMob *m = duel(MOB_WOLF, 8, 30);
+    int slot = m - v->mobs, first = slot / GROUP_SIZE * GROUP_SIZE, others = 0;
+    party.enemy[slot].hp = m->max_hp / 3;
+    tick(2);
+    for (int f = 0; f < 300 && !trick_howling(m); f++) { party.heroes[0].hp = 100; tick(1); }
+    assert(trick_howling(m));
+    for (int f = 0; f < 1200; f++) { party.heroes[0].hp = 100; tick(1); }
+    for (int k = 0; k < GROUP_SIZE; k++) others += k != slot - first && v->mobs[first + k].hp;
+    assert(others == 1 && !trick_howling(m));
+    // A páncél elölről fog, hátulról nem.
+    int sum[2] = {0};
+    for (int side = 0; side < 2; side++)
+        for (int n = 0; n < 12; n++)
+        {
+            m = duel(MOB_SCARAB, 13, 20);
+            slot = m - v->mobs;
+            until_warning(m);
+            if (side) in[0].x = m->x - 20;
+            int hp = party.enemy[slot].hp;
+            press(0, BASIC);
+            sum[side] += hp - party.enemy[slot].hp;
+            assert(v->rewards[0].event == (side ? EVENT_BEHIND : EVENT_SHELL));
+        }
+    assert(sum[1] > sum[0] * 3);
+    // A pöfeteg halála után robban, és csak utána számít legyőzöttnek.
+    m = duel(MOB_PUFFER, 16, 20);
+    slot = m - v->mobs;
+    tick(2);
+    uint32_t xp = v->rewards[0].progress.xp;
+    party.enemy[slot].hp = 0;
+    tick(1);
+    assert(m->hp && m->span == FUSE_SPAN && v->rewards[0].progress.xp == xp);
+    party.heroes[0].hp = 100;
+    party.enemy[slot].hp = 0; // Az utolsó pillanatban sem lehet eloltani
+    tick(FUSE_SPAN + 1);
+    assert(!m->hp && party.heroes[0].hp < 100);
+    assert(v->rewards[0].progress.xp != xp || v->rewards[0].progress.level > 10);
+    // A liba lop, és ha legyőzik, visszaadja.
+    m = duel(MOB_GOOSE, 10, 15);
+    slot = m - v->mobs;
+    v->rewards[0].garas = 200;
+    for (int f = 0; f < 900 && v->rewards[0].garas == 200; f++) { party.heroes[0].hp = 100; tick(1); }
+    assert(v->rewards[0].garas < 200 && v->rewards[0].event == EVENT_ROB);
+    party.enemy[slot].hp = 0;
+    tick(1);
+    assert(v->rewards[0].garas >= 200);
+    // A homokjós egyszer elillan, aztán egy ideig nem.
+    m = duel(MOB_SANDMAGE, 15, 60);
+    until_warning(m);
+    in[0].x = m->x + 10;
+    for (int f = 0; f < 200 && far(m->x,m->y,in[0].x,in[0].y) < 48*48; f++) { party.heroes[0].hp = 100; tick(1); }
+    assert(far(m->x,m->y,in[0].x,in[0].y) >= 48*48);
+    in[0].x = m->x + 10; in[0].y = m->y;
+    int old = m->x;
+    for (int f = 0; f < 200; f++) { party.heroes[0].hp = 100; tick(1); }
+    assert(abs(m->x - old) < 40);
+    // Elit: több élet, a szintje ugyanaz marad.
+    m = duel(MOB_WOLF, 8, 30);
+    int hp = m->max_hp;
+    party_elite(&party, m - v->mobs);
+    assert(mob_elite(m) && mob_level(m) == 8 && m->max_hp > hp * 2);
+    party_elite(&party, m - v->mobs);
+    assert(m->max_hp < hp * 3);
+    // A kincses vakond menekül, de utol lehet érni.
+    m = duel(MOB_MOLE, 10, 30);
+    int x = m->x;
+    tick(120);
+    assert(far(m->x,m->y,in[0].x,in[0].y) > 60*60 && abs(m->x - x) < 120*4/3);
+}
+
 static void test_study(void)
 {
     memset(in, 0, sizeof(in));
@@ -614,6 +723,7 @@ int main(void)
     test_crafts();
     test_camps();
     test_combat();
+    test_tricks();
     test_study();
     test_wire();
     // Kintről, tábor mellől belépve is megvan a szoba első hulláma.
@@ -763,7 +873,10 @@ int main(void)
             assert(v->wave==w && v->mobs[0].hp && v->hall.goal==hall_goal(d,w));
             // Feladat nélkül a megölt őrség újra feláll, és nem nyílik tovább.
             for(int m=0;m<3;m++) party.enemy[m].hp=0;
-            for(int t=0;t<260;t++) party_tick(&party,solo);
+            for(int t=0;t<330;t++) { // A pöfeteg még ég egy kicsit
+                party_tick(&party,solo);
+                for(int i=0;i<2;i++) party.heroes[i].hp=party.heroes[i].stats.value[STAT_HP];
+            }
             if(v->hall.goal!=GOAL_NONE) assert(v->wave==w && v->mobs[0].hp);
             for(int t=0;t<3000 && v->wave==w;t++) {
                 int point=v->hall.goal==GOAL_RUNES?v->hall.order>>(v->hall.done*2)&3:t/20%HALL_POINTS;
@@ -791,7 +904,7 @@ int main(void)
             party_tick(&party,solo); party_tick(&party,solo);
             assert(v->hall.shield && v->mobs[1].hp && v->mobs[2].hp);
             party.enemy[1].hp=party.enemy[2].hp=0;
-            for(int t=0;t<4;t++) party_tick(&party,solo);
+            for(int t=0;t<FUSE_SPAN+4;t++) party_tick(&party,solo);
             assert(!v->hall.shield);
         }
         int coins_before=v->rewards[0].garas;

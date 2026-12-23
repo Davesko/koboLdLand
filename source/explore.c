@@ -331,6 +331,9 @@ static void tell_event(const NetReward *r)
         case EVENT_TEAM:  panel_notice("Csapatkombó!"); break;
         case EVENT_BREAK: panel_notice("Félbeszakítva!"); break;
         case EVENT_DODGE: panel_notice("Szép kitérés, +füst"); break;
+        case EVENT_ROB: panel_notice("Behajtott rajtad! Üsd le, visszaadja"); break;
+        case EVENT_SHELL: panel_notice("Kong a páncélja. Kerülj mögé!"); break;
+        case EVENT_BEHIND: panel_notice("Hátba találtad!"); break;
     }
 }
 

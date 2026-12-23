@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "tricks.h"
 #include "pets.h"
 #include "regions.h"
 #include "world.h"
@@ -115,6 +116,18 @@ void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
                     .x=mx>>8, .y=mz>>8, .kind=kind, .level=level};
     p->minds[slot] = (MobBrain){.home_x=m->x, .home_y=m->y, .goal_x=m->x, .goal_y=m->y};
     p->swing[slot] = 45;
+}
+
+void party_elite(NetParty *p, int slot)
+{
+    ArenaMob *m = &p->view.mobs[slot];
+    Fighter *f = &p->enemy[slot];
+    if (!m->hp || mob_elite(m))
+        return;
+    f->hp = f->stats.value[STAT_HP] = f->stats.value[STAT_HP] * 9 / 4;
+    f->stats.value[STAT_ATTACK] = f->stats.value[STAT_ATTACK] * 5 / 4;
+    m->hp = m->max_hp = f->hp;
+    m->level |= MOB_ELITE;
 }
 
 void party_remove_mob(NetParty *p, int slot)
@@ -395,7 +408,7 @@ static void gain(NetParty *p,int i,int xp,int garas)
 
 static void reward_party(NetParty *p, int j)
 {
-    int kind = p->view.mobs[j].kind, level = p->view.mobs[j].level;
+    int kind = p->view.mobs[j].kind, level = mob_level(&p->view.mobs[j]);
     const MobDef *mob = content_mob(kind);
     int x = p->view.mobs[j].x, z = p->view.mobs[j].y;
     bool together=false;
@@ -436,15 +449,17 @@ static void reward_party(NetParty *p, int j)
             item_keep_extras(&p->weapons[i], &old);
             equip(p,i,false);
         }
+        bool elite=mob_elite(&p->view.mobs[j]);
         // Közös harcért több XP jár, a kötelékkel még több.
-        int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0);
+        int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0);
         gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             pets_coins(p->view.players[i].pet&15,relic?50*(1+hall_index(kind)):mob->xp_pct/40+rng_range(&p->rng,0,level/4)));
+             pets_coins(p->view.players[i].pet&15,relic?50*(1+hall_index(kind)):(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
         journal_update(&r->journal,0,0,kind,friends);
         craft_loot(p,i,kind);
         if (r->kills < 3)
             ++r->kills;
     }
+    trick_refund(p,j);
     if(together && p->view.bond<BOND_MAX) p->view.bond+=boss_kind(kind) || kind==MOB_MINE_BRUTE?10:1;
 }
 
@@ -669,6 +684,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     int bond = 100 + (mates(p,i) ? 2*bond_level(v->bond) : 0);
     bool stuns = s && s->status == STATUS_STUN, mighty = power >= PERFECT_POWER;
     bool third = !v->rewards[i].charge; // Minden harmadik ütés
+    bond = bond * trick_guard(p, i, j) / 100; // A páncélos elölről alig sebződik
     Hit hit;
     if (s)
     {
@@ -698,7 +714,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     }
     camps_alert(p, j, i);
     // Kábítás vagy jól időzített nagy ütés megszakítja a támadását.
-    if (m->warning && fighter_alive(enemy) && (stuns || mighty) && !steady(m->kind))
+    if (m->warning && fighter_alive(enemy) && (stuns || mighty) && !steady(m->kind) && !trick_lit(p, j))
     {
         m->warning = 0;
         if (boss_kind(m->kind)) v->hall.blow = BLOW_NONE;
@@ -729,7 +745,7 @@ static void harm(NetParty *p, int i, int j, int power, StatusId status, int valu
         return;
     }
     camps_alert(p, j, i);
-    if (m->warning && status == STATUS_STUN && fighter_alive(enemy) && !steady(m->kind))
+    if (m->warning && status == STATUS_STUN && fighter_alive(enemy) && !steady(m->kind) && !trick_lit(p, j))
     {
         m->warning = 0;
         if (boss_kind(m->kind)) v->hall.blow = BLOW_NONE;
@@ -1265,7 +1281,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             continue;
         if (p->combo[j]) --p->combo[j];
         fighter_update(&p->enemy[j]);
-        if (j!=BOSS && fighter_alive(&p->enemy[j]))
+        if (j!=BOSS && (trick_cling(p,j) || fighter_alive(&p->enemy[j])))
             mob_tick(p,j);
         m->hp = p->enemy[j].hp;
         show_state(p,j);

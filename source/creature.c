@@ -6,6 +6,7 @@
 #include "hall_draw.h"
 #include "regions.h"
 #include "spells.h"
+#include "tricks.h"
 #include "world.h"
 
 #define SOLID (POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(5) | POLY_FOG)
@@ -332,12 +333,33 @@ static void angler(bool warning, int frame)
     eyes(7, 11, 14, 2, warning ? RED : WHITE);
 }
 
+// Zsákkal a hátán menekül, a zsákból aranyat szór.
+static void treasure_mole(int frame)
+{
+    int step = sinLerp((frame * 1500) & 32767) * 3 / FX_ONE;
+    rgb fur = RGB15(12, 9, 11), pink = RGB15(30, 17, 18);
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 9, 0, 8 + i * step, 4, 4, 5, 24, pink);
+        plain(i * 8, 0, -8 - i * step, 4, 4, 4, 24, fur);
+    }
+    plain(0, 3, 0, 11, 13, 14, 20, fur);
+    plain(0, 6, 15, 6, 7, 5, 16, fur);
+    plain(0, 8, 20, 2, 3, 2, 20, pink);
+    eyes(4, 13, 17, 1, WHITE);
+    gfx_box(&(Box){ 0, 14, -5, 9, 13, 8, 12, TILE_CLOTH, TILE_CLOTH, TILE_CLOTH }, RGB15(26, 19, 10));
+    gfx_glow(true);
+    plain(0, 26, -5, 4, 3, 4, 10, RGB15(31, 26 + (frame >> 3 & 3), 6));
+    gfx_glow(false);
+}
+
 // Az életcsíkja magassága.
 static int bar_height(int kind)
 {
     switch (kind)
     {
         case MOB_HART: return 48;
+        case MOB_MOLE: return 36;
         case MOB_RIMEWOLF: return 37;
         case MOB_SCARAB: return 24;
         case MOB_SANDMAGE: return 47;
@@ -429,6 +451,7 @@ static void resident_draw(int kind, bool warning, int frame)
         case MOB_PUFFER:     puffer(warning, frame); break;
         case MOB_BAT:        bat(warning, frame); break;
         case MOB_ANGLER:     angler(warning, frame); break;
+        case MOB_MOLE:       treasure_mole(frame); break;
         default:             slime(warning, frame); break;
     }
 }
@@ -515,6 +538,14 @@ void creature_place(int index, int32_t *x, int32_t *z)
 
 int32_t creature_height(int kind) { return bar_height(kind) * UNIT * 2; }
 
+#define ELITE_SIZE  FX(1.4)
+#define LEAP_FLIGHT 14 // Az előjel utolsó ennyi képkockájában van a levegőben
+
+static bool leaping(const ArenaMob *m)
+{
+    return m->warning && m->span == LEAP_SPAN && trick_leaps(m->kind);
+}
+
 // A gazda 1/16 mezőnként lépteti őket, itt lesz belőle folyamatos mozgás.
 void creature_update(const HostPacket *view)
 {
@@ -523,6 +554,31 @@ void creature_update(const HostPacket *view)
         const ArenaMob *m = &view->mobs[i];
         int32_t x = m->x * 256, z = m->y * 256;
         int32_t dx = x - spots[i].x, dz = z - spots[i].z;
+        // A homokjós nem sétál oda, hanem felbukkan.
+        if (m->hp && m->kind == MOB_SANDMAGE && spots[i].kind == m->kind
+            && fx_length(dx, dz) > FX(2))
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                effects_puff(spots[i].x, world_height(spots[i].x, spots[i].z) + FX(0.5), spots[i].z);
+                effects_puff(x, world_height(x, z) + FX(0.5), z);
+            }
+            spots[i].x = x;
+            spots[i].z = z;
+            continue;
+        }
+        if (m->hp && leaping(m) && spots[i].kind == m->kind)
+        {
+            // Guggol, aztán egy ívben odaér. Végig oda néz.
+            if (fx_length(dx, dz) > 200)
+                spots[i].yaw += (int16_t)(fx_heading(dx, dz) - spots[i].yaw) / 4;
+            if (m->warning <= LEAP_FLIGHT)
+            {
+                spots[i].x += dx / m->warning;
+                spots[i].z += dz / m->warning;
+            }
+            continue;
+        }
         if (spots[i].kind != m->kind || dx > FX(4) || dx < -FX(4) || dz > FX(4) || dz < -FX(4))
         {
             spots[i].x = x;
@@ -532,7 +588,7 @@ void creature_update(const HostPacket *view)
         }
         spots[i].x += dx / 6;
         spots[i].z += dz / 6;
-        if (!m->hp || m->state & MOB_STUNNED)
+        if (!m->hp || m->state & MOB_STUNNED || (m->warning && trick_shelled(m->kind)))
             continue;
 
         int16_t wanted = spots[i].yaw;
@@ -581,7 +637,41 @@ static void badges(const ArenaMob *m, int32_t x, int32_t y, int32_t z, int frame
 static void warn(const ArenaMob *m, int32_t x, int32_t z)
 {
     int done = (m->span - m->warning) * 256 / (m->span ? m->span : 1);
-    ground_warning(x, z, mob_reach(m->kind) * 256, done, YELLOW);
+    if (trick_howling(m))
+    {
+        // Nem üt: táguló hangkörök, amíg félbe nem szakítják.
+        gfx_glow(true);
+        glPolyFmt(POLY_ALPHA(20) | POLY_CULL_NONE | POLY_ID(62) | POLY_FOG);
+        for (int k = 0; k < 2; k++)
+        {
+            int32_t r = FX(0.4) + (done * 2 + k * 64) % 128 * FX(2.4) / 128;
+            ground_ring(x, z, r - FX(0.12), r, 330, RGB15(16, 24, 31));
+        }
+        gfx_glow(false);
+        return;
+    }
+    if (leaping(m))
+    {
+        x = m->x * 256;
+        z = m->y * 256;
+    }
+    ground_warning(x, z, trick_radius(m) * 256, done, m->kind == MOB_PUFFER && m->span == FUSE_SPAN ? RED : YELLOW);
+}
+
+// A tetem a hátán fekszik, a világ megállt számára.
+void creature_corpse(int kind, bool elite, int32_t x, int32_t z, int32_t lift)
+{
+    glPolyFmt(SOLID);
+    glPushMatrix();
+    gfx_translate(x, world_height(x, z) + lift, z);
+    glRotateYi((x ^ z) & 32767);
+    if (elite)
+        glScalef32(ELITE_SIZE, ELITE_SIZE, ELITE_SIZE);
+    tinted = 0;
+    glTranslatef32(0, 9 * UNIT, 14 * UNIT);
+    glRotateXi(-7400);
+    resident_draw(kind, false, 0);
+    glPopMatrix(1);
 }
 
 void creature_draw(const HostPacket *view, int index, const Camera *camera, bool target, int frame)
@@ -616,6 +706,11 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     int32_t y = world_height(x, z);
     if (m->kind == MOB_THUNDERBIRD || m->kind == MOB_LANTERN || m->kind == MOB_SPORE || m->kind == MOB_EMBER || m->kind == MOB_WISP || m->kind == MOB_FROST)
         y += FX(0.4) + sinLerp((frame * 320) & 32767) / 7; // Lebeg
+    if (leaping(m) && m->warning <= LEAP_FLIGHT)
+        y += m->warning * (LEAP_FLIGHT - m->warning) * FX(1.3) / (LEAP_FLIGHT * LEAP_FLIGHT / 4);
+    bool elite = mob_elite(m) && !boss && !lord;
+    if (elite && frame % 9 == index % 9)
+        effects_rise(x, y + FX(0.2), z, FX(0.5), 1, RGB15(31, 24, 6));
 
     tint = flash > 2 ? WHITE : m->state & MOB_SLOWED ? RGB15(8, 20, 31) : RGB15(8, 29, 4);
     tinted = flash > 2 ? 26 : m->state & (MOB_SLOWED | MOB_POISONED) ? 14 : 0;
@@ -631,6 +726,8 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     glPushMatrix();
     gfx_translate(x, y, z);
     glRotateYi(spots[index].yaw);
+    if (elite)
+        glScalef32(ELITE_SIZE, ELITE_SIZE, ELITE_SIZE);
     if (boss)
         brute(b, frame);
     else if (lord)
@@ -643,7 +740,10 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     if (lord && view->hall.shield)
         hall_shield_draw(m, x, y, z);
     glPolyFmt(SOLID);
-    badges(m, x, y + creature_height(m->kind) + FX(0.15), z, frame);
+    int32_t height = creature_height(m->kind);
+    if (elite)
+        height = fx_mul(height, ELITE_SIZE);
+    badges(m, x, y + height + FX(0.15), z, frame);
     glPushMatrix();
     gfx_translate(x, y, z);
     glRotateYi(camera->yaw + 16384); // A kamera felé fordul
@@ -653,7 +753,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     {
         // A nyugodt, ép ellenfél fölött nincs csík.
         if (target || m->hp < m->max_hp || m->state & MOB_ANGRY)
-            bar(creature_height(m->kind) / (2 * UNIT), lord ? 30 : 12, lord ? 5 : 3, m->hp, m->max_hp, life);
+            bar(fx_clamp(height / (2 * UNIT), 0, 120), lord ? 30 : elite ? 18 : 12, lord ? 5 : 3, m->hp, m->max_hp, elite && !target ? RGB15(31, 15, 3) : life);
     }
     else if (b->state != BOSS_SLEEP)
     {

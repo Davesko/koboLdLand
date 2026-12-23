@@ -1,0 +1,201 @@
+#include "tricks.h"
+
+#include "fx.h"
+#include "regions.h"
+#include "world.h"
+
+static int near2(int x, int y, int a, int b) { return (x - a) * (x - a) + (y - b) * (y - b); }
+
+bool trick_leaps(int kind) { return kind == MOB_SLIME || kind == MOB_LYNX; }
+bool trick_howls(int kind) { return kind == MOB_WOLF || kind == MOB_RIMEWOLF; }
+bool trick_shelled(int kind) { return kind == MOB_SCARAB; }
+bool trick_flees(int kind) { return kind == MOB_MOLE; }
+
+bool trick_howling(const ArenaMob *m)
+{
+    return m->warning && m->span == HOWL_SPAN && trick_howls(m->kind);
+}
+
+int trick_radius(const ArenaMob *m)
+{
+    if (trick_leaps(m->kind) && m->span == LEAP_SPAN)
+        return 25;
+    if (m->kind == MOB_PUFFER && m->span == FUSE_SPAN)
+        return 46;
+    return mob_reach(m->kind);
+}
+
+static bool standable(int x, int y)
+{
+    GroundId g = world_ground(x >> 4, y >> 4);
+    return g != GROUND_WATER && g != GROUND_LAVA && !sanctuary(habitat(x >> 4, y >> 4));
+}
+
+static void warn(ArenaMob *m, int span) { m->warning = m->span = span; }
+
+// A csapatából kidőlt társ helyére új jön. Ha nincs hely, nem vonyít.
+static int free_place(const NetParty *p, int j)
+{
+    int first = j / GROUP_SIZE * GROUP_SIZE;
+    for (int m = first; m < first + GROUP_SIZE; m++)
+        if (m != j && !p->view.mobs[m].hp)
+            return m;
+    return -1;
+}
+
+// Öt mezővel odébb bukkan fel, a szabad irányok közül a játékostól legtávolabbin.
+static bool blink(NetParty *p, int j, int target)
+{
+    static const int8_t ways[8][2] = { { 0, 80 }, { 57, 57 }, { 80, 0 }, { 57, -57 },
+                                       { 0, -80 }, { -57, -57 }, { -80, 0 }, { -57, 57 } };
+    ArenaMob *m = &p->view.mobs[j];
+    const PlayerPacket *a = &p->view.players[target];
+    int best = -1, far = 48 * 48;
+    for (int k = 0; k < 8; k++)
+    {
+        int x = m->x + ways[k][0], y = m->y + ways[k][1], d = near2(x, y, a->x, a->y);
+        if (d <= far || !standable(x, y) || near2(x, y, p->minds[j].home_x, p->minds[j].home_y) > 160 * 160)
+            continue;
+        best = k;
+        far = d;
+    }
+    if (best < 0)
+        return false;
+    int32_t x = (m->x + ways[best][0]) * 256, z = (m->y + ways[best][1]) * 256;
+    world_push_out(&x, &z, FX(0.25));
+    m->x = x >> 8;
+    m->y = z >> 8;
+    return true;
+}
+
+bool trick_hunt(NetParty *p, int j, int target, int distance)
+{
+    ArenaMob *m = &p->view.mobs[j];
+    MobBrain *mind = &p->minds[j];
+    if (mind->rest)
+        mind->rest--;
+    if (trick_howls(m->kind) && !mind->tricked && m->hp * 2 < m->max_hp && free_place(p, j) >= 0)
+    {
+        mind->tricked = true;
+        warn(m, HOWL_SPAN);
+        return true;
+    }
+    if (m->kind == MOB_SANDMAGE && !mind->rest && distance < 30 * 30 && blink(p, j, target))
+    {
+        mind->rest = BLINK_REST; // Közben utol lehet érni
+        p->swing[j] = 50;
+        return true;
+    }
+    if (trick_leaps(m->kind) && !p->swing[j] && distance <= LEAP_RANGE * LEAP_RANGE)
+    {
+        trick_windup(p, j, target);
+        return true;
+    }
+    return false;
+}
+
+void trick_windup(NetParty *p, int j, int target)
+{
+    ArenaMob *m = &p->view.mobs[j];
+    const PlayerPacket *a = &p->view.players[target];
+    p->minds[j].face = fx_heading(a->x - m->x, a->y - m->y);
+    if (trick_shelled(m->kind))
+        warn(m, SHELL_SPAN);
+    else if (trick_leaps(m->kind) && standable(a->x, a->y))
+    {
+        // Már az érkezési helyén számít, a rajzolón a teste csak a végén ér oda.
+        m->x = a->x;
+        m->y = a->y;
+        warn(m, LEAP_SPAN);
+    }
+    else
+        warn(m, mob_reach(m->kind) > 27 ? 42 : 32);
+}
+
+bool trick_finish(NetParty *p, int j)
+{
+    ArenaMob *m = &p->view.mobs[j];
+    if (m->span != HOWL_SPAN || !trick_howls(m->kind))
+        return false;
+    int slot = free_place(p, j);
+    if (slot < 0)
+        return true;
+    const MobBrain old = p->minds[j];
+    int target = p->target[j];
+    party_add_mob(p, slot, m->kind, mob_level(m), old.home_x, old.home_y);
+    // Aki hívásra jött, az nem hív tovább.
+    p->minds[slot].leashed = old.leashed;
+    p->minds[slot].tricked = true;
+    p->minds[slot].state = MOB_HUNT;
+    p->target[slot] = target;
+    return true;
+}
+
+void trick_hit(NetParty *p, int j, int i)
+{
+    ArenaMob *m = &p->view.mobs[j];
+    MobBrain *mind = &p->minds[j];
+    NetReward *r = &p->view.rewards[i];
+    if (m->kind == MOB_SCORPION)
+        fighter_add_status(&p->heroes[i], STATUS_POISON, 1 + fighter_attack(&p->enemy[j]) / 8, 240);
+    if (m->kind != MOB_GOOSE)
+        return;
+    // A behajtó liba szó szerint veszi a munkáját.
+    int take = 2 + mob_level(m) / 3;
+    if (take > r->garas)
+        take = r->garas;
+    if (!take || mind->purse + take > 250)
+        return;
+    r->garas -= take;
+    mind->purse += take;
+    mind->robbed = i;
+    party_event(p, i, EVENT_ROB);
+}
+
+void trick_refund(NetParty *p, int j)
+{
+    MobBrain *mind = &p->minds[j];
+    NetReward *r = &p->view.rewards[mind->robbed];
+    if (mind->purse && p->view.players[mind->robbed].id)
+        r->garas = fx_clamp(r->garas + mind->purse, 0, GARAS_MAX);
+    mind->purse = 0;
+}
+
+int trick_guard(NetParty *p, int i, int j)
+{
+    const ArenaMob *m = &p->view.mobs[j];
+    const PlayerPacket *a = &p->view.players[i];
+    if (!trick_shelled(m->kind) || p->enemy[j].statuses[STATUS_STUN].frames_left)
+        return 100;
+    if (!m->warning)
+        return 75;
+    int turn = ((fx_heading(a->x - m->x, a->y - m->y) - p->minds[j].face + 16384) & 32767) - 16384;
+    bool behind = turn > 8600 || turn < -8600;
+    party_event(p, i, behind ? EVENT_BEHIND : EVENT_SHELL);
+    return behind ? 220 : 35;
+}
+
+bool trick_lit(const NetParty *p, int j)
+{
+    return p->view.mobs[j].kind == MOB_PUFFER && p->minds[j].tricked;
+}
+
+bool trick_cling(NetParty *p, int j)
+{
+    ArenaMob *m = &p->view.mobs[j];
+    Fighter *f = &p->enemy[j];
+    if (m->kind != MOB_PUFFER)
+        return false;
+    if (!p->minds[j].tricked)
+    {
+        if (f->hp > 0)
+            return false;
+        p->minds[j].tricked = true;
+        warn(m, FUSE_SPAN);
+    }
+    // Amíg ég a kanóc, semmi nem oltja el.
+    f->hp = 1;
+    for (int k = 0; k < STATUS_COUNT; k++)
+        f->statuses[k] = (StatusEffect){ 0 };
+    return true;
+}

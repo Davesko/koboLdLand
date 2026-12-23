@@ -1229,8 +1229,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
         else if(near && !ready) {
-            snprintf(line,sizeof(line),"%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",
-                     ui_name(content_mob(near->kind)->name),near->level);
+            snprintf(line,sizeof(line),"%s%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",mob_elite(near)?"Vén ":"",
+                     ui_name(content_mob(near->kind)->name),mob_level(near));
             text=line;
         }
         else if(inside && party->wave==3) text="Megtisztítva";

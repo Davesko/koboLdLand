@@ -45,3 +45,5 @@ MOB(37, SCARAB, "Borostyánbogár", 13, 26, 135, 14, 14, 190, 62, RARITY_FINE)
 MOB(38, SANDMAGE, "Homokjós", 15, 29, 94, 19, 7, 215, 66, RARITY_FINE)
 MOB(39, RIMEWOLF, "Dérfarkas", 18, 33, 149, 20, 10, 250, 68, RARITY_FINE)
 MOB(40, THUNDERBIRD, "Viharsólyom", 21, 36, 118, 23, 8, 290, 72, RARITY_RARE)
+// 41: világesemény, táborban nem lakik
+MOB(41, MOLE, "Kincsvakond", 3, 50, 95, 5, 4, 260, 100, RARITY_FINE)

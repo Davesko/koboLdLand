@@ -37,6 +37,11 @@ typedef struct
     uint8_t blocked;       // Ennyi próbálkozás óta áll az útjában valami
     uint16_t wait;
     int16_t home_x, home_y, goal_x, goal_y; // 16 egység egy mező
+    // A saját fogásai, lásd tricks.c.
+    bool tricked;          // Amit egy életben egyszer tehet, azt már megtette
+    int16_t face;          // Erre nézett, amikor ütni kezdett
+    uint16_t rest;
+    uint8_t purse, robbed; // Ellopott garas, és hogy kitől
 } MobBrain;
 
 typedef struct
