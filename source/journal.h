@@ -7,7 +7,8 @@
 #include <stdbool.h>
 
 enum { LINE_MAIN, LINE_ROADS, LINE_HUNT, LINE_SQUAD, LINE_VELVET, LINE_GOOSE, LINES };
-#define STAGES 14
+// A főszál fejezeteinek első feladata (content/story.def). A tájak és a csarnokok ehhez nyílnak.
+enum { CH_GREEN = 0, CH_NIGHT = 9, CH_ASH = 18, CH_SAND = 27, CH_JUNGLE = 36, CH_ICE = 45, STAGES = 55 };
 #define KILL_ANY 255
 #define KILL_EVENT 254 // Nem szörny: egy megnyert világesemény számít annak
 
