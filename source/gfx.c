@@ -1,11 +1,19 @@
 #include "gfx.h"
 
+#include <string.h>
+
 #include "atlas.h"
+#include "paint.h"
 
 int32_t gfx_origin[3];
 int gfx_count;
 
 static int texture;
+static int paint_textures[GFX_PAINTERS];
+static uint8_t canvas[GFX_PAINTERS][128 * 64 / 2] ALIGN(4);
+static uint32_t painted[GFX_PAINTERS]; // Melyik oldalakon van festék
+static uint8_t stale;                  // Kinek a textúráját kell kiküldeni
+static int painter = -1;
 static int light_r = 31, light_g = 31, light_b = 31;
 static bool glowing;
 static rgb haze;
@@ -28,15 +36,28 @@ bool gfx_init(void)
 
     glGenTextures(1, &texture);
     glBindTexture(0, texture);
-    return glTexImageNtr2D(GL_RGB256, 128, 128,
-                           TEXGEN_TEXCOORD | GL_TEXTURE_COLOR0_TRANSPARENT,
-                           atlasBitmap, NULL) != 0
-        && glColorTableNtr(atlasPalLen / 2, atlasPal) != 0;
+    if (!glTexImageNtr2D(GL_RGB256, 128, 256, TEXGEN_TEXCOORD | GL_TEXTURE_COLOR0_TRANSPARENT, atlasBitmap, NULL)
+        || !glColorTableNtr(atlasPalLen / 2, atlasPal))
+        return false;
+
+    uint16_t colors[PAINT_COLORS];
+    for (int i = 0; i < PAINT_COLORS; i++)
+        colors[i] = paint_defs[i].color;
+    glGenTextures(GFX_PAINTERS, paint_textures);
+    for (int i = 0; i < GFX_PAINTERS; i++)
+    {
+        glBindTexture(0, paint_textures[i]);
+        if (!glTexImageNtr2D(GL_RGB16, 128, 64, TEXGEN_TEXCOORD | GL_TEXTURE_COLOR0_TRANSPARENT, canvas[i], NULL)
+            || !(i ? glAssignColorTable(0, paint_textures[0]) : glColorTableNtr(PAINT_COLORS, colors)))
+            return false;
+    }
+    return true;
 }
 
 void gfx_exit(void)
 {
     glDeleteTextures(1, &texture);
+    glDeleteTextures(GFX_PAINTERS, paint_textures);
     glDisable(GL_FOG);
 }
 
@@ -144,6 +165,94 @@ void gfx_box(const Box *box, rgb tint)
         }
     }
     glEnd();
+}
+
+// --- Festék ------------------------------------------------------------------
+
+void gfx_paint_set(int who, int place, const uint8_t *art)
+{
+    for (int face = 0; face < PAINT_FACES; face++)
+    {
+        int tile = place * PAINT_FACES + face;
+        uint8_t *to = canvas[who] + (tile >> 3) * PAINT_SIDE * 64 + (tile & 7) * PAINT_ROW;
+        uint8_t any = 0;
+        for (int y = 0; y < PAINT_SIDE; y++, to += 64)
+        {
+            static const uint8_t blank[PAINT_ROW];
+            const uint8_t *from = art ? art + face * PAINT_FACE + y * PAINT_ROW : blank;
+            for (int i = 0; i < PAINT_ROW; i++)
+                any |= from[i];
+            if (memcmp(to, from, PAINT_ROW))
+            {
+                memcpy(to, from, PAINT_ROW);
+                stale |= 1 << who;
+            }
+        }
+        painted[who] = any ? painted[who] | 1u << tile : painted[who] & ~(1u << tile);
+    }
+}
+
+void gfx_paint_upload(void)
+{
+    // Képkockánként egy: így biztosan belefér a VBlank idejébe.
+    for (int i = 0; i < GFX_PAINTERS; i++)
+        if (stale >> i & 1)
+        {
+            stale &= ~(1 << i);
+            glBindTexture(0, paint_textures[i]);
+            glTexImageNtr2D(GL_RGB16, 128, 64, TEXGEN_TEXCOORD | GL_TEXTURE_COLOR0_TRANSPARENT, canvas[i], NULL);
+            return;
+        }
+}
+
+void gfx_paint_use(int who) { painter = who; }
+
+void gfx_paint_box(const Box *box, int place, const int8_t faces[5])
+{
+    if (painter < 0 || !(painted[painter] >> place * PAINT_FACES & ((1 << PAINT_FACES) - 1)))
+        return;
+    // Hajszállal a tárgy lapjai előtt, különben összevillannának.
+    const int lift = 10;
+    int x = box->x * UNIT, z = box->z * UNIT;
+    int w = box->w * UNIT + lift, d = box->d * UNIT + lift;
+    int y0 = box->y * UNIT, y1 = y0 + box->h * UNIT + (box->top ? lift : 0);
+    int tw = box->w * UNIT * box->top / 32 + lift, td = box->d * UNIT * box->top / 32 + lift;
+    v16 bx[4] = { x - w, x + w, x + w, x - w };
+    v16 bz[4] = { z + d, z + d, z - d, z - d };
+    v16 cx[4] = { x - tw, x + tw, x + tw, x - tw };
+    v16 cz[4] = { z + td, z + td, z - td, z - td };
+    static const uint8_t shades[4] = { 28, 22, 25, 30 };
+
+    glBindTexture(0, paint_textures[painter]);
+    glBegin(GL_QUADS);
+    for (int i = 0; i < 5; i++)
+    {
+        int tile = place * PAINT_FACES + faces[i];
+        if (faces[i] < 0 || !(painted[painter] >> tile & 1) || (i == 4 && !box->top))
+            continue;
+        gfx_count++;
+        gfx_color(WHITE, i < 4 ? shades[i] : 31);
+        if (i == 4)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                gfx_uv(tile, k == 1 || k == 2 ? 16 : 0, k < 2 ? 16 : 0);
+                glVertex3v16(cx[k], y1, cz[k]);
+            }
+            continue;
+        }
+        int j = (i + 1) & 3;
+        gfx_uv(tile, 0, 16);
+        glVertex3v16(bx[i], y0, bz[i]);
+        gfx_uv(tile, 16, 16);
+        glVertex3v16(bx[j], y0, bz[j]);
+        gfx_uv(tile, 16, 0);
+        glVertex3v16(cx[j], y1, cz[j]);
+        gfx_uv(tile, 0, 0);
+        glVertex3v16(cx[i], y1, cz[i]);
+    }
+    glEnd();
+    glBindTexture(0, texture);
 }
 
 void gfx_set_billboard(int16_t camera_yaw)

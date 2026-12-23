@@ -39,12 +39,14 @@ static void poke(const char *file, int at, int value)
     fclose(f);
 }
 
+static const KoboldLook plain;
+
 static SaveHero kobold(const char *name, int class_id, int level)
 {
     SaveHero h;
     char text[NAME_LEN];
     name_from(name, text);
-    save_new(&h, text, class_id, 0, 100);
+    save_new(&h, text, class_id, 0, &plain);
     h.carry = carry_new(class_id, level);
     return h;
 }
@@ -88,7 +90,9 @@ static void test_start(void)
         const SaveHero *s = save_hero(0);
         assert(s->carry.level == 1 && s->carry.bar[0] && !s->carry.bar[1]);
         assert(!save_delete(0) == false);
-        save_new(&h, "Kobold\0", content_classes[c].id, ITEM_SWORD, 0);
+        save_new(&h, "Kobold\0", content_classes[c].id, ITEM_SWORD, &plain);
+        assert(item_seed(&h.equipment[SLOT_BODY]) == SEED_RAG && !h.equipment[SLOT_HEAD].base_id);
+        assert(h.style == LOOK_CHOSEN && h.paint.stock[1] == 2 * PAINT_JAR);
         assert(item_valid(&h.equipment[SLOT_WEAPON]) && item_valid(&h.equipment[SLOT_BODY])
                && item_valid(&h.equipment[SLOT_LEGS]) && !h.bag[0].base_id);
     }
@@ -142,10 +146,10 @@ static void test_power(void)
 {
     static const char *const names[] = { "kobold3a.sav", "kobold3b.sav" };
     SaveHero h = *save_hero(2);
-    for (int cut = 0; cut < 2 * 1152; cut += 61)
+    for (int cut = 0; cut < 2 * (int)sizeof(SaveHero); cut += 487)
     {
         int before = save_hero(2)->carry.garas;
-        char old[2][2048];
+        static char old[2][sizeof(SaveHero) + 64];
         int size = size_of(names[0]);
         for (int k = 0; k < 2; k++)
         {
@@ -159,7 +163,7 @@ static void test_power(void)
         // Melyik változott? Annak a vége legyen még a régi.
         for (int k = 0; k < 2; k++)
         {
-            char now[2048];
+            static char now[sizeof(SaveHero) + 64];
             FILE *f = fopen(path(names[k]), "r+b");
             assert(fread(now, 1, size, f) == (size_t)size);
             if (memcmp(now, old[k], size))
@@ -244,14 +248,64 @@ static void test_clean(void)
     assert(save_delete(1));
 }
 
+static uint32_t crc(uint32_t value, const uint8_t *data, int size)
+{
+    value = ~value;
+    while (size--)
+    {
+        value ^= *data++;
+        for (int bit = 0; bit < 8; bit++)
+            value = value & 1 ? value >> 1 ^ 0xedb88320u : value >> 1;
+    }
+    return ~value;
+}
+
+// A festés előtti játékváltozat mentése: rövidebb, és egy bájt a külseje.
+static void test_old(void)
+{
+    enum { OLD = 1136, HEAD = 16 };
+    static uint8_t file[HEAD + OLD];
+    SaveHero h = kobold("Matuzsálem", CLASS_WARRIOR, 30);
+    Rng rng;
+    rng_init(&rng, 8);
+    item_make(&rng, ITEM_PLATE_BODY, 4, 30, &h.equipment[SLOT_BODY]);
+    for (int i = 0; i < SLOT_COUNT; i++)
+        h.equipment[i].affixes[EXTRA_SEED].extra = 0;
+    h.old_look = 2 + 6 * (2 + 3 * (1 + 4 * 1)); // Bozontos, tarajos
+    assert(save_write(1, &h));
+    FILE *f = fopen(path("kobold2a.sav"), "rb");
+    assert(fread(file, 1, sizeof(file), f) == sizeof(file));
+    fclose(f);
+    file[6] = OLD & 255;
+    file[7] = OLD >> 8;
+    uint32_t sum = crc(crc(0, file, 12), file + HEAD, OLD);
+    memcpy(file + 12, &sum, 4);
+    f = fopen(path("kobold2a.sav"), "wb");
+    fwrite(file, 1, sizeof(file), f);
+    fclose(f);
+
+    assert(save_open(folder) && save_state(1) == SAVE_OK);
+    const SaveHero *s = save_hero(1);
+    assert(s->carry.level == 30 && s->style == LOOK_OLD);
+    assert(s->look.skin == 2 && s->look.hair == HAIR_MOHAWK && s->look.ears == EARS_FLOPPY);
+    assert(s->equipment[SLOT_BODY].rarity == 4 && item_seed(&s->equipment[SLOT_BODY]) >= SEED_FIRST);
+    assert(s->paint.stock[1] == 2 * PAINT_JAR && !s->paint.stock[PAINT_COLORS - 1]);
+    // Amit egyszer kapott, az mentés után is ugyanaz marad.
+    h = *s;
+    assert(save_write(1, &h) && save_open(folder) && !memcmp(save_hero(1), &h, sizeof(h)));
+    assert(save_delete(1));
+}
+
 static void test_pieces(void)
 {
     Carry c = carry_new(CLASS_ROGUE, 22), got;
     c.garas = 555;
-    Item worn[SLOT_COUNT] = { 0 }, seen[SLOT_COUNT];
+    Outfit outfit = { .look = { .skin = 3, .nose = NOSE_PIG, .mark_color = 5 }, .faces = 0x1000401 }, seen;
+    Item *worn = outfit.worn;
     Rng rng;
     rng_init(&rng, 1);
     item_make(&rng, ITEM_LEATHER_BODY, 3, 9, &worn[SLOT_BODY]);
+    item_make(&rng, ITEM_SWORD, 2, 9, &worn[SLOT_WEAPON]);
     uint8_t wire[PIECE * PIECES];
     // Minden n. csomag ér csak oda: így is összeáll.
     for (int every = 1; every <= 6; every++)
@@ -260,13 +314,17 @@ static void test_pieces(void)
         bool done = false, looks = false;
         for (int k = 0; k < PIECES * 7 && !(done && looks); k += every)
         {
-            carry_pack(&c, worn, wire);
+            carry_pack(&c, &outfit, wire);
             piece_add(&box, k % PIECES, wire + k % PIECES * PIECE);
             done |= piece_carry(&box, &got);
-            looks |= piece_worn(&box, seen);
+            looks |= piece_outfit(&box, &seen);
         }
         assert(done && looks && !memcmp(&got, &c, sizeof(c)));
-        assert(seen[SLOT_BODY].base_id == ITEM_LEATHER_BODY && seen[SLOT_BODY].rarity == 3 && !seen[SLOT_HEAD].base_id);
+        const Item *body = &seen.worn[SLOT_BODY];
+        assert(body->base_id == ITEM_LEATHER_BODY && body->rarity == 3 && !seen.worn[SLOT_HEAD].base_id);
+        assert(item_seed(body) == item_seed(&worn[SLOT_BODY]));
+        assert(item_seed(&seen.worn[SLOT_WEAPON]) == item_seed(&worn[SLOT_WEAPON]));
+        assert(!memcmp(&seen.look, &outfit.look, sizeof(seen.look)) && seen.faces == outfit.faces);
     }
     // Két állapot keveréke nem megy át.
     PieceBox box = { 0 };
@@ -274,7 +332,7 @@ static void test_pieces(void)
     {
         c.garas = k < 1 ? 1 : 2;
         c.xp = k < 1 ? 5 : 900000;
-        carry_pack(&c, worn, wire);
+        carry_pack(&c, &outfit, wire);
         piece_add(&box, k, wire + k * PIECE);
     }
     assert(!piece_carry(&box, &got) && !box.have);
@@ -295,6 +353,7 @@ int main(void)
     test_power();
     test_broken();
     test_clean();
+    test_old();
     test_pieces();
     char command[64];
     unlink(path("lada_a.sav"));

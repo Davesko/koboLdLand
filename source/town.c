@@ -14,7 +14,7 @@
 #include "world.h"
 
 #define KOBOLD(breed, hair, skin, coat, body, head) \
-    LOOK_KOBOLD, BREED_##breed, HAIR_##hair, skin, coat, body, head
+    LOOK_KOBOLD, BREED_##breed, STYLE_##hair, skin, coat, body, head
 #define THING LOOK_NONE, 0, 0, 0, 0, 0, 0
 #define TOWNSFOLK -1, TRADE_NONE, -1
 #define ONLY_SCENES { { NULL, NULL } } // Csak a content/dialogs.def jelenetei
@@ -90,6 +90,10 @@ const Npc npcs[] = {
       { { "Ez az ősi jel azt jelenti: HATALOM.", "Vagy azt, hogy FÜRDŐ. Kopott volt." },
         { "Rossz helyre ne véss vonalat.", "A sógorom azóta tyúk." },
         { "A rúna örök igazságot mond.", "Ezt a kocsmaajtóról másoltam." } } },
+    { "Pacás Pista", 88, 57, KOBOLD(SHAGGY, BEANIE, 5, 1, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_PAINT, -1,
+      { { "Ne dőlj neki. Az is friss. Az is.", "Az nem festék, az a kecske." },
+        { "A Hősvér? Nem, azt nem árulom.", "Az a másik fickóban van. Szedd ki." },
+        { "Kifestettem az egész házamat.", "Kiderült, hogy a szomszédé." } } },
     { "Zaftos Gizi", 62, 54, KOBOLD(SHAGGY, MOHAWK, 1, 2, ITEM_LEATHER_BODY, 0), -1, TRADE_MASTER + PROF_COOK, -1,
       { { "Mi van benne? Hús.", "Ne kérdezd, kié volt." },
         { "Aki az én főztömet túléli,", "azt már semmi nem öli meg." },
@@ -329,7 +333,7 @@ const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 enum { SECRETS = 8 };
 
 static bool master(int trade) { return trade > TRADE_MASTER && trade < TRADE_SHOP; }
-static bool seller(int trade) { return trade == TRADE_PETS || trade >= TRADE_SHOP; }
+static bool seller(int trade) { return trade == TRADE_PETS || trade == TRADE_PAINT || trade >= TRADE_SHOP; }
 
 static const Npc *open;
 static uint8_t secrets;
@@ -461,7 +465,8 @@ int town_confirm(void)
         return UPGRADE;
     if (seller(open->trade))
     {
-        market_open(open->trade == TRADE_PETS ? MARKET_PETS : open->trade - TRADE_SHOP);
+        market_open(open->trade == TRADE_PETS ? MARKET_PETS : open->trade == TRADE_PAINT ? MARKET_PAINT
+                    : open->trade - TRADE_SHOP);
         return -1;
     }
     if (master(open->trade))
@@ -542,10 +547,12 @@ void town_panel(int local)
     }
     else if (seller(open->trade))
     {
-        bool pets = open->trade == TRADE_PETS;
-        label(12, 66, GOLD, pets ? "Hátasok és kísérők" : shop_name(open->trade - TRADE_SHOP));
-        label(12, 82, MUTE, pets ? "Földön járók, repülők, hasznos társak." : "Tíz tárgy, mindegyik szinthez kötve.");
-        label(12, 98, MINT, pets ? "A gyorsabb hátas drágább." : "A szám a tárgy szintje, alatta az ára.");
+        bool pets = open->trade == TRADE_PETS, paint = open->trade == TRADE_PAINT;
+        label(12, 66, GOLD, pets ? "Hátasok és kísérők" : paint ? "Festékek tégelyben" : shop_name(open->trade - TRADE_SHOP));
+        label(12, 82, MUTE, pets ? "Földön járók, repülők, hasznos társak."
+              : paint ? "Páncélra, sisakra, csizmára, pajzsra." : "Tíz tárgy, mindegyik szinthez kötve.");
+        label(12, 98, MINT, pets ? "A gyorsabb hátas drágább."
+              : paint ? "Festeni a Táska lapon, a babára bökve." : "A szám a tárgy szintje, alatta az ára.");
         button = "A   Mutasd az árut";
     }
     else if (master(open->trade))
@@ -636,7 +643,8 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
     int16_t yaw = npc->shape == LOOK_CHEST ? 0 : fx_heading(face_x - x, face_z - z);
     if (npc->shape == LOOK_KOBOLD)
     {
-        KoboldLook look = { npc->breed, npc->hair, npc->skin, npc->coat };
+        int number = npc - npcs;
+        KoboldLook look = look_folk(npc->breed, npc->hair, npc->skin, number + npc->coat);
         Item worn[SLOT_COUNT] = { 0 };
         worn[SLOT_BODY] = (Item){ .base_id = npc->body, .rarity = npc->line >= 0 ? RARITY_HEROIC : 0 };
         worn[SLOT_HEAD].base_id = npc->head;
@@ -644,6 +652,9 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
             worn[SLOT_WEAPON].base_id = ITEM_HAMMER;
         if (master(npc->trade))
             worn[SLOT_BODY].rarity = RARITY_RARE;
+        for (int i = 0; i < SLOT_COUNT; i++)
+            if (worn[i].base_id)
+                item_set_seed(&worn[i], number * 13 + i);
         kobold_draw(&look, worn, &(KoboldPose){ 0 }, x, y, z, yaw, frame + npc->x * 37);
         return;
     }

@@ -52,7 +52,7 @@ _Static_assert(SAVE_BAG == BAG_MAX, "A táska mérete a mentés része");
 void hero_load(Hero *hero, const SaveHero *saved)
 {
     const Carry *c = &saved->carry;
-    hero->look = hero_look(saved->look);
+    hero->look = saved->look;
     hero->progress = (Progress){ c->class_id, c->level, c->xp };
     hero->potions = c->potions;
     hero->bag_size = saved->bag_size;
@@ -64,11 +64,6 @@ void hero_load(Hero *hero, const SaveHero *saved)
     Stats stats;
     hero_stats(hero, NULL, &stats);
     fighter_init(&hero->fighter, &stats, hero->progress.level);
-}
-
-KoboldLook hero_look(int look)
-{
-    return (KoboldLook){ look / 72 % 3, look / 6 % 3, look % 6, look / 18 % 4 };
 }
 
 int hero_item_level(const Item *item)

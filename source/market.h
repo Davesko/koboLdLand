@@ -7,7 +7,7 @@
 #include "hero.h"
 #include "shops.h"
 
-enum { MARKET_PETS = SHOP_COUNT, MARKET_STABLE }; // Előttük a SHOP_ azonosítók
+enum { MARKET_PETS = SHOP_COUNT, MARKET_STABLE, MARKET_PAINT }; // Előttük a SHOP_ azonosítók
 
 void market_open(int kind);
 bool market_shown(void);

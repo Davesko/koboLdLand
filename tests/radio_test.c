@@ -93,17 +93,32 @@ static void frame(NetPosition at[NET_MAX_PLAYERS])
 
 enum { JOINED_BY = 400, PURCHASE = 500, QUIET = 700, BACK = 1000, GONE = 1300, END = 1800 };
 
+// Két oldalán festett felső, hogy a darabokból kelljen összerakni.
+static const uint8_t *drawing(int seed)
+{
+    static uint8_t art[PAINT_BYTES];
+    memset(art, 0, sizeof(art));
+    for (int i = 0; i < PAINT_SIDE * PAINT_SIDE; i++)
+    {
+        paint_put(art, FACE_FRONT, i % PAINT_SIDE, i / PAINT_SIDE, i * seed % 13);
+        paint_put(art, FACE_EXTRA, i % PAINT_SIDE, i / PAINT_SIDE, i * seed % 7);
+    }
+    return art;
+}
+
 static void host(void)
 {
     SaveHero h;
-    save_new(&h, "Gazda\0\0", CLASS_WARRIOR, ITEM_SWORD, 5);
+    save_new(&h, "Gazda\0\0", CLASS_WARRIOR, ITEM_SWORD, &(KoboldLook){ .skin = 5, .horns = HORNS_RAM });
     h.carry = carry_new(CLASS_WARRIOR, 20);
     h.carry.garas = 1000;
-    net_character(h.name, h.look, &h.equipment[0], &h.carry, 77);
+    net_character(h.name, &h.look, &h.equipment[0], &h.carry, 77);
     net_gear(h.equipment, false);
+    net_art(PAINT_HEAD, NULL);
+    net_art(PAINT_BODY, drawing(3));
     net_host();
     NetPosition at[3] = { { 68 * 16, 48 * 16 } };
-    bool seen = false;
+    bool seen = false, painted = false;
     for (int f = 0; f < END; f++)
     {
         on_air = f < GONE;
@@ -115,13 +130,14 @@ static void host(void)
             assert(r->progress.level == 7 && r->garas >= 320 && r->rarity == RARITY_RARE);
             assert(!memcmp(party.view.players[1].name, "Bof\x80\0\0\0", 8));
         }
-        seen |= party.view.players[1].id && net_worn(1)[SLOT_BODY].base_id == ITEM_MAIL_BODY
-                && net_worn(1)[SLOT_BODY].rarity == RARITY_HEROIC;
+        seen |= party.view.players[1].id && net_outfit(1)->worn[SLOT_BODY].base_id == ITEM_MAIL_BODY
+                && net_outfit(1)->worn[SLOT_BODY].rarity == RARITY_HEROIC && net_outfit(1)->look.nose == NOSE_TRUNK;
+        painted |= !memcmp(net_paint(1, PAINT_BODY), drawing(7), PAINT_BYTES);
         if (f > BACK - 60 && f < BACK - 20)
             assert(!party.view.players[1].id); // A csendes társ kiesett
         assert(party.view.rewards[0].progress.level == 20 || !party.view.players[0].id);
     }
-    assert(seen && party.view.bond >= 44);
+    assert(seen && (painted || lost_every <= 3) && party.view.bond >= 44);
 }
 
 static void client(void)
@@ -129,7 +145,7 @@ static void client(void)
     SaveHero h;
     Rng dice;
     rng_init(&dice, 6);
-    save_new(&h, "Bof\x80\0\0\0", CLASS_SHAMAN, ITEM_STAFF, 9);
+    save_new(&h, "Bof\x80\0\0\0", CLASS_SHAMAN, ITEM_STAFF, &(KoboldLook){ .skin = 9, .nose = NOSE_TRUNK });
     item_make(&dice, ITEM_STAFF, RARITY_RARE, 6, &h.equipment[SLOT_WEAPON]);
     item_make(&dice, ITEM_MAIL_BODY, RARITY_HEROIC, 6, &h.equipment[SLOT_BODY]);
     h.carry = carry_new(CLASS_SHAMAN, 7);
@@ -138,12 +154,13 @@ static void client(void)
     h.carry.potions = 1;
     h.carry.bond = 44;
     h.carry.journal.stage[LINE_MAIN] = 2;
-    net_character(h.name, h.look, &h.equipment[0], &h.carry, 5);
+    net_character(h.name, &h.look, &h.equipment[0], &h.carry, 5);
     net_gear(h.equipment, false);
+    net_art(PAINT_BODY, drawing(7));
     net_scan();
     NetPosition at[3] = { [1] = { 69 * 16, 48 * 16 } };
     at[0] = at[1];
-    bool lost = false;
+    bool lost = false, painted = false;
     for (int f = 0; f < END; f++)
     {
         on_air = f < QUIET || f >= BACK; // Közben hallgat, a gazda kiejti
@@ -163,8 +180,11 @@ static void client(void)
         assert(c->level == 7 && c->xp == 123 && c->journal.stage[LINE_MAIN] == 2 && c->bond >= 44);
         assert(c->garas <= 345 && c->garas >= 295 && (f % 100 || c->garas == 345 - 25 * bought));
         lost |= state == NET_LOST;
+        painted |= local_slot == 1 && net_outfit(0)->look.horns == HORNS_RAM
+                   && !memcmp(net_paint(0, PAINT_BODY), drawing(3), PAINT_BYTES);
     }
-    assert(lost && net_carry()->potions == 3 && party.view.rewards[local_slot].rarity == RARITY_RARE);
+    // Ha szabályosan elvész minden n., a rajz csak percek alatt ér át.
+    assert((painted || lost_every <= 3) && lost && net_carry()->potions == 3 && party.view.rewards[local_slot].rarity == RARITY_RARE);
 }
 
 int main(void)

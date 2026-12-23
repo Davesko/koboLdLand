@@ -1,35 +1,12 @@
-// A kobold kinézete és kirajzolása. A viselt tárgyak látszanak rajta.
+// A kobold kirajzolása: a külseje (look.h) és a viselt tárgyai (gear.h).
 
 #ifndef KOBOLD_H
 #define KOBOLD_H
 
 #include <nds.h>
 
+#include "look.h"
 #include "loot.h"
-
-typedef enum
-{
-    BREED_HORNED, // Gyíkszerű, szarvas
-    BREED_SHAGGY, // Kutyaszerű, lógó fülű
-    BREED_EARED,  // Manószerű, nagy fülű
-    BREED_COUNT
-} BreedId;
-
-typedef enum
-{
-    HAIR_BEANIE,
-    HAIR_DREADS,
-    HAIR_MOHAWK,
-    HAIR_COUNT
-} HairId;
-
-#define SKIN_COUNT 6
-
-// Ezt választja a játékos. A többit a felszerelés adja.
-typedef struct
-{
-    uint8_t breed, hair, skin, coat;
-} KoboldLook;
 
 typedef struct
 {
@@ -48,9 +25,13 @@ typedef struct
 #define ROLL_FRAMES   24
 
 rgb rarity_color(int rarity);
-// Világkoordináta, a talp közepe. A frame a tétlen ringatózáshoz kell.
+// Világkoordináta, a talp közepe. A frame a tétlen ringatózáshoz kell. A
+// festéke azé, akit a gfx_paint_use() utoljára beállított.
 void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
                  const KoboldPose *pose, int32_t x, int32_t y, int32_t z,
                  int16_t yaw, int frame);
+// Csak a feje, a nyaka helyén álló mátrixszal. A kobold_head.c-ben van.
+void kobold_head(const KoboldLook *look, const Item *head);
+int kobold_skin_tile(const KoboldLook *look);
 
 #endif

@@ -45,6 +45,7 @@ void kobold_draw(const KoboldLook *l, const Item *e, const KoboldPose *p, int32_
 {
     (void)l; (void)e; (void)p; (void)x; (void)y; (void)z; (void)yaw; (void)f;
 }
+void ui_color(int i, uint16_t c) { (void)i; (void)c; }
 void wood(int y, int h) { (void)y; (void)h; screen[0] = 0; }
 void card(int x, int y, int w, int h, int c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
 void label(int x, int y, int c, const char *text)
@@ -218,6 +219,12 @@ static void test_flow(void)
         town_close();
         CHECK(market < 0, "a pult is bezárul");
     }
+
+    // A festékes is a saját pultját nyitja.
+    town_open(find("Pacás Pista"));
+    play();
+    CHECK(town_confirm() == -1 && market == MARKET_PAINT, "festékek");
+    town_close();
 
     // Bódog csak a bánya után ül be a kocsmába.
     const Npc *bodog = find("Pernye Bódog");

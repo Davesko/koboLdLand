@@ -2,6 +2,12 @@
 
 #include <string.h>
 
+void item_set_seed(Item *item, uint32_t mix)
+{
+    mix = (mix ^ mix >> 15) * 0x2c1b3c6du;
+    item->affixes[EXTRA_SEED].extra = SEED_FIRST + (mix >> 8) % (256 - SEED_FIRST);
+}
+
 void item_make(Rng *rng, int base_id, int rarity, int level, Item *out)
 {
     memset(out, 0, sizeof(*out));
@@ -13,6 +19,8 @@ void item_make(Rng *rng, int base_id, int rarity, int level, Item *out)
     out->base_id = base_id;
     out->rarity = rarity;
     out->level = level;
+    // Csak belenéz a sorozatba: a külső nem változtat azon, mi esik legközelebb.
+    item_set_seed(out, rng->state + base_id * 977);
 
     // Sorban végigmegyünk a tulajdonságokon, és mindegyiket akkora eséllyel
     // vesszük fel, hogy pont elég legyen. Így egyik sem szerepelhet kétszer.
@@ -49,7 +57,9 @@ bool item_valid(const Item *item)
             return false;
         int stat, value;
         bool scales;
-        if (affix->extra && (i > EXTRA_GEM || !item_extra(affix->extra, &stat, &value, &scales)))
+        if (i == EXTRA_SEED || !affix->extra)
+            continue;
+        if (i == EXTRA_PAINT ? affix->extra > ITEM_ART_MAX : !item_extra(affix->extra, &stat, &value, &scales))
             return false;
     }
     return true;
@@ -57,7 +67,7 @@ bool item_valid(const Item *item)
 
 void item_keep_extras(Item *item, const Item *old)
 {
-    for (int i = EXTRA_RUNE; i <= EXTRA_GEM; i++)
+    for (int i = 0; i < ITEM_AFFIX_MAX; i++)
         item->affixes[i].extra = old->affixes[i].extra;
 }
 
@@ -78,7 +88,7 @@ void item_add_stats(const Item *item, Stats *stats)
             stats->value[affix->stat] += item->affixes[i].value;
         int stat, value;
         bool scales;
-        if (item_extra(item->affixes[i].extra, &stat, &value, &scales))
+        if (i <= EXTRA_GEM && item_extra(item->affixes[i].extra, &stat, &value, &scales))
             stats->value[stat] += scales ? scale_by_level(value, item->level) : value;
     }
 }

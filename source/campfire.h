@@ -7,7 +7,7 @@
 #include "camera.h"
 #include "input.h"
 
-typedef enum { CAMP_NONE, CAMP_PLAY, CAMP_NEW, CAMP_DELETE, CAMP_BACK } CampAction;
+typedef enum { CAMP_NONE, CAMP_PLAY, CAMP_NEW, CAMP_DELETE, CAMP_BACK, CAMP_RESTYLE } CampAction;
 
 void campfire_open(int slot); // -1: az első karakter
 int campfire_slot(void);

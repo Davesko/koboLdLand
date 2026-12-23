@@ -66,7 +66,7 @@ typedef struct {
     uint16_t attack, zone;
     uint8_t class_id, pet; // pet: PET_BYTE, lásd pets.h
     uint16_t sequence;
-    uint8_t weapon, look, action, pose;
+    uint8_t weapon, page, action, pose; // page: 0 a karakter, 1+ a festése, lásd piece
     int16_t yaw, height;
     int16_t gear[STAT_COUNT];
     uint8_t quality, revision;
@@ -77,7 +77,9 @@ typedef struct {
     uint8_t craft;        // Mesterség + rang * 16
     uint8_t work;         // WORK_
     uint8_t arg, arg2;    // A mesterségek műveleteihez, lásd craft_net.c
-    uint8_t part, piece[PIECE]; // A karakter egy darabja, lásd carry.h
+    // A 0. lapon a karakter egy darabja, lásd carry.h. A többin a festése: a cím
+    // (page - 1) * 256 + part, darabonként négy bájt a PAINT_ helyek oldalain.
+    uint8_t part, piece[PIECE];
 } PlayerPacket;
 
 typedef struct {
@@ -191,9 +193,11 @@ bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
 // A választott karakter. A seed a véletlen magja, minden induláskor más legyen.
-void net_character(const char name[8], int look, const Item *weapon, const Carry *carry, uint32_t seed);
+void net_character(const char name[8], const KoboldLook *look, const Item *weapon, const Carry *carry, uint32_t seed);
 const Carry *net_carry(void);        // A saját állásom, az utolsó, amit a gazda visszaigazolt
-const Item *net_worn(int slot);      // Egy társ viselt tárgyainak képe, SLOT_COUNT darab
+const Outfit *net_outfit(int slot);  // Ahogy egy társ kinéz. Az id nélküli hely üres
+const uint8_t *net_paint(int slot, int place); // Egy társ festése, PAINT_BYTES
+void net_art(int place, const uint8_t *art);   // A sajátom, NULL: festetlen
 void net_gear(const Item *items, bool swapped);
 void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool change_zone);

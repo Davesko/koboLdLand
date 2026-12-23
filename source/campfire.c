@@ -10,6 +10,7 @@
 #include "hero.h"
 #include "menu_style.h"
 #include "names.h"
+#include "paint.h"
 #include "save.h"
 #include "world.h"
 
@@ -17,6 +18,9 @@
 #define FIRE_Z (FX(1) * 48 + FX(0.8))
 
 static int slot;
+
+// A festés előtti mentések koboldja egyszer átszabhatja magát.
+static bool may_restyle(void) { return save_state(slot) == SAVE_OK && save_hero(slot)->style == LOOK_OLD; }
 
 static bool taken(int i) { return save_state(i) != SAVE_EMPTY; }
 
@@ -53,6 +57,8 @@ CampAction campfire_update(const Input *in)
             else
                 slot = i;
         }
+        else if (y >= 92 && y < 108 && may_restyle())
+            k |= KEY_SELECT;
         else if (y >= 28 && y < 106)
             k |= x < 50 ? KEY_LEFT : x >= 206 ? KEY_RIGHT : 0;
     }
@@ -62,6 +68,8 @@ CampAction campfire_update(const Input *in)
         move(1);
     if (k & KEY_B)
         return CAMP_BACK;
+    if (k & KEY_SELECT && may_restyle())
+        return CAMP_RESTYLE;
     if (k & KEY_Y)
         return save_free() >= 0 ? CAMP_NEW : CAMP_NONE;
     if (k & KEY_X && taken(slot))
@@ -98,7 +106,15 @@ void campfire_draw(int frame)
         { 0, 2, 0, 3, 4, 13, 30, TILE_LOG, TILE_LOG, TILE_LOG },
     };
     static const Box trunk[] = { { 0, 0, 0, 10, 6, 5, 28, TILE_BARK, TILE_BARK, TILE_LOG } };
-    static const KoboldLook grey = { 0, 0, 5, 3 };
+    static const KoboldLook grey = { .skin = 5, .eyes = 2 };
+    // Képkockánként egy kobold festése: úgyis csak ritkán változik.
+    int painter = frame % SAVE_SLOTS;
+    for (int place = 0; place < PAINT_PLACES; place++)
+    {
+        const SaveHero *h = save_hero(painter);
+        gfx_paint_set(painter, place, save_state(painter) == SAVE_OK
+                      ? paint_art_in(&h->paint, &h->equipment[paint_slot(place)]) : NULL);
+    }
     int32_t ground = world_height(FIRE_X, FIRE_Z);
     int flicker = sinLerp(frame * 1700 & 32767) / 2048;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(6));
@@ -136,8 +152,10 @@ void campfire_draw(int frame)
             z += (FIRE_Z + FX(1) - z) / 5;
             y = world_height(x, z);
         }
-        KoboldLook look = save_state(i) == SAVE_OK ? hero_look(h->look) : grey;
+        KoboldLook look = save_state(i) == SAVE_OK ? h->look : grey;
+        gfx_paint_use(i);
         kobold_draw(&look, h->equipment, &pose, x, y, z, yaw, frame + i * 53);
+        gfx_paint_use(-1);
         if (chosen)
         {
             gfx_glow(true);
@@ -194,7 +212,9 @@ void campfire_panel(void)
             snprintf(text, sizeof(text), "Nincs mestersége, %d garas", h->carry.garas);
         ui_text_center(128, 66, text, MINT, false);
         const char *place = h->x ? world_place_name(h->x, h->z) : "Alsókorty";
-        ui_text_center(128, 81, place, MUTE, false);
+        ui_text_center(128, 80, place, MUTE, false);
+        if (may_restyle())
+            ui_text_center(128, 92, "SELECT  Új külső, egyszer ingyen", GOLD, false);
     }
     else if (state != SAVE_EMPTY)
     {

@@ -1,0 +1,264 @@
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "nds.h"
+
+typedef struct { double m[16]; } Mat; // Oszlopvektorokhoz, soronként
+typedef struct { double x, y, z, w, u, v; int r, g, b; } Vertex;
+typedef struct { int type, w, h, colors; uint8_t *data; uint16_t palette[256]; } Texture;
+
+int preview_polygons;
+uint16_t BG_PALETTE_SUB[256];
+uint16_t preview_sub[256 * 256 / 2];
+
+static Mat view, projection, stack[32], unused;
+static int depth_of, mode = GL_MODELVIEW;
+static Texture textures[32];
+static int texture_count = 1, bound;
+static uint32_t format;
+static Vertex quad[4], now;
+static int corners;
+static int width, height;
+static uint8_t *pixels;
+static double *depths;
+
+static Mat identity(void)
+{
+    Mat r = { { 0 } };
+    for (int i = 0; i < 4; i++)
+        r.m[i * 5] = 1;
+    return r;
+}
+
+static Mat times(Mat a, Mat b)
+{
+    Mat r;
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
+        {
+            r.m[i * 4 + j] = 0;
+            for (int k = 0; k < 4; k++)
+                r.m[i * 4 + j] += a.m[i * 4 + k] * b.m[k * 4 + j];
+        }
+    return r;
+}
+
+static Mat *current(void) { return mode == GL_MODELVIEW ? &view : mode == GL_PROJECTION ? &projection : &unused; }
+static double angle_of(int a) { return a * 2 * M_PI / 32768; }
+
+void glMatrixMode(int m) { mode = m; }
+void glPolyFmt(uint32_t f) { format = f; }
+void glLoadIdentity(void) { *current() = identity(); }
+
+void glPushMatrix(void)
+{
+    if (depth_of == 31) // A valódi verem is ekkora
+        abort();
+    stack[depth_of++] = view;
+}
+
+void glPopMatrix(int count)
+{
+    depth_of -= count;
+    view = stack[depth_of];
+}
+
+void glTranslatef32(int x, int y, int z)
+{
+    Mat t = identity();
+    t.m[3] = x / 4096.0, t.m[7] = y / 4096.0, t.m[11] = z / 4096.0;
+    *current() = times(*current(), t);
+}
+
+void glScalef32(int x, int y, int z)
+{
+    Mat t = identity();
+    t.m[0] = x / 4096.0, t.m[5] = y / 4096.0, t.m[10] = z / 4096.0;
+    *current() = times(*current(), t);
+}
+
+static void rotate(int a, int b, int angle)
+{
+    Mat t = identity();
+    double s = sin(angle_of(angle)), c = cos(angle_of(angle));
+    t.m[a * 5] = t.m[b * 5] = c;
+    t.m[a * 4 + b] = -s, t.m[b * 4 + a] = s;
+    *current() = times(*current(), t);
+}
+
+void glRotateXi(int a) { rotate(1, 2, a); }
+void glRotateYi(int a) { rotate(2, 0, a); }
+void glRotateZi(int a) { rotate(0, 1, a); }
+int sinLerp(int a) { return (int)lround(sin(angle_of(a)) * 4096); }
+int cosLerp(int a) { return (int)lround(cos(angle_of(a)) * 4096); }
+
+void gluPerspectivef32(int fovy, int aspect, int near, int far)
+{
+    double f = 1 / tan(angle_of(fovy) / 2), n = near / 4096.0, z = far / 4096.0;
+    Mat p = { { f / (aspect / 4096.0), 0, 0, 0, 0, f, 0, 0, 0, 0, (z + n) / (n - z), 2 * z * n / (n - z), 0, 0, -1, 0 } };
+    projection = p;
+}
+
+void gluLookAtf32(int ex, int ey, int ez, int x, int y, int z, int ux, int uy, int uz)
+{
+    double f[3] = { x - ex, y - ey, z - ez }, u[3] = { ux, uy, uz }, s[3], t[3];
+    double l = sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+    for (int i = 0; i < 3; i++)
+        f[i] /= l;
+    s[0] = f[1] * u[2] - f[2] * u[1], s[1] = f[2] * u[0] - f[0] * u[2], s[2] = f[0] * u[1] - f[1] * u[0];
+    l = sqrt(s[0] * s[0] + s[1] * s[1] + s[2] * s[2]);
+    for (int i = 0; i < 3; i++)
+        s[i] /= l;
+    t[0] = s[1] * f[2] - s[2] * f[1], t[1] = s[2] * f[0] - s[0] * f[2], t[2] = s[0] * f[1] - s[1] * f[0];
+    Mat m = { { s[0], s[1], s[2], 0, t[0], t[1], t[2], 0, -f[0], -f[1], -f[2], 0, 0, 0, 0, 1 } };
+    view = times(view, m);
+    glTranslatef32(-ex, -ey, -ez);
+}
+
+void glGenTextures(int n, int *names)
+{
+    for (int i = 0; i < n; i++)
+        names[i] = texture_count++;
+}
+
+void glDeleteTextures(int n, int *names) { (void)n; (void)names; }
+
+int glBindTexture(int target, int name)
+{
+    (void)target;
+    bound = name;
+    return 1;
+}
+
+int glTexImageNtr2D(int type, int w, int h, int param, const void *data, const void *ext)
+{
+    (void)param; (void)ext;
+    Texture *t = &textures[bound];
+    int size = type == GL_RGB16 ? w * h / 2 : w * h;
+    t->type = type, t->w = w, t->h = h;
+    t->data = realloc(t->data, size);
+    memcpy(t->data, data, size);
+    return 1;
+}
+
+int glColorTableNtr(size_t count, const void *table)
+{
+    memcpy(textures[bound].palette, table, count * 2);
+    return 1;
+}
+
+int glAssignColorTable(int target, int name)
+{
+    (void)target;
+    memcpy(textures[bound].palette, textures[name].palette, sizeof(textures[0].palette));
+    return 1;
+}
+
+void glColor(rgb c) { now.r = c & 31, now.g = c >> 5 & 31, now.b = c >> 10 & 31; }
+void glTexCoord2t16(t16 u, t16 v) { now.u = u / 16.0, now.v = v / 16.0; }
+void glBegin(int m) { (void)m; corners = 0; }
+void glEnd(void) { }
+
+static void triangle(const Vertex *a, const Vertex *b, const Vertex *c)
+{
+    double area = (b->x - a->x) * (c->y - a->y) - (b->y - a->y) * (c->x - a->x);
+    if (fabs(area) < 1e-9)
+        return;
+    int x0 = fmax(0, floor(fmin(a->x, fmin(b->x, c->x)))), x1 = fmin(width - 1, ceil(fmax(a->x, fmax(b->x, c->x))));
+    int y0 = fmax(0, floor(fmin(a->y, fmin(b->y, c->y)))), y1 = fmin(height - 1, ceil(fmax(a->y, fmax(b->y, c->y))));
+    const Texture *t = &textures[bound];
+    int alpha = format >> 16 & 31;
+    for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++)
+        {
+            double px = x + 0.5, py = y + 0.5;
+            double p = ((b->x - px) * (c->y - py) - (b->y - py) * (c->x - px)) / area;
+            double q = ((c->x - px) * (a->y - py) - (c->y - py) * (a->x - px)) / area, r = 1 - p - q;
+            if (p < 0 || q < 0 || r < 0)
+                continue;
+            double w = p / a->w + q / b->w + r / c->w; // 1/w
+            double *z = &depths[y * width + x];
+            if (w <= *z)
+                continue;
+            int u = (int)((p * a->u / a->w + q * b->u / b->w + r * c->u / c->w) / w);
+            int v = (int)((p * a->v / a->w + q * b->v / b->w + r * c->v / c->w) / w);
+            u = u < 0 ? 0 : u >= t->w ? t->w - 1 : u;
+            v = v < 0 ? 0 : v >= t->h ? t->h - 1 : v;
+            int index = t->type == GL_RGB16 ? t->data[(v * t->w + u) / 2] >> (u & 1) * 4 & 15 : t->data[v * t->w + u];
+            if (!index)
+                continue;
+            int texel = t->palette[index], tint[3] = { a->r, a->g, a->b };
+            uint8_t *out = &pixels[(y * width + x) * 3];
+            for (int k = 0; k < 3; k++)
+            {
+                int value = (texel >> k * 5 & 31) * tint[k] * 255 / 961;
+                out[k] = alpha == 31 ? value : out[k] + (value - out[k]) * alpha / 31;
+            }
+            if (alpha == 31)
+                *z = w;
+        }
+}
+
+void glVertex3v16(v16 x, v16 y, v16 z)
+{
+    double in[4] = { x / 4096.0, y / 4096.0, z / 4096.0, 1 }, out[4] = { 0 };
+    Mat m = times(projection, view);
+    for (int i = 0; i < 4; i++)
+        for (int k = 0; k < 4; k++)
+            out[i] += m.m[i * 4 + k] * in[k];
+    Vertex *v = &quad[corners++];
+    *v = now;
+    v->w = out[3];
+    v->x = (out[0] / out[3] + 1) * width / 2;
+    v->y = (1 - out[1] / out[3]) * height / 2;
+    if (corners < 4)
+        return;
+    corners = 0;
+    for (int i = 0; i < 4; i++)
+        if (quad[i].w < 0.05)
+            return;
+    double area = 0;
+    for (int i = 0; i < 4; i++)
+        area += quad[i].x * quad[(i + 1) & 3].y - quad[(i + 1) & 3].x * quad[i].y;
+    if (area >= 0 && !(format & 64)) // Háttal áll
+        return;
+    preview_polygons++;
+    triangle(&quad[0], &quad[1], &quad[2]);
+    triangle(&quad[0], &quad[2], &quad[3]);
+}
+
+void preview_clear(int w, int h, uint32_t color)
+{
+    width = w, height = h;
+    pixels = realloc(pixels, w * h * 3);
+    depths = realloc(depths, w * h * sizeof(*depths));
+    for (int i = 0; i < w * h; i++)
+    {
+        for (int k = 0; k < 3; k++)
+            pixels[i * 3 + k] = color >> (16 - k * 8);
+        depths[i] = 0;
+    }
+    preview_polygons = 0;
+}
+
+static void save(const char *path, const uint8_t *data, int w, int h)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        abort();
+    fprintf(f, "P6 %d %d 255\n", w, h);
+    fwrite(data, 3, w * h, f);
+    fclose(f);
+}
+
+void preview_save(const char *path) { save(path, pixels, width, height); }
+
+void preview_save_sub(const char *path)
+{
+    static uint8_t out[256 * 192 * 3];
+    for (int i = 0; i < 256 * 192; i++)
+        for (int k = 0; k < 3; k++)
+            out[i * 3 + k] = (BG_PALETTE_SUB[((uint8_t *)preview_sub)[i]] >> k * 5 & 31) * 255 / 31;
+    save(path, out, 256, 192);
+}

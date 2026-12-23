@@ -6,6 +6,7 @@
 #define CARRY_H
 
 #include "journal.h"
+#include "look.h"
 #include "loot.h"
 #include "skills.h"
 
@@ -30,11 +31,19 @@ Carry carry_new(int class_id, int level); // Alap képességekkel
 // Mentésből vagy hálózatról jött adat rendbe tétele. Sosem utasít el.
 void carry_clean(Carry *carry, int class_id);
 
+// Ami a társakból látszik. A faces a festett oldalak maszkja, lásd a net modult.
+typedef struct
+{
+    KoboldLook look;
+    Item worn[SLOT_COUNT]; // Csak típus, ritkaság és külső, a fegyvernek csak a külseje
+    uint32_t faces;
+} Outfit;
+
 // A darabok száma prím, így akkor is mind odaér, ha a gazda csak minden n.
 // csomagot kapja el.
-#define PIECE      3
-#define PIECES     19
-#define PIECE_WORN 14 // Innen a viselt tárgyak képe, ezt a társak is olvassák
+#define PIECE      4
+#define PIECES     23
+#define PIECE_WORN 11 // Innen a külseje, ezt a társak is olvassák
 
 typedef struct
 {
@@ -42,10 +51,10 @@ typedef struct
     uint8_t data[PIECE * PIECES];
 } PieceBox;
 
-void carry_pack(const Carry *carry, const Item worn[SLOT_COUNT], uint8_t out[PIECE * PIECES]);
+void carry_pack(const Carry *carry, const Outfit *outfit, uint8_t out[PIECE * PIECES]);
 void piece_add(PieceBox *box, int part, const uint8_t bytes[PIECE]);
 // Igaz, ha mind megjött és ép. Hibásnál elölről kezdi a gyűjtést.
 bool piece_carry(PieceBox *box, Carry *out);
-bool piece_worn(PieceBox *box, Item worn[SLOT_COUNT]); // Csak típus és ritkaság, fegyver nélkül
+bool piece_outfit(PieceBox *box, Outfit *outfit);
 
 #endif

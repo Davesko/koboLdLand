@@ -626,12 +626,12 @@ def held(paint):
 BONE = (240, 224, 176)
 DOLL = [
     doll_base,
-    lambda d: (d.polygon([(5, 8), (2, 1), (8, 7)], fill=BONE), d.polygon([(18, 8), (21, 1), (15, 7)], fill=BONE)),
+    lambda d: (d.polygon([(5, 8), (2, 1), (8, 7)], fill=P[2]), d.polygon([(18, 8), (21, 1), (15, 7)], fill=P[2]), d.line((5, 7, 3, 2), fill=P[3])),
     lambda d: (rect(d, 2, 8, 3, 9, P[1]), rect(d, 19, 8, 3, 9, P[1]), rect(d, 5, 6, 14, 2, P[1])),
     lambda d: (d.polygon([(5, 10), (0, 5), (5, 14)], fill=P[2]), d.polygon([(18, 10), (23, 5), (18, 14)], fill=P[1])),
-    lambda d: (rect(d, 6, 2, 12, 2, (208, 48, 40)), rect(d, 5, 4, 14, 2, (240, 200, 56)), rect(d, 5, 6, 14, 2, (56, 144, 64)), rect(d, 5, 8, 14, 1, INK)),
-    lambda d: (rect(d, 5, 5, 14, 3, (104, 64, 32)), [rect(d, x, 7, 2, h, (136, 88, 40)) for x, h in ((3, 12), (5, 5), (17, 5), (19, 12))], rect(d, 3, 15, 2, 1, RED), rect(d, 19, 14, 2, 1, YELLOW)),
-    lambda d: (rect(d, 10, 1, 4, 7, (248, 64, 160)), rect(d, 11, 0, 2, 2, (255, 144, 208))),
+    lambda d: (rect(d, 5, 4, 14, 4, P[2]), rect(d, 6, 3, 11, 2, P[3]), rect(d, 4, 6, 2, 4, P[1]), rect(d, 18, 6, 2, 4, P[1]), rect(d, 13, 7, 4, 1, P[1])),
+    lambda d: (rect(d, 5, 4, 14, 4, P[2]), rect(d, 6, 3, 11, 2, P[3]), rect(d, 3, 6, 2, 14, P[1]), rect(d, 19, 6, 2, 14, P[1]), rect(d, 4, 6, 1, 12, P[2])),
+    lambda d: (rect(d, 10, 1, 4, 7, P[2]), rect(d, 11, 0, 2, 3, P[3]), rect(d, 13, 3, 1, 5, P[1])),
     soft_body,
     lambda d: (soft_body(d), rect(d, 2, 17, 6, 4, P[3]), rect(d, 16, 17, 6, 4, P[2]), rect(d, 11, 18, 2, 6, P[3])),
     lambda d: (soft_body(d), d.polygon([(7, 25), (16, 25), (19, 30), (4, 30)], fill=P[2]), rect(d, 11, 25, 1, 5, P[0])),

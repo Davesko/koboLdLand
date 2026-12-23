@@ -49,6 +49,34 @@ static int cell_at(const Hero *hero, int x, int y)
     return NOTHING;
 }
 
+static int free_art(void)
+{
+    uint32_t used = 0;
+    for (int i = 0; i < CHEST_SIZE; i++)
+        used |= 1u << item_paint(&save_chest()[i]);
+    for (int i = 1; i <= CHEST_ART; i++)
+        if (!(used >> i & 1))
+            return i;
+    return 0;
+}
+
+// A festett tárgy a rajzával együtt költözik. Hamis, ha annak már nincs hely.
+static bool move_art(const Hero *hero, Item *item, bool in)
+{
+    int from = item_paint(item);
+    if (!from)
+        return true;
+    int to = in ? free_art() : paint_free(hero->equipment, hero->bag, hero->bag_size);
+    if (!to)
+        return false;
+    if (in)
+        memcpy(save_chest_art(to - 1), paint_mine.art[from - 1], PAINT_BYTES);
+    else
+        memcpy(paint_mine.art[to - 1], save_chest_art(from - 1), PAINT_BYTES);
+    item->affixes[EXTRA_PAINT].extra = to;
+    return true;
+}
+
 static void carry_over(Hero *hero)
 {
     bool in = selected >= CHEST_SIZE;
@@ -57,7 +85,13 @@ static void carry_over(Hero *hero)
     {
         if (place(hero, i)->base_id)
             continue;
-        *place(hero, i) = *place(hero, selected);
+        Item item = *place(hero, selected);
+        if (!move_art(hero, &item, in))
+        {
+            notice = "Sok a festett!";
+            return;
+        }
+        *place(hero, i) = item;
         *place(hero, selected) = (Item){ 0 };
         selected = NOTHING;
         // Előbb az íródik ki, ahová került: ha közben elmegy az áram, inkább
