@@ -36,6 +36,8 @@ void feed_add(const char *text, int count, int color) { (void)text; (void)count;
 void craft_haul(NetParty *p, int i, int kind, int n) { (void)p; (void)i; (void)kind; (void)n; }
 void panel_notice(const char *text) { (void)text; }
 void panel_changed(void) { }
+void mafia_ui_open(int family, bool boss) { (void)family; (void)boss; }
+void jobs_ui_kill(int kind) { (void)kind; }
 bool panel_close(void) { return town_close(); }
 static int market = -1;
 void market_open(int kind) { market = kind; }

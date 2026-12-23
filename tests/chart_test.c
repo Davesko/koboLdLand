@@ -16,6 +16,10 @@ static HostPacket packet;
 #define CHECK(cond) \
     do { if (!(cond)) { failures++; printf("HIBA %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
 
+void mafia_ui_open(int family, bool boss) { (void)family; (void)boss; }
+void jobs_ui_kill(int kind) { (void)kind; }
+bool mafia_ui_spot(int gang, int *family, int *x, int *z) { (void)gang; (void)family; (void)x; (void)z; return false; }
+
 static uint8_t screen[UI_HEIGHT][UI_WIDTH];
 uint8_t *ui_row(int y) { CHECK(y >= 0 && y < UI_HEIGHT); return screen[y]; }
 void ui_color(int i, uint16_t c) { (void)i; (void)c; }

@@ -7,6 +7,7 @@
 #include "effects.h"
 #include "feed.h"
 #include "gfx.h"
+#include "packs.h"
 #include "paint.h"
 #include "panel.h"
 #include "regions.h"

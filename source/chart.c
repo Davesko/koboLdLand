@@ -12,6 +12,7 @@
 #include "land.h"
 #include "load.h"
 #include "look.h"
+#include "mafia_ui.h"
 #include "menu_style.h"
 #include "minimap.h"
 #include "names.h"
@@ -764,6 +765,14 @@ static void collect(const Hero *hero)
     const HappenView *happen = &v->live.happen;
     if (happen->kind && happen->state < HAPPEN_WON && within(full, happen->x / 16, happen->y / 16))
         add_mark(happen->x / 16, happen->y / 16, MARK_STAR, ROSE, "Világesemény", NULL, false);
+    // A maffiák bandái, ahogy épp járják az utakat.
+    for (int i = 0, family, x, z; i < GANGS && state == WORLD && step <= 512; i++)
+        if (mafia_ui_spot(i, &family, &x, &z) && within(full, x, z))
+        {
+            uint8_t bits = ties_bits(&ties_mine) >> family;
+            add_mark(x, z, MARK_FOLK, bits & 1 ? ROSE : bits & 8 ? MINT : PLUM, family_name(family),
+                     bits & 1 ? "Haragszanak rád" : bits & 8 ? "Barátok" : "Üzletelő banda", false);
+        }
     // A saját mesterségem lelőhelyei, ha már elég nagy a kép hozzá.
     if (step > 128)
         return;

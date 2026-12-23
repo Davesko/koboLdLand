@@ -130,6 +130,7 @@ static const Settlement drawn_settlements[]={
     {144,352,56,40,"Szárazkút"},
     {256,440,24,24,"Pöfetegfalva"},
     {REALM_X+64,REALM_THREE+56,40,40,"Cseppfalva"},
+    {80,112,24,24,"Zsebváros"}, // A három család közös városa
 };
 const int settlement_count=sizeof(drawn_settlements)/sizeof(drawn_settlements[0]);
 static Settlement real_settlements[sizeof(drawn_settlements)/sizeof(drawn_settlements[0])];

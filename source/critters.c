@@ -355,12 +355,55 @@ static void jelly(bool warning, int frame)
     eyes(6, 7, 16 - pulse, 1, warning ? RED : BLACK);
 }
 
+// A három család: öltöny, kalap és kobold orr. A színük és a kezük különbözik.
+static void suit(bool warning, int frame, rgb cloth, rgb trim, rgb skin)
+{
+    int step = swing(frame, 900, 3);
+    cloth = angry(cloth, warning);
+    legs(5, 12, step, gfx_mix(cloth, BLACK, 12));
+    P(0, 11, 0, 11, 17, 8, 24, cloth);
+    P(0, 14, 8, 3, 13, 1, 20, RGB15(29, 29, 27)); // Ingmell
+    P(0, 15, 9, 1, 10, 1, 14, trim);              // Nyakkendő
+    P(-14, 12 - step / 2, 1, 3, 15, 4, 28, cloth);
+    P(0, 28, 1, 8, 10, 8, 26, skin);
+    P(0, 29, 10, 4, 4, 5, 22, skin); // Orr
+    for (int i = -1; i <= 1; i += 2)
+        P(i * 9, 31, -1, 3, 8, 2, 12, skin);
+    P(0, 37, 1, 13, 2, 12, 32, BLACK);
+    P(0, 39, 0, 8, 6, 8, 26, cloth);
+    P(0, 39, 0, 9, 2, 9, 32, trim);
+    eyes(4, 33, 9, 1, warning ? RED : YELLOW);
+}
+
+static void hand(bool warning, int frame)
+{
+    suit(warning, frame, RGB15(6, 7, 13), RGB15(24, 24, 28), RGB15(17, 13, 20));
+    P(15, warning ? 24 : 12, warning ? 8 : 2, 5, 9, 5, 24, RGB15(29, 29, 30)); // Fehér kesztyű
+}
+
+static void spoon(bool warning, int frame)
+{
+    suit(warning, frame, RGB15(17, 9, 4), RGB15(28, 21, 5), RGB15(20, 15, 7));
+    int lift = warning ? 14 : 0;
+    P(16, 10 + lift, 4, 1, 22, 1, 32, RGB15(22, 22, 24));
+    P(16, 30 + lift, 4, 5, 9, 2, 22, RGB15(25, 25, 27));
+}
+
+static void sock(bool warning, int frame)
+{
+    suit(warning, frame, RGB15(20, 5, 14), RGB15(31, 22, 28), RGB15(12, 18, 13));
+    int swinging = warning ? 12 : swing(frame, 700, 4);
+    P(15, 14, 3, 2, 12, 3, 28, RGB15(31, 22, 28)); // Kővel tömött zokni
+    P(15 + swinging / 3, 5, 3 + swinging, 5, 10, 6, 22, RGB15(31, 22, 28));
+}
+
 static const struct { void (*draw)(bool warning, int frame); uint8_t kind, height; } critters[] = {
     { frog, MOB_FROG, 30 }, { scrap, MOB_SCRAP, 54 }, { scarecrow, MOB_SCARECROW, 54 }, { soot, MOB_SOOT, 44 },
     { phoenix, MOB_PHOENIX, 46 }, { shard, MOB_SHARD, 48 }, { walrus, MOB_WALRUS, 44 }, { eye, MOB_EYE, 44 },
     { leech, MOB_LEECH, 38 }, { skull, MOB_SKULL, 38 }, { candle, MOB_CANDLE, 54 }, { gargoyle, MOB_GARGOYLE, 56 },
     { mirror, MOB_MIRROR, 58 }, { keg, MOB_KEG, 46 }, { mug, MOB_MUG, 40 }, { dragonet, MOB_DRAGONET, 50 },
     { ant, MOB_ANT, 40 }, { trap, MOB_TRAP, 50 }, { lighter, MOB_LIGHTER, 58 }, { jelly, MOB_JELLY, 44 },
+    { hand, MOB_HAND, 52 }, { spoon, MOB_SPOON, 52 }, { sock, MOB_SOCK, 52 },
 };
 
 static int find(int kind)

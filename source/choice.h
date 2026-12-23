@@ -11,7 +11,7 @@
 #define CHOICE_ROWS 24
 typedef void (*ChoicePick)(Hero *hero, int id); // A sor azonosítója
 
-void choice_open(const char *title, ChoicePick pick);  // Üres listával, a kijelölés az elsőn
+void choice_open(const char *title, ChoicePick pick);  // Üres listával, a kijelölés az első választhatón. A cím maradjon meg
 void choice_again(const char *title, ChoicePick pick); // Ugyanaz, de a kijelölés marad
 // hint: a kijelölt sor magyarázata. Ha nem enabled, látszik, de nem választható.
 void choice_row(int id, const char *text, const char *side, const char *hint, bool enabled);

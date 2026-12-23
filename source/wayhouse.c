@@ -7,7 +7,9 @@
 #include "choice.h"
 #include "craft.h"
 #include "effects.h"
+#include "errands.h"
 #include "gfx.h"
+#include "jobs_ui.h"
 #include "land.h"
 #include "market.h"
 #include "nameplate.h"
@@ -28,7 +30,7 @@
 #define SPEED  FX(0.38) // Képkockánként. A gyalogos ötszöröse, a táj még épp betöltődik.
 #define CRUISE FX(9)
 
-enum { ROW_REST = 1, ROW_DRINK, ROW_SHOP, ROW_FLY };
+enum { ROW_REST = 1, ROW_DRINK, ROW_SHOP, ROW_WORK, ROW_FLY };
 
 static bool flying;
 static int goal, pace;
@@ -69,6 +71,11 @@ static void pick(Hero *hero, int id)
     {
         choice_close();
         market_open(shop_of(rest_at(at), at));
+        return;
+    }
+    if (id == ROW_WORK)
+    {
+        jobs_ui_offer(hero);
         return;
     }
     if (net_craft_busy())
@@ -114,6 +121,8 @@ void wayhouse_open(Hero *hero)
     snprintf(side, sizeof(side), "%d garas", DRINK_PRICE);
     choice_row(ROW_DRINK, "Gyógyital", side, "Legfeljebb kilenc fér a zsebedbe.",
                me->garas >= DRINK_PRICE && me->potions < DRINK_MAX);
+    choice_row(ROW_WORK, errand_mine.theme ? "A megbízásom" : "Kinek mi baja?", "megbízás",
+               errand_mine.theme ? errand_title(&errand_mine) : "Mindig sír itt valaki. Fizet is.", true);
     if (r->town < 0)
     {
         choice_row(ROW_SHOP, "Mutasd az árut", "bolt", "Ami az úton lepottyant a szekerekről.", true);

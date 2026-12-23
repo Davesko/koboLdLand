@@ -139,3 +139,7 @@ MOB(122, TRAP, "Falánk virág", 18, 30, 104, 17, 5, 215, 64, RARITY_FINE)
 MOB(123, DREAMSHEEP, "Álombirka", 10, 24, 80, 13, 4, 165, 60, RARITY_COMMON)
 MOB(124, LIGHTER, "Elszabadult öngyújtó", 22, 34, 92, 19, 10, 235, 66, RARITY_FINE)
 MOB(125, JELLY, "Ernyős medúza", 16, 30, 78, 17, 2, 200, 62, RARITY_FINE)
+// 126-128: a három család emberei. A bandájuk vezére elit. Nincs táboruk: source/mafia.c
+MOB(126, HAND,  "Csendes legény", 4, 50, 92, 15, 6, 230, 72, RARITY_FINE)
+MOB(127, SPOON, "Kanalas legény", 4, 50, 118, 14, 9, 230, 72, RARITY_FINE)
+MOB(128, SOCK,  "Zoknis legény",  4, 50, 78, 17, 4, 230, 72, RARITY_FINE)

@@ -1,4 +1,5 @@
 #include "camps.h"
+#include "fx.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -21,10 +22,7 @@
 #define ROAD_WALK 3  // Járőrözni sem mennek közelebb hozzá
 #define ROAD_SEEN 20 // Az úton járót csak ennyiről veszik észre
 
-static int distance2(int x, int y, int a, int b)
-{
-    return (x - a) * (x - a) + (y - b) * (y - b);
-}
+static int distance2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 static uint32_t scramble(uint32_t v)
 {
@@ -479,18 +477,24 @@ bool party_in_fight(const NetParty *p, int player)
            && distance2(a->x, a->y, BOSS_HOME_X, BOSS_HOME_Y) < 256 * 256;
 }
 
+// A hídon csak a maffia jár át: a vadak a saját partjukon maradnak.
+static bool footing(const ArenaMob *m, int x, int z)
+{
+    return dry(x, z) || (mafia_family(m->kind) >= 0 && world_ground(x, z) == GROUND_BRIDGE);
+}
+
 // Egy lépés a cél felé. Hamis, ha víz vagy láva állja az útját.
 static bool step(NetParty *p, int j, int x, int y)
 {
     ArenaMob *m = &p->view.mobs[j];
     int nx = m->x + (x > m->x) - (x < m->x), ny = m->y + (y > m->y) - (y < m->y);
-    if (!dry(nx >> 4, ny >> 4))
+    if (!footing(m, nx >> 4, ny >> 4))
     {
-        if (dry(nx >> 4, m->y >> 4) && nx != m->x)
+        if (footing(m, nx >> 4, m->y >> 4) && nx != m->x)
             ny = m->y;
-        else if (dry(m->x >> 4, ny >> 4) && ny != m->y)
+        else if (footing(m, m->x >> 4, ny >> 4) && ny != m->y)
             nx = m->x;
-        else if (dry(m->x >> 4, m->y >> 4))
+        else if (footing(m, m->x >> 4, m->y >> 4))
             return false;
     }
     m->x = nx;
@@ -533,6 +537,11 @@ static void patrol(NetParty *p, int j)
     if ((p->view.sequence + j) % 5)
         return;
     int old_x = m->x, old_y = m->y;
+    if (mafia_family(m->kind) >= 0) // Az útját a mafia modul adja
+    {
+        step(p, j, mind->goal_x, mind->goal_y);
+        return;
+    }
     bool there = distance2(m->x, m->y, mind->goal_x, mind->goal_y) <= 4;
     if (!there && step(p, j, mind->goal_x, mind->goal_y) && (m->x != old_x || m->y != old_y)
         && ++mind->blocked < 90)

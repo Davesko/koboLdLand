@@ -226,6 +226,7 @@ static bool clean_hero(SaveHero *h)
     duty_clean(&h->duty, c);
     book_clean(&h->book, h->book_more);
     ties_clean(&h->ties);
+    errand_clean(&h->errand);
     maps_clean(&h->maps);
     if (!h->world)
         h->ink.count = 0; // A régi kis világ térképére készült

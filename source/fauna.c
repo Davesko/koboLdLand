@@ -11,7 +11,7 @@
 #define RED    RGB15(31, 4, 3)
 #define BLACK  RGB15(3, 3, 4)
 
-bool fauna_kind(int kind) { return kind >= MOB_RABBIT && kind <= MOB_JELLY; }
+bool fauna_kind(int kind) { return (kind >= MOB_RABBIT && kind <= MOB_JELLY) || (kind >= MOB_HAND && kind <= MOB_SOCK); }
 
 static int swing(int frame, int speed, int size) { return sinLerp(frame * speed & 32767) * size / FX_ONE; }
 

@@ -189,6 +189,9 @@ int mob_habits(int kind)
         case MOB_ANT: return MOB_SCORPION;
         case MOB_TRAP: return MOB_SPORE;
         case MOB_DREAMSHEEP: return MOB_FROST;
+        case MOB_HAND: return MOB_SHADE;
+        case MOB_SPOON: return MOB_BONES;
+        case MOB_SOCK: return MOB_LYNX;
         default: return mob_base(kind);
     }
 }
@@ -216,6 +219,7 @@ int mob_notice(int kind)
         case MOB_MIMIC: return 34; // Ládának adja ki magát
         case MOB_CROCODILE: case MOB_CACTUS: return 48;
         case MOB_BEAR: return 60;
+        case MOB_HAND: case MOB_SPOON: case MOB_SOCK: return -1; // Csak ha haragszanak, lásd mafia.c
         case MOB_TRAP: return 40; // Virágnak adja ki magát
         case MOB_IBEX: case MOB_RHINO: case MOB_MOOSE: return 60;
         default: break;
@@ -241,4 +245,10 @@ int mob_roam(int kind)
         case MOB_SLIME: case MOB_BONES: return 26;
         default: return 40;
     }
+}
+
+bool giant_kind(int kind)
+{
+    kind=mob_base(kind);
+    return kind==MOB_LAVA_GIANT || kind==MOB_WARDEN_ICE || kind==MOB_WILD_PIANO || kind==MOB_STUB;
 }

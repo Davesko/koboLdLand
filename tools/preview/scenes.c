@@ -34,6 +34,10 @@
 #include "journal.h"
 #include "land.h"
 #include "happen_ui.h"
+#include "jobs_ui.h"
+#include "mafia_ui.h"
+#include "errands.h"
+#include "wayhouse.h"
 #include "live_draw.h"
 #include "ink.h"
 #include "maps.h"
@@ -632,6 +636,49 @@ static void random_places(void)
     }
 }
 
+// Zsebváros, a banda, az üzlet és a fogadói megbízások.
+static void families(void)
+{
+    at(91, 126);
+    look_at(hero.x, hero.z, FX(7), FX(12));
+    town_draw(hero.x, hero.z, 20);
+    save("maffia_varos");
+    at(84, 118);
+    look_at(hero.x, hero.z, FX(2.6), FX(5));
+    town_draw(hero.x, hero.z, 20);
+    save("maffia_fonok");
+    packet.rewards[0].garas = 900;
+    ties_mine = (MafiaTies){ .trust = { 32, -48, 61 }, .guard = 14, .guard_of = FAMILY_SOCK };
+    errand_mine = (Errand){ 0 };
+    for (int f = 0; f < FAMILIES; f++)
+    {
+        char name[32];
+        mafia_ui_open(f, true);
+        choice_draw();
+        snprintf(name, sizeof(name), "maffia_ablak_%d", f);
+        sub(name);
+    }
+    Rng rng;
+    rng_init(&rng, 8);
+    const int at_x = hero.x >> 12, at_z = hero.z >> 12;
+    jobs_ui_offer(&hero);
+    choice_draw();
+    sub("megbizas_ajanlat");
+    errand_roll(&rng, at_x, at_z, 20, 99, &errand_mine);
+    job_roll(&rng, JOB_CARRY, at_x, at_z, 20, 99, &ties_mine.job);
+    jobs_ui_open();
+    choice_draw();
+    sub("megbizas_munkaim");
+    mafia_ui_open(FAMILY_HAND, false);
+    choice_draw();
+    sub("maffia_ablak_munka");
+    choice_close();
+    town_open(town_near(hero.x >> 12, hero.z >> 12) ? town_near(hero.x >> 12, hero.z >> 12) : &npcs[0]);
+    town_panel(0);
+    sub("maffia_beszed");
+    town_close();
+}
+
 void scenes(void)
 {
     world_init();
@@ -643,6 +690,11 @@ void scenes(void)
     if (getenv("CSAK_FA"))
     {
         lessons();
+        return;
+    }
+    if (getenv("CSAK_MAFFIA"))
+    {
+        families();
         return;
     }
     if (getenv("CSAK_FAJOK"))

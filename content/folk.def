@@ -90,6 +90,13 @@ FOLK("Réz Rudi",          "Harangöntő",          NULL,        112,  88,  92, 
 FOLK("Sós Lili",          "Sópároló",            NULL,        264, 102, 120, 10,  0)
 FOLK("Fényes Pál",        "Prizmacsiszoló",      NULL,        170, 114,  92,  0, 12)
 
+// Zsebváros
+FOLK("Suttogó Szilárd",   "A Csendes Kéz feje",  NULL,         92, 110,  70, 30,  0)
+FOLK("Kanalas Keresztély","Az Olajos Kanál feje",NULL,        124,  84, 106, 14,  2)
+FOLK("Selyem Szidónia",   "Selyemzokni-főnök",   NULL,        228,  94,  76,  9,  0)
+FOLK("Ponyva Pongrác",    "Feketepiacos",        NULL,        158, 122, 132, 20,  5)
+FOLK("Vaksi Tanú",        "Nem látott semmit",   NULL,        186, 126,  84,  4, 27)
+
 // Csak a jelenetekben szólalnak meg
 FOLK("Te",                "Kobold",              NULL,        166, 116, 118,  9,  0)
 FOLK("Bányarém",          "Főellenség",          NULL,         72,  80,  72, 26,  0)

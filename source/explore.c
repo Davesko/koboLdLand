@@ -34,6 +34,8 @@
 #include "flock.h"
 #include "grades.h"
 #include "happen_ui.h"
+#include "jobs_ui.h"
+#include "mafia_ui.h"
 #include "guide.h"
 #include "hall_gate.h"
 #include "sets.h"
@@ -238,6 +240,14 @@ static int talk(Hero *h,Input *input)
         input->pressed&=~KEY_A;
         quiet=true;
     }
+    // A befogott banda már célpont: őket az A megüti.
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && !enemy_near(h) && !panel_fighting()
+       && !mafia_peace(&v->live.mafia,locked) && mafia_ui_offer(h,v))
+    {
+        mafia_ui_talk(v);
+        input->pressed&=~KEY_A;
+        quiet=true;
+    }
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && happen_offer(h,v))
     {
         happen_open();
@@ -263,7 +273,7 @@ static int talk(Hero *h,Input *input)
     else if(npc && (input->pressed&KEY_A) && !doors_here(h->x,h->z))
     {
         for(int i=0;i<MOB_COUNT;i++)
-            if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
+            if(v->mobs[i].hp && !mafia_peace(&v->live.mafia,i) && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
         panel_talk(npc);
         input->pressed&=~KEY_A;
         quiet=true;
@@ -397,7 +407,7 @@ static bool enemy_within(const Hero *h,int32_t range)
 {
     const HostPacket *v=net_party();
     for(int i=0;i<MOB_COUNT;i++)
-        if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<range) return true;
+        if(v->mobs[i].hp && !mafia_peace(&v->live.mafia,i) && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<range) return true;
     return false;
 }
 static bool enemy_near(const Hero *h) { return enemy_within(h,FX(6)); }
@@ -701,6 +711,8 @@ static void update(Input input)
     }
     live_update(v);
     happen_update(v);
+    mafia_ui_update(v,local);
+    jobs_ui_update(h);
     tavern_update(h,v,local);
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;

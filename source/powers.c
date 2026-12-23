@@ -1,4 +1,5 @@
 #include "powers.h"
+#include "fx.h"
 
 #include <stddef.h>
 
@@ -40,10 +41,7 @@ static bool has(const NetParty *p, int i, PowerId power)
     return item_power(&p->weapons[i]) == power;
 }
 
-static int distance2(int x, int y, int a, int b)
-{
-    return (x - a) * (x - a) + (y - b) * (y - b);
-}
+static int distance2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 void zone_add(NetParty *p, ZoneId kind, int x, int y, int radius, int frames, int owner)
 {

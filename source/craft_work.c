@@ -10,6 +10,7 @@
 #include "maps.h"
 #include "net_party.h"
 #include "packs.h"
+#include "jobs_ui.h"
 #include "panel.h"
 #include "pocket.h"
 #include "regions.h"
@@ -92,7 +93,7 @@ static bool enemy_near(const Hero *h, int32_t range)
 {
     const HostPacket *v = net_party();
     for (int i = 0; i < MOB_COUNT; i++)
-        if (v->mobs[i].hp && fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z) < range)
+        if (v->mobs[i].hp && !mafia_peace(&v->live.mafia, i) && fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z) < range)
             return true;
     return false;
 }
@@ -260,6 +261,7 @@ static void receive(const CraftSeat *seat)
             duty_note(&craft_mine, DUTY_KILL, mob_base(haul.n), 1);
             calling_note(my_class(), CALLING_KILL, mob_base(haul.n));
             write_book(haul.n);
+            jobs_ui_kill(haul.n);
             panel_changed();
             continue;
         }

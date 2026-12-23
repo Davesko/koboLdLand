@@ -26,6 +26,9 @@
 #include "flock.h"
 #include "doors.h"
 #include "happen_ui.h"
+#include "jobs_ui.h"
+#include "errands.h"
+#include "mafia_ui.h"
 #include "guide.h"
 #include "hall_gate.h"
 #include "ink.h"
@@ -69,9 +72,9 @@
 
 enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
 
-// A Napló sorai: a szálak, a kasztküldetés és a mester küldetése.
-#define BOOK_ROW 16
-enum { ROW_CALLING = LINES, ROW_DUTY, BOOK_ROWS };
+// A Napló sorai: a szálak, a kasztküldetés, a vállalt munkák és a mester küldetése.
+#define BOOK_ROW 14
+enum { ROW_CALLING = LINES, ROW_JOBS, ROW_DUTY, BOOK_ROWS };
 
 #define MATE_ROW 23 // Egy társ sora a Csapat fülön, négy fér el
 
@@ -252,7 +255,7 @@ bool panel_danger(void)
     if (in_hall(a->y / 16) || panel_fighting())
         return true;
     for (int i = 0; i < MOB_COUNT; i++)
-        if (v->mobs[i].hp && !mob_peaceful(v->mobs[i].kind) && fx_length(v->mobs[i].x - a->x, v->mobs[i].y - a->y) < 10 * 16)
+        if (v->mobs[i].hp && !mob_peaceful(v->mobs[i].kind) && !mafia_peace(&v->live.mafia, i) && fx_length(v->mobs[i].x - a->x, v->mobs[i].y - a->y) < 10 * 16)
             return true;
     return false;
 }
@@ -487,7 +490,10 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         if(active_tab==TAB_QUESTS)
         {
             if(detail<0 && y>=26 && y<26+BOOK_ROW*(ROW_DUTY+(craft_mine.prof>0)))
+            {
                 detail=(y-26)/BOOK_ROW;
+                if(detail==ROW_JOBS) { detail=-1; jobs_ui_open(); }
+            }
             else if(detail>=ROW_CALLING && y>=115)
             {
                 if(x<85) detail=-1;
@@ -931,7 +937,7 @@ static void draw_map(const Hero heroes[], int count, int local)
                 for(int b=-5;b<=5;b++)
                     if(a*a+b*b<=29 && a*a+b*b>10 && on_map(x+a,z+b)) ui_row(MAP_Y+z+b)[MAP_X+x+a]=UI_WHITE;
         if(rare) draw_spot(x,z,UI_WHITE);
-        else draw_dot(x,z,v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
+        else draw_dot(x,z,mafia_peace(&v->live.mafia,i)?PLUM:v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
     }
     for(int i=0;i<rest_count() && chart_sees(SEE_GATE);i++)
     {
@@ -1195,6 +1201,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(wayhouse_hint(hero)) text=wayhouse_hint(hero);
         else if(den_hint(hero)) text=den_hint(hero);
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
+        else if(mafia_ui_hint(hero,party)) text=mafia_ui_hint(hero,party);
         else if(happen_hint(hero,party)) text=happen_hint(hero,party);
         else if(near && !ready) {
             snprintf(line,sizeof(line),"%s%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",mob_elite(near)?"Vén ":"",
@@ -1316,6 +1323,16 @@ static void draw_calling(void)
 }
 
 // A mesterség küldetése a Naplóban: az utolsó sor és a lapja.
+static void draw_jobs_row(int y)
+{
+    const Job *j=errand_mine.theme?&errand_mine.job:&ties_mine.job;
+    char buf[64];
+    job_text(j,buf,sizeof(buf));
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Munkáim");
+    label(68,y+3,j->type?PAPER:MUTE,j->type?buf:"Kérj a fogadóban vagy a maffiától");
+}
+
 static void draw_duty_row(int y)
 {
     const DutyDef *d=duty_def(craft_mine.prof,duty_mine.step);
@@ -1404,6 +1421,7 @@ static void book(const Hero *hero,int local)
                 label(226,y+3,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:"új");
             }
             draw_calling_row(26+BOOK_ROW*ROW_CALLING);
+            draw_jobs_row(26+BOOK_ROW*ROW_JOBS);
             if(craft_mine.prof) draw_duty_row(26+BOOK_ROW*ROW_DUTY);
         }
         else if(detail==ROW_CALLING) draw_calling();
