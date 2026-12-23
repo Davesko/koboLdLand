@@ -29,7 +29,7 @@ const Passage gates[]={
     HALL(268,60,5,"Holdtorony"),
     HALL(68,108,6,"Vámház"),
     HALL(44,140,7,"Behajtóiroda"),
-    HALL(60,62,8,"Záróra: 2+ kobold"),
+    HALL(60,62,8,"Záróra"),
     ROOM(62,39,OFFICE,"Elöljáróság"),
     ROOM(82,37,VELVET,"Bársony Vakondtúrás"),
     ROOM(60,49,TOBACCO,"Trafik"),
@@ -189,8 +189,6 @@ int inner_gate(int x,int z)
            && gates[i].tx/32==x/32) return i;
     return 0;
 }
-int hall_players(int hall) { return hall==HALL_COUNT-1?2:1; }
-
 int dungeon(int area) { return area>=FIRST_HALL ? area-FIRST_HALL+1 : 0; }
 int habitat(int x,int z)
 {

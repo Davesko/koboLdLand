@@ -13,8 +13,7 @@ typedef enum
     GOAL_RUNES,  // Négy rúna a kiírt sorrendben, rossz lépésnél elölről
     GOAL_HOLD,   // Valaki álljon a középső körben
     GOAL_GATHER, // Hat elszórt tárgy
-    GOAL_PLATES, // Két kő, egyszerre két játékos
-    GOAL_WAIT,   // Kevesen vannak, el sem indul
+    GOAL_PLATES, // Két kő: társsal egyszerre, egyedül felváltva
 } GoalId;
 
 typedef enum

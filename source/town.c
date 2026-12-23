@@ -404,13 +404,26 @@ int town_secret_count(void)
 
 // --- Párbeszéd -------------------------------------------------------------
 
+static int told; // A főszál állása, amikor utoljára jelenetet kerestünk
+
 void town_open(const Npc *npc)
 {
     open = npc;
+    told = main_stage();
     visits[npc - npcs]++;
     if (npc->secret >= 0)
         secrets |= 1 << npc->secret;
     talk_start(npc->name, main_stage(), !npc->talk[0][0]);
+}
+
+// Leadott feladat után az ablak nyitva marad: az új szakasz jelenete a
+// következő feladat elé kerül.
+bool town_follow(void)
+{
+    if (!open || talk_active() || told == main_stage())
+        return false;
+    told = main_stage();
+    return talk_start(open->name, told, false);
 }
 
 bool town_talking(void)
