@@ -3,10 +3,13 @@
 #include <nds.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "calling.h"
 #include "camera.h"
+#include "chest.h"
 #include "choice.h"
+#include "craft_work.h"
 #include "creature.h"
 #include "den_ui.h"
 #include "flock.h"
@@ -18,7 +21,13 @@
 #include "hall_gate.h"
 #include "happen_ui.h"
 #include "live_draw.h"
+#include "ink.h"
 #include "maps.h"
+#include "net.h"
+#include "names.h"
+#include "panel.h"
+#include "save.h"
+#include "story.h"
 #include "menu_style.h"
 #include "regions.h"
 #include "sing.h"
@@ -28,15 +37,6 @@
 
 // --- Amit a játék többi részétől kapnának ----------------------------------
 
-void craft_master_offer(int prof, char *first, char *second, char *button, int size)
-{
-    (void)prof; (void)size;
-    first[0] = second[0] = button[0] = 0;
-}
-void craft_master_accept(int prof) { (void)prof; }
-void craft_master_leave(void) { }
-Craft craft_mine;
-bool craft_master_duty(int prof) { (void)prof; return false; }
 bool dialog_present(const char *who, int stage) { (void)who; (void)stage; return false; }
 bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
 bool talk_active(void) { return false; }
@@ -49,6 +49,22 @@ bool story_open(const Passage *gate) { (void)gate; return true; }
 const Outfit *net_outfit(int slot) { static Outfit none; (void)slot; return &none; }
 void net_den(int host, const DenLook *look) { (void)host; (void)look; }
 void net_mate(int species, int hue, int level) { (void)species; (void)hue; (void)level; }
+
+const Passage *doors_here(int32_t x, int32_t z) { (void)x; (void)z; return NULL; }
+const char *drops_hint(void) { return NULL; }
+const char *quest_work_hint(const Hero *hero) { (void)hero; return NULL; }
+void name_text(const char name[NAME_LEN], char out[NAME_TEXT]) { (void)name; strcpy(out, "Morzsa"); }
+NetState net_state(void) { return NET_OFF; }
+bool net_give(const Item *item, int to) { (void)item; (void)to; return false; }
+bool autosave_now(const Hero *hero) { (void)hero; return true; }
+bool save_ready(void) { return true; }
+Item *save_chest(void) { static Item chest[CHEST_SIZE]; return chest; }
+uint8_t *save_chest_art(int index) { static uint8_t art[4096]; (void)index; return art; }
+bool save_chest_ok(void) { return true; }
+bool save_chest_write(void) { return true; }
+int sky_phase(void) { return 1; }
+int story_stage(void) { return STAGES; }
+bool story_may_enter(int x, int z) { (void)x; (void)z; return true; }
 
 extern HostPacket packet;
 void save(const char *name);
@@ -273,6 +289,59 @@ static void callings(void)
     save("kaszt_fegyverek");
 }
 
+static void touch(int x, int y)
+{
+    int index = 0;
+    panel_touch(&hero, x, y, &index);
+}
+
+// Az alsó képernyő: Napló, a kasztküldetés lapja, Menü, térképtok, rajz a térképen.
+static void panels(void)
+{
+    static Hero heroes[NET_MAX_PLAYERS];
+    at(68, 48);
+    packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 26, 0 };
+    packet.rewards[0].hp = packet.rewards[0].max_hp = 500;
+    calling_mine = (Calling){ .step = 2, .taken = 1, .count = 3 };
+    craft_mine.prof = PROF_SMITH;
+    heroes[0] = hero;
+    panel_changed();
+    panel_draw(heroes, 1, 0, 0);
+    sub("panel_jatek");
+    touch(110, 170);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo");
+    touch(100, 26 + 16 * LINES + 5);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo_kaszt");
+    touch(110, 170);
+    touch(210, 170);
+    panel_draw(heroes, 1, 0, 0);
+    sub("menu");
+    touch(200, 10);
+    panel_draw(heroes, 1, 0, 0);
+    sub("menu_terkepek");
+    panel_close();
+    panel_close();
+    panel_world();
+    panel_changed();
+    panel_draw(heroes, 1, 0, 0);
+    touch(125, 8); // Toll
+    static const uint8_t path[][2] = { { 40, 60 }, { 60, 50 }, { 80, 62 }, { 84, 90 }, { 60, 100 }, { 42, 88 }, { 40, 61 } };
+    touch(path[0][0], path[0][1]);
+    for (int k = 0; k < 6; k++)
+        for (int f = 0; f <= 10; f++)
+            panel_zoom_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = path[k][0] + (path[k + 1][0] - path[k][0]) * f / 10,
+                                      .touch_y = path[k][1] + (path[k + 1][1] - path[k][1]) * f / 10 });
+    printf("Töréspontok: %d\n", ink_mine.count);
+    panel_changed();
+    panel_draw(heroes, 1, 0, 0);
+    sub("terkep_rajz");
+    panel_close();
+    ink_mine = (Ink){ 0 };
+    craft_mine.prof = 0;
+}
+
 void scenes(void)
 {
     world_init();
@@ -282,5 +351,6 @@ void scenes(void)
     tavern();
     beasts();
     events();
+    panels();
 }
 void sfx_sing(int beat) { (void)beat; }

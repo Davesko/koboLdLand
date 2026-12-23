@@ -31,8 +31,6 @@ const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
 bool net_craft_busy(void) { return false; }
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
-void panel_notice(const char *text) { puts(text); }
-void panel_changed(void) { }
 void sfx_play(int sound, int32_t distance) { (void)sound; (void)distance; }
 bool stable_owns(int id) { (void)id; return false; }
 void stable_choose(Hero *hero, int id) { (void)hero; (void)id; }
