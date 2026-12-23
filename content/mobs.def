@@ -69,3 +69,6 @@ MOB(58, VAKSI, "Vaksi Lámpás", 1, 50, 264, 20, 9, 700, 100, RARITY_RARE)
 MOB(59, AGOSTON, "Agancsos Ágoston", 1, 50, 260, 16, 9, 700, 100, RARITY_RARE)
 MOB(60, BORBALA, "Borostyán Borbála", 1, 50, 390, 18, 16, 900, 100, RARITY_RARE)
 MOB(61, VIKTOR, "Viharvert Viktor", 1, 50, 350, 26, 11, 1100, 100, RARITY_RARE)
+
+// Világesemény, táborban nem lakik
+MOB(62, MOLE, "Kincsvakond", 3, 50, 95, 5, 4, 260, 100, RARITY_FINE)

@@ -5,14 +5,19 @@
 #include "choice.h"
 #include "effects.h"
 #include "floor_draw.h"
+#include "fx.h"
 #include "paint.h"
 #include "panel.h"
+#include "quest_draw.h"
 #include "regions.h"
 #include "sfx.h"
 #include "town.h"
 #include "world.h"
 
 static uint8_t serial, state, bought; // bought: a mai áru megvett sorai
+static int32_t cart_x, cart_z;
+static int16_t cart_yaw;
+static bool cart_moving;
 
 static int32_t away(const Hero *hero, const HappenView *e)
 {
@@ -21,10 +26,30 @@ static int32_t away(const Hero *hero, const HappenView *e)
     return fx_length(e->x * 256 - hero->x, e->y * 256 - hero->z);
 }
 
+// A gazda ritkán küldi a helyét, ezért simítva gurul.
+static void roll(const HappenView *e)
+{
+    int32_t dx = e->x * 256 - cart_x, dz = e->y * 256 - cart_z;
+    cart_moving = e->state == HAPPEN_ROLL && fx_beyond(dx, dz, FX(0.02));
+    if (fx_beyond(dx, dz, FX(3)))
+    {
+        cart_x += dx;
+        cart_z += dz;
+        cart_yaw = 0;
+        return;
+    }
+    if (cart_moving && fx_beyond(dx, dz, FX(0.05)))
+        cart_yaw = fx_heading(dx, dz);
+    cart_x += dx / 12;
+    cart_z += dz / 12;
+}
+
 void happen_update(const HostPacket *v)
 {
     static char text[64];
     const HappenView *e = &v->live.happen;
+    if (e->kind == HAPPEN_CARAVAN)
+        roll(e);
     if (e->serial == serial && e->state == state)
         return;
     bool fresh = e->serial != serial;
@@ -39,7 +64,11 @@ void happen_update(const HostPacket *v)
     else if (e->state == HAPPEN_WON)
         snprintf(text, sizeof(text), "%s: megoldottátok!", happen_name(e->kind));
     else if (e->state == HAPPEN_LOST)
-        snprintf(text, sizeof(text), "A karaván odaveszett");
+        snprintf(text, sizeof(text), e->kind == HAPPEN_MOLE ? "A vakond elásta magát" : "A karaván odaveszett");
+    else if (e->state == HAPPEN_ROLL)
+        snprintf(text, sizeof(text), "Megmenekült! Kísérd el");
+    else if (e->state == HAPPEN_RUN && e->kind == HAPPEN_CARAVAN && e->wave == HAPPEN_WAVES - 1)
+        snprintf(text, sizeof(text), "Lesben álltak! Védd meg");
     else
         return;
     panel_notice(text);
@@ -58,6 +87,8 @@ const char *happen_hint(const Hero *hero, const HostPacket *v)
         case HAPPEN_CARAVAN:
             if (e->state == HAPPEN_CALL)
                 return "Karaván: állj mellé, jönnek a rablók!";
+            if (e->state == HAPPEN_ROLL)
+                return "Kísérd a karavánt!";
             snprintf(text, sizeof(text), "Karaván: %d%%, hullám: %d/%d", e->life, e->wave + 1, HAPPEN_WAVES);
             return text;
         case HAPPEN_BRAWL:
@@ -67,6 +98,16 @@ const char *happen_hint(const Hero *hero, const HostPacket *v)
             return text;
         case HAPPEN_GIANT:
             snprintf(text, sizeof(text), "Kóborló óriás, %d mp múlva elmegy", left);
+            return text;
+        case HAPPEN_GEESE:
+            if (e->state == HAPPEN_CALL)
+                return "Behajtó libák! Három turnus";
+            snprintf(text, sizeof(text), "%d/%d. turnus, még %d mp", e->wave + 1, HAPPEN_WAVES, left);
+            return text;
+        case HAPPEN_MOLE:
+            if (e->state == HAPPEN_CALL)
+                return "Kincsvakond! Kapd el!";
+            snprintf(text, sizeof(text), "Kincsvakond, még %d mp", left);
             return text;
         case HAPPEN_MERCHANT:
             return happen_offer(hero, v) ? "A: az éjféli áru" : "Az éjféli kereskedő itt áll";
@@ -138,31 +179,6 @@ static void part(int x, int y, int z, int w, int h, int d, int tile, rgb color)
     gfx_box(&(Box){ x, y, z, w, h, d, 31, tile, tile, tile }, color);
 }
 
-static void wagon(int x, int z, bool broken)
-{
-    glPushMatrix();
-    gfx_translate(x, world_height(x, z), z);
-    if (broken)
-        glRotateZi(2600);
-    // A Box szélessége és mélysége a középtől mért fél.
-    part(0, 10, 0, 16, 4, 25, TILE_PLANKS, WHITE);
-    for (int s = -1; s <= 1; s += 2)
-    {
-        part(s * 15, 14, 0, 1, 9, 25, TILE_PLANKS, RGB15(24, 17, 11));
-        for (int k = -1; k <= 1; k += 2)
-            part(s * 18, 0, k * 14, 2, 17, 8, TILE_LOG, RGB15(22, 15, 10));
-    }
-    if (!broken)
-    {
-        part(0, 22, -5, 16, 14, 18, TILE_CLOTH, RGB15(29, 24, 17));
-        part(0, 36, -5, 11, 6, 18, TILE_CLOTH, RGB15(31, 26, 19));
-    }
-    part(-5, 14, 18, 6, 9, 5, TILE_LOG, WHITE);
-    part(6, 14, 18, 5, 12, 5, TILE_STRAW, WHITE);
-    part(0, 9, 34, 2, 3, 12, TILE_LOG, RGB15(24, 17, 11)); // Rúd
-    glPopMatrix(1);
-}
-
 void happen_draw(const HostPacket *v, const Hero *hero, int frame)
 {
     const HappenView *e = &v->live.happen;
@@ -171,8 +187,9 @@ void happen_draw(const HostPacket *v, const Hero *hero, int frame)
         return;
     if (e->kind == HAPPEN_CARAVAN)
     {
-        glPolyFmt(FLOOR_SOLID);
-        wagon(x, z, e->state == HAPPEN_LOST);
+        x = cart_x;
+        z = cart_z;
+        quest_draw_cart(e->state == HAPPEN_LOST ? 0 : e->life ? e->life : 1, x, world_height(x, z), z, cart_yaw, cart_moving, frame);
         if (e->life < 60 && frame % 8 == 0)
             effects_fire(x, world_height(x, z) + FX(0.5), z, FX(0.6), 1);
     }

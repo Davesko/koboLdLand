@@ -159,6 +159,7 @@ static void events(void)
     {
         packet.live.happen = (HappenView){ .kind = kind, .life = 80, .serial = kind, .x = c->x * 16 + 8, .y = c->z * 16 + 8 };
         look_at(c->x * FX_ONE, c->z * FX_ONE, FX(2.6), FX(5));
+        happen_update(&packet);
         happen_draw(&packet, &hero, 30);
         save(kind == HAPPEN_CARAVAN ? "karavan" : "kereskedo");
     }

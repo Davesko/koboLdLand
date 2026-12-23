@@ -1,5 +1,6 @@
 #include "craft_draw.h"
 
+#include "net_party.h"
 #include "craft_work.h"
 #include "effects.h"
 #include "gfx.h"
@@ -264,6 +265,9 @@ void craft_draw_corpses(int32_t from_x, int32_t from_z, const Corpse corpses[COR
         int32_t x = c->x * 256, z = c->y * 256;
         if (!c->kind || fx_beyond(x - from_x, z - from_z, SIGHT) || !gfx_visible(x, z, FX(2)))
             continue;
+        const CraftSeat *mine = &net_party()->craft.seats[net_local_slot()];
+        if (mine->body && mine->body_x == c->x && mine->body_y == c->y)
+            continue; // Ezt a quest_work rajzolja, teljes alakban
         bool stone = c->kind == MOB_LAVA_GIANT || c->kind == MOB_WARDEN_ICE || c->kind == MOB_STUB;
         int32_t y = world_height(x, z);
         glPushMatrix();

@@ -14,10 +14,13 @@
 #define REST_MAX 240
 #define NEAR     (28 * 16) // Ennyin belül részese az eseménynek
 #define ARRIVE   (11 * 16)
+#define MOLE_TIME 50
+#define ROAD_MIN 6  // Mező
+#define ROAD_MAX 16
 #define TAVERN_FRONT_X (76 * 16 + 8)
 #define TAVERN_FRONT_Y (46 * 16)
 
-static const uint16_t lengths[HAPPENS] = { 0, 150, 170, 240, 180 };
+static const uint16_t lengths[HAPPENS] = { 0, 150, 170, 240, 180, 150, 180 };
 
 static int distance2(int x, int y, int a, int b)
 {
@@ -61,11 +64,21 @@ void events_reset(NetParty *p)
     p->happen = (HappenBrain){ .wait = FIRST };
 }
 
+static void clear_mobs(NetParty *p)
+{
+    int first = p->happen.first;
+    for (int m = first; first && m < first + HAPPEN_PACK; m++)
+        if (p->view.mobs[m].hp)
+        {
+            party_remove_mob(p, m);
+            p->view.mobs[m].state = MOB_LEAVING; // Nem meghalt: ne maradjon utána zsákmány
+        }
+}
+
 static void leave(NetParty *p)
 {
     HappenBrain *b = &p->happen;
-    for (int m = b->first; b->first && m < b->first + HAPPEN_PACK; m++)
-        party_remove_mob(p, m);
+    clear_mobs(p);
     camps_return(p, b->first, HAPPEN_PACK);
     events_reset(p);
     b->wait = rng_range(&p->rng, REST_MIN, REST_MAX);
@@ -92,7 +105,7 @@ static void spawn_wave(NetParty *p)
 {
     static const int8_t sides[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
     HappenView *e = &p->view.live.happen;
-    bool brawl = e->kind == HAPPEN_BRAWL;
+    bool brawl = e->kind == HAPPEN_BRAWL, geese = e->kind == HAPPEN_GEESE;
     int side = rng_range(&p->rng, 0, 3), level = level_here(p), far = brawl ? 44 : 120;
     int area = habitat(e->x / 16, e->y / 16);
     for (int m = 0; m < HAPPEN_PACK; m++)
@@ -106,12 +119,42 @@ static void spawn_wave(NetParty *p)
             y = e->y + 34;
         }
         // A behajtó libák és az adósaik egymásnak estek. Most mindkettő téged talál meg.
-        int kind = brawl ? (e->wave + m) & 1 ? MOB_GOOSE : MOB_BONES : neighbour(area, e->wave + m);
+        int kind = geese ? MOB_GOOSE : brawl ? (e->wave + m) & 1 ? MOB_GOOSE : MOB_BONES : neighbour(area, e->wave + m);
         int slot = p->happen.first + m;
         party_add_mob(p, slot, kind ? kind : MOB_BONES, level, x, y);
         p->minds[slot].leashed = true;
         p->minds[slot].goal_x = p->minds[slot].home_x = e->x + (m - 1) * 20;
         p->minds[slot].goal_y = p->minds[slot].home_y = e->y + 22;
+    }
+}
+
+// Ahova a történet már beenged.
+static bool unlocked(const NetParty *p, int x, int z) { return story_need(x, z) <= party_story(&p->view); }
+
+static bool open_ground(const NetParty *p, int x, int z)
+{
+    GroundId g = world_ground(x, z);
+    return g != GROUND_WATER && g != GROUND_LAVA && world_prop(x, z) == PROP_NONE && !near_gate(x, z)
+           && !sanctuary(habitat(x, z)) && unlocked(p, x, z);
+}
+
+// A nyolc irány közül a leghosszabb szabad út a karavánnak.
+static void find_road(NetParty *p, int x, int z)
+{
+    HappenBrain *b = &p->happen;
+    static const int8_t ways[8][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, -1 }, { -1, 0 }, { -1, 1 } };
+    int best = ROAD_MIN - 1;
+    for (int k = 0; k < 8; k++)
+    {
+        int n = 0;
+        while (n < ROAD_MAX && open_ground(p, x + ways[k][0] * (n + 1), z + ways[k][1] * (n + 1)))
+            n++;
+        if (n <= best)
+            continue;
+        best = n;
+        b->road = n * 16;
+        b->way_x = ways[k][0];
+        b->way_y = ways[k][1];
     }
 }
 
@@ -127,7 +170,8 @@ static bool place(NetParty *p, int who, int low, int high, int16_t *x, int16_t *
         const Camp *camp = camp_at(c);
         int d = distance2(a->x, a->y, camp->x * 16, camp->z * 16);
         Area there = area_at(camp->x, camp->z);
-        if (d < low * low * 256 || d > high * high * 256 || here.x != there.x || here.z != there.z)
+        if (d < low * low * 256 || d > high * high * 256 || here.x != there.x || here.z != there.z
+            || !unlocked(p, camp->x, camp->z))
             continue;
         bool awake = false;
         for (int m = 0; m < CAMP_SLOTS; m++)
@@ -164,24 +208,34 @@ bool events_start(NetParty *p, HappenKind kind, int who)
     *b = (HappenBrain){ .first = first, .left = lengths[kind] };
     if (kind == HAPPEN_GIANT)
     {
+        // Ha a vidéknek van saját óriása, az jön. Elit: a tetemét ki lehet fosztani.
         static const uint8_t giants[] = { MOB_LAVA_GIANT, MOB_WARDEN_ICE, MOB_WILD_PIANO, MOB_STUB };
-        int slot = first;
+        int slot = first, area = habitat(x / 16, y / 16);
         int pick = giants[rng_range(&p->rng, 0, 3)];
+        for (int k = 0; region_pack(area, k); k++)
+            if (giant_kind(region_pack(area, k)->kind))
+                pick = region_pack(area, k)->kind;
         int level = p->view.rewards[who].progress.level;
         party_add_mob(p, slot, pick, level, x, y);
-        Fighter *f = &p->enemy[slot];
-        f->stats.value[STAT_HP] = f->hp = f->hp * 9 / 5;
-        p->view.mobs[slot].hp = p->view.mobs[slot].max_hp = f->hp;
+        party_elite(p, slot);
         p->minds[slot].leashed = true;
         b->goal_x = x;
         b->goal_y = y;
+    }
+    if (kind == HAPPEN_MOLE)
+        party_add_mob(p, first, MOB_MOLE, p->view.rewards[who].progress.level, x, y);
+    if (kind == HAPPEN_CARAVAN)
+    {
+        b->from_x = x;
+        b->from_y = y;
+        find_road(p, x / 16, y / 16);
     }
     return true;
 }
 
 static void finish(NetParty *p, bool won)
 {
-    static const uint8_t garas[HAPPENS] = { 0, 110, 190, 170, 0 }, xp[HAPPENS] = { 0, 60, 100, 80, 0 };
+    static const uint8_t garas[HAPPENS] = { 0, 110, 190, 170, 0, 150, 200 }, xp[HAPPENS] = { 0, 60, 100, 80, 0, 80, 60 };
     HappenView *e = &p->view.live.happen;
     e->state = won ? HAPPEN_WON : HAPPEN_LOST;
     p->happen.left = 6;
@@ -192,6 +246,10 @@ static void finish(NetParty *p, bool won)
         NetReward *r = &p->view.rewards[i];
         int level = r->progress.level;
         party_gain(p, i, xp[e->kind] + level * 8, garas[e->kind] + level * 6);
+        int friends = -1;
+        for (int k = 0; k < NET_MAX_PLAYERS; k++)
+            friends += near(p, k, NEAR);
+        journal_update(&r->journal, 0, 0, KILL_EVENT, friends);
         Item item;
         if (loot_roll(&p->rng, content_mob(MOB_MINE_BRUTE), level, r->progress.class_id, &item))
             party_give(p, i, &item);
@@ -225,6 +283,30 @@ static void wander(NetParty *p)
     mind->wait = 0;
 }
 
+// A karaván csak kísérővel halad. Félúton jön az utolsó hullám.
+static void roll(NetParty *p)
+{
+    HappenView *e = &p->view.live.happen;
+    HappenBrain *b = &p->happen;
+    bool guarded = false;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        guarded |= near(p, i, HAPPEN_ESCORT) && fighter_alive(&p->heroes[i]) && !party_aloft(p, i);
+    if (!guarded || ++b->step < 5)
+        return;
+    b->step = 0;
+    b->done++;
+    e->x = b->from_x + b->way_x * b->done;
+    e->y = b->from_y + b->way_y * b->done;
+    if (b->done >= b->road)
+        finish(p, true);
+    else if (e->wave < HAPPEN_WAVES && b->done * 2 >= b->road)
+    {
+        e->state = HAPPEN_RUN;
+        b->left = lengths[e->kind];
+        spawn_wave(p);
+    }
+}
+
 static void second(NetParty *p)
 {
     HappenView *e = &p->view.live.happen;
@@ -255,13 +337,19 @@ static void second(NetParty *p)
             leave(p);
         return;
     }
-    bool fight = e->kind == HAPPEN_BRAWL || e->kind == HAPPEN_CARAVAN;
+    bool fight = e->kind == HAPPEN_BRAWL || e->kind == HAPPEN_CARAVAN || e->kind == HAPPEN_GEESE;
     if (fight && e->state == HAPPEN_CALL && around(p, ARRIVE))
     {
         e->state = HAPPEN_RUN;
         b->left = lengths[e->kind];
         spawn_wave(p);
         return;
+    }
+    // A vakond akkor kap észbe, amikor közel érnek hozzá.
+    if (e->kind == HAPPEN_MOLE && e->state == HAPPEN_CALL && around(p, 14 * 16))
+    {
+        e->state = HAPPEN_RUN;
+        b->left = MOLE_TIME;
     }
     if (fight && e->state == HAPPEN_RUN)
     {
@@ -276,16 +364,28 @@ static void second(NetParty *p)
         }
         if (!living(p))
         {
-            if (++e->wave >= HAPPEN_WAVES)
+            ++e->wave;
+            if (b->road && e->wave >= HAPPEN_WAVES - 1)
+            {
+                e->state = HAPPEN_ROLL;
+                b->left = lengths[e->kind];
+            }
+            else if (e->wave >= HAPPEN_WAVES)
                 finish(p, true);
             else
                 spawn_wave(p);
             return;
         }
     }
-    if (e->kind == HAPPEN_GIANT && !living(p))
+    if ((e->kind == HAPPEN_GIANT || e->kind == HAPPEN_MOLE) && !living(p))
     {
         finish(p, true);
+        return;
+    }
+    if (e->kind == HAPPEN_MOLE && e->state == HAPPEN_RUN && !b->left)
+    {
+        clear_mobs(p); // Elásta magát
+        finish(p, false);
         return;
     }
     // Lejárt, vagy mindenki elment.
@@ -298,6 +398,13 @@ void events_tick(NetParty *p)
     const HappenView *e = &p->view.live.happen;
     if (e->kind == HAPPEN_GIANT && e->state == HAPPEN_CALL && living(p))
         wander(p);
+    if (e->kind == HAPPEN_MOLE && living(p))
+    {
+        p->view.live.happen.x = p->view.mobs[p->happen.first].x;
+        p->view.live.happen.y = p->view.mobs[p->happen.first].y;
+    }
+    if (e->state == HAPPEN_ROLL)
+        roll(p);
     if (++p->happen.clock < COMBAT_FPS)
         return;
     p->happen.clock = 0;
@@ -339,6 +446,6 @@ void events_buy(NetParty *p, int i, int row)
 const char *happen_name(int kind)
 {
     static const char *const names[HAPPENS] = { "", "Kocsmai verekedés", "Karavántámadás", "Kóborló óriás",
-                                                "Az éjféli kereskedő" };
+                                                "Az éjféli kereskedő", "Libahad", "Kincsvakond" };
     return (unsigned)kind < HAPPENS ? names[kind] : "";
 }

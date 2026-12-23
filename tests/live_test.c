@@ -674,11 +674,25 @@ static void run_event(HappenKind kind)
         assert(!e->kind && party.happen.wait);
         return;
     }
-    int garas = v->rewards[2].garas, waves = 0, last = -1;
+    assert(kind != HAPPEN_GIANT || mob_elite(&v->mobs[first]));
+    Journal *j = &v->rewards[2].journal;
+    j->stage[LINE_GOOSE] = 4;
+    assert(journal_current(j, LINE_GOOSE)->mob == KILL_EVENT && journal_take(j, LINE_GOOSE));
+    int garas = v->rewards[2].garas, waves = 0, last = -1, from_x = e->x, from_y = e->y, road = party.happen.road;
+    bool rolled = false;
     uint8_t drops = v->rewards[2].drops;
-    for (int t = 0; t < 60 * 60 && e->state < HAPPEN_WON; t++)
+    for (int t = 0; t < 90 * 60 && e->state < HAPPEN_WON; t++)
     {
         full();
+        if (e->state == HAPPEN_ROLL) // Kísérik
+        {
+            rolled = true;
+            for (int i = 0; i < 4; i++)
+            {
+                in[i].x = e->x + 10 * i;
+                in[i].y = e->y + 20;
+            }
+        }
         tick(1);
         for (int m = first; m < first + HAPPEN_PACK && e->kind; m++)
             assert(party.camps.camp[m] == CAMP_LENT); // Tábor nem foglalja el
@@ -690,7 +704,11 @@ static void run_event(HappenKind kind)
         for (int m = first; t % 90 == 89 && m < first + HAPPEN_PACK; m++)
             party.enemy[m].hp = 0;
     }
-    assert(e->state == HAPPEN_WON && waves == (kind == HAPPEN_GIANT ? 0 : HAPPEN_WAVES));
+    assert(e->state == HAPPEN_WON && waves == (kind == HAPPEN_GIANT ? 0 : kind == HAPPEN_MOLE ? 1 : HAPPEN_WAVES));
+    assert(journal_ready(j, LINE_GOOSE));
+    if (kind == HAPPEN_CARAVAN)
+        assert(rolled == (road > 0) && abs(e->x - from_x) + abs(e->y - from_y) >= road);
+    tick(3); // A tárgyat a következő kör adja át
     assert(v->rewards[2].garas >= garas + 170 && v->rewards[2].drops != drops);
     tick(8 * 60);
     assert(!e->kind && !party.happen.first);
@@ -698,8 +716,88 @@ static void run_event(HappenKind kind)
         assert(party.camps.camp[m] != CAMP_LENT); // Mind visszakerült
 }
 
+// Esemény közben csarnokba mennek: a hullámot az esemény vége nem bántja.
+static void leave_for_hall(void)
+{
+    team(1, CLASS_WARRIOR, ITEM_SWORD, 20, 57 * 16, 158 * 16);
+    tick(20);
+    for (int m = 0; m < BOSS; m++)
+        party_remove_mob(&party, m);
+    camps_reset(&party);
+    assert(events_start(&party, HAPPEN_GEESE, 0) && party.happen.first >= WAVE_COUNT);
+    in[0].x = 12 * 16;
+    in[0].y = HALL_Z * 16 + 60;
+    int waves = 0;
+    for (int t = 0; t < 200 * 60 && v->live.happen.kind; t++)
+    {
+        full();
+        int before[WAVE_COUNT];
+        for (int m = 0; m < WAVE_COUNT; m++)
+            before[m] = v->mobs[m].hp;
+        tick(1);
+        for (int m = 0; m < WAVE_COUNT; m++)
+        {
+            waves += before[m] > 0;
+            assert(!before[m] || v->mobs[m].hp);
+        }
+    }
+    assert(waves && !v->live.happen.kind);
+}
+
+// A vakond elfut, és ha nem érik utol, elássa magát: jutalom nincs.
+static void mole_escapes(void)
+{
+    HappenView *e = &v->live.happen;
+    team(1, CLASS_WARRIOR, ITEM_SWORD, 20, 57 * 16, 158 * 16);
+    tick(20);
+    for (int m = 0; m < BOSS; m++)
+        party_remove_mob(&party, m);
+    camps_reset(&party);
+    assert(events_start(&party, HAPPEN_MOLE, 0));
+    int garas = v->rewards[0].garas;
+    in[0].x = e->x + 12 * 16;
+    in[0].y = e->y;
+    for (int t = 0; t < 60 * 60 && e->state < HAPPEN_WON; t++)
+    {
+        full();
+        tick(1);
+    }
+    assert(e->state == HAPPEN_LOST && v->rewards[0].garas <= garas && !v->mobs[party.happen.first].hp);
+}
+
+// A karaván a történettel megnyíló vidékeken is elindul, a zártakra nem megy.
+static void far_roads(void)
+{
+    for (int open = 0; open < 2; open++)
+    {
+        int rolls = 0;
+        for (int c = 0, tried = 0; c < camp_count() && tried < 12; c += 23)
+        {
+            const Camp *camp = camp_at(c);
+            if (story_need(camp->x, camp->z) < 4)
+                continue;
+            tried++;
+            team(1, CLASS_WARRIOR, ITEM_SWORD, 20, camp->x * 16 + 8, camp->z * 16 + 8);
+            v->rewards[0].journal.stage[LINE_MAIN] = open ? STAGES : 0;
+            assert(open ? party_story(v) >= 8 : !party_story(v));
+            for (int m = 0; m < BOSS; m++)
+                party_remove_mob(&party, m);
+            camps_reset(&party);
+            if (!events_start(&party, HAPPEN_CARAVAN, 0))
+                continue;
+            const HappenView *e = &v->live.happen;
+            assert(story_need(e->x / 16, e->y / 16) <= party_story(v));
+            rolls += party.happen.road > 0 && story_need(e->x / 16, e->y / 16);
+        }
+        assert(open ? rolls > 0 : !rolls);
+    }
+}
+
 static void test_events(void)
 {
+    far_roads();
+    leave_for_hall();
+    mole_escapes();
     for (int kind = HAPPEN_BRAWL; kind < HAPPENS; kind++)
         run_event(kind);
     // A magára hagyott karaván odavész, és magától is jön új esemény.

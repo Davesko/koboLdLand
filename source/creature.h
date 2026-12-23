@@ -13,6 +13,8 @@ void creature_place(int index, int32_t *x, int32_t *z); // Ahol most látszik
 int32_t creature_height(int kind);
 // index: a mobs tömb eleme, target: be van célozva.
 void creature_draw(const HostPacket *view, int index, const Camera *camera, bool target, int frame);
+// A földön fekvő tetem. lift: ennyivel a talaj fölött.
+void creature_corpse(int kind, bool elite, int32_t x, int32_t z, int32_t lift);
 // Szelíd társ: a hue színével festve, size ezreléknyi nagyságban.
 void creature_beast(int kind, rgb hue, int size, int32_t x, int32_t y, int32_t z, int16_t yaw, int frame);
 void creature_ground(const BossView *boss, int frame); // Sín, csille és előjelek

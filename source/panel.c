@@ -23,6 +23,7 @@
 #include "market.h"
 #include "minimap.h"
 #include "pets.h"
+#include "quest_work.h"
 #include "route.h"
 #include "stable.h"
 #include "tavern_ui.h"
@@ -941,7 +942,9 @@ static void draw_map(const Hero heroes[], int count, int local)
     {
         bool hunting=false;
         waypoint(at_x,at_z,&tx,&tz);
-        for(int i=0;i<MOB_COUNT && q && !pin.set;i++) {
+        // Ha már csak a tetemet kell átkutatni, oda vezet, nem egy újabb élőhöz.
+        const CraftSeat *mine=&v->craft.seats[local];
+        for(int i=0;i<MOB_COUNT && q && q->mob && mine->body!=q->mob && !pin.set;i++) {
             const ArenaMob *m=&v->mobs[i];
             if(m->hp && mob_base(m->kind)==q->mob && journal_taken(journal,tracked)
                && fx_length(m->x-(heroes[local].x>>8),m->y-(heroes[local].z>>8))<256) {
@@ -1079,8 +1082,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
         else if(happen_hint(hero,party)) text=happen_hint(hero,party);
         else if(near && !ready) {
-            snprintf(line,sizeof(line),"%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",
-                     ui_name(content_mob(near->kind)->name),near->level);
+            snprintf(line,sizeof(line),"%s%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",mob_elite(near)?"Vén ":"",
+                     ui_name(content_mob(near->kind)->name),mob_level(near));
             text=line;
         }
         else if(inside && party->wave==3) text="Megtisztítva";
@@ -1103,6 +1106,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         if(ui_text_width(line)>140) snprintf(line,sizeof(line),"A: %s",npc->name);
         text=line;
     }
+    else if((hint=quest_work_hint(hero)) && !notice_left) text=hint;
     else if(((hint=drops_hint()) || (hint=craft_work_hint(hero))) && !notice_left) text=hint;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (craft_gather.node>=0)

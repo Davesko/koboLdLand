@@ -1,5 +1,6 @@
 // Az élő világ: időnként történik valami a játékosok közelében. Kocsmai verekedés,
-// karavántámadás, kóborló óriás vagy az éjféli kereskedő. Egyszerre egy esemény
+// karavántámadás, kóborló óriás, az éjféli kereskedő, libahad vagy kincsvakond.
+// A karavánt két hullám után el is kell kísérni, félúton lesben állnak. Egyszerre egy esemény
 // van, a gazda számolja, a szörnyei egy lefoglalt táborhelyen élnek.
 
 #ifndef EVENTS_H
@@ -10,8 +11,9 @@
 
 #define HAPPEN_PACK 3 // Ennyi szörnye lehet egyszerre
 
-typedef enum { HAPPEN_NONE, HAPPEN_BRAWL, HAPPEN_CARAVAN, HAPPEN_GIANT, HAPPEN_MERCHANT, HAPPENS } HappenKind;
-typedef enum { HAPPEN_CALL, HAPPEN_RUN, HAPPEN_WON, HAPPEN_LOST } HappenState;
+typedef enum { HAPPEN_NONE, HAPPEN_BRAWL, HAPPEN_CARAVAN, HAPPEN_GIANT, HAPPEN_MERCHANT, HAPPEN_GEESE,
+               HAPPEN_MOLE, HAPPENS } HappenKind;
+typedef enum { HAPPEN_CALL, HAPPEN_RUN, HAPPEN_ROLL, HAPPEN_WON, HAPPEN_LOST } HappenState;
 
 typedef struct
 {
@@ -31,10 +33,16 @@ typedef struct
     uint16_t wait;  // Másodperc a következőig
     uint16_t left;  // Másodperc a végéig
     int16_t goal_x, goal_y;
+    // A karaván útja és ami megvan belőle egységben. 0: nem fér el, egy helyben marad.
+    uint16_t road, done;
+    int16_t from_x, from_y;
+    int8_t way_x, way_y;
+    uint8_t step;
     uint8_t sold[4]; // Játékosonként a már megvett sorok bitjei
 } HappenBrain;
 
 #define HAPPEN_WAVES  3
+#define HAPPEN_ESCORT (7 * 16) // A karaván csak akkor indul, ha van mellette valaki
 #define MERCHANT_ROWS 4
 #define MERCHANT_NEAR 40 // Ennyin belül lehet nála vásárolni
 

@@ -325,6 +325,7 @@ void craft_leave(NetParty *p, int i)
     memset(p->craft.queue[i], 0, sizeof(p->craft.queue[i]));
     p->craft.brew[i] = p->craft.meal[i] = p->craft.trip[i] = p->craft.oil[i] = 0;
     p->craft.gadget[i] = 0;
+    p->craft.body[i] = 0;
     p->craft.queue_wait[i] = 0;
 }
 

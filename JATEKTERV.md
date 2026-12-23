@@ -116,6 +116,22 @@ lusta. A csapatban élők egymásnak is segítenek, a többi csak magáért harc
 vidéknek saját szinttartománya van, a belépéstől befelé erősödik. Minden vidéken él
 egy ritka, nevesített szörny is, a térképen ezüst pont jelzi.
 
+**Saját fogások [KIPRÓBÁLÁS ALATT]** (`source/feats.c`) Több fajnak van olyan
+mozdulata, amire más a jó válasz:
+
+| Ellenfél | Fogása | Teendő |
+| --- | --- | --- |
+| Nyálka, Hiúz | Oda ugrik, ahol az előjelkor álltál | Lépj el |
+| Farkas, Dérfarkas | Félholtan egyszer társat hív | Üsd le vonyítás közben |
+| Borostyánbogár | Elölről páncélos | Kerülj mögé, amíg üt |
+| Behajtó liba | Találatkor garast lop | Győzd le, visszakapod |
+| Pöfeteg | Halála után felrobban | Fuss a körből |
+| Skorpió | Mérgez | Ne hagyd, hogy eltaláljon |
+| Homokjós | Közelről odébb tűnik | Utána pihen, akkor érd utol |
+
+Néhány tábornak **elit** vezére van, mindig ugyanazoknak. Nagyobb, erősebb, többet
+ér, és a tetemét kisjátékban ki lehet fosztani.
+
 **Főellenségek [KIPRÓBÁLÁS ALATT]** Az első a Bányarém a bánya előtt
 (`source/boss.c`). Minden nagy ütését szín jelzi előre a talajon:
 
@@ -266,9 +282,17 @@ Későbbre: a lovagolható társ hátasként is használható.
 
 ### Élő világ [KIPRÓBÁLÁS ALATT]
 
-Időnként történik valami a játékosok közelében (`source/events.c`): verekedés a
-Részeg Vakond előtt, megtámadott karaván, kóborló óriás, vagy az éjféli kereskedő
-ritka holmival. Egyszerre egy esemény van, a térképen lila pont jelzi.
+Időnként történik valami a játékosok közelében (`source/events.c`). Egyszerre egy
+esemény van, a térképen lila pont jelzi, és minden közeli résztvevő kap jutalmat.
+
+| Esemény | Mi történik |
+| --- | --- |
+| Kocsmai verekedés | Három hullám a Részeg Vakond előtt |
+| Karaván | Két hullám rabló után el kell kísérni, félúton lesben áll a harmadik |
+| Kóborló óriás | Vándorol a vidéken. Elit, a tetemét ki lehet fosztani |
+| Libahad | Három turnus behajtó liba |
+| Kincsvakond | Menekül a kincsével, 50 mp után elássa magát |
+| Éjféli kereskedő | Ritka holmit árul |
 
 ### Kobold-odú [KIPRÓBÁLÁS ALATT]
 
@@ -361,6 +385,25 @@ változtatja meg, nem csak a számokat (`content/powers.def`).
 Típusok: ölj meg, gyűjts, kísérj, beszélj, főellenség. A történet fő
 küldetésláncon halad, a mellékküldetések adják a farmolás célját. A csoport
 közös ölései mindenkinél számítanak.
+
+**Érintős kisjátékok [KIPRÓBÁLÁS ALATT]** (`source/quest_game.c`) Egyes küldetések
+végén a legyőzött ellenfél teteménél vagy egy helyszínen az alsó képernyőn kell
+dolgozni. **[ELDÖNTVE]** A kisjáték mindig a küldetés történetéhez illik, és ahol
+lehet, a megoldás kulcsa a felső képernyőn látszik:
+
+| Kisjáték | Mit kell csinálni | Fent |
+| --- | --- | --- |
+| Gatyahalászat | Kidörgölni a gatyát a nyálkából, mielőtt visszafolyik | Átlátszik, hol van |
+| Hideg szív | Kikalapálni a szívet a jégből | Dereng a helye |
+| Aláírásra kész | Összerakni a csontvázat | Melyik színű csont hova való |
+| Idegen poggyász | Bőrönd számzára | A kód |
+| Csúszós bőr | Egyenletes tempóban lehúzni | A tetem |
+| Sorompófestés | Kifesteni a sorompót | A minta |
+| Alvó vendég | Kicsenni a kulcsot | Kinyitja-e a szemét |
+
+A nyom követése (tollak) is küldetéstípus.
+
+Világeseményen részt venni is lehet küldetés, lásd az Élő világ részt.
 
 ## Világ [JAVASLAT]
 

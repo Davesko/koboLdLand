@@ -13,6 +13,13 @@
 #include "menu_style.h"
 #include "paint.h"
 #include "paint_ui.h"
+#include "quest_draw.h"
+#include "quest_game.h"
+#include "creature.h"
+#include "effects.h"
+#include "ground.h"
+#include "hall_draw.h"
+#include "spells.h"
 #include "stable.h"
 #include "world.h"
 
@@ -269,6 +276,95 @@ static void painting(void)
     gfx_paint_use(-1);
 }
 
+// Amit a felső képernyő mutat: a kamera ugyanott áll, ahol a játékban.
+static void stage(int32_t x, int32_t z, int32_t back, int32_t up)
+{
+    preview_clear(512, 384, 0x3c4a5c);
+    gfx_begin_frame();
+    gfx_set_origin(x, world_height(x, z), z);
+    gfx_set_light(31, 31, 31);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspectivef32(degreesToAngle(60), 256 * FX_ONE / 192, FX(0.1), FX(40));
+    glMatrixMode(GL_MODELVIEW);
+    camera_apply(&(Camera){ .x = x, .y = world_height(x, z) + up, .z = z - back }, x, world_height(x, z) + FX(0.5), z);
+}
+
+static void quest_props(void)
+{
+    static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs" };
+    static const uint8_t bodies[] = { 0, MOB_SLIME, MOB_WARDEN_ICE, MOB_BONES, MOB_REEF_CRAB, MOB_MAGMA, 0, 0 };
+    int32_t x = FX(68.5), z = FX(132.5), y = world_height(x, z);
+    char name[32];
+    for (int game = 1; game < TASK_COUNT; game++)
+    {
+        quest_game_open(game, 11 + game, 1, false);
+        for (int f = 0; game == TASK_SNEAK && f < 9000 && quest_game_clue()->eye != 2; f++)
+            quest_game_update(&(Input){ 0 });
+        stage(x, z, FX(3.4), FX(1.6));
+        if (bodies[game])
+            creature_corpse(bodies[game], false, x, z, 0);
+        else if (game == TASK_PAINT)
+            quest_draw_barrier(false, x, y, z);
+        else
+            quest_draw_sleeper(x, y, z, 20000, 1);
+        quest_draw_clue(quest_game_clue(), x, y, z, 0, 0);
+        snprintf(name, sizeof(name), "fent_%s", names[game]);
+        save(name);
+    }
+    quest_game_close();
+    stage(x, z, FX(4.5), FX(2.5));
+    quest_draw_cart(100, x, y, z, 6000, true, 40);
+    save("szeker");
+    stage(x, z, FX(4.5), FX(2.5));
+    quest_draw_cart(0, x, y, z, 6000, false, 40);
+    save("szeker_borult");
+    stage(x, z, FX(5), FX(2));
+    quest_draw_barrier(true, x + FX(1.5), y, z);
+    creature_corpse(MOB_MOLE, false, x - FX(1.5), z, 0);
+    creature_corpse(MOB_WOLF, true, x, z - FX(1), 0);
+    save("sorompo_vakond");
+}
+
+// A küldetések kisjátékai, pár mozdulattal megkezdve.
+static void quest_games(void)
+{
+    static const uint8_t strokes[TASK_COUNT][5][4] = { // Honnan hova húz
+        [TASK_SCRUB] = { { 40, 60, 200, 60 }, { 200, 76, 40, 76 }, { 40, 92, 200, 92 }, { 200, 108, 40, 108 }, { 40, 124, 200, 124 } },
+        [TASK_ICE] = { { 60, 60, 60, 60 }, { 60, 60, 60, 60 }, { 60, 60, 60, 60 }, { 110, 90, 110, 90 }, { 130, 90, 130, 90 } },
+        [TASK_BONES] = { { 148, 48, 62, 44 }, { 186, 48, 62, 44 }, { 224, 48, 62, 44 }, { 148, 90, 62, 78 }, { 186, 90, 120, 120 } },
+        [TASK_LOCK] = { { 52, 90, 52, 130 }, { 128, 90, 128, 50 }, { 204, 90, 204, 110 } },
+        [TASK_PEEL] = { { 26, 48, 120, 48 } },
+        [TASK_PAINT] = { { 16, 48, 80, 48 }, { 218, 82, 218, 82 }, { 40, 66, 120, 66 }, { 218, 116, 218, 116 }, { 60, 90, 120, 100 } },
+        [TASK_SNEAK] = { { 22, 100, 22, 100 } },
+    };
+    static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs" };
+    for (int game = 1; game < TASK_COUNT; game++)
+    {
+        quest_game_open(game, 11 + game, 1, false);
+        for (int k = 0; k < 5; k++)
+        {
+            const uint8_t *s = strokes[game][k];
+            if (!s[0])
+                break;
+            for (int f = 0; f <= 40; f++)
+                quest_game_update(&(Input){ .pressed = f ? 0 : KEY_TOUCH, .held = KEY_TOUCH, .touching = true,
+                                            .touch_x = s[0] + (s[2] - s[0]) * f / 40, .touch_y = s[1] + (s[3] - s[1]) * f / 40 });
+            if (k < 4 && strokes[game][k + 1][0])
+                quest_game_update(&(Input){ 0 });
+        }
+        quest_game_draw();
+        char name[32];
+        snprintf(name, sizeof(name), "kisjatek_%s", names[game]);
+        sub(name);
+    }
+    while (quest_game_clue()->eye != 9 && quest_game_update(&(Input){ 0 }) == QG_RUNNING && total++ < 9000)
+        ;
+    total = 0;
+    quest_game_draw();
+    sub("kisjatek_vege");
+    quest_game_close();
+}
 void scenes(void);
 
 int main(int count, char **args)
@@ -286,6 +382,8 @@ int main(int count, char **args)
     scenes();
     creator();
     painting();
+    quest_games();
+    quest_props();
     options("haj", LOOK_HAIR, 2600);
     options("haj_hatul", LOOK_HAIR, 13000);
     options("szem", LOOK_EYES, 0);

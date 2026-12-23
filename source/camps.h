@@ -15,6 +15,7 @@
 #define CAMP_SLOTS   12 // Ennyi ellenfél fér el egyszerre a nyílt világban
 #define WAVE_COUNT   3  // Ebből a kazamata hullámáé az első három hely
 #define CAMP_MAX     1500
+#define CAMP_CALLED  7  // A member helyén: vonyításra jött, nem lakik ott
 #define CAMP_LENT    (-2) // Egy esemény szörnyéé: lásd events.h
 #define CAMP_RESPAWN 150 // Másodperc
 #define RARE_REST    900 // Egy ritka szörny ennyi ideig biztosan nem jön vissza
@@ -42,6 +43,11 @@ typedef struct
     uint8_t blocked;       // Ennyi próbálkozás óta áll az útjában valami
     uint16_t wait;
     int16_t home_x, home_y, goal_x, goal_y; // 16 egység egy mező
+    // A saját fogásai, lásd feats.c.
+    bool tricked;          // Amit egy életben egyszer tehet, azt már megtette
+    int16_t face;          // Erre nézett, amikor ütni kezdett
+    uint16_t rest;
+    uint8_t purse, robbed; // Ellopott garas, és hogy kitől
 } MobBrain;
 
 typedef struct
@@ -64,6 +70,9 @@ int camp_slot(const struct NetParty *party, int camp, int member); // Hol áll a
 void camps_reset(struct NetParty *party);
 // Kiválasztja az ébren lévőket. dungeon: az első WAVE_COUNT hely a kazamatáé.
 void camps_tick(struct NetParty *party, bool dungeon);
+bool camps_free(const struct NetParty *party, int mob); // Üres hely a mobs tömbben
+// Ennyi üres hely first-től, ha kell, a legtávolabbi, senkitől sem látott tábor elaltatásával.
+bool camps_room(struct NetParty *party, int first, int need, uint8_t slots[]);
 // n egymás utáni hely egy eseménynek: üres, vagy senki sem látja a lakóját. Az
 // elsőt adja, 0, ha most nincs. A camps_return adja vissza őket.
 int camps_lend(struct NetParty *party, int n);

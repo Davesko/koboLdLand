@@ -407,8 +407,25 @@ bool town_goal(const Journal *journal, int line, int *x, int *z)
     if (!quest)
         return false;
     bool taken = journal_taken(journal, line) && !journal_ready(journal,line);
-    *x = taken ? quest->x : town_giver(line)->x;
-    *z = taken ? quest->z : town_giver(line)->z;
+    *x = town_giver(line)->x;
+    *z = town_giver(line)->z;
+    if (!taken)
+        return true;
+    journal_spot(journal, line, x, z);
+    // A tetem, amit még át kell kutatni.
+    const CraftSeat *seat = &net_party()->craft.seats[net_local_slot()];
+    if (quest->mob && seat->body == quest->mob && journal_game(journal, line))
+    {
+        *x = seat->body_x / 16;
+        *z = seat->body_y / 16;
+    }
+    // A futó világesemény helye, ha arra vár.
+    const HappenView *event = &net_party()->live.happen;
+    if (quest->mob == KILL_EVENT && event->kind && event->kind != HAPPEN_MERCHANT)
+    {
+        *x = event->x / 16;
+        *z = event->y / 16;
+    }
     return true;
 }
 

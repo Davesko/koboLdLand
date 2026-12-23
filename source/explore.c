@@ -34,6 +34,8 @@
 #include "market.h"
 #include "paint.h"
 #include "paint_ui.h"
+#include "quest_game.h"
+#include "quest_work.h"
 #include "panel.h"
 #include "pets.h"
 #include "ride.h"
@@ -107,6 +109,7 @@ static void reset(void)
     effects_init();
     spells_init();
     drops_init();
+    quest_work_reset();
 }
 
 // A címképernyő és a karakterkészítő színpada
@@ -426,6 +429,9 @@ static void tell_event(const NetReward *r)
         case EVENT_TEAM:  panel_notice("Csapatkombó!"); break;
         case EVENT_BREAK: panel_notice("Félbeszakítva!"); break;
         case EVENT_DODGE: panel_notice("Szép kitérés, +füst"); break;
+        case EVENT_ROB: panel_notice("Kirabolt! Üsd le, visszaadja"); break;
+        case EVENT_SHELL: panel_notice("Kong a páncélja. Kerülj mögé!"); break;
+        case EVENT_BEHIND: panel_notice("Hátba találtad!"); break;
         case EVENT_FREE:  panel_notice("Kiszabadítottak!"); break;
     }
 }
@@ -481,8 +487,22 @@ static void update(Input input)
     {
         input=(Input){0};
         h->pose.charge=0;
+        if(quest_game_shown()) { quest_game_close(); panel_changed(); }
     }
-    int action=talk(h,&input);
+    int action=-1;
+    static bool worked; // A befejező A ne legyen ütés, amíg fel nem engedi
+    if(quest_game_shown()) { quest_work_input(h,&input); input=(Input){0}; worked=true; }
+    else
+    {
+        if(!(input.held&KEY_A)) worked=false;
+        if(worked) input.held&=~KEY_A;
+        action=talk(h,&input);
+        if(!town_talking() && !hall_gate_shown() && !craft_panel_busy() && !town_near(h->x>>12,h->z>>12) && quest_work_input(h,&input))
+        {
+            input.held&=~KEY_A;
+            input.pressed&=~KEY_A;
+        }
+    }
     const Passage *gate=near_gate(h->x>>12,h->z>>12);
     if(hall_gate_shown())
     {
@@ -670,6 +690,7 @@ static void update(Input input)
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
     craft_work_update(h,local);
+    quest_work_update();
     show_paint();
     autosave_tick(h);
     spells_update(v,heroes,local);
@@ -693,7 +714,10 @@ static void draw(void)
         shaken.yaw+=sinLerp(frame*170&32767)/5;
         shaken.y+=sinLerp(frame*240&32767)/12;
     }
-    camera_apply(&shaken,h->x,h->y,h->z);
+    int32_t look_x=h->x,look_y=h->y,look_z=h->z;
+    bool solving=scene==PLAY && quest_game_shown();
+    if(solving) quest_work_camera(h,&shaken,&look_x,&look_y,&look_z);
+    camera_apply(&shaken,look_x,look_y,look_z);
     sky_draw(&shaken);
     world_draw(&shaken);
     if(painting) gfx_set_light(31,31,31); // Éjszaka is lássa a színeket
@@ -749,6 +773,7 @@ static void draw(void)
         live_draw(v,heroes,frame);
         happen_draw(v,h,frame);
         den_draw(heroes,local,frame);
+        quest_work_draw(h,&shaken,frame);
         drops_draw(h,frame);
     }
     world_draw_water(&shaken,frame);
@@ -932,7 +957,7 @@ void explore_run(void)
             menu(&input);
             if(scene==PLAY) input=(Input){0};
         }
-        else if((input.pressed&KEY_START) && !paint_ui_shown() && !panel_close())
+        else if((input.pressed&KEY_START) && !paint_ui_shown() && !quest_game_shown() && !panel_close())
         {
             autosave_now(&heroes[local]);
             net_leave();
@@ -943,6 +968,7 @@ void explore_run(void)
             update(input);
             load_mark();
             if(paint_ui_shown()) { paint_ui_draw(&heroes[local]); ui_flush(); }
+            else if(quest_game_shown()) { quest_game_draw(); ui_flush(); }
             else panel_draw(heroes,NET_MAX_PLAYERS,local,camera.yaw);
             sky_update();
         }

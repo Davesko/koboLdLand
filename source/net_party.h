@@ -6,6 +6,7 @@
 #include "camps.h"
 #include "carry.h"
 #include "craft_net.h"
+#include "events.h"
 #include "hall.h"
 #include "trial.h"
 #include "journal.h"
@@ -40,6 +41,7 @@ enum
     TAME,  // A közeli elfáradt ritka vadat
     TAVERN, // arg: TABLE_, arg2: az értéke
     EVENT, // arg: az éjféli kereskedő árusora
+    SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
     ACTION_END,
 };
 _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
@@ -55,7 +57,8 @@ _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
 #define PERFECT_FRAMES 14 // Ennyi ideig tart a felvillanás
 
 // NetReward.event: mi történt utoljára. Az events számláló jelzi az újat.
-enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE };
+enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE,
+       EVENT_ROB, EVENT_SHELL, EVENT_BEHIND }; // A liba lopott, a páncél fogott, hátba találta
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.
 enum { CAST_GOOD = 128, // + G_ azonosító: bomba
@@ -129,6 +132,11 @@ typedef struct {
     uint8_t kind, warning, level;
     uint8_t span, state; // A warning teljes ideje, MOB_ bitek
 } ArenaMob;
+
+// A level felső bitje az elit: nagyobb, erősebb, és a tetemét át lehet kutatni.
+#define MOB_ELITE 128
+static inline int mob_level(const ArenaMob *mob) { return mob->level & ~MOB_ELITE; }
+static inline bool mob_elite(const ArenaMob *mob) { return mob->level & MOB_ELITE; }
 
 typedef struct {
     PlayerPacket players[NET_MAX_PLAYERS];
@@ -225,13 +233,13 @@ int mob_reach(int kind); // Eddig ér el az ütése
 bool mob_has(const ArenaMob *mob, StatusId status); // Rá lehet-e épülni
 // A gazda szabályaihoz, a camps és a boss használja.
 void party_add_mob(NetParty *party, int slot, int kind, int level, int x, int y);
+void party_elite(NetParty *party, int slot); // A most betett ellenfelet elitté teszi
 void party_place_mob(NetParty *party, int slot, int kind, int level, int x, int y); // Pontosan ezen a szinten
 void party_remove_mob(NetParty *party, int slot);
 void party_mana(NetParty *party, int i, int pct);
 void party_event(NetParty *party, int i, int event);
 void party_refresh(NetParty *party, int i); // Változott az erősítése
 bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el, és ő sem üt
-void party_gain(NetParty *party, int i, int xp, int garas);
 bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van
 void party_gain(NetParty *party, int i, int xp, int garas);
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
