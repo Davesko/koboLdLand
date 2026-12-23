@@ -313,7 +313,7 @@ test-talents:
 	@$(MKDIR) -p build
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/talents_test tests/talents_test.c $(PARTY_C)
+		-o build/talents_test tests/talents_test.c source/skill_text.c $(PARTY_C)
 	$(V)./build/talents_test
 
 test: test-calling

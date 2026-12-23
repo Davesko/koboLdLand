@@ -1,4 +1,7 @@
 #include "packs.h"
+#include "skill_text.h"
+#include "tree_panel.h"
+#include "menu_style.h"
 // Az élő világ képei: csarnokfokozat, társak, esemény, odú, kocsma.
 
 #include <nds.h>
@@ -542,6 +545,50 @@ static void flights(void)
     printf("Repülés: legnagyobb függőleges lépés %d, legtöbb lap %d\n", (int)worst, most);
 }
 
+// A képességfa: a lap és a teljes magyarázatok. A hosszukat mindegyiknél megméri.
+static void lessons(void)
+{
+    static HostPacket packet;
+    NetReward *r = &packet.rewards[0];
+    r->progress = (Progress){ .class_id = CLASS_WARRIOR, .level = 30 };
+    r->max_mana = 120;
+    int longest = 0;
+    for (int cls = CLASS_WARRIOR; cls <= CLASS_WARDEN; cls++)
+        for (int node = 0; node < TREE_NODES; node++)
+        {
+            char text[LESSON_SIZE], name[32];
+            const SkillDef *k = tree_skill(cls, node);
+            const Talent *t = talent_at(cls, node);
+            if (k)
+                skill_lesson(k, 3, 200, text, sizeof(text));
+            else
+                snprintf(text, sizeof(text), "%s", talent_lesson(t));
+            int width = ui_text_width(text), room = k ? 236 * 5 - 60 : 236 * 2 - 30;
+            if (width > longest)
+                longest = width;
+            if (width > room)
+                printf("HOSSZÚ %s: %d\n", k ? k->name : t->name, width);
+            if (cls != CLASS_WARRIOR || node % TREE_SPOTS > SPOT_P2)
+                continue;
+            r->progress.class_id = cls;
+            tree_panel_touch(r, 20 + 46 * (node / TREE_SPOTS), 28); // Ág
+            static const uint8_t spots[][2] = { [SPOT_S1] = { 1, 0 }, [SPOT_S2] = { 1, 1 }, [SPOT_S3] = { 1, 2 },
+                                                [SPOT_P1] = { 0, 0 }, [SPOT_P2] = { 2, 0 } };
+            tree_panel_touch(r, 20 + 46 * spots[node % TREE_SPOTS][0], 45 + 23 * spots[node % TREE_SPOTS][1]);
+            ui_fill(0, 0, 256, 192, SLATE);
+            tree_panel_draw(r, false);
+            snprintf(name, sizeof(name), "fa_%02d_a", node);
+            sub(name);
+            tree_panel_touch(r, 200, 60);
+            ui_fill(0, 0, 256, 192, SLATE);
+            tree_panel_draw(r, false);
+            snprintf(name, sizeof(name), "fa_%02d_b", node);
+            sub(name);
+            tree_panel_touch(r, 200, 60);
+        }
+    printf("leghosszabb magyarázat: %d képpont\n", longest);
+}
+
 // Minden új faj egymás mellett: nyugodtan és ütés előtt.
 static void species(void)
 {
@@ -593,6 +640,11 @@ void scenes(void)
     journal_init();
     town_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    if (getenv("CSAK_FA"))
+    {
+        lessons();
+        return;
+    }
     if (getenv("CSAK_FAJOK"))
     {
         species();
