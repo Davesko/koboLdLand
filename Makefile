@@ -270,6 +270,10 @@ test:
 	$(V)./build/net_party_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/journey_test tests/journey_test.c source/wire.c $(PARTY_C)
+	$(V)./build/journey_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/live_test tests/live_test.c source/wire.c $(PARTY_C)
 	$(V)./build/live_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/slope.c source/wire.c $(PARTY_C)
