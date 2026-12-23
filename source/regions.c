@@ -129,12 +129,19 @@ const Settlement *settlement_at(int x,int z)
 
 const Passage *near_gate(int x,int z)
 {
-    for(int i=0;i<gate_count;i++)
+    // Képkockánként többen is ugyanarra a mezőre kérdeznek rá.
+    static int last_x=-1,last_z=-1;
+    static const Passage *last;
+    if(x==last_x && z==last_z) return last;
+    last_x=x;
+    last_z=z;
+    last=NULL;
+    for(int i=0;i<gate_count && !last;i++)
     {
         int dx=gates[i].x-x,dz=gates[i].z-z;
-        if(dx*dx+dz*dz<=4) return &gates[i];
+        if(dx*dx+dz*dz<=4) last=&gates[i];
     }
-    return NULL;
+    return last;
 }
 bool indoor(int z) { return z>=OUTDOOR_DEPTH; }
 bool in_hall(int z) { return z>=HALL_TOP-8; }

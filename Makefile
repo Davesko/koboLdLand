@@ -180,6 +180,14 @@ OBJS		:= $(OBJS_ASSETS) $(OBJS_SOURCES)
 
 DEPS		:= $(OBJS:.o=.d)
 
+# A legtöbbet számoló modulok ARM kódra fordulnak: Thumb módban az ARM946E-S nem
+# tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
+# könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
+# gyorsítótárban.
+ARM_MODULES	:= camera camps effects fx gfx ground nodes panel route ui world world_draw
+
+$(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
+
 # Targets
 # -------
 

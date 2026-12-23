@@ -1,0 +1,46 @@
+#include "load.h"
+
+#include <nds.h>
+
+#define LINES 263 // Egy képkocka ennyi képsor ideje, kioltással együtt
+#define FULL  240 // Efölött már fenyeget, hogy kicsúszik
+#define CALM  205
+
+static int last, spent, ease;
+
+void load_begin(void)
+{
+    last = REG_VCOUNT;
+    spent = 0;
+}
+
+void load_mark(void)
+{
+    int now = REG_VCOUNT;
+    spent += now >= last ? now - last : now - last + LINES;
+    last = now;
+}
+
+void load_end(void)
+{
+    load_mark();
+    // Gyorsan spórol, lassan enged vissza, hogy ne villogjanak a távoli tárgyak.
+    static int calm;
+    if (spent > FULL)
+    {
+        ease = ease < 27 ? ease + 4 : 31;
+        calm = 0;
+    }
+    else if (spent >= CALM)
+        calm = 0;
+    else if (ease && ++calm >= 20)
+    {
+        ease--;
+        calm = 0;
+    }
+}
+
+int load_ease(void)
+{
+    return ease;
+}

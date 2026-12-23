@@ -295,7 +295,7 @@ ahol a világ összes csikkét elnyomták.
 összeér, a Tengerfenék tavi és tengeri örvényeken át nyílik.
 
 **[KIPRÓBÁLÁS ALATT]** A térkép a járható úton vezet (`source/route.c`): a céltól
-visszafelé árad szét, képkockánként 700 mezőt. Új kaput magától megtalál.
+visszafelé árad szét, képkockánként legfeljebb 700 mezőt. Új kaput magától megtalál.
 
 **[KIPRÓBÁLÁS ALATT]** A tájak és a kapuk a főszál állásával nyílnak
 (`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre.
@@ -391,6 +391,11 @@ játékosok tömbje.
 | Effektek | 250 |
 | Tartalék | 218 |
 
+- **Tempó:** ami nem fér bele egy képkockába, attól az egész játék fele sebességre
+  lassul. A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
+  Makefile-ban), a legforróbb függvények a gyors memóriában vannak (`ITCM_CODE`).
+  A `source/load.c` méri a képkockát, és ha betelik, kevesebb távoli tárgy
+  látszik. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
 - **Kapcsolat:** DSWifi helyi többjátékos mód. A könyvtár a DSi új
   wifi-chipjével ezt nem tudja, de a forrása szerint DSi módban futó
   programból is átkapcsol a DS-kompatibilis rádióra (`WIFI_LOCAL_ONLY`).

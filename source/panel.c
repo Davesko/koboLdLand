@@ -745,7 +745,13 @@ static void survey(Area area)
 }
 
 // A kerek térkép nézete: a közepe 20.12-ben, és egy mező hány tizenhatod képpont.
-static struct { int32_t x, z; int scale; } view;
+static struct { int32_t x, z; int scale; bool whole; } view;
+
+// A korong alapja (talaj és tárgyak) külön készül, és csak akkor újra, ha a nézet
+// elmozdult. Két képkockára elosztva, hogy egyikben se legyen sok munka.
+#define DISC (MAP_RADIUS * 2 + 1)
+static uint8_t disc[DISC][DISC];
+static enum { DISC_EMPTY, DISC_GROUND, DISC_DONE } disc_state;
 
 static int view_x(int32_t x) { return fx_mul(x-view.x,view.scale)>>4; }
 static int view_z(int32_t z) { return fx_mul(z-view.z,view.scale)>>4; }
@@ -799,15 +805,19 @@ static bool on_map(int dx, int dy)
 // A hely egésze a korongban. A nagy városnak csak a sarkai lógnak ki.
 static void draw_plan(void)
 {
+    // Oszloponként egyszer oszt, nem képpontonként.
+    uint8_t column[DISC];
+    for(int dx=-MAP_RADIUS;dx<=MAP_RADIUS;dx++)
+        column[dx+MAP_RADIUS]=fx_clamp((((view.x>>8)+dx*256/view.scale)>>4)-plan_x,0,PLAN_CELLS-1);
     for(int dy=-MAP_RADIUS;dy<=MAP_RADIUS;dy++)
     {
-        uint8_t *row=ui_row(MAP_Y+dy)+MAP_X;
+        uint8_t *row=disc[dy+MAP_RADIUS]+MAP_RADIUS;
         int half=MAP_RADIUS;
         while(!on_map(half,dy)) half--;
         int z=(view.z>>8)+dy*256/view.scale; // Tizenhatod mező
         const uint8_t *from=plan[fx_clamp((z>>4)-plan_z,0,PLAN_CELLS-1)];
         for(int dx=-half;dx<=half;dx++)
-            row[dx]=from[fx_clamp((((view.x>>8)+dx*256/view.scale)>>4)-plan_x,0,PLAN_CELLS-1)];
+            row[dx]=from[column[dx+MAP_RADIUS]];
     }
 }
 
@@ -831,7 +841,7 @@ static void draw_ground(int px, int pz)
                 ground[i] = UI_GROUND + 2 * (id == GROUND_BRIDGE ? GROUND_PATH : id);
             }
         }
-        uint8_t *row = ui_row(MAP_Y + dy) + MAP_X;
+        uint8_t *row = disc[dy + MAP_RADIUS] + MAP_RADIUS;
         int half = MAP_RADIUS;
         while (!on_map(half, dy))
             half--;
@@ -862,7 +872,7 @@ static void draw_marks(int px, int pz)
                 {
                     int color = ui_sheet(mark * 8 + u, SHEET_MARKS + v);
                     if (color && on_map(left + u, top + v))
-                        ui_row(MAP_Y + top + v)[MAP_X + left + u] = color;
+                        disc[top + v + MAP_RADIUS][left + u + MAP_RADIUS] = color;
                 }
         }
     }
@@ -911,29 +921,73 @@ static void draw_arrow(int at_x,int at_y,int16_t yaw)
         }
 }
 
-static void draw_map(const Hero heroes[], int count, int local)
+// Célzáskor mindig a követő nézet kell, ahhoz van mérve a hatótáv.
+static bool whole_here(const Hero *hero)
 {
-    // Célzáskor mindig a követő nézet kell, ahhoz van mérve a hatótáv.
-    int at_x=heroes[local].x>>12,at_z=heroes[local].z>>12;
-    bool whole=aiming<0 && plan_here(at_x,at_z);
+    return aiming<0 && plan_here(hero->x>>12,hero->z>>12);
+}
+
+// Merre és mekkorában nézzen a térkép. Ha változott, az alapja újra készül.
+static void map_look(const Hero *hero)
+{
+    int32_t x,z;
+    int scale;
+    bool whole=whole_here(hero);
     if(whole)
     {
-        Area area=plan_area(at_x,at_z);
+        Area area=plan_area(hero->x>>12,hero->z>>12);
         survey(area);
-        view.x=area.x*FX_ONE+area.w*FX_ONE/2;
-        view.z=area.z*FX_ONE+area.h*FX_ONE/2;
-        view.scale=fx_clamp((MAP_RADIUS*2-4)*16*FX_ONE/fx_length(area.w*FX_ONE,area.h*FX_ONE),24,80);
-        draw_plan();
+        x=area.x*FX_ONE+area.w*FX_ONE/2;
+        z=area.z*FX_ONE+area.h*FX_ONE/2;
+        scale=fx_clamp((MAP_RADIUS*2-4)*16*FX_ONE/fx_length(area.w*FX_ONE,area.h*FX_ONE),24,80);
     }
     else
     {
         // Negyed mező = képpont, a talaj rácsára igazítva
-        view.x=heroes[local].x&~1023;
-        view.z=heroes[local].z&~1023;
-        view.scale=CELL_PIXELS*16;
-        draw_ground(view.x>>10,view.z>>10);
-        draw_marks(view.x>>10,view.z>>10);
+        x=hero->x&~1023;
+        z=hero->z&~1023;
+        scale=CELL_PIXELS*16;
     }
+    if(x==view.x && z==view.z && scale==view.scale && whole==view.whole) return;
+    view.x=x;
+    view.z=z;
+    view.scale=scale;
+    view.whole=whole;
+    disc_state=DISC_EMPTY;
+}
+
+// Az alap következő része.
+static void map_step(void)
+{
+    if(disc_state==DISC_EMPTY)
+    {
+        if(view.whole) draw_plan();
+        else draw_ground(view.x>>10,view.z>>10);
+        disc_state=view.whole?DISC_DONE:DISC_GROUND;
+    }
+    else if(disc_state==DISC_GROUND)
+    {
+        draw_marks(view.x>>10,view.z>>10);
+        disc_state=DISC_DONE;
+    }
+}
+
+static void show_disc(void)
+{
+    for(int dy=-MAP_RADIUS,half=0;dy<=MAP_RADIUS;dy++)
+    {
+        while(half<MAP_RADIUS && on_map(half+1,dy)) half++;
+        while(!on_map(half,dy)) half--;
+        memcpy(ui_row(MAP_Y+dy)+MAP_X-half,&disc[dy+MAP_RADIUS][MAP_RADIUS-half],half*2+1);
+    }
+}
+
+// Az alapra a pontok, az út és a nyíl. A map_step már elkészítette az alapot.
+static void draw_map(const Hero heroes[], int count, int local)
+{
+    int at_x=heroes[local].x>>12,at_z=heroes[local].z>>12;
+    bool whole=view.whole;
+    show_disc();
     void (*dot)(int,int,int)=whole?draw_spot:draw_dot;
     for(int i=0;whole && i<gate_count;i++)
     {
@@ -989,7 +1043,8 @@ static void draw_map(const Hero heroes[], int count, int local)
         if(x>-47 && x<47 && z>-47 && z<47 && x*x+z*z<47*47)
             dot(x,z,npcs[i].line>=0 && !journal_taken(journal,npcs[i].line)?GOLD:MINT);
     }
-    int me_x=view_x(heroes[local].x),me_z=view_z(heroes[local].z);
+    // A követő nézetnek mindig én vagyok a közepe.
+    int me_x=whole?view_x(heroes[local].x):0,me_z=whole?view_z(heroes[local].z):0;
     int me_far=fx_length(me_x,me_z);
     if(me_far>45) { me_x=me_x*45/me_far; me_z=me_z*45/me_far; } // A város kilógó sarkában
     const Quest *q=journal_current(journal,tracked);
@@ -1159,7 +1214,22 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
     snprintf(drawn_text,sizeof(drawn_text),"%s",text);
 
-    if (all || clock_frames % MAP_FRAMES == 0)
+    int phase = clock_frames % MAP_FRAMES;
+    if (all || whole_here(hero) != view.whole)
+    {
+        map_look(hero);
+        while (disc_state != DISC_DONE)
+            map_step();
+        draw_map(heroes, count, local);
+    }
+    else if (phase == 0)
+    {
+        map_look(hero);
+        map_step();
+    }
+    else if (phase < MAP_FRAMES - 1)
+        map_step();
+    else
         draw_map(heroes, count, local);
 }
 

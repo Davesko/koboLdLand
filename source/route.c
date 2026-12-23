@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "load.h"
 #include "story.h"
 #include "world.h"
 
@@ -15,6 +16,7 @@
 #define HOP     10   // Egy kapu ára
 #define SLACK   150  // Ennyivel árad túl a játékoson, hogy letérve is legyen út
 #define BUDGET  700  // Mező képkockánként
+#define LEAST   250  // Ugyanez, ha a gép nem bírja a tempót
 #define LINKS   32
 #define ROOM    24
 #define ARRIVAL 128  // A costs bitje: ide kapu vezet
@@ -262,7 +264,7 @@ void route_update(int x, int z, int tx, int tz)
         begin(tx, tz, 1);
     int mine = (unsigned)x < W && (unsigned)z < D ? far[z * W + x] : UNSEEN;
     if (running && (mine == UNSEEN || level < mine + SLACK))
-        spread(BUDGET);
+        spread(BUDGET - (BUDGET - LEAST) * load_ease() / 31);
     else if (!running && mine == UNSEEN && ring < 25)
         begin(tx, tz, ring + 6); // Zárt üregben van a cél: nagyobb körből újra
 }
