@@ -558,14 +558,18 @@ static void draw(void)
     {
         Hero *other=&heroes[i];
         if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
-        gfx_paint_use(scene==PLAY || scene==LOBBY || (scene==CREATE && creator_restyling())?i:-1);
-        hero_draw(other,frame);
-        gfx_paint_use(-1);
-        if(scene==PLAY)
+        // Aki a kamera mögött van, nem kell. Az állata viszont előrébb is járhat.
+        if(i==local || gfx_visible(other->x,other->z,FX(4)))
         {
-            const PlayerPacket *a=&net_party()->players[i];
-            int own=craft_gather.node>=0 || craft_panel_busy();
-            if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
+            gfx_paint_use(scene==PLAY || scene==LOBBY || (scene==CREATE && creator_restyling())?i:-1);
+            hero_draw(other,frame);
+            gfx_paint_use(-1);
+            if(scene==PLAY)
+            {
+                const PlayerPacket *a=&net_party()->players[i];
+                int own=craft_gather.node>=0 || craft_panel_busy();
+                if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
+            }
         }
         if(scene==PLAY) stable_draw(other,i,i==local?stable_mine.pet:net_party()->players[i].pet&15,frame);
     }

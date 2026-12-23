@@ -1050,9 +1050,9 @@ static void draw_map(const Hero heroes[], int count, int local)
     const Journal *journal=&v->rewards[local].journal;
     for(int i=0;i<town_count;i++)
     {
-        if(npcs[i].shape==LOOK_NONE || !town_here(&npcs[i])) continue;
+        if(npcs[i].shape==LOOK_NONE) continue;
         int x=view_x(npcs[i].x*FX_ONE+FX_ONE/2),z=view_z(npcs[i].z*FX_ONE+FX_ONE/2);
-        if(x>-47 && x<47 && z>-47 && z<47 && x*x+z*z<47*47)
+        if(x>-47 && x<47 && z>-47 && z<47 && x*x+z*z<47*47 && town_here(&npcs[i]))
             dot(x,z,npcs[i].line>=0 && !journal_taken(journal,npcs[i].line)?GOLD:MINT);
     }
     // A követő nézetnek mindig én vagyok a közepe.
