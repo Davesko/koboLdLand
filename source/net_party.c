@@ -292,6 +292,9 @@ static bool arrive(NetParty *p, int i, const PlayerPacket *a)
     p->ready[i] = false;
     p->boxes[i] = (PieceBox){ 0 };
     carry_clean(&c, a->class_id);
+    const ItemDef *weapon=content_item(a->weapon);
+    if(weapon->min_level>c.level || (a->hand.base_id==a->weapon && a->hand.level>c.level))
+        return false;
 
     p->view.players[i] = *a;
     *r = (NetReward){ .progress = { c.class_id, c.level, c.xp }, .garas = c.garas,
@@ -368,13 +371,19 @@ static void hand_over(NetParty *p,int i)
     p->gift_wait[i]=20;
 }
 
-static int unique_for(NetParty *p,int class_id)
+static int unique_for(NetParty *p,int class_id,int level)
 {
-    int found[4],n=0;
-    for(int i=0;i<content_item_count && n<4;i++)
-        if(item_unique(content_items[i].id) && class_can_use(content_class(class_id),&content_items[i]))
-            found[n++]=content_items[i].id;
-    return found[rng_range(&p->rng,0,n-1)];
+    const ClassDef *cls=content_class(class_id);
+    int pick=0,count=0;
+    for(int i=0;i<content_item_count;i++)
+    {
+        const ItemDef *item=&content_items[i];
+        if(!item_unique(item->id) || !class_can_use(cls,item)) continue;
+        // A régi, korai küldetések továbbra is adhatnak 10. szintű ereklyét.
+        if(item->min_level>10 && item->min_level>level) continue;
+        if(rng_range(&p->rng,1,++count)==1) pick=item->id;
+    }
+    return pick;
 }
 
 static void gain(NetParty *p,int i,int xp,int garas)
@@ -405,7 +414,7 @@ static void reward_party(NetParty *p, int j)
         {
             int base=kind<=MOB_CANTOR?ITEM_ROOT+kind-MOB_MOTHER:
                      kind<=MOB_MOON?ITEM_SPEAR+r->progress.class_id-CLASS_WARRIOR:
-                     unique_for(p,r->progress.class_id);
+                     unique_for(p,r->progress.class_id,level);
             item_make(&p->rng,base,kind>=MOB_MOON?RARITY_LEGENDARY:RARITY_HEROIC,level,&item);
         }
         if (relic || loot_roll(&p->rng, mob, level, r->progress.class_id, &item))
@@ -620,6 +629,22 @@ static void perk_hit(NetParty *p, int i, int j, bool third)
     int value = perk->value;
     switch (perk->perk)
     {
+        case PERK_BRAND:
+            fighter_add_status(enemy,STATUS_MARK,value,90);
+            lay_status(p,i,j,STATUS_MARK,90);
+            break;
+        case PERK_DRAIN:
+            if(third) { fighter_heal(hero,value*2); restore_mana(hero,value); }
+            break;
+        case PERK_CHILL:
+            if(third)
+            {
+                fighter_add_status(enemy,STATUS_SLOW,value,120);
+                lay_status(p,i,j,STATUS_SLOW,120);
+                fighter_add_status(enemy,STATUS_STUN,0,12);
+                lay_status(p,i,j,STATUS_STUN,12);
+            }
+            break;
         case PERK_SLOW:   fighter_add_status(enemy,STATUS_SLOW,value,75); lay_status(p,i,j,STATUS_SLOW,75); break;
         case PERK_POISON: fighter_add_status(enemy,STATUS_POISON,value,180); lay_status(p,i,j,STATUS_POISON,180); break;
         case PERK_STUN:
@@ -1023,7 +1048,7 @@ static void act(NetParty *p, int i)
         Item item={0};
         int level=r->progress.level;
         if(q->gift==GIFT_UNIQUE)
-            item_make(&p->rng,unique_for(p,r->progress.class_id),RARITY_RARE,level,&item);
+            item_make(&p->rng,unique_for(p,r->progress.class_id,level),RARITY_RARE,level,&item);
         else if(q->gift==GIFT_GEAR)
         {
             // Biztos zsákmány, legalább ritka: a Bányarém táblája 100%-os.
@@ -1139,7 +1164,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         const ClassDef *c = content_class(a.class_id);
         const ItemDef *weapon = content_item(a.weapon);
         if (!a.id || !c || !weapon || weapon->slot != SLOT_WEAPON ||
-            weapon->min_level > 10 || !class_can_use(c, weapon) ||
+            !class_can_use(c, weapon) ||
             a.x < 0 || a.x > REGION_WIDTH*16 || a.y < 0 || a.y > WORLD_END*16)
         {
             *old = (PlayerPacket){0};
@@ -1168,6 +1193,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             a.class_id = old->class_id;
             bool swap=a.revision!=old->revision && item_valid(&a.hand) &&
                       a.hand.base_id==a.weapon && a.hand.rarity==a.quality &&
+                      weapon->min_level<=r->progress.level && a.hand.level<=r->progress.level &&
                       class_can_use(content_class(old->class_id),weapon);
             if(!swap) a.weapon=old->weapon;
             else

@@ -208,10 +208,14 @@ static void draw_shop(const Hero *hero)
     snprintf(text, sizeof(text), "%d. szinttől", hero_item_level(item));
     label(244 - ui_text_width(text), 103, item->level > hero->progress.level ? ROSE : MINT, text);
     snprintf(text, sizeof(text), "Támadás %d   Páncél %d", gives.value[STAT_ATTACK], gives.value[STAT_ARMOR]);
+    const Perk *effect=weapon_perk(item->base_id);
+    if(effect->text && item->base_id>=ITEM_RIME)
+        snprintf(text,sizeof(text),"%d ATK  %s",gives.value[STAT_ATTACK],effect->text);
     label(11, 116, PAPER, text);
     bool mine = class_can_use(content_class(hero->progress.class_id), def);
     const char *fit = mine ? "neked való" : "más kasztnak";
-    label(244 - ui_text_width(fit), 116, mine ? MINT : MUTE, fit);
+    if(ui_text_width(text)+ui_text_width(fit)<230)
+        label(244 - ui_text_width(fit), 116, mine ? MINT : MUTE, fit);
     snprintf(text, sizeof(text), "A   Megveszem: %d garas", shop_price(item));
     button(text, item->level <= hero->progress.level && shop_price(item) <= purse());
 }

@@ -246,6 +246,22 @@ static void impact(const Look *look, int32_t x, int32_t z, int radius, int size)
 static Look weapon_look(int weapon, int rarity)
 {
     rgb shine = rarity ? rarity_color(rarity) : WHITE;
+    if(weapon>=ITEM_RIME && weapon<=ITEM_QUAKE)
+    {
+        int family=weapon_family(weapon);
+        int shape=content_item(weapon)->kind==KIND_CHAKRAM?SHARD:
+                  family==ITEM_BOW?ARROW:family==ITEM_WAND || family==ITEM_STAFF?ORB:SLASH;
+        switch(weapon_perk(weapon)->perk)
+        {
+            case PERK_CHILL: case PERK_SLOW: return (Look){shape,FROSTY,ICE,FROST};
+            case PERK_BRAND: return (Look){shape,THUNDER,GOLDEN,ZAP};
+            case PERK_DRAIN: case PERK_EXECUTE: return (Look){shape,DARK,BLOOD,ARCANE};
+            case PERK_HEAL3: return (Look){shape,LIGHT,HOLY,WHITE};
+            case PERK_POISON: return (Look){shape,FUMES,VENOM,WHITE};
+            case PERK_WAVE: return (Look){shape,FLAMES,FIRE,EMBER};
+            default: return (Look){shape,SPARKS,ARCANE,shine};
+        }
+    }
     switch (weapon_family(weapon))
     {
         case ITEM_DAGGER: if (weapon == ITEM_CHAKRAM) return (Look){ SHARD, FUMES, VENOM, WHITE };

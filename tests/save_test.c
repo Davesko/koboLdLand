@@ -117,6 +117,11 @@ static void test_round(void)
     rng_init(&rng, 5);
     for (int i = 0; i < SAVE_BAG; i++)
         item_make(&rng, content_items[i].id, i % 5, 1 + i, &h.bag[i]);
+    item_make(&rng, ITEM_OPAL_BODY, 3, 24, &h.bag[35]);
+    h.bag[35].affixes[EXTRA_PAINT].extra=1;
+    paint_put(h.paint.art[0],FACE_FRONT,5,3,7);
+    item_make(&rng, ITEM_SUN_SHIELD, 4, 25, &h.bag[36]);
+    item_make(&rng, ITEM_ECLIPSE, 4, 24, &h.bag[37]);
     h.bag_size = 40;
     h.mounts = 1 << 7 | 1 << 2; // Hátasok és kísérők
     h.pets = 1 << 5;
@@ -305,6 +310,7 @@ static void test_pieces(void)
     Rng rng;
     rng_init(&rng, 1);
     item_make(&rng, ITEM_LEATHER_BODY, 3, 9, &worn[SLOT_BODY]);
+    item_make(&rng, ITEM_SUN_SHIELD, 4, 22, &worn[SLOT_OFFHAND]);
     item_make(&rng, ITEM_SWORD, 2, 9, &worn[SLOT_WEAPON]);
     uint8_t wire[PIECE * PIECES];
     // Minden n. csomag ér csak oda: így is összeáll.
@@ -323,6 +329,7 @@ static void test_pieces(void)
         const Item *body = &seen.worn[SLOT_BODY];
         assert(body->base_id == ITEM_LEATHER_BODY && body->rarity == 3 && !seen.worn[SLOT_HEAD].base_id);
         assert(item_seed(body) == item_seed(&worn[SLOT_BODY]));
+        assert(seen.worn[SLOT_OFFHAND].base_id==ITEM_SUN_SHIELD);
         assert(item_seed(&seen.worn[SLOT_WEAPON]) == item_seed(&worn[SLOT_WEAPON]));
         assert(!memcmp(&seen.look, &outfit.look, sizeof(seen.look)) && seen.faces == outfit.faces);
     }

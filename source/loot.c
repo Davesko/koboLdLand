@@ -108,7 +108,8 @@ static int roll_rarity(Rng *rng, int min_rarity)
 
 static bool can_drop(const ItemDef *item, const ClassDef *cls, int level)
 {
-    return item->id < ITEM_ROOT && item->min_level <= level && class_can_use(cls, item);
+    return (item->id < ITEM_ROOT || (item->id >= ITEM_BRASS_HEAD && !item_unique(item->id)))
+           && item->min_level <= level && class_can_use(cls, item);
 }
 
 bool loot_roll(Rng *rng, const MobDef *mob, int mob_level, int class_id,

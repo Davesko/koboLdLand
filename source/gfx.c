@@ -228,6 +228,12 @@ void gfx_paint_upload(void)
 
 void gfx_paint_use(int who) { painter = who; }
 
+bool gfx_face_painted(int place, int face)
+{
+    return (unsigned)painter < GFX_PAINTERS && (unsigned)place < PAINT_PLACES &&
+           (unsigned)face < PAINT_FACES && (painted[painter] & (1u << (place*PAINT_FACES+face)));
+}
+
 void gfx_paint_box(const Box *box, int place, const int8_t faces[5])
 {
     if (painter < 0 || !(painted[painter] >> place * PAINT_FACES & ((1 << PAINT_FACES) - 1)))

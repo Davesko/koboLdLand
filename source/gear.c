@@ -25,6 +25,26 @@ static uint32_t hash(uint32_t v)
     return v ^ v >> 13;
 }
 
+// A négy darab azonos palettát és formanyelvet használ. A mag adja az árnyalatot.
+static const struct {
+    uint16_t main,trim,gem;
+    uint8_t tile,shape,pads,emblem,size,cape;
+} suits[] = {
+    { RGB(26,13,5), RGB(31,24,9), RGB(9,28,26), TILE_RIVET, HELM_VISOR, PADS_LAYERED, EMBLEM_CROSS, 2, 0 }, // Réz
+    { RGB(8,23,23), RGB(31,14,10), RGB(31,28,17), TILE_SCALES, COIF_RIDGE, PADS_FINS, EMBLEM_GEM, 1, 0 }, // Korall
+    { RGB(10,17,5), RGB(20,26,8), RGB(31,18,3), TILE_STITCH, HOOD_EARED, PADS_LEAF, EMBLEM_BUTTONS, 0, 1 }, // Moha
+    { RGB(22,5,12), RGB(31,18,8), RGB(31,28,15), TILE_STRIPES, HAT_TURBAN, PADS_ROUND, EMBLEM_STRIPE, 1, 1 }, // Selyem
+    { RGB(9,8,12), RGB(28,8,3), RGB(31,20,4), TILE_RIBS, HELM_HORNED, PADS_SPIKED, EMBLEM_GEM, 3, 0 }, // Bazalt
+    { RGB(12,19,29), RGB(22,30,31), RGB(8,30,31), TILE_RINGS, COIF_KETTLE, PADS_GLASS, EMBLEM_STRIPE, 2, 1 }, // Dér
+    { RGB(17,5,4), RGB(31,16,6), RGB(25,30,6), TILE_SCALES, HOOD_BANDIT, PADS_FINS, EMBLEM_CROSS, 2, 0 }, // Drák
+    { RGB(8,5,19), RGB(21,12,30), RGB(9,31,31), TILE_STARS, HAT_WIZARD, PADS_GEM, EMBLEM_GEM, 3, 1 }, // Éj
+    { RGB(29,24,13), RGB(31,17,2), RGB(31,31,23), TILE_ENGRAVED, HELM_WINGED, PADS_WING, EMBLEM_CROSS, 3, 1 }, // Nap
+    { RGB(5,9,20), RGB(12,22,31), RGB(31,30,11), TILE_RIBS, COIF_NASAL, PADS_FINS, EMBLEM_GEM, 3, 1 }, // Vihar
+    { RGB(6,14,12), RGB(13,28,13), RGB(31,7,17), TILE_STUDS, HOOD_FEATHER, PADS_LEAF, EMBLEM_STRIPE, 1, 1 }, // Tövis
+    { RGB(23,19,29), RGB(10,26,28), RGB(31,13,22), TILE_QUILT, HAT_MITRE, PADS_GLASS, EMBLEM_GEM, 2, 1 }, // Opál
+};
+_Static_assert(4 * sizeof(suits)/sizeof(suits[0]) == ITEM_OPAL_LEGS-ITEM_BRASS_HEAD+1, "Szettek");
+
 Gear gear_of(const Item *item)
 {
     static const uint16_t metals[] = {
@@ -103,7 +123,7 @@ Gear gear_of(const Item *item)
     {
         int bold = rarity + (plate ? 2 : 0); // A lemez magában is vállas
         g.pads = bold < 2 ? (b >> 5 & 3 ? PADS_NONE : PADS_ROUND)
-               : bold == 2 ? PADS_ROUND + (b >> 5) % 2 : PADS_ROUND + (b >> 5) % (PADS_COUNT - 1);
+               : bold == 2 ? PADS_ROUND + (b >> 5) % 2 : PADS_ROUND + (b >> 5) % (PADS_FINS - 1);
         g.cape = rarity >= RARITY_RARE && (b >> 9 & 7) < (unsigned)rarity * 2 - 1;
         g.skirt = def->kind == KIND_CLOTH ? (b >> 12 & 7) != 0 : (b >> 12 & 3) == 0;
         g.collar = rarity >= 1 && (b >> 14 & 1);
@@ -115,5 +135,41 @@ Gear gear_of(const Item *item)
     g.cuff = rarity >= 1 || (b >> 20 & 1);
     g.crest = rarity >= 1 || (b >> 21 & 3) == 0;
     g.glow = rarity >= RARITY_LEGENDARY;
+    int id=item->base_id;
+    if ((id>=ITEM_BRASS_HEAD && id<=ITEM_OPAL_LEGS) || (id>=ITEM_BRASS_SHIELD && id<=ITEM_SUN_SHIELD))
+    {
+        static const int shields[]={0,1,4,8};
+        int k=id>=ITEM_BRASS_SHIELD?shields[id-ITEM_BRASS_SHIELD]:(id-ITEM_BRASS_HEAD)/4;
+        g.main=gear_mix(suits[k].main,g.main,a%5);
+        g.trim=gear_mix(suits[k].trim,g.trim,rarity+1);
+        g.gem=suits[k].gem;
+        g.tile=suits[k].tile;
+        g.shape=suits[k].shape;
+        g.size=suits[k].size;
+        g.cuff=true;
+        g.lopsided=false;
+        if(def->slot==SLOT_BODY)
+        {
+            g.pads=suits[k].pads;
+            g.cape=suits[k].cape;
+            g.emblem=suits[k].emblem;
+            g.skirt=def->kind==KIND_CLOTH || k==8;
+            g.collar=g.size>=2;
+        }
+    }
+    if(id>=ITEM_RIME && id<=ITEM_QUAKE)
+    {
+        switch(weapon_perk(id)->perk)
+        {
+            case PERK_CHILL: case PERK_SLOW: g.gem=RGB(7,28,31); break;
+            case PERK_DRAIN: case PERK_EXECUTE: g.gem=RGB(31,4,12); break;
+            case PERK_BRAND: g.gem=RGB(31,20,4); break;
+            case PERK_POISON: case PERK_HEAL3: g.gem=RGB(9,31,13); break;
+            default: g.gem=RGB(22,10,31); break;
+        }
+        g.main=gear_mix(g.main,g.gem,13);
+        g.trim=gear_mix(g.gem,g.trim,8);
+        if(item_unique(id)) { g.glow=true; g.size=3; }
+    }
     return g;
 }

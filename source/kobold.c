@@ -133,6 +133,34 @@ static void draw_weapon(const Item *item)
         default:
             break;
     }
+    if(item->base_id>=ITEM_RIME && item->base_id<=ITEM_QUAKE)
+    {
+        // A markolat körüli rúnakövek a fegyverrel együtt fordulnak.
+        gfx_glow(true);
+        box(0,2,1,2,4,2,6,TILE_GEM,g.gem);
+        switch(item->base_id)
+        {
+            case ITEM_GLACIER:
+                for(int s=-1;s<=1;s+=2) box(-4+s*4,24,5,2,9,2,0,TILE_GEM,g.gem);
+                break;
+            case ITEM_QUAKE:
+                for(int s=-1;s<=1;s+=2) box(0,s*9,19,3,4,4,22,TILE_RIBS,g.gem);
+                break;
+            case ITEM_COMET:
+                for(int s=-1;s<=1;s+=2) box(-3,s*12,6,2,4,4,8,TILE_GEM,g.gem);
+                break;
+            case ITEM_SUNEDGE:
+                box(0,1,16,1,1,10,12,TILE_PLAIN,RGB15(31,26,6));
+                break;
+            case ITEM_ORBIT:
+                for(int s=-1;s<=1;s+=2) box(s*8,0,9,3,2,3,0,TILE_GEM,g.gem);
+                break;
+            default: break;
+        }
+        if(item_unique(item->base_id))
+            for(int side=-1;side<=1;side+=2)
+                box(side*4,1,1,1,4,1,0,TILE_GEM,g.gem);
+    }
     gfx_glow(false);
 }
 
@@ -143,6 +171,22 @@ static void draw_pads(const Gear *g, int side)
         return;
     switch (g->pads)
     {
+        case PADS_FINS:
+            for(int i=0;i<3;i++)
+                box(side*(2+i),i*2-2,1-i,5-i,4,6-i,22,g->tile,i==1?g->trim:g->main);
+            break;
+        case PADS_GLASS:
+            box(side,0,0,5,4,5,24,g->tile,g->main);
+            gfx_glow(true);
+            box(side*3,3,0,3,6+g->size,3,0,TILE_GEM,g->gem);
+            box(side*6,1,-1,2,5,2,0,TILE_GEM,g->trim);
+            gfx_glow(false);
+            break;
+        case PADS_LEAF:
+            box(side,0,0,4,4,5,18,g->tile,g->main);
+            for(int i=-1;i<=1;i+=2)
+                box(side*3,2,i*2,2,5+g->size+i,3,0,TILE_LEAVES,i<0?g->main:g->trim);
+            break;
         case PADS_ROUND:
             box(side, 0, 0, 5, 5, 5, 18, g->tile, g->main);
             break;
@@ -181,10 +225,24 @@ static void draw_shield(const Item *item)
     int round = g.shape % 3;
     Box shield = { 4, -8 - g.size / 2, 0, 1, 17 + g.size, 8 + (round == 1), round == 2 ? 20 : 28,
                    g.emblem == EMBLEM_NONE ? TILE_SHIELD : g.tile, g.tile, g.tile };
-    if (g.shape & 1)
+    if(item->base_id>=ITEM_BRASS_SHIELD && item->base_id<=ITEM_SUN_SHIELD)
+    {
+        shield.d=6+g.size;
+        shield.h=14+g.size*3;
+        shield.y=-(int)shield.h/2;
+        shield.top=item->base_id==ITEM_SUN_SHIELD?32:22;
+        shield.side=g.tile;
+    }
+    else if (g.shape & 1)
         shield.side = TILE_SHIELD;
     gfx_box(&shield, g.main);
     gfx_paint_box(&shield, PAINT_SHIELD, faces);
+    if(item->base_id>=ITEM_BRASS_SHIELD && item->base_id<=ITEM_SUN_SHIELD)
+    {
+        box(4,shield.y,0,2,2,shield.d,32,TILE_PLATE,g.trim);
+        box(4,shield.y+shield.h-1,0,2,2,shield.d*shield.top/32,32,TILE_PLATE,g.trim);
+    }
+    if(gfx_face_painted(PAINT_SHIELD,FACE_FRONT)) return; // A címer teljes felülete látszódjon.
     box(5, -2, 0, 1, 5, 2, 22, TILE_PLATE, g.trim);
     if (g.spikes)
     {
@@ -322,8 +380,10 @@ static void draw_torso(const Item *item, const Gear *g, const KoboldLook *look, 
         box(0, 7, 0, 7, 1, 5, 32, TILE_LOG, RGB15(24, 18, 9)); // Madzag
         return;
     }
-    panel(PAINT_BODY, faces, 0, 6, 0, 6, 10, 4, 28, g->tile, g->main);
-    box(0, 6, 0, 7, 2, 5, 32, TILE_LEATHER, g->trim);
+    bool suit=item->base_id>=ITEM_BRASS_HEAD && item->base_id<=ITEM_OPAL_LEGS;
+    int width=suit ? 5+(g->size+1)/2 : 6;
+    panel(PAINT_BODY, faces, 0, 6, 0, width, 10, 4, 28, g->tile, g->main);
+    box(0, 6, 0, width+1, 2, 5, 32, TILE_LEATHER, g->trim);
     if (g->skirt)
         box(0, 1, 0, 8, 6, 6, 24, worn_kind(item) == KIND_CLOTH ? g->tile : TILE_CLOTH,
             worn_kind(item) == KIND_CLOTH ? g->main : gfx_mix(g->gem, 0, 8));
@@ -331,6 +391,7 @@ static void draw_torso(const Item *item, const Gear *g, const KoboldLook *look, 
         box(0, 14, -1, 7, 3, 5, 36, TILE_PLAIN, g->trim);
     if (g->cape)
         draw_cape(g, moving);
+    if(gfx_face_painted(PAINT_BODY,FACE_FRONT)) return;
     switch (g->emblem)
     {
         case EMBLEM_GEM:

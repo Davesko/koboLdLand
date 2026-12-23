@@ -795,14 +795,19 @@ int main(void)
     }
     memset(in,0,sizeof(in));
     // Új fegyverek: hatótáv, harmadik ütés és mellékhatás.
-    for(int w=ITEM_SPEAR;w<=ITEM_HAMMER;w++) {
-        int cls=CLASS_WARRIOR+w-ITEM_SPEAR;
-        int range=w==ITEM_SPEAR?40:w==ITEM_HAMMER?20:70;
+    for(int w=ITEM_SPEAR;w<=ITEM_QUAKE;w++) {
+        if(w>ITEM_HAMMER && w<ITEM_RIME) continue;
+        int cls=CLASS_WARRIOR;
+        while(cls<=CLASS_WARDEN && !class_can_use(content_class(cls),content_item(w))) cls++;
+        assert(cls<=CLASS_WARDEN);
+        int range=w==ITEM_SPEAR?40:w==ITEM_HAMMER || w>=ITEM_RIME?20:70;
         begin(77+w);
+        if(w>=ITEM_RIME) party_welcome(&party,0,&(Carry){.level=20,.class_id=cls,.potions=5});
         solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=(ROOM_LEFT(ROOM_MINE)+7)*16,.y=(ROOM_NORTH(ROOM_MINE)+9)*16};
         for(int t=0;t<20;t++) party_tick(&party,solo);
         int e=0; // A Harmadik Műszak csapata
-        while(party.camps.active[e]!=2) e++;
+        while(e<GROUP_COUNT && party.camps.active[e]!=2) e++;
+        assert(e<GROUP_COUNT);
         e*=GROUP_SIZE;
         assert(v->players[0].id && weapon_family(w)<=ITEM_MACE);
         party.enemy[e+1].hp=party.enemy[e+2].hp=0;
@@ -820,6 +825,9 @@ int main(void)
             assert(party.enemy[e].hp<before);
             for(int t=0;t<12;t++) { party.enemy[e].statuses[STATUS_STUN]=(StatusEffect){0,2}; party_tick(&party,solo); }
         }
+        if(weapon_perk(w)->perk==PERK_BRAND) assert(party.enemy[e].statuses[STATUS_MARK].frames_left);
+        if(weapon_perk(w)->perk==PERK_CHILL) assert(party.enemy[e].statuses[STATUS_SLOW].frames_left);
+        if(weapon_perk(w)->perk==PERK_DRAIN) assert(party.heroes[0].hp>half && party.heroes[0].mana>=weapon_perk(w)->value);
         if(w==ITEM_ORB) assert(party.heroes[0].mana>=14);
         if(w==ITEM_TOTEM) assert(party.heroes[0].hp>half);
         if(w==ITEM_CHAKRAM) assert(party.enemy[e].statuses[STATUS_POISON].frames_left);
