@@ -673,6 +673,16 @@ static void families(void)
     choice_draw();
     sub("maffia_ablak_munka");
     choice_close();
+    // A bandák a világtérképen, és a felirat, ha mellettük állunk.
+    for (int g = 0; g < GANGS; g++)
+    {
+        packet.live.mafia = (MafiaView){ .show = g, .at = mafia_route(g)->length / 2 };
+        mafia_ui_update(&packet, 0);
+    }
+    panel_world();
+    panel_draw(&hero, 1, 0, 0);
+    sub("maffia_terkep");
+    panel_world();
     town_open(town_near(hero.x >> 12, hero.z >> 12) ? town_near(hero.x >> 12, hero.z >> 12) : &npcs[0]);
     town_panel(0);
     sub("maffia_beszed");

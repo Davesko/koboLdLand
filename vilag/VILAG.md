@@ -214,6 +214,19 @@ közelben. Azóta van, és senki nem meri megkérdezni, miből.
 - **Csatorna** – a legőszintébb hely a városban. Minden ide folyik, amit fent
   letagadnak.
 
+### Zsebváros, a családok városa
+
+„Ahol minden zseb másé." Fallal körülvett kisváros Zöldhon nyugati felén. Három maffia
+tartja fenn közösen, mert egyik sem engedte meg a másik kettőnek. Verekedni benne tilos,
+kint a kapu előtt viszont kötelező. A tér közepén szobor áll: a Névtelen Tanú, aki nem látott semmit.
+
+- **A Csendes Kéz** – öltöny, fehér kesztyű. Nem fenyegetnek, csak hangosan aggódnak érted.
+- **Az Olajos Kanál** – konyhából nőtt ki. Nagyanyai recept szerint vernek: lassú tűzön.
+- **A Selyemzokni** – finom társaság. Zokniban járnak, hogy ne halld őket. A szagukat igen.
+
+A családok koboldok, és kitalált ügyekben utaznak. Valódi szervezetet, népet nem
+utánoznak, a szövegükben se legyen ilyen.
+
 ### Zöldhon többi része
 
 - **Füstös falu** – a füst a házakból jön, nem a cigikből, és ezt mindenki fájlalja.
@@ -357,6 +370,9 @@ A Nagy Buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki n
 | **A kecske** | Törzsvendég, a buliban ő volt a pap | Semmit. Mindent látott | Nem szól. Néz |
 | **Pacás Pista** | Festéket árul a mesterek sorában | Egyszer olyat festeni, ami meg is szárad | Szétszórt: közben is fest, többnyire téged |
 | **Nyihaha Ubul** | Hátasokat és kísérőket árul az Alsókorty főterén | Eladni a sárkányt, mielőtt az adja el őt | Kupec: mindent dicsér, a szagát is |
+| **Suttogó Szilárd** | A Csendes Kéz feje | Hogy közelebb hajolj | Halk, udvarias, minden mondata fenyegetés |
+| **Kanalas Keresztély** | Az Olajos Kanál feje | Hogy megkóstold | Szakácsnyelven beszél verésről |
+| **Selyem Szidónia** | A Selyemzokni feje | Az ötödik férjet | Úrinő, négy lépcsőbalesettel |
 | **Szomjas Szultán** | Szárazkút ura | Még egy kört | Fenséges, amíg ki nem száll belőle |
 
 A boltosok és kocsmárosok a `source/town.c`-ben vannak, mind egy szóból élő figura

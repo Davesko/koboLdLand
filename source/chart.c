@@ -766,7 +766,7 @@ static void collect(const Hero *hero)
     if (happen->kind && happen->state < HAPPEN_WON && within(full, happen->x / 16, happen->y / 16))
         add_mark(happen->x / 16, happen->y / 16, MARK_STAR, ROSE, "Világesemény", NULL, false);
     // A maffiák bandái, ahogy épp járják az utakat.
-    for (int i = 0, family, x, z; i < GANGS && state == WORLD && step <= 512; i++)
+    for (int i = 0, family, x, z; i < GANGS && state == WORLD; i++)
         if (mafia_ui_spot(i, &family, &x, &z) && within(full, x, z))
         {
             uint8_t bits = ties_bits(&ties_mine) >> family;

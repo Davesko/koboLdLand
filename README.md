@@ -277,6 +277,11 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
   20 másodpercig ülhetnek be, utána törzsvendégek töltik ki a négy helyet. Kockánál A dob,
   X megáll. Ivásnál a zöld sávban nyomd meg az A gombot. Libánál az A biztat, de fáraszt.
 - **Csarnokfokozat:** az 50. szinttől a csarnokok kapujában választható.
+- **Maffiák:** három család bandái járják az utakat, a világtérképen is látszanak. Menj oda
+  és nyomj A-t: munka, védelem, feketepiac, vagy sértés. A főnökök Zsebvárosban laknak, náluk
+  lehet békét kötni.
+- **Megbízás:** a fogadósnál és a reptetőmesternél a „Kinek mi baja?" sor. Az állása a Napló
+  Munkáim sorában van, rábökve a térkép is mutatja, hova kell menni.
 - **Kincses térkép:** a 35. szinttől eshet. A Menü fülön a Térképek gomb megmutatja, melyik
   csarnokba szól, ott a kapuban kell választani.
 - **Kasztküldetés:** Hatszoros Hugó adja a Céhházban, az 5. szinttől. A Naplóban a Kaszt sor.
