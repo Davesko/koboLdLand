@@ -122,6 +122,7 @@ PropId world_prop(int cell_x, int cell_z);
 bool world_tall(PropId prop); // Fal vagy ház: a kamera nem mehet át rajta
 // Meddig szabad a kilátás a dir irányba (egységvektor), legfeljebb length.
 int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length);
+bool world_blocks(PropId prop, int dx, int dz); // A közepétől ennyi mezőre állva útban van-e
 int world_prop_half(PropId prop); // Ennyi mezőt foglal a közepétől minden irányban
 const char *world_place_name(int cell_x, int cell_z);
 

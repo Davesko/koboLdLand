@@ -1,4 +1,6 @@
 #include "net_party.h"
+#include "pets.h"
+#include "shops.h"
 #include "wire.h"
 #include <string.h>
 #include <stdlib.h>
@@ -857,6 +859,26 @@ int main(void)
         solo[0].action=BUY_DRINK;
         for(int t=0;t<3;t++) { ++solo[0].attack; party_tick(&party,solo); }
         assert(v->rewards[0].potions==6);
+    }
+    // Bolt: csak elég garasból és a tárgy szintjétől, egyszeri levonással.
+    {
+        Item ware=shop_item(0,0);
+        int price=shop_price(&ware),drops=v->rewards[0].drops;
+        assert(ware.base_id && price>0);
+        solo[0].action=BUY; solo[0].arg=0; solo[0].arg2=0;
+        v->rewards[0].progress.level=ware.level;
+        v->rewards[0].garas=price-1; ++solo[0].attack; party_tick(&party,solo);
+        assert(v->rewards[0].garas==price-1 && v->rewards[0].drops==drops);
+        v->rewards[0].garas=price+7; ++solo[0].attack; party_tick(&party,solo); party_tick(&party,solo);
+        assert(v->rewards[0].garas==7 && v->rewards[0].drops!=drops && v->rewards[0].last_drop.base_id==ware.base_id);
+        v->rewards[0].progress.level=ware.level-1;
+        v->rewards[0].garas=price+7; ++solo[0].attack; party_tick(&party,solo);
+        assert(v->rewards[0].garas==price+7);
+        v->rewards[0].progress.level=ware.level;
+        solo[0].action=ADOPT; solo[0].arg=PET_BYTE(1,0);
+        v->rewards[0].garas=mount_def(1)->price+5; ++solo[0].attack; party_tick(&party,solo);
+        assert(v->rewards[0].garas==5);
+        solo[0].action=solo[0].arg=0;
     }
     solo[0].action=ACCEPT+LINE_MAIN; ++solo[0].attack; party_tick(&party,solo);
     assert(journal_taken(&v->rewards[0].journal,LINE_MAIN) && !journal_taken(&v->rewards[1].journal,LINE_MAIN));

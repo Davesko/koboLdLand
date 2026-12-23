@@ -29,6 +29,8 @@ bool panel_close(void); // Vissza a harci nézetre. Hamis, ha már ott volt.
 // Térképes célzás: a választott nagy varázslat hatótávja, vagy 0. A legutóbb
 // a térképen megérintett helyet x, y-ba írja, ha ebben a képkockában sült el.
 int panel_aim(const Hero *hero, int *x, int *y);
+void panel_world(void); // SELECT: a teljes világ térképe bárhol, még egyszer bezárja
+void panel_guide(const Hero *hero, int local); // Képkockánként: az útkereső lépése
 void panel_changed(void); // Más a felszerelés vagy a kaszt
 void panel_signal(const char *text); // Harci jelzés, minden mást megelőz. NULL: nincs
 void panel_notice(const char *text); // Rövid üzenet a szalagon

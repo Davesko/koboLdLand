@@ -121,7 +121,7 @@ static void test_loot(void)
                 for (int b = a + 1; b < ITEM_AFFIX_MAX; b++)
                     CHECK(item.affixes[a].id == 0 || item.affixes[a].id != item.affixes[b].id);
         }
-        CHECK(drops > 29000 && drops < 31000);
+        CHECK(drops > (wolf->drop_pct - 1) * 1000 && drops < (wolf->drop_pct + 1) * 1000);
         CHECK(rarity[RARITY_COMMON] > drops * 58 / 100 && rarity[RARITY_COMMON] < drops * 62 / 100);
         CHECK(rarity[RARITY_LEGENDARY] > 0);
         for (int s = 0; s < SLOT_COUNT; s++)

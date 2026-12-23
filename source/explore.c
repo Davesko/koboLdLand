@@ -19,6 +19,7 @@
 #include "panel.h"
 #include "pets.h"
 #include "ride.h"
+#include "route.h"
 #include "stable.h"
 #include "sky.h"
 #include "world.h"
@@ -327,8 +328,10 @@ static void update(Input input)
     {
         // L + R + SELECT: próbához kinyit minden kaput.
         if((input.held&(KEY_L|KEY_R))==(KEY_L|KEY_R)) { story_unlock_all(); panel_notice("Próba: a kapuk váltottak"); panel_changed(); }
-        else sky_skip();
+        else if(input.held&KEY_L) sky_skip();
+        else panel_world();
     }
+    panel_guide(h,local);
     creature_update(v);
     lock_target(h,&input);
     int32_t before_x=h->x,before_z=h->z;
@@ -492,6 +495,7 @@ void explore_run(void)
 {
     world_init();
     world_start(&home_x,&home_z);
+    route_init();
     rng_init(&rng,1977);
     sky_init();
     start();

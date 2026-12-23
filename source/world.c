@@ -712,6 +712,18 @@ int world_prop_half(PropId prop)
     }
 }
 
+bool world_blocks(PropId prop, int dx, int dz)
+{
+    if (!radii[prop])
+        return false;
+    // Amibe csak a széle lóg bele, abból a test kicsúszik.
+    int32_t slip = FX(0.12);
+    int32_t x = (dx < 0 ? -dx : dx) * FX_ONE, z = (dz < 0 ? -dz : dz) * FX_ONE;
+    if (walls[prop].w)
+        return x < walls[prop].w * 256 - slip && z < walls[prop].d * 256 - slip;
+    return fx_length(x, z) < radii[prop] - slip;
+}
+
 void world_keep_in(int32_t *x, int32_t *z)
 {
     // Se falon, se a másik világba nem lehet átsétálni.
