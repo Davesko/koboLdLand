@@ -101,6 +101,25 @@ static void convert(SaveHero *h)
     memset(h->craft.spare, 0, sizeof(h->craft.spare));
 }
 
+// A második változatig a napló hat szálból állt, és 14 feladatos főszálból.
+static void convert_story(SaveHero *h)
+{
+    enum { OLD_CARRY = 40, OLD_LINES = 6, OLD_JOURNAL = 2 * OLD_LINES + 1 };
+    // Eddig egyezik a mellékszálak régi és új sorrendje.
+    static const uint8_t same[OLD_LINES] = { 0, 7, 4, 4, 8, 5 };
+    uint8_t *carry = (uint8_t *)&h->carry, *end = (uint8_t *)(h + 1), old[OLD_LINES];
+    int at = offsetof(Carry, journal), grow = sizeof(Carry) - OLD_CARRY;
+    int grade = carry[at + OLD_JOURNAL];
+    memmove(carry + sizeof(Carry), carry + OLD_CARRY, end - carry - OLD_CARRY - grow);
+    memcpy(old, carry + at, sizeof(old));
+    memset(carry + at, 0, sizeof(Carry) - at);
+    for (int i = 0; i < OLD_LINES; i++)
+        h->carry.journal.stage[i] = old[i] < same[i] ? old[i] : same[i];
+    h->carry.grade = grade;
+    h->heard = 0; // Más történet, más jelenetek
+    h->tracked = 0;
+}
+
 static CopyState read_copy(int file, int copy)
 {
     char path[96];
@@ -120,6 +139,8 @@ static CopyState read_copy(int file, int copy)
         return COPY_BAD;
     // A rövidebb, régi mentés vége 0.
     memset(record.bytes + h->size, 0, sizeof(record) - sizeof(Header) - h->size);
+    if (h->version < 3 && file < SAVE_SLOTS)
+        convert_story(&record.hero);
     if (h->version < 2 && file < SAVE_SLOTS)
         convert(&record.hero);
     return COPY_OK;

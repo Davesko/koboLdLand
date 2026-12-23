@@ -44,16 +44,16 @@ QUEST(14, "Néma Gizi", "Ezeréves Eugénia", "A fák pletykálnak",
 QUEST(15, "Ezeréves Eugénia", "Ezeréves Eugénia", "Belevésett szerelem",
       "Hatszáz éve vár egy válaszra. A fa.", "Vésd a szerelmi rúnákat az Ősfába!", GIFT_GEAR, PLAY(RUNE, IN_ROOM(OLD_TREE, 5, 13)))
 QUEST(16, "Ezeréves Eugénia", "Mókus Mihály", "Féltékeny tuskók",
-      "Meglátták a vésést. Mindegyik azt hiszi, neki szólt.", "Győzz le 6 Tuskómanót.", GIFT_NONE, KILL(STUMP, 6, 80, 340))
+      "Mindegyik azt hiszi, neki szólt a vésés.", "Győzz le 6 Tuskómanót.", GIFT_NONE, KILL(STUMP, 6, 80, 340))
 QUEST(17, "Mókus Mihály", "Mókus Mihály", "Altatódal harmonikára",
       "A harmonika hamis. Ettől a bagoly is sír.", "Hangold be a harmonikát a Részeg Mókusban!", GIFT_GEAR, PLAY(TUNE, IN_ROOM(GOLD_INN, 12, 8)))
 QUEST(18, "Ezeréves Eugénia", "Ezeréves Eugénia", "A második hold",
-      "Egy hold elég volt. Ez meg eszik is.", "Öld meg a Holdfalót a Holdtoronyban.", GIFT_UNIQUE, KILL(MOON, 1, 80, 372))
+      "Egy hold elég volt. Ez meg eszik is.", "Öld meg a Holdfalót a Holdtoronyban.", GIFT_UNIQUE, KILL(MOON, 1, 44, 348))
 CHOOSE("Visszaadom a levelét", "Megmondom az igazat")
 
 CHAPTER(ASH, "Leállás", "Hamuföld és Lángtorok", 18, 27)
 QUEST(18, "Révész Rezső", "Sztrájkoló Sanyi", "Vasba zárt láng",
-      "A kohó áll. A munkások is, csak ők szándékosan.", "Keresd fel az üstvárosi kohót.", GIFT_GEAR, VISIT(FORGE_X, FORGE_Z - 1))
+      "A kohó leállt. A munkások is, szándékosan.", "Keresd fel az üstvárosi kohót.", GIFT_GEAR, VISIT(FORGE_X, FORGE_Z - 1))
 QUEST(19, "Sztrájkoló Sanyi", "Sztrájkoló Sanyi", "Sztrájktörők",
       "A parázsördögök fizetés nélkül is dolgoznak.", "Győzz le 6 Parázsördögöt.", GIFT_NONE, KILL(EMBER, 6, 140, 72))
 QUEST(20, "Sztrájkoló Sanyi", "Sztrájkoló Sanyi", "Nyomás alatt",
@@ -65,11 +65,11 @@ QUEST(23, "Kormos Kata", "Kormos Kata", "Ritmusra tüntetni",
 QUEST(24, "Salak Samu", "Salak Samu", "Túlóra",
       "A kígyók beköltöztek a csövekbe. Bért kérnek.", "Győzz le 5 Magmakígyót a Lángtorokban.", GIFT_GEAR, KILL(MAGMA, 5, 166, 203))
 QUEST(25, "Csikkszedő Géza", "Csikkszedő Géza", "A világ hamutálja",
-      "Egy csikket csészealjra tettek. Ki tesz ilyet?!", "Kutasd át lámpával a Hamuboltot!", GIFT_NONE, PLAY(LAMP, IN_ROOM(EMBER_SHOP, 3, 12)))
+      "Egy csikk csészealjon. Ki tesz ilyet?!", "Kutasd át lámpával a Hamuboltot!", GIFT_NONE, PLAY(LAMP, IN_ROOM(EMBER_SHOP, 3, 12)))
 QUEST(26, "Lángos Atya", "Lángos Atya", "A tettes arca",
       "Az Atya látta. Csak rajzolni nem tud.", "Rajzold meg a tettest az Izzó templomban!", GIFT_GEAR, PLAY(FACE, IN_ROOM(FIRE_TEMPLE, 4, 14)))
 QUEST(27, "Lángos Atya", "Lángos Atya", "Az izzó kereszt",
-      "Vazul arra futott. Ő sosem fut. Kocog.", "Győzd le az Izzóőrt a Tűzkeresztben.", GIFT_UNIQUE, KILL(CINDER, 1, 188, 212))
+      "Vazul arra futott. Ő sosem fut. Kocog.", "Győzd le az Izzóőrt a Tűzkeresztben.", GIFT_UNIQUE, KILL(CINDER, 1, 140, 196))
 CHOOSE("Előbb meghallgatjuk", "Körözést adunk ki")
 
 CHAPTER(SAND, "A nagy rablás", "Szomjas-sivatag", 27, 35)
@@ -82,7 +82,7 @@ QUEST(29, "Krupié Kornél", "Krupié Kornél", "Álruhában",
 QUEST(30, "Alkudozó Ali", "Alkudozó Ali", "Elterelő hadművelet",
       "A skorpiók az őrség. Zsoldban, kajáért.", "Győzz le 6 Homokskorpiót.", GIFT_NONE, KILL(SCORPION, 6, 176, 400))
 QUEST(31, "Alkudozó Ali", "Szikkadt Szerafin", "A riasztó",
-      "Kongó a kincstár riasztója. Túl jó benne.", "Hallgattasd el Kongót a Visszhangaknában.", GIFT_UNIQUE, KILL(ECHO, 1, 204, 380))
+      "Kongó a kincstár riasztója. Túl jó benne.", "Hallgattasd el Kongót a Visszhangaknában.", GIFT_UNIQUE, KILL(ECHO, 1, 132, 364))
 QUEST(32, "Szikkadt Szerafin", "Szikkadt Szerafin", "Az égre írt térkép",
       "A titkos bejáratot csillagokra rajzolták.", "Kösd össze a csillagokat a templomban!", GIFT_GEAR, PLAY(STARS, IN_ROOM(SAND_TEMPLE, 4, 12)))
 QUEST(33, "Szikkadt Szerafin", "Alkudozó Ali", "Tekercsben fizetett őrség",
@@ -107,11 +107,11 @@ QUEST(39, "Hívő Huba", "Hívő Huba", "A szent felmosó",
 QUEST(40, "Spórás Sára", "Hívő Huba", "Áldozati tea",
       "Az isten csak citromfüvet iszik. Két cukorral.", "Főzd meg a teát a gombaboltban!", GIFT_GEAR, PLAY(MIX, IN_ROOM(JUNGLE_SHOP, 3, 12)))
 QUEST(41, "Hívő Huba", "Szent Vazul", "Audiencia",
-      "Az isten hajlandó fogadni. Ha megtörlöd a lábad.", "Rakd össze Vazul emlékét a templomban!", GIFT_NONE, PLAY(PUZZLE, IN_ROOM(LOST_TEMPLE, 4, 14)))
+      "Az isten fogad. Ha megtörlöd a lábad.", "Rakd össze Vazul emlékét a templomban!", GIFT_NONE, PLAY(PUZZLE, IN_ROOM(LOST_TEMPLE, 4, 14)))
 QUEST(41, "Szent Vazul", "Szent Vazul", "Repedés az égen",
-      "Valami átnéz a csillagok közt. És az óráját nézi.", "Kösd össze a repedést a csillagokon!", GIFT_GEAR, PLAY(STARS, IN_ROOM(LOST_TEMPLE, 19, 9)))
+      "Valami átnéz a résen. És az óráját nézi.", "Kösd össze a repedést a csillagokon!", GIFT_GEAR, PLAY(STARS, IN_ROOM(LOST_TEMPLE, 19, 9)))
 QUEST(42, "Szent Vazul", "Szent Vazul", "A törött égbolt",
-      "Szilánkúr az eget is zárva tartaná.", "Győzd le Szilánkurat a Törött Égbolton.", GIFT_UNIQUE, KILL(PRISM, 1, 244, 396))
+      "Szilánkúr az eget is zárva tartaná.", "Győzd le Szilánkurat a Törött Égbolton.", GIFT_UNIQUE, KILL(PRISM, 1, 244, 393))
 CHOOSE("Elengedem Vazult", "Megkötözve viszem")
 
 CHAPTER(ICE, "Az utolsó kör", "Fagyperem és Feketejég", 42, 50)
@@ -134,5 +134,5 @@ QUEST(48, "Halk Emánuel", "Fáradt Vazul", "Ki súgta?",
 QUEST(49, "Fáradt Vazul", "Fáradt Vazul", "Az utolsó buli",
       "A Záróra csak oda jön, ahol tényleg buli van.", "Verd a dobot a Táncteremben, amíg ideér!", GIFT_GEAR, PLAY(DRUM, IN_ROOM(BALLROOM, 16, 11)))
 QUEST(50, "Fáradt Vazul", "Bögre Mama", "Az a csúnya szó",
-      "Mama elsápadt. A kecske kiment.", "Győzd le A Zárórát a Feketejégen.", GIFT_UNIQUE, KILL(CLOSING, 1, 252, 276))
+      "Mama elsápadt. A kecske kiment.", "Győzd le A Zárórát a Feketejégen.", GIFT_UNIQUE, KILL(CLOSING, 1, 252, 278))
 CHOOSE("Kap egy szabadnapot", "Mossa ki a harmonikát")

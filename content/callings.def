@@ -10,23 +10,23 @@
 CALLING(WARRIOR, KILL,  MOB_WOLF, 10, "Bemelegítés", "Harcos voltam. Két napig. Aztán", "megütöttem a főnököt. Üss te farkast.")
 CALLING(WARRIOR, CAST,  SKILL_HEAVY_STRIKE, 20, "Húsz pofon", "Az első pofon barátság, a huszadik", "szakma. Hallani akarom mindet.")
 CALLING(WARRIOR, BREAK, 0, 8, "Ne fejezd be", "Ha valaki nagy ütésre készül, vágj", "közbe. Az anyósommal is így bírtam.")
-CALLING(WARRIOR, KILL,  MOB_SCORPION, 15, "Kiverni a sivatagból", "Tizenöt skorpió nem fizetett.", "Neked szóltak, te vagy a kidobó.")
 CALLING(WARRIOR, KILL,  MOB_STUB, 4, "Csikkszedés", "A csikkgólem a legrosszabb vendég:", "büdös, nagy, és nem megy haza.")
+CALLING(WARRIOR, KILL,  MOB_SCORPION, 15, "Kiverni a sivatagból", "Tizenöt skorpió nem fizetett.", "Neked szóltak, te vagy a kidobó.")
 CALLING(WARRIOR, KILL,  MOB_BRINE, 1, "Rendet a Sókatlanban", "Sómaró. Miatta rúgtak ki. Verd ki", "onnan, és tiéd a lándzsa, amit elloptam.")
 
 // --- Vadász: az egyetlen nyíl, ami célba ér
 CALLING(HUNTER, KILL,  MOB_SPORE, 10, "Mozgó célpont", "Vadásznak is álltam. Gombát lőttem.", "Visszalőtt. Na, most te jössz.")
 CALLING(HUNTER, CAST,  SKILL_AIMED_SHOT, 20, "Vegyél levegőt", "Célozz. Várj. Engedd el. Ha tüsszentesz,", "az is lövés, csak nem oda megy.")
 CALLING(HUNTER, DODGE, 0, 10, "Ne légy ott", "A jó vadász nincs ott, ahova ütnek.", "Én mindig pont ott voltam.")
-CALLING(HUNTER, KILL,  MOB_LYNX, 15, "Macskabaj", "A hiúz néz téged. Te nézed a hiúzt.", "Valaki pislog, és az ne te legyél.")
-CALLING(HUNTER, KILL,  MOB_THUNDERBIRD, 12, "Ég a tolla", "A viharsólymot csak hátulról lehet,", "vagy bátran. Én elszaladtam.")
+CALLING(HUNTER, KILL,  MOB_HYENA, 15, "Ki nevet a végén", "A hiéna rád nevet. Nevess vissza.", "Aki előbb abbahagyja, azt megeszik.")
+CALLING(HUNTER, KILL,  MOB_VULTURE, 12, "Repül a tolla", "Az adókeselyűt csak hátulról lehet,", "vagy bátran. Én elszaladtam.")
 CALLING(HUNTER, KILL,  MOB_PRISM, 1, "Az Égbolt vadja", "Szilánkúr. Kilenc nyilam van benne.", "A tizediket az íjammal együtt neked adom.")
 
 // --- Mágus: csillagot főzni pálinkából
 CALLING(MAGE, KILL,  MOB_SLIME, 10, "Alapkutatás", "Mágus voltam, amíg fel nem gyújtottam", "a dékánt. Kezdd nyálkával, az nem perel.")
 CALLING(MAGE, CAST,  SKILL_FIREBALL, 20, "Húsz tűz", "Cigit nem gyújt meg, ellenfelet igen.", "Kérdezd a Lángot, miért.")
 CALLING(MAGE, COMBO, 0, 12, "Reakció", "Tégy rá valamit, aztán robbantsd fel.", "Ez a teljes tananyag. Négy év volt.")
-CALLING(MAGE, KILL,  MOB_FROST, 15, "Hideg fej", "A jégkísértet mind volt mágus.", "Azt hitték, nem kell sapka.")
+CALLING(MAGE, KILL,  MOB_CAULDRON, 15, "Forró fej", "A dühös bogrács mind volt mágus.", "Azt hitték, nem kell fedő.")
 CALLING(MAGE, KILL,  MOB_SANDMAGE, 12, "Szakmai vita", "A homokjósok szerint te nyersz.", "Verd meg őket, és igazuk lesz.")
 CALLING(MAGE, KILL,  MOB_MOON, 1, "Csillag a pohárban", "A Holdfaló lenyelt egy részeg csillagot.", "Az enyém volt. Szedd ki, és tartsd meg.")
 
@@ -34,7 +34,7 @@ CALLING(MAGE, KILL,  MOB_MOON, 1, "Csillag a pohárban", "A Holdfaló lenyelt eg
 CALLING(SHAMAN, KILL,  MOB_SPORE, 10, "Szellemhívó", "Sámánnak a nagyapám ajánlott be.", "Halott volt már. Ezért hittek neki.")
 CALLING(SHAMAN, CAST,  SKILL_LIGHTNING, 20, "Égi posta", "Az ősök villámmal válaszolnak.", "Húsz levelet kérek, ajánlva.")
 CALLING(SHAMAN, COMBO, 0, 12, "Az ősök keze", "Egy ütés tőled, egy a nagyapádtól.", "Így verekszik egy rendes család.")
-CALLING(SHAMAN, KILL,  MOB_PUFFER, 15, "Tiszta levegő", "A pöfeteg füstjében szellemek laknak.", "Tizenötöt eressz ki, fulladoznak.")
+CALLING(SHAMAN, KILL,  MOB_TEAPOT, 15, "Tiszta levegő", "A teáskanna füttyében szellemek laknak.", "Tizenötöt eressz ki, fulladoznak.")
 CALLING(SHAMAN, KILL,  MOB_WISP, 15, "Elveszett rokonok", "Ezek a füstszellemek nem a mieink.", "Az unokatestvéreink. Rosszabb.")
 CALLING(SHAMAN, KILL,  MOB_ECHO, 1, "Nagyapó hangja", "Kongó nagyapám hangján káromkodik.", "Hallgattasd el. A totemét viheted.")
 
@@ -44,7 +44,7 @@ CALLING(ROGUE, CAST,  SKILL_VENOM_EDGE, 20, "Kis csípés", "A méreg türelmes.
 CALLING(ROGUE, DODGE, 0, 12, "Nem is én voltam", "Aki kitér, azt nem lehet elkapni.", "Aki lebukik, az én vagyok.")
 CALLING(ROGUE, KILL,  MOB_SHADE, 15, "Idegen árnyék", "Az éjlidérc árnyékokat lop.", "Az enyém is náluk van. Nézz utána.")
 CALLING(ROGUE, KILL,  MOB_ANGLER, 12, "Kislámpás", "A mélyben mindenkinél lámpa van.", "Tolvajnak ez álom. Vagy csapda.")
-CALLING(ROGUE, KILL,  MOB_CLOSING, 1, "Zárás utáni munka", "A Zárórától elloptam egy sarlókört.", "Mindig visszajött. Verd meg, és tiéd.")
+CALLING(ROGUE, KILL,  MOB_MOTHER, 1, "Kerti munka", "A Spóraanyától elloptam egy sarlókört.", "Mindig visszajött. Verd meg, és tiéd.")
 
 // --- Rúnavár: a kő, ami nem enged
 CALLING(WARDEN, KILL,  MOB_BONES, 10, "Alapozás", "Rúnavárnak álltam be. Rám épült", "egy fal. Kezdd csonttal, az könnyebb.")

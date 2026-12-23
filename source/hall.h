@@ -54,6 +54,7 @@ struct NetParty;
 
 int hall_boss(int index);
 int hall_index(int kind);
+int hall_level(int index); // Ennyi szintes a főellensége a történetben
 int hall_guard(int hall, int i);                  // MOB_, i: 0-2
 int hall_goal(int hall, int wave);            // hall: 0-tól
 void hall_point(int goal, int i, int *x, int *z); // Eltérés a középtől

@@ -332,6 +332,8 @@ static void find_camps(void)
         { 166, 203, MOB_MAGMA }, { 250, 187, MOB_FROST }, { 52, 108, MOB_SLIME }, { 60, 108, MOB_SPORE },
         { 362, 72, MOB_WILD_PIANO }, { 362, 233, MOB_STUB }, { 104, 176, MOB_LANTERN }, { 108, 240, MOB_SANDMAGE },
         { 108, 240, MOB_SCARAB }, { 108, 280, MOB_THUNDERBIRD }, { 108, 280, MOB_RIMEWOLF },
+        { 80, 340, MOB_STUMP }, { 140, 72, MOB_EMBER }, { 176, 400, MOB_SCORPION }, { 204, 404, MOB_MUMMY },
+        { 268, 380, MOB_PUFFER }, { 276, 412, MOB_MONKEY },
     };
     static const int mine[2] = { IN_ROOM(MINE, 7, 8) };
     settle(mine[0], mine[1], 0, false);

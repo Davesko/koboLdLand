@@ -10,6 +10,7 @@
 
 #include "names.h"
 #include "save.h"
+#include "grades.h"
 
 static char folder[] = "/tmp/kobXXXXXX";
 
@@ -131,7 +132,8 @@ static uint32_t plain_crc(uint32_t crc, const uint8_t *p, int size)
 
 static void test_old_version(void)
 {
-    enum { HEAD = 16, OLD = sizeof(SaveHero) - 16 };
+    // Az új jelenetek bitjei (24), a Carry 8 és a Craft 8 bájttal lett nagyobb.
+    enum { HEAD = 16, OLD = sizeof(SaveHero) - 24 - 8 - 8, CARRY = 40 };
     static uint8_t file[HEAD + sizeof(SaveHero)];
     assert(save_open(folder));
     SaveHero h = kobold("Regi", CLASS_MAGE, 9);
@@ -141,16 +143,27 @@ static void test_old_version(void)
     h.craft.goods[GOOD_END - 1] = 3;
     h.craft.quick = 1;
     h.junk[JUNK_BOOT] = 4;
+    h.carry.grade = 2;
+    h.carry.level = GRADE_LEVEL;
+    // A mellékszálak közül annyi marad kész, amennyi a régiből és az újból ugyanaz.
+    static const uint8_t before[6] = { 9, 5, 7, 2, 8, 5 }, after[6] = { 0, 5, 4, 2, 8, 5 };
+    memcpy(h.carry.journal.stage, after, sizeof(after));
     assert(save_write(5, &h) && save_open(folder));
     h = *save_hero(5);
     FILE *f = fopen(path("kobold6a.sav"), "rb");
     assert(f && fread(file, 1, sizeof(file), f) == sizeof(file));
     fclose(f);
+    assert(h.carry.grade == 2);
     // Visszaalakítás: a hús helye és a tartalék kimarad.
     uint8_t *body = file + HEAD, *craft = body + offsetof(SaveHero, craft);
     int goods = offsetof(Craft, goods);
     memmove(craft + goods - 1, craft + goods, GOOD_END + 1);
     memmove(craft + 104, craft + sizeof(Craft), body + sizeof(SaveHero) - craft - sizeof(Craft));
+    uint8_t *carry = body + offsetof(SaveHero, carry), *book = carry + offsetof(Carry, journal);
+    memset(book, 0, CARRY - offsetof(Carry, journal));
+    memcpy(book, before, 6);
+    book[13] = 2; // A csarnokfokozat a régi helyén
+    memmove(carry + CARRY, carry + sizeof(Carry), body + sizeof(SaveHero) - carry - sizeof(Carry));
     uint16_t version = 1, size = OLD;
     memcpy(file + 4, &version, 2);
     memcpy(file + 6, &size, 2);

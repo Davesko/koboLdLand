@@ -593,10 +593,10 @@ static void test_rare(void)
             if (v->mobs[m].hp && mob_rare(v->mobs[m].kind))
             {
                 assert(v->mobs[m].kind == region_rare(area) && mob_base(v->mobs[m].kind) == MOB_SHADE);
-                int home = party.camps.camp[m], stage = LINE_HUNT;
+                int home = party.camps.camp[m], stage = LINE_MAIN;
                 assert(camp_slot(&party, home, 1) < 0);
                 in[0].x = v->mobs[m].x; in[0].y = v->mobs[m].y;
-                v->rewards[0].journal.stage[stage] = 9; // Rossz alvók: a ritka is Éjlidérc
+                v->rewards[0].journal.stage[stage] = CH_NIGHT + 1; // Rossz alvók: a ritka is Éjlidérc
                 journal_take(&v->rewards[0].journal, stage);
                 party.enemy[m].hp = 0;
                 tick(1);
@@ -1191,12 +1191,12 @@ int main(void)
         assert(ground!=GROUND_WATER && ground!=GROUND_LAVA);
         assert(fx_length(x-gate->tx*FX_ONE-FX_ONE/2,z-gate->tz*FX_ONE-FX_ONE/2)<FX(1.2));
     }
-    // A három sziget a negyedik fejezetben nyílik.
+    // Két sziget a második, a harmadik az utolsó fejezetben nyílik.
     static const struct { int x,z,mood,area; } isles[3]={{104,176,MOOD_GOLD,HARTWOOD},{112,240,MOOD_DESERT,AMBER},{112,280,MOOD_ICE,STORMPEAK}};
     for(int i=0;i<3;i++) {
         int x,z;
         land_from_plan(isles[i].x,isles[i].z,&x,&z);
-        assert(story_need(x,z)==4 && mood(x,z)==isles[i].mood && habitat(x,z)==isles[i].area);
+        assert(story_need(x,z)==(i<2?CH_NIGHT:CH_ICE) && mood(x,z)==isles[i].mood && habitat(x,z)==isles[i].area);
     }
     assert(sanctuary(habitat(TAVERN_X,TAVERN_Z)));
     for(int i=0;i<settlement_count;i++)
@@ -1249,7 +1249,11 @@ int main(void)
                 assert(fx_length(x-q->x*FX_ONE,z-q->z*FX_ONE)<FX(3));
             }
             journal_update(&journal,q->x*16,q->z*16,q->mob,1);
-            assert(!journal.count[i] && !journal_claim(&journal,i));
+            assert(!journal.count[i] && !journal_claim(&journal,i,0));
+            // A mellékfeladat a főszálra vár, és a gazdája a városban lakik.
+            if(i && q->need) { journal.stage[LINE_MAIN]=q->need-1; assert(!journal_offered(&journal,i) && !journal_take(&journal,i)); }
+            if(i) journal.stage[LINE_MAIN]=q->need;
+            assert(q->level>=1 && q->level<=LEVEL_MAX && *journal_host(&journal,i));
             assert(journal_take(&journal,i) && !journal_take(&journal,i));
             if(q->squad) {
                 journal_update(&journal,q->x*16,q->z*16,q->mob,0);
@@ -1280,7 +1284,7 @@ int main(void)
                 assert(!journal_game(&journal,i) && !journal_solve(&journal,i));
                 journal_update(&journal,a*16,b*16,q->mob==KILL_ANY?MOB_WOLF:q->mob,1);
             }
-            assert(journal_claim(&journal,i)==q && !journal_claim(&journal,i));
+            assert(journal_claim(&journal,i,0)==q && !journal_claim(&journal,i,0));
         }
         assert(steps>=4 && !journal_take(&journal,i));
     }

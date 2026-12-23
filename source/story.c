@@ -3,8 +3,8 @@
 #include "net.h"
 #include "net_party.h"
 
-// A próbák idejére minden terület nyitva. L + R + SELECT visszaadja a történet zárait.
-static bool everything = true;
+// A tájakat a főszál nyitja. Próbához az L + R + SELECT mindent kinyit.
+static bool everything;
 
 int story_stage(void)
 {

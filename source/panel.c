@@ -480,7 +480,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
                     tracked=detail;
                     *index=CLAIM+detail;
                     panel_close();
-                    if(journal_ready(&net_party()->rewards[net_local_slot()].journal,tracked)) return PANEL_ACTION;
+                    // A főszálat annál kell leadni, akihez a történet visz.
+                    if(detail!=LINE_MAIN && journal_ready(&net_party()->rewards[net_local_slot()].journal,tracked)) return PANEL_ACTION;
                 }
             }
         }
@@ -1340,6 +1341,12 @@ static void book(const Hero *hero,int local)
                 ui_text_center(34+i*62,8,i?"Mesterség":"Harc",i==crafting?MINT:PAPER,false);
             }
     }
+    else if(active_tab==TAB_QUESTS)
+    {
+        int k=chapter_of(j->stage[LINE_MAIN]);
+        snprintf(buf,sizeof(buf),"%d. fejezet: %s",k+1,chapters[k].title);
+        label(10,10,GOLD,j->stage[LINE_MAIN]>=STAGES?"A történet véget ért":buf);
+    }
     else label(10,10,GOLD,heads[active_tab]);
     if(active_tab!=TAB_SKILLS && active_tab!=TAB_MENU) label(175,10,MUTE,"START  vissza");
     if(active_tab==TAB_QUESTS)
@@ -1356,7 +1363,7 @@ static void book(const Hero *hero,int local)
                 label(68,y+3,taken?PAPER:MUTE,q?q->title:"Teljesítve");
                 if(!q) continue;
                 snprintf(buf,sizeof(buf),"%d/%d",j->count[i],q->count);
-                label(226,y+3,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:"új");
+                label(taken||journal_offered(j,i)?226:206,y+3,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:journal_offered(j,i)?"új":"később");
             }
             draw_calling_row(26+BOOK_ROW*ROW_CALLING);
             if(craft_mine.prof) draw_duty_row(26+BOOK_ROW*ROW_DUTY);
@@ -1387,8 +1394,13 @@ static void book(const Hero *hero,int local)
                     label(12,101,MINT,buf);
                     if(!journal_taken(j,detail))
                     {
-                        snprintf(buf,sizeof(buf),"Nála: %s",town_giver(detail)->name);
+                        snprintf(buf,sizeof(buf),"Nála: %s",town_giver(j,detail)->name);
                         label(244-ui_text_width(buf),33,GOLD,buf);
+                        if(!journal_offered(j,detail))
+                        {
+                            snprintf(buf,sizeof(buf),"Majd %d főküldetés után.",q->need);
+                            label(12,84,ROSE,buf);
+                        }
                     }
                 }
             }
@@ -1396,7 +1408,7 @@ static void book(const Hero *hero,int local)
             card(7,119,72,31,SLATE);
             label(21,131,PAPER,"Vissza");
             card(85,119,164,31,GOLD);
-            ui_text_center(167,129,!q?"Bezárás":journal_ready(j,detail)?"Jutalom átvétele":"Követés",NIGHT,false);
+            ui_text_center(167,129,!q?"Bezárás":detail!=LINE_MAIN && journal_ready(j,detail)?"Jutalom átvétele":"Követés",NIGHT,false);
         }
     }
     if(gifting)

@@ -93,7 +93,7 @@ static void frame(NetPosition at[NET_MAX_PLAYERS])
         from_host(WIFI_MPTYPE_CMD, 0, size);
 }
 
-enum { JOINED_BY = 400, PURCHASE = 500, QUIET = 700, BACK = 1000, GONE = 1300, END = 1800 };
+enum { JOINED_BY = 400, PURCHASE = 500, QUIET = 700, BACK = 1000, GONE = 1500, END = 2000 };
 
 // Két oldalán festett felső, hogy a darabokból kelljen összerakni.
 static const uint8_t *drawing(int seed)

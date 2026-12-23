@@ -29,7 +29,7 @@ typedef struct
     int16_t x, z;       // Mező
     uint8_t shape;      // NpcLook
     uint8_t breed, hair, skin, coat, body, head; // body, head: ITEM_ vagy 0
-    int8_t line;        // LINE_ vagy -1
+    int8_t line;        // LINE_ vagy -1: ebben a szálban ő a gazda, a díszesebb ruha is ezért jár
     uint8_t trade;
     int8_t secret;      // Easter egg sorszáma vagy -1
     const char *talk[3][2]; // Három köszöntés, két-két sor. NULL: csak jelenete van
@@ -42,7 +42,8 @@ extern const int town_count;
 
 bool town_here(const Npc *npc);         // A történet mostani szakaszában ott van
 const Npc *town_near(int x, int z);     // Akivel innen beszélni lehet
-const Npc *town_giver(int line);        // A szál küldetésadója
+const Npc *town_giver(const Journal *journal, int line); // Akihez a szál most tartozik
+int town_line(const Npc *npc, const Journal *journal);   // A nála elintézhető szál, vagy -1
 // Hova vezet a szál következő lépése. Jutalomért visszavezet a lakóhoz. Hamis, ha vége.
 bool town_goal(const Journal *journal, int line, int *x, int *z);
 int town_secrets(void);                 // Megtalált titkok

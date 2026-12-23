@@ -480,6 +480,7 @@ static void tell_event(const NetReward *r)
         case EVENT_SHELL: panel_notice("Kong a páncélja. Kerülj mögé!"); break;
         case EVENT_BEHIND: panel_notice("Hátba találtad!"); break;
         case EVENT_FREE:  panel_notice("Kiszabadítottak!"); break;
+        case EVENT_HELP:  panel_notice("Segítettél! Kaptál érte"); break;
     }
 }
 

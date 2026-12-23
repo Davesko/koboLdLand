@@ -2,7 +2,7 @@
 //     élet, támadás, páncél, XP %, drop esély %, legkisebb ritkaság)
 MOB(1, SLIME,      "Nyalka",       1, 50,  50,  8,  2,  100, 47,  RARITY_COMMON)
 MOB(2, WOLF,       "Farkas",       2, 50, 60,  10, 4,  110, 52,  RARITY_COMMON)
-MOB(3, MINE_BRUTE, "Banyarem",     6, 50, 400, 16, 10, 800, 100, RARITY_RARE)
+MOB(3, MINE_BRUTE, "Banyarem",     5, 12, 400, 16, 10, 800, 100, RARITY_RARE)
 MOB(4, REEF_CRAB, "Zatonyollo", 5, 50, 72, 10, 9, 130, 66, RARITY_FINE)
 MOB(5, EMBER, "Parazsordog", 7, 50, 68, 13, 5, 150, 64, RARITY_FINE)
 MOB(6, LAVA_GIANT, "Kohotitan", 12, 50, 290, 18, 14, 510, 100, RARITY_RARE)

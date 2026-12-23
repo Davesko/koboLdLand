@@ -90,6 +90,12 @@ FOLK("Réz Rudi",          "Harangöntő",          NULL,        112,  88,  92, 
 FOLK("Sós Lili",          "Sópároló",            NULL,        264, 102, 120, 10,  0)
 FOLK("Fényes Pál",        "Prizmacsiszoló",      NULL,        170, 114,  92,  0, 12)
 
+// A főszál szereplői
+FOLK("Sztrájkoló Sanyi",  "Főszervező",          NULL,        126,  96, 130, 28,  0)
+FOLK("Hívő Huba",         "A Tisztaság híve",    NULL,        192, 120,  84,  2, 14)
+FOLK("Szent Vazul",       "Kéretlen isten",      NULL,        158, 118,  70,  0, 12)
+FOLK("Fáradt Vazul",      "Szökevény",           NULL,        124, 108,  70,  9,  6)
+
 // Csak a jelenetekben szólalnak meg
 FOLK("Te",                "Kobold",              NULL,        166, 116, 118,  9,  0)
 FOLK("Bányarém",          "Főellenség",          NULL,         72,  80,  72, 26,  0)

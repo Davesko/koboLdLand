@@ -497,6 +497,8 @@ static void test_grades(void)
         party.enemy[0].hp = 0;
         tick(1);
         assert(zones(ZONE_FUSE) == round);
+        for (int m = 1; m < WAVE_COUNT; m++) // Csak a robbanás sebezhessen
+            party.enemy[m].cooldown = 200;
         tick(70);
         assert((party.heroes[1].hp < 5000) == round);
         for (int t = 0; t < 4000 && v->wave < 2; t++)

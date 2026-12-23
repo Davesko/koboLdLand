@@ -21,7 +21,9 @@
 #include "paint.h"
 #include "tame.h"
 
-#define SAVE_VERSION 2 // 2: vadhús az anyagok végén, a Craft 104 helyett 112 bájt
+// 2: vadhús az anyagok végén, a Craft 104 helyett 112 bájt
+// 3: hat fejezet, a Carry 40 helyett 48 bájt. A főszál elölről indul, a szint és a holmi marad
+#define SAVE_VERSION 3
 #define SAVE_SLOTS   6
 #define CHEST_SIZE   40
 #define NAME_MAX_LEN 8
@@ -54,11 +56,12 @@ typedef struct
     Maps maps;               // Kincses térképek
     Ink ink;                 // Rajzok a térképen
     uint32_t found[2];       // Felfedezett települések (rests.h), a másik tartalék
+    uint64_t heard_more[3];  // A 64. jelenettől
 } SaveHero;
 
 _Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Calling) == 4, "A zseb mérete a mentés része");
 _Static_assert(sizeof(Craft) == 112, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1144 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8, "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1152 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 32, "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.
