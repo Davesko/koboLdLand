@@ -224,6 +224,17 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
 - A kísérő melletted jön, és egy dolgot tud: gyógyít, harap, füstöt ad, pajzsot
   tart, zsákmányt szed, ládát szimatol vagy lassít. Egyszerre egy lehet veled.
 
+## Társak, események, odú, kocsma
+
+- **Szelíd társ:** a ritka színű szörnyet gyengítsd le. Ha elfáradt, állj mellé, és
+  nyomd meg az A gombot. A csordádat Nyihaha Ubulnál, a Szelídek fülön kezeled.
+- **Események:** a térképen lila pont mutatja, hol történik valami.
+- **Kobold-odú:** Alsókortyban van a kapuja. Bent egy bútorhelynél az A gomb nyitja a listát.
+- **Kocsmai játékok:** kocsmában egy asztal mellett nyomd meg az A gombot. A többiek
+  20 másodpercig ülhetnek be, utána törzsvendégek töltik ki a négy helyet. Kockánál A dob,
+  X megáll. Ivásnál a zöld sávban nyomd meg az A gombot. Libánál az A biztat, de fáraszt.
+- **Csarnokfokozat:** az 50. szinttől a csarnokok kapujában választható.
+
 ## Bányarém
 
 A bánya az első keleti kereszteződéstől északra van. A Bányarém a bejárat előtt

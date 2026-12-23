@@ -265,7 +265,7 @@ void den_draw(const Hero heroes[], int local, int frame)
     int32_t x = DOLL_X * FX_ONE + FX_ONE / 2, z = DOLL_Z * FX_ONE + FX_ONE / 2;
     glPushMatrix();
     gfx_translate(x, world_height(x, z), z);
-    gfx_box(&(Box){ 0, 0, 0, 24, 5, 24, 29, TILE_LOG, TILE_LOG, TILE_PLANKS }, WHITE);
+    gfx_box(&(Box){ 0, 0, 0, 14, 5, 14, 29, TILE_LOG, TILE_LOG, TILE_PLANKS }, WHITE);
     glPopMatrix(1);
     gfx_paint_use(host - 1);
     kobold_draw(&doll, worn, &(KoboldPose){ 0 }, x, world_height(x, z) + 5 * UNIT * 2, z, 0, 0);

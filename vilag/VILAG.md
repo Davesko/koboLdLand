@@ -372,7 +372,8 @@ Ne csak díszlet legyen. Az első kettő a már kész harci hatásokra épülhet
 | **Cigiszünet** | Állva gyorsan tölti a füstöt, vagyis a manát (hideg cigivel is, a szünet az szünet) | Köhögőroham: a közeli mobok meghallják |
 | **Tánc a tavernában** | Ritmusjáték az érintőképernyőn, hárman együtt is | Ha rontasz, az egész kocsma látja |
 | **A Bársony Vakondtúrás** | „Kipihent”: kicsit több XP egy ideig, és egy hír | Garas, és hogy a többiek látják, ahogy kijössz |
-| **Kocsmai verekedés** | Küzdőtér, ahol egymás ellen is lehet menni | A törött bútor a számlára megy |
+| **Kocsmai verekedés** | Esemény a Részeg Vakond előtt, közösen kell szétcsapni. Később küzdőtér egymás ellen | A törött bútor a számlára megy |
+| **Kocka, ivóverseny, libafuttatás** | Négyen egy asztalnál, a győztes viszi a kasszát | Garas. A törzsvendégek is nyerni jöttek |
 
 ## Látvány
 

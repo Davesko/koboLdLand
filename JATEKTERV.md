@@ -226,12 +226,33 @@ Külön dolog a kettő, mindkettő Nyihaha Ubulnál vehető (`content/pets.def`)
   nincs nyereg. A repülés csak a domborzat fölött visz, másik világba nem.
 - **Kísérő:** melletted jön, és egyetlen képessége van. Egyszerre egy lehet kint.
 
-Későbbre: szelídítés a világban és a petek szintlépése.
+### Szelíd társak [KIPRÓBÁLÁS ALATT]
 
-### Petek, a távolabbi terv [JAVASLAT]
+A vadonban néha ritka színű szörny bukkan fel (`content/tame.def`, 23 faj). Ha
+legyengül, elfárad és nem sebezhető: aki odalép és megnyomja az A gombot, magához
+szelídíti. A társ veled harcol, a közös győzelmekből fejlődik, a 10. és a 20.
+szinten megnő. A képessége a fajától függ. Nyihahánál válogathatsz közülük.
 
-A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
-aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
+Későbbre: a lovagolható társ hátasként is használható.
+
+### Élő világ [KIPRÓBÁLÁS ALATT]
+
+Időnként történik valami a játékosok közelében (`source/events.c`): verekedés a
+Részeg Vakond előtt, megtámadott karaván, kóborló óriás, vagy az éjféli kereskedő
+ritka holmival. Egyszerre egy esemény van, a térképen lila pont jelzi.
+
+### Kobold-odú [KIPRÓBÁLÁS ALATT]
+
+Alsókortyban mindenkinek saját odúja van (`source/den.c`): tizenhat bútorhely,
+trófeák a legyőzött urakról, és egy próbababa a saját festett páncéloddal. A
+kapunál választható, kihez mész be, így egymást is meglátogathatjátok.
+
+### Kocsmai játékok [KIPRÓBÁLÁS ALATT]
+
+Mind a hét kocsma asztalainál három játék van garasért (`source/tavern.c`):
+huszonegy kockával, ivóverseny és libafuttatás. **[ELDÖNTVE]** Mindegyik négy
+főre szól. Az üres helyekre törzsvendégek ülnek, ezért egyedül is játszható. A
+kassza a négy tét, a győztes viszi, holtversenyben osztoznak.
 
 ### Alsókorty és a küldetésadók [KIPRÓBÁLÁS ALATT]
 
@@ -272,6 +293,17 @@ sebezhetetlen.
 **[ELDÖNTVE]** A Záróra egyedül is végigvihető, így a főszál is. Egyedül a két követ
 felváltva kell megérinteni, a főellenség pedig 10 szinttel gyengébb, és kétharmad
 élete van. Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbra is társ kell.
+
+Minden úrnak saját trükkje is van (`source/tricks.c`), és mindegyikre más a jó
+válasz. A teendőt az alsó képernyő kiírja.
+
+**Végjáték:** az 50. szinttől a csarnokok kapujában fokozat választható, 1-től
+10-ig (`source/grades.c`). Mindig a legjobb teljesített utáni nyílik meg. A
+magasabb fokozat erősebb ellenfeleket és jobb zsákmányt ad, és hetente váltó
+különös szabály él benne, az 5. fokozattól kettő.
+
+**Legendás fegyverek:** mindegyiknek van egy képessége, ami a játékmódot
+változtatja meg, nem csak a számokat (`content/powers.def`).
 
 ### Csapat [KIPRÓBÁLÁS ALATT]
 
@@ -429,7 +461,7 @@ játékosok tömbje.
 A sorrend fontos: a teljes világ csak kész alapokra épülhet.
 
 ### 1. Próba: látjuk egymást
-Három konzolon három mozgó figura, valós időben. **Akkor kész, ha igazi
+Négy konzolon négy mozgó figura, valós időben. **Akkor kész, ha igazi
 DSi-ken, DSi módban, 10 percig szakadás nélkül megy.** Ha nem megy, a
 többi terv előtt ezt kell megoldani.
 
@@ -463,7 +495,7 @@ Külön modulokban vannak, így nem ütköznek.
 
 ## Nyitott kérdések
 
-- Mindhárman tudtok DSi módban homebrew-t indítani?
+- Mindenki tud DSi módban homebrew-t indítani?
 - Stoner vagy cigi-pia hangulat? A „Stílus” rész stoner koboldokat és mohafüvet ír,
   a `vilag/VILAG.md` cigit, piát és másnaposságot. Gergő az utóbbit tartaná meg.
 - Ki csinál zenét? (A grafika egyelőre ideiglenes, a Claude készíti.)

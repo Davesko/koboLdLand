@@ -144,16 +144,22 @@ static void wagon(int x, int z, bool broken)
     gfx_translate(x, world_height(x, z), z);
     if (broken)
         glRotateZi(2600);
-    part(0, 10, 0, 28, 4, 46, TILE_PLANKS, WHITE);
+    // A Box szélessége és mélysége a középtől mért fél.
+    part(0, 10, 0, 16, 4, 25, TILE_PLANKS, WHITE);
     for (int s = -1; s <= 1; s += 2)
     {
-        part(s * 13, 14, 0, 2, 9, 46, TILE_PLANKS, RGB15(24, 17, 11));
+        part(s * 15, 14, 0, 1, 9, 25, TILE_PLANKS, RGB15(24, 17, 11));
         for (int k = -1; k <= 1; k += 2)
-            part(s * 16, 0, k * 15, 3, 16, 16, TILE_LOG, RGB15(22, 15, 10));
+            part(s * 18, 0, k * 14, 2, 17, 8, TILE_LOG, RGB15(22, 15, 10));
     }
     if (!broken)
-        part(0, 24, -4, 30, 18, 34, TILE_CLOTH, RGB15(29, 24, 17));
-    part(-4, 14, 17, 11, 10, 9, TILE_LOG, WHITE);
+    {
+        part(0, 22, -5, 16, 14, 18, TILE_CLOTH, RGB15(29, 24, 17));
+        part(0, 36, -5, 11, 6, 18, TILE_CLOTH, RGB15(31, 26, 19));
+    }
+    part(-5, 14, 18, 6, 9, 5, TILE_LOG, WHITE);
+    part(6, 14, 18, 5, 12, 5, TILE_STRAW, WHITE);
+    part(0, 9, 34, 2, 3, 12, TILE_LOG, RGB15(24, 17, 11)); // Rúd
     glPopMatrix(1);
 }
 

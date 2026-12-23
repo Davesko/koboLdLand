@@ -3,6 +3,8 @@
 #ifndef CREATURE_H
 #define CREATURE_H
 
+#include <nds.h>
+
 #include "camera.h"
 #include "net_party.h"
 

@@ -1,0 +1,178 @@
+// Az élő világ képei: csarnokfokozat, társak, esemény, odú, kocsma.
+
+#include <nds.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "camera.h"
+#include "choice.h"
+#include "creature.h"
+#include "den_ui.h"
+#include "flock.h"
+#include "gfx.h"
+#include "happen_ui.h"
+#include "live_draw.h"
+#include "menu_style.h"
+#include "tavern_ui.h"
+#include "world.h"
+#include "world_draw.h"
+
+// --- Amit a játék többi részétől kapnának ----------------------------------
+
+void craft_master_offer(int prof, char *first, char *second, char *button, int size)
+{
+    (void)prof; (void)size;
+    first[0] = second[0] = button[0] = 0;
+}
+void craft_master_accept(int prof) { (void)prof; }
+void craft_master_leave(void) { }
+bool dialog_present(const char *who, int stage) { (void)who; (void)stage; return false; }
+bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
+bool talk_active(void) { return false; }
+bool talk_next(void) { return false; }
+void talk_end(void) { }
+void talk_draw(const char *title) { (void)title; }
+int load_ease(void) { return 0; }
+int spells_flash(int mob) { (void)mob; return 0; }
+bool story_open(const Passage *gate) { (void)gate; return true; }
+const Outfit *net_outfit(int slot) { static Outfit none; (void)slot; return &none; }
+void net_den(int host, const DenLook *look) { (void)host; (void)look; }
+void net_mate(int species, int hue, int level) { (void)species; (void)hue; (void)level; }
+
+extern HostPacket packet;
+void save(const char *name);
+void sub(const char *name);
+
+static Hero hero;
+
+static void look_at(int32_t x, int32_t z, int32_t up, int32_t back)
+{
+    preview_clear(512, 384, 0x0b0d14);
+    gfx_begin_frame();
+    gfx_set_light(27, 27, 27);
+    int32_t y = world_height(x, z);
+    gfx_set_origin(x, y, z);
+    Camera camera = { .x = x, .y = y + up, .z = z + back, .yaw = 16384 };
+    camera_apply(&camera, x, y + FX(0.6), z);
+    world_draw(&camera);
+}
+
+static void at(int x, int z)
+{
+    hero.x = x * FX_ONE + FX_ONE / 2;
+    hero.z = z * FX_ONE + FX_ONE / 2;
+    hero.y = 0;
+    world_stream(hero.x, hero.z, 200);
+    packet.players[0] = (PlayerPacket){ .id = 1, .x = hero.x >> 8, .y = hero.z >> 8, .class_id = CLASS_WARRIOR };
+}
+
+static void dens(void)
+{
+    static const uint8_t set[DEN_PLACES] = { 7, 9, 16, 3, 9, 17, 12, 6, 5, 21, 1, 14, 18, 20, 4, 15 };
+    at(ROOM_LEFT(ROOM_DEN) + 8, ROOM_NORTH(ROOM_DEN) + 8);
+    for (int k = 0; k < DEN_PLACES; k++)
+        den_mine.look.place[k] = set[k];
+    den_mine.look.trophies = 0x17b7;
+    den_mine.owned = ~0u;
+    Rng rng;
+    rng_init(&rng, 3);
+    static const uint8_t worn[] = { ITEM_SHIELD, ITEM_PLATE_HEAD, ITEM_PLATE_BODY, ITEM_PLATE_HANDS, ITEM_PLATE_LEGS };
+    for (unsigned i = 0; i < sizeof(worn); i++)
+        item_make(&rng, worn[i], 3, 10, &hero.equipment[content_item(worn[i])->slot]);
+    den_update(&hero, &packet, 0);
+    look_at(hero.x, hero.z, FX(6), FX(9));
+    den_draw(&hero, 0, 40);
+    save("odu");
+    printf("Lapok az odúban: %d\n", gfx_count);
+    at(ROOM_LEFT(ROOM_DEN) + 7, ROOM_NORTH(ROOM_DEN) + 9);
+    den_open(&hero);
+    choice_draw();
+    sub("odu_ablak");
+    choice_close();
+}
+
+static void tavern(void)
+{
+    at(ROOM_LEFT(ROOM_TAVERN) + 2, ROOM_NORTH(ROOM_TAVERN) + 8);
+    packet.rewards[0].garas = 640;
+    tavern_open();
+    choice_draw();
+    sub("kocsma_valaszto");
+    choice_close();
+    TavernView *t = &packet.live.tavern;
+    *t = (TavernView){ .game = GAME_DICE, .phase = ROUND_PLAY, .room = ROOM_TAVERN, .left = 60, .round = 2, .stake = 10, .humans = 7,
+                       .seats = { { 14, 5, SEAT_IN, 0 }, { 18, 6, SEAT_STAND, 0 }, { 23, 6, SEAT_OUT, 0 }, { 12, 3, SEAT_IN, 1 } } };
+    tavern_update(&hero, &packet, 0);
+    tavern_draw();
+    sub("kocsma_kocka");
+    *t = (TavernView){ .game = GAME_DRINK, .phase = ROUND_PLAY, .room = ROOM_TAVERN, .left = 60, .round = 3, .stake = 10, .humans = 15,
+                       .seats = { { 48, 2, SEAT_IN, 0 }, { 82, 0, SEAT_IN, 1 }, { 100, 0, SEAT_OUT, 0 }, { 30, 1, SEAT_IN, 0 } } };
+    for (int k = 0; k < 18; k++)
+        tavern_update(&hero, &packet, 0);
+    tavern_draw();
+    sub("kocsma_ivas");
+    *t = (TavernView){ .game = GAME_RACE, .phase = ROUND_PLAY, .room = ROOM_TAVERN, .left = 60, .stake = 50, .humans = 5,
+                       .seats = { { 120, 64, GOOSE_PECK, 0 }, { 96, 20, GOOSE_RUN, 0 }, { 150, 10, GOOSE_FAST, 0 }, { 60, 90, GOOSE_RUN, 0 } } };
+    tavern_update(&hero, &packet, 0);
+    tavern_draw();
+    sub("kocsma_liba");
+    *t = (TavernView){ 0 };
+    tavern_update(&hero, &packet, 0);
+}
+
+static void beasts(void)
+{
+    static const uint8_t kinds[] = { MOB_SLIME, MOB_WOLF, MOB_REEF_CRAB, MOB_EMBER, MOB_SPORE, MOB_GOOSE, MOB_SHADE, MOB_SCORPION,
+                                     MOB_BAT, MOB_HART, MOB_LANTERN, MOB_SCARAB };
+    preview_clear(768, 384, 0x3c4a5c);
+    gfx_begin_frame();
+    gfx_set_origin(0, 0, 0);
+    gfx_set_light(31, 31, 31);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspectivef32(900, 2 * FX_ONE, FX(1), FX(100));
+    glMatrixMode(GL_MODELVIEW);
+    gluLookAtf32(0, FX(1.6), FX(9), 0, 0, 0, 0, FX_ONE, 0);
+    for (int i = 0; i < 12; i++)
+        creature_beast(kinds[i], beast_color(1 + i % TAME_HUES), i < 6 ? 560 : 720, (i % 6 * 2 - 5) * FX(0.72), i < 6 ? FX(0.4) : FX(-1.2), 0,
+                       2600, 20);
+    save("tarsak");
+    flock_mine = (Flock){ .list = { { MOB_WOLF, 1, 14, 0, 20 }, { MOB_SPORE, 5, 6, 0, 3 }, { MOB_BAT, 7, 21, 0, 40 } }, .active = 1 };
+    flock_open();
+    choice_draw();
+    sub("tarsak_ablak");
+    choice_close();
+}
+
+static void events(void)
+{
+    int camp = 40;
+    while (camp_at(camp)->x > 200 || camp_at(camp)->z > 170)
+        camp++;
+    const Camp *c = camp_at(camp);
+    at(c->x, c->z + 2);
+    for (int kind = HAPPEN_CARAVAN; kind <= HAPPEN_MERCHANT; kind += 2)
+    {
+        packet.live.happen = (HappenView){ .kind = kind, .life = 80, .serial = kind, .x = c->x * 16 + 8, .y = c->z * 16 + 8 };
+        look_at(c->x * FX_ONE, c->z * FX_ONE, FX(2.6), FX(5));
+        happen_draw(&packet, &hero, 30);
+        save(kind == HAPPEN_CARAVAN ? "karavan" : "kereskedo");
+    }
+    packet.rewards[0].garas = 300;
+    happen_update(&packet);
+    happen_open();
+    choice_draw();
+    sub("kereskedo_ablak");
+    choice_close();
+    packet.live.happen = (HappenView){ 0 };
+}
+
+void scenes(void)
+{
+    world_init();
+    hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    dens();
+    tavern();
+    beasts();
+    events();
+}

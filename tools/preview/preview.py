@@ -28,13 +28,13 @@ for name in ("atlas", "uisheet"):  # Amit a játéknál a grit készít
         f.write(f"static const unsigned char {name}Bitmap[] = {{{','.join(map(str, image.getdata()))}}};\n")
 
 SOURCES = "gfx kobold kobold_head look gear paint loot content stats rng craft skills combat fx ui menu_style".split()
-SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry craft_net nodes camps hall boss journal regions world".split()
+SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry den events grades powers tame tame_data tavern tricks craft_net nodes camps hall boss journal regions world camera world_draw landmarks wilds creature ground floor_draw live_draw hall_draw choice den_ui tavern_ui happen_ui flock town effects".split()
 have = SOURCES + SCREENS
 program = os.path.join(BUILD, "preview")
 built = subprocess.run(
     ["cc", "-std=gnu11", "-g", "-O1", "-Wall", "-fsanitize=address,undefined", "-I" + HERE, "-I" + BUILD,
      "-I" + os.path.join(ROOT, "source"), "-I" + os.path.join(ROOT, "content"), "-o", program,
-     os.path.join(HERE, "preview.c"), os.path.join(HERE, "gl.c")]
+     os.path.join(HERE, "preview.c"), os.path.join(HERE, "scenes.c"), os.path.join(HERE, "gl.c")]
     + [os.path.join(ROOT, "source", s + ".c") for s in have] + ["-lm"])
 if built.returncode:
     sys.exit("Nem fordul le")
