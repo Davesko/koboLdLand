@@ -1,6 +1,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "nds.h"
 
@@ -229,8 +230,47 @@ static void face(void)
     triangle(&quad[0], &quad[2], &quad[3]);
 }
 
+// Mérés: a lapok kiterjedése a kobold magasságáig, a kép helyett.
+bool preview_measure;
+double preview_reach[4]; // -x, +x, -z, +z
+
+static void measure(const double p[4][3], int n)
+{
+    double low = 1e9, high = -1e9;
+    for (int i = 0; i < n; i++)
+        low = fmin(low, p[i][1]), high = fmax(high, p[i][1]);
+    if (low > 0.9 || high < 0.2)
+        return; // Átfér alatta, vagy átlépi
+    for (int i = 0; i < n; i++)
+    {
+        preview_reach[0] = fmax(preview_reach[0], -p[i][0]);
+        preview_reach[1] = fmax(preview_reach[1], p[i][0]);
+        preview_reach[2] = fmax(preview_reach[2], -p[i][2]);
+        preview_reach[3] = fmax(preview_reach[3], p[i][2]);
+    }
+}
+
 void glVertex3v16(v16 x, v16 y, v16 z)
 {
+    if (preview_measure)
+    {
+        static double p[4][3];
+        double at[4] = { x / 4096.0, y / 4096.0, z / 4096.0, 1 };
+        for (int i = 0; i < 3; i++)
+        {
+            p[corners][i] = 0;
+            for (int k = 0; k < 4; k++)
+                p[corners][i] += view.m[i * 4 + k] * at[k];
+        }
+        if (++corners == (kind == GL_TRIANGLES ? 3 : 4))
+        {
+            measure(p, corners);
+            if (kind == GL_QUAD_STRIP)
+                memcpy(p[0], p[2], sizeof(p[0]) * 2);
+            corners = kind == GL_QUAD_STRIP ? 2 : 0;
+        }
+        return;
+    }
     double in[4] = { x / 4096.0, y / 4096.0, z / 4096.0, 1 }, out[4] = { 0 };
     Mat m = times(projection, view);
     for (int i = 0; i < 4; i++)
@@ -286,11 +326,12 @@ int preview_banner;
 // A felső képernyő feliratos rétege a kép fölé.
 void preview_overlay(void)
 {
-    for (int y = 0; preview_banner && y < 192; y++)
-        for (int x = 0; x < 256; x++)
+    for (int y = 0; preview_banner && y < height; y++)
+        for (int x = 0; x < width; x++)
         {
-            const uint8_t *tile = (const uint8_t *)(preview_main + 8192) + preview_main[y / 8 * 32 + x / 8] * 32;
-            int color = tile[y % 8 * 4 + x % 8 / 2] >> x % 2 * 4 & 15;
+            int u = x * 256 / width, v = y * 192 / height;
+            const uint8_t *tile = (const uint8_t *)(preview_main + 8192) + preview_main[v / 8 * 32 + u / 8] * 32;
+            int color = tile[v % 8 * 4 + u % 8 / 2] >> u % 2 * 4 & 15;
             for (int k = 0; color && k < 3; k++)
                 pixels[(y * width + x) * 3 + k] = (BG_PALETTE[color] >> k * 5 & 31) * 255 / 31;
         }

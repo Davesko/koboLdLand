@@ -565,6 +565,26 @@ void creature_wake(int index, int kind, int32_t x, int32_t z, int16_t yaw)
     spots[index].kind = kind;
 }
 
+void creature_push_out(const HostPacket *view, int32_t *x, int32_t *z)
+{
+    for (int i = 0; i < MOB_COUNT; i++)
+    {
+        const ArenaMob *m = &view->mobs[i];
+        if (!m->hp || spots[i].kind != m->kind)
+            continue;
+        int32_t limit = boss_kind(m->kind) || giant_kind(m->kind) || i == BOSS ? FX(0.95) : FX(0.55);
+        int32_t dx = *x - spots[i].x, dz = *z - spots[i].z;
+        if (fx_beyond(dx, dz, limit))
+            continue;
+        // Lágyan tol, mert a szörny maga is jön: különben rángatná a hőst.
+        int32_t d = fx_length(dx, dz), push = (limit - d) / 3;
+        if (!d)
+            dz = d = 1;
+        *x += dx * push / d;
+        *z += dz * push / d;
+    }
+}
+
 int32_t creature_height(int kind) { return bar_height(kind) * UNIT * 2; }
 
 #define ELITE_SIZE  FX(1.4)

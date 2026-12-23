@@ -12,7 +12,8 @@
 typedef enum { SEE_QUEST, SEE_SHOP, SEE_MASTER, SEE_FOLK, SEE_GATE, SEE_HALL, SEE_MATE, SEE_EVENT, SEE_COUNT } See;
 
 typedef enum { MARK_ASK, MARK_DONE, MARK_BAG, MARK_HAMMER, MARK_FOLK, MARK_DOOR, MARK_BOAT, MARK_PORTAL, MARK_CAVE,
-               MARK_SKULL, MARK_MATE, MARK_STAR, MARK_GEM, MARK_LOCK, MARK_ALL, MARK_ICONS } ChartIcon;
+               MARK_SKULL, MARK_MATE, MARK_STAR, MARK_GEM, MARK_LOCK, MARK_ALL,
+               MARK_BIRD, MARK_FLAG, MARK_CROSS, MARK_ICONS } ChartIcon;
 
 bool chart_sees(See kind);
 uint8_t chart_hidden(void);        // A mentésbe. 0: minden látszik
@@ -28,7 +29,7 @@ bool chart_open(void);
 void chart_show(const Hero *hero);  // A helyi alaprajz, a vadonban a világ
 bool chart_world(void);             // A világtérkép. Hamis, ha már az volt nyitva
 bool chart_close(void);             // Hamis, ha nem volt nyitva
-bool chart_touch(const Hero *hero, int x, int y); // Hamis: mellé bökött, be kell zárni
+bool chart_touch(const Hero *hero, int x, int y); // Hamis: a Vissza gomb, vagy mellé bökött: be kell zárni
 void chart_drag(const Input *input); // Képkockánként: húzás, toll, elengedés
 bool chart_dirty(void);              // Azonnal újra kell rajzolni
 void chart_draw(const Hero heroes[], int count, int local, int tracked);
@@ -36,6 +37,7 @@ void chart_draw(const Hero heroes[], int count, int local, int tracked);
 bool chart_plan_here(int x, int z); // Alaprajzzal bíró hely-e
 void chart_mark(int x, int z);      // Saját cél
 bool chart_marked(void);
+void chart_unmark(void);      // A saját cél törlése, bárhonnan
 bool chart_goal(int local, int tracked, int *x, int *z); // A saját cél vagy a követett küldetésé
 bool chart_guide(const Hero *hero, int local, int tracked); // Képkockánként. Igaz, ha most ért a jelhez
 

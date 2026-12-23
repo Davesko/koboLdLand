@@ -450,7 +450,7 @@ static void test_roads(void)
 static void test_camps(void)
 {
     assert(camp_count() > 1000);
-    int sizes[PACK_MAX+1] = {0}, kinds[128] = {0};
+    int sizes[PACK_MAX+1] = {0}, kinds[160] = {0};
     for (int c = 0; c < camp_count(); c++)
     {
         const Camp *a = camp_at(c);

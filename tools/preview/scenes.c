@@ -1,3 +1,7 @@
+#include "packs.h"
+#include "skill_text.h"
+#include "tree_panel.h"
+#include "menu_style.h"
 // Az élő világ képei: csarnokfokozat, társak, esemény, odú, kocsma.
 
 #include <nds.h>
@@ -6,6 +10,10 @@
 #include <string.h>
 
 #include "casino_felt.h"
+#include "banner.h"
+#include "feed.h"
+#include "overlay.h"
+#include "target.h"
 #include "chart.h"
 #include "blackjack.h"
 #include "calling.h"
@@ -32,6 +40,10 @@
 #include "journal.h"
 #include "land.h"
 #include "happen_ui.h"
+#include "jobs_ui.h"
+#include "mafia_ui.h"
+#include "errands.h"
+#include "wayhouse.h"
 #include "live_draw.h"
 #include "ink.h"
 #include "maps.h"
@@ -42,6 +54,8 @@
 #include "story.h"
 #include "menu_style.h"
 #include "regions.h"
+#include "ride.h"
+#include "route.h"
 #include "sing.h"
 #include "tavern_ui.h"
 #include "world.h"
@@ -57,9 +71,6 @@ void voice_say(const char *who, const char *text) { (void)who; (void)text; }
 bool talk_next(void) { return false; }
 void talk_end(void) { }
 void talk_draw(const char *title) { (void)title; }
-int load_ease(void) { return 0; }
-int load_line(void) { return 0; }
-int load_since(void) { return 0; }
 int spells_flash(int mob) { (void)mob; return 0; }
 bool story_open(const Passage *gate) { (void)gate; return true; }
 const Outfit *net_outfit(int slot) { static Outfit none; (void)slot; return &none; }
@@ -519,6 +530,38 @@ static void touch(int x, int y)
     panel_touch(&hero, x, y, &index);
 }
 
+extern void preview_overlay(void);
+
+// A felső képernyő feliratai: célpont, helynév, zsákmány.
+static void hud(void)
+{
+    at(68, 48);
+    look_at(hero.x, hero.z, FX(2), FX(5));
+    hero.fighter.hp = 100;
+    overlay_init();
+    overlay_show(true);
+    memset(packet.mobs, 0, sizeof(packet.mobs));
+    packet.mobs[2] = (ArenaMob){ .hp = 137, .max_hp = 480, .x = hero.x >> 8, .y = (hero.z >> 8) - 30, .kind = MOB_WOLF, .level = 12 | MOB_ELITE,
+                                 .state = MOB_ANGRY | MOB_POISONED | MOB_SLOWED | MOB_MARKED };
+    target_update(&hero, &packet, 2);
+    banner_show("Alsókorty", "A Nagyfüst fővárosa");
+    feed_init();
+    feed_from("Láda");
+    feed_add("garas", 84, OVER_GOLD);
+    feed_add("Kovácsolt páncéling", 1, OVER_RARITY + 2);
+    feed_from("Dérfarkas");
+    feed_add("Rézérc", 1, OVER_GREEN);
+    feed_add("Rézérc", 2, OVER_GREEN);
+    feed_update();
+    overlay_flush();
+    town_draw(hero.x, hero.z, 20);
+    preview_overlay();
+    save("felso_kiiras");
+    memset(packet.mobs, 0, sizeof(packet.mobs));
+    target_update(&hero, &packet, -1);
+    overlay_show(false);
+}
+
 // Az alsó képernyő: Napló, a kasztküldetés lapja, Menü, térképtok, rajz a térképen.
 static void panels(void)
 {
@@ -564,6 +607,7 @@ static void panels(void)
     panel_close();
     ink_mine = (Ink){ 0 };
     // A térkép: helyi és világ, szűrve, nagyítva, társakkal.
+    route_init();
     static const struct { int x, z; } mates[] = { { 0, 0 }, { 58, 40 }, { ROOM_LEFT(ROOM_TAVERN) + 7, ROOM_NORTH(ROOM_TAVERN) + 5 }, { 172, 372 } };
     static const char *const names[] = { "", "Morzsa", "Pamacs", "Bika" };
     for (int i = 1; i < 4; i++)
@@ -597,7 +641,12 @@ static void panels(void)
     TAP(200, 37 + 5);
     TAP(143, 30);
     TAP(143, 30);
+    for (int i = 0; i < 3000; i++)
+        panel_drag(&(Input){ 0 }); // Kiélesedik
     SHOT("terkep_vilag_2");
+    TAP(60, 100);
+    SHOT("terkep_cel");
+    TAP(143, 24 + 4 * 18 + 8);
     touch(80, 80);
     panel_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = 50, .touch_y = 60 });
     panel_draw(heroes, 4, 0, 0);
@@ -613,14 +662,267 @@ static void panels(void)
     craft_mine.prof = 0;
 }
 
+// Repülés: egymás utáni képkockák emelkedve, fordulva. A kamera a játéké.
+// Minden tárgy látható kiterjedése a kobold magasságában, és hogy hol állítja meg.
+extern bool preview_measure;
+extern double preview_reach[4];
+static void solids(void)
+{
+    static const char *const names[] = { "NONE", "TREE", "MUSHROOM", "BIG_MUSHROOM", "ROCK", "HOUSE", "TENT", "CAMPFIRE", "DUMMY", "MINE", "BEACON", "TABLE", "SHELF", "HALL", "BOAT", "TOWER", "WALL", "LAMP", "STALL", "WELL", "PILLAR", "BOARD", "BARREL", "CROP", "FENCE", "GRAVE", "CRYSTAL", "PRIVY", "PIANO", "SOLID", "CATHEDRAL", "ARCH", "STATUE", "FOUNTAIN", "TALL_HOUSE", "BARREL_HOUSE", "BOOT_HOUSE", "AQUEDUCT", "SHIP", "WINDMILL", "CRANE", "DEAD_TREE", "EYE_FLOWER", "RIBS", "SPIRE", "VENT", "LAVAFALL", "BUTT", "DRIFT", "SMOKE_GATE", "EMBER_GATE", "BAR", "BOOKS", "HEARTH", "CHANDELIER", "ALTAR", "PEW", "COLUMN", "ROULETTE", "SLOTS", "CURTAIN", "STOOL", "PLANT", "ANVIL", "TELESCOPE", "CART", "BED", "RUG", "TUB", "CAVE_WALL", "PALM", "CACTUS", "GOLD_TREE", "GIANT_TREE", "PYRAMID", "GLOW_SHROOM", "STALAGMITE", "CAVE_MOUTH", "TEMPLE", "PALACE", "MUD_HOUSE", "MENHIR", "COLOSSUS", "TRAP_FLOWER", "CHEST", "CORAL", "KELP", "ELDER_TREE", "PINE", "BIRCH", "MANGROVE", "BOULDER", "CRAG", "BUSH", "FERN", "LOG", "STUMP", "FLOWERS", "REEDS", "PEBBLES", "THORNS", "ICICLES", "WATERFALL", "ROCK_ARCH", "SIGNPOST" };
+    int x = 700, z = 700;
+    while (world_ground(x, z) == GROUND_WATER || indoor(z))
+        x++;
+    int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
+    gfx_set_origin(px, world_height(px, pz), pz);
+    glMatrixMode(GL_MODELVIEW);
+    for (int prop = 1; prop < PROP_COUNT; prop++)
+    {
+        glLoadIdentity();
+        memset(preview_reach, 0, sizeof(preview_reach));
+        preview_measure = true;
+        world_draw_prop(prop, x, z);
+        preview_measure = false;
+        int32_t rx, rz;
+        world_prop_solid(prop, z, &rx, &rz);
+        printf("%-14s látszik x %.2f/%.2f z %.2f/%.2f   megállít %.2f %.2f\n", names[prop], preview_reach[0] * 2, preview_reach[1] * 2,
+               preview_reach[2] * 2, preview_reach[3] * 2, rx / 4096.0, rz / 4096.0);
+    }
+}
+
+static void flights(void)
+{
+    static Hero h;
+    int x, z;
+    land_from_plan(68, 60, &x, &z);
+    h = (Hero){ .x = x * FX_ONE, .z = z * FX_ONE };
+    world_stream(h.x, h.z, 200);
+    h.y = world_height(h.x, h.z);
+    h.look = look_folk(1, 2, 3, 1);
+    ride_mount(&h, 6);
+    Camera camera;
+    camera_init(&camera, h.x, h.y, h.z, 0);
+    int32_t before = h.y, worst = 0;
+    int most = 0;
+    for (int f = 0; f < 900; f++)
+    {
+        ride_update(&h, &(Input){ .held = KEY_UP | (f < 420 ? KEY_B : 0), .pressed = f == 5 ? KEY_B : 0 }, &camera);
+        world_stream(h.x, h.z, 1);
+        camera.aloft = h.aloft;
+        camera_update(&camera, h.x, h.y, h.z, f % 300 > 220);
+        if (abs(h.y - before) > worst)
+            worst = abs(h.y - before);
+        before = h.y;
+        preview_clear(512, 384, 0x9ab4d8);
+        gfx_begin_frame();
+        gfx_set_light(29, 29, 29);
+        gfx_set_origin(h.x, h.y, h.z);
+        camera_apply(&camera, h.x, h.y, h.z);
+        world_draw(&camera);
+        hero_draw(&h, f);
+        world_draw_water(&camera, f);
+        most = gfx_count > most ? gfx_count : most;
+        gfx_end_frame();
+        if (f == 60 || f == 150 || f == 300 || (f >= 600 && f < 604) || f == 800)
+        {
+            char name[32];
+            snprintf(name, sizeof(name), "repules_%03d", f);
+            save(name);
+            printf("%s: magasság %d, lapok %d\n", name, (int)(h.y - world_rough(h.x, h.z)) >> 12, gfx_count);
+        }
+    }
+    printf("Repülés: legnagyobb függőleges lépés %d, legtöbb lap %d\n", (int)worst, most);
+}
+
+// A képességfa: a lap és a teljes magyarázatok. A hosszukat mindegyiknél megméri.
+static void lessons(void)
+{
+    static HostPacket packet;
+    NetReward *r = &packet.rewards[0];
+    r->progress = (Progress){ .class_id = CLASS_WARRIOR, .level = 30 };
+    r->max_mana = 120;
+    int longest = 0;
+    for (int cls = CLASS_WARRIOR; cls <= CLASS_WARDEN; cls++)
+        for (int node = 0; node < TREE_NODES; node++)
+        {
+            char text[LESSON_SIZE], name[32];
+            const SkillDef *k = tree_skill(cls, node);
+            const Talent *t = talent_at(cls, node);
+            if (k)
+                skill_lesson(k, 3, 200, text, sizeof(text));
+            else
+                snprintf(text, sizeof(text), "%s", talent_lesson(t));
+            int width = ui_text_width(text), room = k ? 236 * 5 - 60 : 236 * 2 - 30;
+            if (width > longest)
+                longest = width;
+            if (width > room)
+                printf("HOSSZÚ %s: %d\n", k ? k->name : t->name, width);
+            if (cls != CLASS_WARRIOR || node % TREE_SPOTS > SPOT_P2)
+                continue;
+            r->progress.class_id = cls;
+            tree_panel_touch(r, 20 + 46 * (node / TREE_SPOTS), 28); // Ág
+            static const uint8_t spots[][2] = { [SPOT_S1] = { 1, 0 }, [SPOT_S2] = { 1, 1 }, [SPOT_S3] = { 1, 2 },
+                                                [SPOT_P1] = { 0, 0 }, [SPOT_P2] = { 2, 0 } };
+            tree_panel_touch(r, 20 + 46 * spots[node % TREE_SPOTS][0], 45 + 23 * spots[node % TREE_SPOTS][1]);
+            ui_fill(0, 0, 256, 192, SLATE);
+            tree_panel_draw(r, false);
+            snprintf(name, sizeof(name), "fa_%02d_a", node);
+            sub(name);
+            tree_panel_touch(r, 200, 60);
+            ui_fill(0, 0, 256, 192, SLATE);
+            tree_panel_draw(r, false);
+            snprintf(name, sizeof(name), "fa_%02d_b", node);
+            sub(name);
+            tree_panel_touch(r, 200, 60);
+        }
+    printf("leghosszabb magyarázat: %d képpont\n", longest);
+}
+
+// Minden új faj egymás mellett: nyugodtan és ütés előtt.
+static void species(void)
+{
+    int first = atoi(getenv("CSAK_FAJOK"));
+    at(68, 60);
+    for (int page = 0; page < 6; page++)
+    {
+        look_at(hero.x, hero.z, FX(3.2), FX(6.5));
+        for (int i = 0; i < 6; i++)
+        {
+            int kind = first + page * 6 + i;
+            int32_t x = hero.x + (i % 3 - 1) * FX(2.6), z = hero.z + (i / 3 ? FX(1.6) : -FX(1.8));
+            if (content_mob(kind))
+                creature_still(kind, false, x, z, 0, 40 + page * 13);
+        }
+        char name[32];
+        snprintf(name, sizeof(name), "faj_%d", page);
+        save(name);
+    }
+}
+
+// Véletlen helyek a világból, hogy szemmel is kiderüljön, ami furcsa.
+static void random_places(void)
+{
+    int first = atoi(getenv("CSAK_HELYEK"));
+    for (int k = first, n = 0; n < 24; k++)
+    {
+        unsigned r = k * 2654435761u;
+        int x = 40 + (r >> 4) % (REGION_WIDTH - 80), z = 40 + (r >> 17) * 7919u % (OUTDOOR_DEPTH - 80);
+        if (world_ground(x, z) == GROUND_WATER || !region_name(habitat(x, z)))
+            continue;
+        stand(x, z);
+        look_at(hero.x, hero.z, FX(6), FX(11));
+        town_draw(hero.x, hero.z, 20);
+        Camera camera = { .x = hero.x, .y = world_height(hero.x, hero.z) + FX(6), .z = hero.z + FX(11), .yaw = 16384 };
+        world_draw_water(&camera, 20);
+        char name[32];
+        snprintf(name, sizeof(name), "hely_%02d", n++);
+        save(name);
+        printf("%s (%d,%d) %s, %s\n", name, x, z, world_place_name(x, z), region_name(habitat(x, z)));
+    }
+}
+
+// Zsebváros, a banda, az üzlet és a fogadói megbízások.
+static void families(void)
+{
+    at(91, 126);
+    look_at(hero.x, hero.z, FX(7), FX(12));
+    town_draw(hero.x, hero.z, 20);
+    save("maffia_varos");
+    static const uint8_t bosses[5][2] = { { 86, 117 }, { 84, 130 }, { 97, 117 }, { 97, 130 }, { 90, 121 } };
+    for (int i = 0; i < 5; i++)
+    {
+        char name[32];
+        at(bosses[i][0], bosses[i][1]);
+        hero.z += FX(1);
+        look_at(hero.x, hero.z, FX(2.4), FX(3.4));
+        town_draw(hero.x, hero.z, 20);
+        snprintf(name, sizeof(name), "maffia_lako_%d", i);
+        save(name);
+    }
+    at(86, 117);
+    packet.rewards[0].garas = 900;
+    ties_mine = (MafiaTies){ .trust = { 32, -48, 61 }, .guard = 14, .guard_of = FAMILY_SOCK };
+    errand_mine = (Errand){ 0 };
+    for (int f = 0; f < FAMILIES; f++)
+    {
+        char name[32];
+        mafia_ui_open(f, true);
+        choice_draw();
+        snprintf(name, sizeof(name), "maffia_ablak_%d", f);
+        sub(name);
+    }
+    Rng rng;
+    rng_init(&rng, 8);
+    const int at_x = hero.x >> 12, at_z = hero.z >> 12;
+    jobs_ui_offer(&hero);
+    choice_draw();
+    sub("megbizas_ajanlat");
+    errand_roll(&rng, at_x, at_z, 20, 99, &errand_mine);
+    job_roll(&rng, JOB_CARRY, at_x, at_z, 20, 99, &ties_mine.job);
+    jobs_ui_open();
+    choice_draw();
+    sub("megbizas_munkaim");
+    mafia_ui_open(FAMILY_HAND, false);
+    choice_draw();
+    sub("maffia_ablak_munka");
+    choice_close();
+    // A bandák a világtérképen, és a felirat, ha mellettük állunk.
+    for (int g = 0; g < GANGS; g++)
+    {
+        packet.live.mafia = (MafiaView){ .show = g, .at = mafia_route(g)->length / 2 };
+        mafia_ui_update(&packet, 0);
+    }
+    panel_world();
+    panel_draw(&hero, 1, 0, 0);
+    sub("maffia_terkep");
+    panel_world();
+    town_open(town_near(hero.x >> 12, hero.z >> 12) ? town_near(hero.x >> 12, hero.z >> 12) : &npcs[0]);
+    town_panel(0);
+    sub("maffia_beszed");
+    town_close();
+}
+
 void scenes(void)
 {
     world_init();
+    world_draw_init();
     nodes_init();
     journal_init();
     town_init();
-    world_draw_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    if (getenv("CSAK_FA"))
+    {
+        lessons();
+        return;
+    }
+    if (getenv("CSAK_MAFFIA"))
+    {
+        families();
+        return;
+    }
+    if (getenv("CSAK_FAJOK"))
+    {
+        species();
+        return;
+    }
+    if (getenv("CSAK_HELYEK"))
+    {
+        random_places();
+        return;
+    }
+    if (!getenv("CSAK_TERKEP") && !getenv("CSAK_HUD"))
+        flights();
+    if (getenv("CSAK_MERES"))
+    {
+        solids();
+        return;
+    }
+    if (getenv("CSAK_TERKEP"))
+        return panels();
+    hud();
+    if (getenv("CSAK_HUD"))
+        return;
+    if (getenv("CSAK_REPULES"))
+        return;
     plates();
     callings();
     dens();

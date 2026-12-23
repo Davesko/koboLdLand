@@ -3,6 +3,7 @@
 
 #include "content.h"
 #include "creature.h"
+#include "critters.h"
 #include "gfx.h"
 
 #define P creature_part
@@ -10,7 +11,7 @@
 #define RED    RGB15(31, 4, 3)
 #define BLACK  RGB15(3, 3, 4)
 
-bool fauna_kind(int kind) { return kind >= MOB_RABBIT && kind <= MOB_MIMIC; }
+bool fauna_kind(int kind) { return (kind >= MOB_RABBIT && kind <= MOB_JELLY) || (kind >= MOB_HAND && kind <= MOB_SOCK); }
 
 static int swing(int frame, int speed, int size) { return sinLerp(frame * speed & 32767) * size / FX_ONE; }
 
@@ -49,6 +50,16 @@ static const Beast4 *four(int kind)
         [MOB_HYENA - MOB_RABBIT] = { 11, 2, 6, 11, 12, 4, 5, 9, 5, 5, 6, 0, 4, 4, RGB15(23, 18, 10), RGB15(9, 6, 4), 38 },
         [MOB_CROCODILE - MOB_RABBIT] = { 3, 3, 9, 8, 18, 0, 6, 6, 6, 13, 0, 0, 18, 0, RGB15(8, 15, 6), RGB15(5, 9, 4), 22 },
         [MOB_RAT - MOB_RABBIT] = { 3, 2, 6, 9, 9, 0, 4, 7, 5, 4, 4, 0, 13, 0, RGB15(13, 11, 12), RGB15(26, 15, 16), 24 },
+        [MOB_BADGER - MOB_RABBIT] = { 5, 3, 9, 11, 13, 0, 5, 8, 6, 5, 3, 0, 5, 0, RGB15(17, 17, 18), RGB15(5, 5, 6), 30 },
+        [MOB_IBEX - MOB_RABBIT] = { 12, 2, 7, 12, 11, 6, 4, 8, 5, 4, 3, 17, 2, 0, RGB15(19, 13, 8), RGB15(9, 6, 4), 52 },
+        [MOB_OTTER - MOB_RABBIT] = { 3, 2, 5, 7, 14, 2, 4, 7, 5, 3, 2, 0, 14, 0, RGB15(14, 9, 6), RGB15(23, 17, 11), 26 },
+        [MOB_HEDGEHOG - MOB_RABBIT] = { 3, 2, 8, 9, 9, 0, 4, 6, 4, 6, 2, 0, 0, 5, RGB15(12, 9, 7), RGB15(23, 17, 11), 28 },
+        [MOB_SALAMANDER - MOB_RABBIT] = { 4, 3, 8, 7, 17, 0, 7, 7, 7, 4, 0, 0, 20, 0, RGB15(5, 4, 5), RGB15(31, 15, 2), 24 },
+        [MOB_YAK - MOB_RABBIT] = { 9, 4, 13, 21, 17, 0, 8, 13, 6, 5, 3, 8, 5, 6, RGB15(9, 6, 5), RGB15(20, 16, 13), 50 },
+        [MOB_MOOSE - MOB_RABBIT] = { 18, 3, 9, 16, 15, 9, 5, 10, 7, 7, 4, 14, 3, 5, RGB15(14, 8, 4), RGB15(8, 5, 3), 66 },
+        [MOB_RHINO - MOB_RABBIT] = { 9, 5, 14, 20, 20, 0, 8, 13, 8, 9, 4, 0, 5, 3, RGB15(15, 13, 13), RGB15(9, 8, 9), 44 },
+        [MOB_SQUIRREL - MOB_RABBIT] = { 4, 2, 5, 9, 8, 4, 5, 8, 5, 2, 4, 0, 14, 0, RGB15(27, 11, 3), RGB15(29, 24, 17), 34 },
+        [MOB_DREAMSHEEP - MOB_RABBIT] = { 7, 2, 10, 15, 12, 2, 4, 9, 5, 2, 3, 0, 2, 0, RGB15(24, 19, 31), RGB15(9, 6, 16), 34 },
     };
     unsigned i = kind - MOB_RABBIT;
     return i < sizeof(table) / sizeof(table[0]) && table[i].leg ? &table[i] : NULL;
@@ -68,7 +79,7 @@ static void walker(const Beast4 *b, int kind, bool warning, int frame)
     int y = back + b->neck - b->head_h * 2 / 3, z = b->body_d + b->head_d / 2 + 1;
     if (b->neck > 5)
         P(0, back - 5, b->body_d - 2, 2, b->neck + 5, 3, 28, coat);
-    P(0, y, z, b->head_w, b->head_h, b->head_d, 27, kind == MOB_SHEEP ? b->dark : coat);
+    P(0, y, z, b->head_w, b->head_h, b->head_d, 27, kind == MOB_SHEEP || kind == MOB_DREAMSHEEP ? b->dark : coat);
     P(0, y, z + b->head_d + b->snout / 2, b->head_w * 2 / 3, b->head_h / 2 + 1, b->snout / 2 + 1, 27, b->dark);
     for (int i = -1; i <= 1; i += 2)
     {
@@ -79,9 +90,17 @@ static void walker(const Beast4 *b, int kind, bool warning, int frame)
             P(i * 3, y + b->head_h, z, 1, b->horn, 1, 20, RGB15(28, 23, 14));
             if (kind == MOB_DEER)
                 P(i * 6, y + b->head_h + 5, z, 3, 2, 1, 26, RGB15(28, 23, 14));
+            if (kind == MOB_MOOSE)
+                P(i * 11, y + b->head_h + 5, z, 8, 9, 2, 32, RGB15(28, 23, 14));
+            if (kind == MOB_YAK)
+                P(i * 11, y + b->head_h, z, 4, 3, 2, 26, RGB15(28, 23, 14));
         }
         if (kind == MOB_BOAR)
             P(i * 5, y + 2, z + b->head_d + 4, 1, 7, 1, 6, WHITE);
+        if (kind == MOB_BADGER)
+            P(i * 3, y + 2, z, 1, b->head_h - 1, b->head_d + 1, 30, WHITE);
+        if (kind == MOB_YAK)
+            P(i * b->body_w, 3, 0, 2, b->body_h, b->body_d - 1, 28, gfx_mix(coat, 0, 5)); // Lelógó szőr
         if (kind == MOB_CROCODILE)
             P(i * 3, y + 4, z + b->head_d + 7, 1, 2, 5, 10, WHITE);
         if (kind == MOB_HYENA)
@@ -90,10 +109,20 @@ static void walker(const Beast4 *b, int kind, bool warning, int frame)
     if (b->tail)
         P(swing(frame, 800, 3), b->leg + b->body_h / 2, -b->body_d - b->tail / 2, kind == MOB_CROCODILE ? 5 : 2,
           kind == MOB_FOX ? 7 : 4, b->tail / 2 + 1, 16, kind == MOB_FOX ? WHITE : kind == MOB_RAT ? b->dark : coat);
+    if (kind == MOB_RHINO)
+        P(0, y + b->head_h - 3, z + b->head_d + 6, 2, 15, 2, 4, WHITE), P(0, y + b->head_h, z + 4, 2, 7, 2, 4, WHITE);
+    if (kind == MOB_SQUIRREL)
+        P(0, b->leg + 8, -b->body_d - 10, 4, 26, 5, 30, coat), P(0, b->leg + 28, -b->body_d - 5, 4, 7, 6, 22, coat);
+    if (kind == MOB_SALAMANDER)
+        for (int i = -1; i <= 1; i++)
+            P(i * 3, back - 1, i * 9, 3, 2, 3, 26, b->dark);
+    if (kind == MOB_HEDGEHOG)
+        for (int i = 0; i < 6; i++)
+            P(i % 2 * 9 - 4, back - 4, i / 2 * 7 - 9, 3, 12, 3, 0, i & 1 ? b->dark : gfx_mix(coat, WHITE, 5));
     if (kind == MOB_CROCODILE)
         for (int i = -1; i <= 1; i++)
             P(0, back - 1, i * 11, 2, 5, 4, 0, b->dark);
-    eyes(b->head_w - 1, y + b->head_h * 3 / 5, z + b->head_d, 1, warning ? RED : kind == MOB_SHEEP ? WHITE : BLACK);
+    eyes(b->head_w - 1, y + b->head_h * 3 / 5, z + b->head_d, 1, warning ? RED : kind == MOB_SHEEP || kind == MOB_SALAMANDER || kind == MOB_DREAMSHEEP ? WHITE : BLACK);
 }
 
 // Madarak: két lábon, a szárnyuk az oldalukon.
@@ -397,6 +426,8 @@ int fauna_height(int kind)
     const Beast4 *b = four(kind);
     if (b)
         return b->height;
+    if (critter_height(kind))
+        return critter_height(kind);
     switch (kind)
     {
         case MOB_TURTLE: case MOB_SHARK: return 26;
@@ -414,6 +445,11 @@ void fauna_draw(int kind, bool warning, int frame)
     if (b)
     {
         walker(b, kind, warning, frame);
+        return;
+    }
+    if (critter_height(kind))
+    {
+        critter_draw(kind, warning, frame);
         return;
     }
     switch (kind)

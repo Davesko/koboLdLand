@@ -10,6 +10,7 @@
 #include "nodes.h"
 #include "carry.h"
 #include "net_party.h"
+#include "skill_text.h"
 #include "talents.h"
 #include "world.h"
 
@@ -124,12 +125,16 @@ static void test_content(void)
             if (s)
             {
                 assert(s->level == tree_gate(node) + 1);
+                char lesson[LESSON_SIZE];
+                skill_lesson(s, 3, 999, lesson, sizeof(lesson));
+                assert(strlen(lesson) < LESSON_SIZE - 1 && strchr(lesson, '.') && !strncmp(skill_sort(s), "Els", 3));
                 continue;
             }
             assert(t->class_id == cls && t->branch == node / TREE_SPOTS && t->spot == node % TREE_SPOTS);
             char text[160];
             const SkillDef *on = talent_skill(t);
             talent_text(t, tree_rank_max(node), on ? on->name : NULL, text, sizeof(text));
+            assert(talent_lesson(t)[0]);
             assert(text[0] && !strstr(text, "(null)") && !strstr(text, "%d"));
             if ((int)strlen(text) > longest) longest = strlen(text);
             assert((t->spot == SPOT_M) == (t->effect >= TALENT_M_RUSH));

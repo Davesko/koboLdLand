@@ -10,7 +10,6 @@
 enum { MARKET_PETS = SHOP_COUNT, MARKET_STABLE, MARKET_PAINT }; // Előttük a SHOP_ azonosítók
 
 void market_open(int kind);
-void market_pets(void);   // Az istálló, a kísérők lapjával
 bool market_shown(void);
 bool market_close(void);  // Igaz, ha nyitva volt
 int market_preview(void); // A kijelölt állat (PET_BYTE) a felső képernyőre, vagy 0

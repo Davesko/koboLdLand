@@ -43,6 +43,8 @@ void panel_locked(int x, int z, int need); // Üzenet: mennyi főküldetés hiá
 bool panel_talk(const Npc *npc); // Megszólítja, vagy kinyitja a ládát
 bool panel_chest(void);          // A láda van nyitva
 bool panel_fighting(void);       // Harcban vagyok
+void panel_battle(bool struck); // Képkockánként: az első ütésnél az alapképernyőre ugrik
+bool panel_danger(void);         // Csarnok vagy közeli ellenfél: a harc gombjai nem nyitnak menüt
 int panel_tracked(void);         // A követett küldetésszál, a mentésbe
 void panel_track(int line);
 void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw);

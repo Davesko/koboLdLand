@@ -373,17 +373,22 @@ static PropId variety(PropId prop, GroundId ground, uint32_t pick, bool jungle)
     return prop;
 }
 
-// Az aljnövényzet vidékenként: nyolc egyforma esély.
-static PropId undergrowth(int land, GroundId ground, uint32_t pick)
+// Az aljnövényzet vidékenként: nyolc egyforma esély. Rönk és tuskó csak erdőben van.
+static PropId undergrowth(int land, GroundId ground, uint32_t pick, bool woods)
 {
-    static const uint8_t green[8] = { PROP_BUSH, PROP_FERN, PROP_FLOWERS, PROP_LOG, PROP_STUMP, PROP_FERN, PROP_PEBBLES, PROP_BUSH };
-    static const uint8_t moss[8] = { PROP_FERN, PROP_MUSHROOM, PROP_LOG, PROP_FERN, PROP_BUSH, PROP_STUMP, PROP_REEDS, PROP_FERN };
-    static const uint8_t ash[8] = { PROP_PEBBLES, PROP_STUMP, PROP_PEBBLES, PROP_LOG, PROP_PEBBLES, PROP_THORNS, PROP_THORNS, PROP_PEBBLES };
-    static const uint8_t snow[8] = { PROP_PEBBLES, PROP_BUSH, PROP_LOG, PROP_STUMP, PROP_ICICLES, PROP_PEBBLES, PROP_BUSH, PROP_ICICLES };
-    static const uint8_t sand[8] = { PROP_PEBBLES, PROP_THORNS, PROP_REEDS, PROP_PEBBLES, PROP_THORNS, PROP_BUSH, PROP_PEBBLES, PROP_LOG };
-    static const uint8_t cave[8] = { PROP_PEBBLES, PROP_MUSHROOM, PROP_PEBBLES, PROP_FERN, PROP_PEBBLES, PROP_STUMP, PROP_FERN, PROP_PEBBLES };
+    static const uint8_t green[8] = { PROP_BUSH, PROP_FERN, PROP_FLOWERS, PROP_FLOWERS, PROP_FERN, PROP_FERN, PROP_PEBBLES, PROP_BUSH };
+    static const uint8_t moss[8] = { PROP_FERN, PROP_MUSHROOM, PROP_PEBBLES, PROP_FERN, PROP_BUSH, PROP_FLOWERS, PROP_MUSHROOM, PROP_FERN };
+    static const uint8_t ash[8] = { PROP_PEBBLES, PROP_THORNS, PROP_PEBBLES, PROP_BOULDER, PROP_PEBBLES, PROP_THORNS, PROP_THORNS, PROP_PEBBLES };
+    static const uint8_t snow[8] = { PROP_PEBBLES, PROP_BUSH, PROP_ICICLES, PROP_PEBBLES, PROP_ICICLES, PROP_PEBBLES, PROP_BUSH, PROP_ICICLES };
+    static const uint8_t sand[8] = { PROP_PEBBLES, PROP_THORNS, PROP_THORNS, PROP_PEBBLES, PROP_THORNS, PROP_BUSH, PROP_PEBBLES, PROP_PEBBLES };
+    static const uint8_t cave[8] = { PROP_PEBBLES, PROP_MUSHROOM, PROP_PEBBLES, PROP_FERN, PROP_PEBBLES, PROP_GLOW_SHROOM, PROP_FERN, PROP_PEBBLES };
     static const uint8_t reef[8] = { PROP_KELP, PROP_PEBBLES, PROP_CORAL, PROP_REEDS, PROP_KELP, PROP_PEBBLES, PROP_CORAL, PROP_KELP };
+    static const uint8_t dream[8] = { PROP_FERN, PROP_MUSHROOM, PROP_PEBBLES, PROP_FLOWERS, PROP_GLOW_SHROOM, PROP_FERN, PROP_PEBBLES, PROP_FLOWERS };
+    if (woods && (pick >> 3) % 9 == 0)
+        return pick >> 7 & 1 ? PROP_LOG : PROP_STUMP;
     pick &= 7;
+    if (land == LAND_SMOKE)
+        return dream[pick];
     if (land == LAND_ABYSS)
         return reef[pick];
     if (land == LAND_DEEP)
@@ -425,7 +430,17 @@ static PropId flora(const Spot *s, int x, int z, GroundId ground, int road)
     h = plan_hash(gx + 9000, gz + 30000);
     if (x - gx * 2 == (int)(h & 1) && z - gz * 2 == (int)(h >> 1 & 1) && road > 760
         && (int)(h >> 4 & 4095) < 500 + noise(x + 90, z + 700, 13) / 3)
-        return undergrowth(plan_land(s->u >> 11, s->v >> 11), ground, h >> 20);
+    {
+        // Erdő: ahol a környék betűi közt sok a fa.
+        int a, b, trees = 0;
+        patch(s->u, s->v, x, z, &a, &b);
+        for (int k = 0; k < 16; k++)
+        {
+            PropId prop = plan_prop_of(plan_letter(a * 8 + k % 4 * 2, b * 8 + k / 4 * 2));
+            trees += prop == PROP_TREE || prop == PROP_GOLD_TREE || prop == PROP_DEAD_TREE;
+        }
+        return undergrowth(plan_land(s->u >> 11, s->v >> 11), ground, h >> 20, trees > 2);
+    }
     return PROP_NONE;
 }
 
@@ -552,8 +567,8 @@ int32_t land_height(int x, int z)
     bool pool;
     int margin = dryness(&s, x, z, &pool) - SHORE;
     // Van, ahol a part lankás, máshol sziklafal szakad a tengerbe.
-    int cliff = clamp((noise(x + 8100, z + 2200, 90) - FX(0.52)) >> 2, 0, 256);
-    int flat = clamp(margin * 256 / (520 - cliff * 3 / 2), 0, 256);
+    int cliff = pool ? 0 : clamp((noise(x + 8100, z + 2200, 90) - FX(0.52)) >> 2, 0, 256);
+    int flat = clamp(margin * 256 / (620 - cliff), 0, 256);
     int soft = (512 - flat) * flat >> 8;
     int32_t wild = 0;
     if (s.hills > 2)
@@ -570,7 +585,7 @@ int32_t land_height(int x, int z)
         {
             // Sziklapadok: lankás tetők, köztük meredek falak.
             int32_t step = FX(5), part = wild % step, floor = wild - part;
-            int32_t shelf = part < FX(3) ? part / 3 : part < FX(4) ? FX(1) + (part - FX(3)) * 3 : FX(4) + (part - FX(4));
+            int32_t shelf = part < FX(2.5) ? part / 2 : FX(1.25) + (part - FX(2.5)) * 3 / 2;
             wild += (floor + shelf - wild) / 256 * clamp((s.hills - 34) * 12, 0, 256);
         }
     }
@@ -579,12 +594,15 @@ int32_t land_height(int x, int z)
     slope = slope * 3 / 2 - slope * (slope / 16) / 640; // Eleinte meredekebb
     wild = wild / 5120 * slope;
     wild = wild / 256 * s.away;
+    // A víz felé a hegy lassan lejt: különben a fala egyetlen mezőn szakadna le.
+    int inland = clamp(margin * 256 / 1800, 0, 256);
+    wild = wild / 256 * ((512 - inland) * inland >> 8);
     int32_t height = (base + wild) / 256 * soft + cliff * 48 * (flat > 64 ? 64 : flat) / 64;
     height = height / 256 * s.away + own / 256 * (256 - s.away);
-    if (s.ways.far[WAY_TRAIL] < 1700)
+    if (s.ways.far[WAY_TRAIL] < 3300)
     {
         // Az ösvény egyenletesen emelkedik, a hegyoldalba vágva.
-        int t = clamp((s.ways.far[WAY_TRAIL] - 420) * 256 / 1280, 0, 256);
+        int t = clamp((s.ways.far[WAY_TRAIL] - 420) * 256 / 2880, 0, 256);
         int32_t path = (base / 256 * soft) + s.ways.rise;
         height = path + (height - path) / 256 * t;
     }

@@ -1,10 +1,14 @@
 // A nagy térkép: szűrő, nagyítás, húzás, jelek és társak. Futtatás: make test
 #include "chart.c"
 
+#include <assert.h>
+
+#include "craft_work.h"
 #include "gfx.h"
 #include "../source/list.h"
 #include "journal.h"
 #include "kobold.h"
+#include "packs.h"
 #include "story.h"
 
 static int failures;
@@ -12,6 +16,10 @@ static HostPacket packet;
 
 #define CHECK(cond) \
     do { if (!(cond)) { failures++; printf("HIBA %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+
+void mafia_ui_open(int family, bool boss) { (void)family; (void)boss; }
+void jobs_ui_kill(int kind) { (void)kind; }
+bool mafia_ui_spot(int gang, int *family, int *x, int *z) { (void)gang; (void)family; (void)x; (void)z; return false; }
 
 static uint8_t screen[UI_HEIGHT][UI_WIDTH];
 uint8_t *ui_row(int y) { CHECK(y >= 0 && y < UI_HEIGHT); return screen[y]; }
@@ -42,8 +50,12 @@ int route_trace(int x, int z, RoutePoint *out, int max) { (void)x; (void)z; (voi
 // --- Amit a town és a craft_work hívna ---
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 bool net_craft_busy(void) { return false; }
+void feed_from(const char *source) { (void)source; }
+void feed_full(const char *text) { (void)text; }
+void feed_add(const char *text, int count, int color) { (void)text; (void)count; (void)color; }
 void panel_notice(const char *text) { (void)text; }
 void panel_changed(void) { }
+int panel_tracked(void) { return 0; }
 bool panel_close(void) { return false; }
 void market_open(int kind) { (void)kind; }
 bool market_close(void) { return false; }
@@ -208,8 +220,8 @@ static void test_view(void)
         if (cell_at(80, 80, &a, &b))
         {
             slide(80, 80, 60, 70);
-            CHECK(!pin.set && !slide_x && !slide_y);
-            bool edge = origin_x == (full.x + full.w) * 256 - CHART_W * step || origin_z == (full.z + full.h) * 256 - CHART_H * step
+            CHECK(!pin.set);
+            bool edge = origin_x + step > (full.x + full.w) * 256 - CHART_W * step || origin_z + step > (full.z + full.h) * 256 - CHART_H * step
                         || origin_x == full.x * 256 || origin_z == full.z * 256;
             CHECK(edge || (cell_at(60, 70, &c, &d) && abs(a - c) <= 1 && abs(b - d) <= 1));
         }
@@ -232,12 +244,12 @@ static void test_switch(void)
     chart_touch(&heroes[0], 80, 80);
     chart_drag(&(Input){ .held = KEY_TOUCH, .touch_x = 40, .touch_y = 50 });
     draw();
-    CHECK(slide_x || slide_y);
+    CHECK(!follow);
     stand_drawn(0, REALM_X + 20, 20);
     draw();
     chart_drag(&(Input){ 0 });
     draw();
-    CHECK(follow && !slide_x && !slide_y && made.x == origin_x && made.z == origin_z);
+    CHECK(follow && made.x == origin_x && made.z == origin_z);
     CHECK(within(full, CELL_X(0), CELL_Z(0)) && on_chart(point_x(CELL_X(0)), point_y(CELL_Z(0))));
     chart_close();
 }
@@ -324,16 +336,122 @@ static void test_everywhere(void)
     chart_close();
 }
 
+static void settle_down(void) // Amíg minden mező éles nem lesz
+{
+    for (int i = 0; i < 4000 && lacking_from < lacking_to; i++)
+        chart_drag(&(Input){ 0 });
+    CHECK(lacking_from >= lacking_to);
+}
+
+// Mozgatva a kép képpontra ugyanaz, mintha az egész újra készülne.
+static void test_scroll(void)
+{
+    static uint8_t before[CHART_H][CHART_W];
+    stand_drawn(0, 68, 48);
+    chart_world();
+    draw();
+    for (int k = 0; k <= zoom_max(); k++)
+    {
+        static const int8_t moves[][2] = { { 30, 10 }, { -45, 25 }, { 7, -60 }, { -9, -8 }, { 50, 0 }, { 0, 41 } };
+        for (int m = 0; m < 6; m++)
+        {
+            chart_touch(&heroes[0], 70, 90);
+            for (int i = 1; i <= 5; i++)
+            {
+                chart_drag(&(Input){ .held = KEY_TOUCH, .touch_x = 70 + moves[m][0] * i / 5, .touch_y = 90 + moves[m][1] * i / 5 });
+                draw();
+            }
+            chart_drag(&(Input){ 0 });
+            draw();
+            settle_down();
+            memcpy(before, chart, sizeof(chart));
+            made.step = 0;
+            draw();
+            CHECK(!memcmp(before, chart, sizeof(chart)));
+        }
+        press(KEYS_X + 8, KEYS_Y + 8);
+    }
+    chart_close();
+}
+
+// Vissza gomb, a jel törlése, a cél megkeresése, reptetőmesterek.
+static void test_buttons(void)
+{
+    stand_drawn(0, 68, 48);
+    chart_world();
+    draw();
+    int birds = 0;
+    for (int i = 0; i < mark_count; i++)
+        birds += marks[i].icon == MARK_BIRD;
+    CHECK(birds >= 5);
+    CHECK(!chart_touch(&heroes[0], 10, 8)); // Vissza: a hívó bezárja
+    chart_mark(lands[6].x, lands[6].z);
+    draw();
+    press(KEYS_X + 8, KEYS_Y + 3 * KEY_STEP + 8);
+    CHECK(on_chart(point_x(lands[6].x), point_y(lands[6].z)) && zoom >= 2);
+    press(KEYS_X + 8, KEYS_Y + 4 * KEY_STEP + 8);
+    CHECK(!pin.set);
+    // Jel nélkül ott már a térkép van: új jelet tesz.
+    chart_close();
+}
+
+// A nagy világban háromezer lelőhely van: a legutolsó is gyűjthető, nem csak az első ezer.
+static void every_node_gathers(void)
+{
+    for (int i = 0; i < node_count(); i += 97)
+    {
+        const Node *n = node_at(i);
+        if (n->group == GROUP_CHEST)
+            continue;
+        Hero h = { .x = n->x * FX_ONE + FX_ONE / 2, .z = n->z * FX_ONE + FX_ONE / 2, .fighter = { .hp = 50 } };
+        craft_gather.node = -1;
+        assert(craft_work_input(&h, &(Input){ .pressed = KEY_A }));
+        assert(craft_gather.node == i);
+        craft_work_input(&h, &(Input){ 0 });
+        assert(craft_gather.node == i); // Nem vitte el előle senki
+        craft_gather.node = -1;
+    }
+}
+
+// A főnökökhöz oda lehet menni, és a városban nem támadhat meg senki.
+static void test_bosses(void)
+{
+    int bosses = 0, all = 0;
+    for (int i = 0; i < town_count; i++)
+    {
+        const Npc *n = &npcs[i];
+        const Settlement *s = indoor(n->z) ? NULL : settlement_at(n->x, n->z);
+        if (!s || strcmp(s->name, "Zsebváros"))
+            continue;
+        all++;
+        bosses += n->trade >= TRADE_FAMILY && n->trade < TRADE_FAMILY + FAMILIES;
+        assert(sanctuary(habitat(n->x, n->z)));
+        int32_t x = n->x * FX_ONE + FX_ONE / 2, z = n->z * FX_ONE + FX_ONE / 2;
+        assert(world_free(x, z, FX(0.35)));
+        int room = 0;
+        for (int d = 0; d < 9; d++)
+            room += d != 4 && world_free(x + (d % 3 - 1) * FX_ONE, z + (d / 3 - 1) * FX_ONE, FX(0.35));
+        assert(room >= 5);
+        for (int k = 0; k < town_count; k++) // Egymást sem takarják
+            assert(k == i || abs(npcs[k].x - n->x) + abs(npcs[k].z - n->z) > 3);
+    }
+    assert(bosses == FAMILIES && all == 5);
+}
+
 int main(void)
 {
     world_init();
     nodes_init();
+    every_node_gathers();
     journal_init();
     town_init();
+    test_bosses();
     test_filter();
     test_town();
     test_view();
     test_switch();
+    test_scroll();
+    test_buttons();
     test_overview();
     test_mates();
     test_everywhere();

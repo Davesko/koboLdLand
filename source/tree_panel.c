@@ -5,6 +5,7 @@
 
 #include "fx.h"
 #include "menu_style.h"
+#include "skill_text.h"
 
 #define TREE_X  4
 #define TABS_Y  24
@@ -19,6 +20,7 @@
 #define KEYS_Y  126
 
 static int branch, chosen = SPOT_S1;
+static bool page; // A teljes magyarázat az egész lapon
 
 // Soronként három hely. A mesterfok mellett a pontok állása van.
 static const int8_t grid[ROWS][3] = {
@@ -94,6 +96,11 @@ int tree_panel_points(const NetReward *r)
 int tree_panel_touch(const NetReward *r, int x, int y)
 {
     int node = branch * TREE_SPOTS + chosen;
+    if (page)
+    {
+        page = false;
+        return -1;
+    }
     if (x < TREE_X + 3 * CELL_W)
     {
         int column = fx_clamp((x - TREE_X) / CELL_W, 0, 2);
@@ -109,6 +116,8 @@ int tree_panel_touch(const NetReward *r, int x, int y)
     }
     if (x < PANE_X)
         return -1;
+    if (y >= TABS_Y && y < LEARN_Y)
+        page = true;
     if (y >= LEARN_Y && y < LEARN_Y + 18)
         return LEARN + node;
     const SkillDef *s = tree_skill(r->progress.class_id, node);
@@ -117,11 +126,11 @@ int tree_panel_touch(const NetReward *r, int x, int y)
     return -1;
 }
 
-// Szóhatáron tördelve. A következő sor helyét adja vissza.
-static int wrap(int y, int color, const char *text)
+// Szóhatáron tördelve, legfeljebb a last magasságig. A következő sor helyét adja vissza.
+static int wrap_in(int x, int y, int width, int last, int color, const char *text)
 {
-    char line[48];
-    while (*text)
+    char line[64];
+    while (*text && y <= last)
     {
         int size = 0, fits = 0;
         while (text[size] && size < (int)sizeof(line) - 1)
@@ -130,20 +139,67 @@ static int wrap(int y, int color, const char *text)
             line[++size] = 0;
             if (text[size] && text[size] != ' ')
                 continue;
-            if (ui_text_width(line) > PANE_W - 4 && fits)
+            if (ui_text_width(line) > width && fits)
                 break;
             fits = size;
         }
         if (!fits)
             fits = size;
         line[fits] = 0;
-        label(TEXT_X, y, color, line);
+        label(x, y, color, line);
         y += 11;
         text += fits;
         while (*text == ' ')
             text++;
     }
     return y;
+}
+
+static int wrap(int y, int color, const char *text)
+{
+    return wrap_in(TEXT_X, y, PANE_W - 4, y < LEARN_Y ? LEARN_Y - 11 : 143, color, text);
+}
+
+// A fajtája feltűnő sávban: arany, amit el kell sütni, menta, ami magától hat.
+static int draw_sort(int x, int y, int width, bool cast, const char *text)
+{
+    ui_fill(x, y, width, 11, cast ? GOLD : MINT);
+    ui_text_center(x + width / 2, y, text, NIGHT, false);
+    return y + 12;
+}
+
+static void draw_page(const NetReward *r, const SkillDef *s, const Talent *t, int rank, int most)
+{
+    enum { X = 10, W = 236, LAST = 126 };
+    char buf[LESSON_SIZE];
+    card(4, 24, 248, 130, INK);
+    if (s)
+        ui_skill_small(s->id, X, 28);
+    else
+        draw_glyph(glyph_of(t->effect), X + 5, 33, GOLD);
+    label(X + 28, 28, GOLD, s ? ui_name(s->name) : t->name);
+    draw_sort(X + 28, 40, 112, s != NULL, s ? skill_sort(s) : TALENT_SORT);
+    snprintf(buf, sizeof(buf), "Rang: %d / %d", rank, most);
+    label(X + W - ui_text_width(buf), 28, rank ? PAPER : MUTE, buf);
+    int y = wrap_in(X, 55, W, LAST, s ? GOLD : MINT, s ? skill_how(s) : TALENT_HOW);
+    if (s)
+    {
+        skill_lesson(s, rank, r->max_mana, buf, sizeof(buf));
+        wrap_in(X, y + 2, W, LAST, PAPER, buf);
+        label(X, 140, MUTE, rank && rank < most ? "Következő rang: +15% erő vagy hatásidő" : "Bökj ide: vissza");
+        return;
+    }
+    const SkillDef *on = talent_skill(t);
+    talent_text(t, rank, on ? ui_name(on->name) : NULL, buf, sizeof(buf));
+    y = wrap_in(X, y + 2, W, LAST, PAPER, buf);
+    y = wrap_in(X, y + 2, W, LAST, MUTE, talent_lesson(t));
+    if (rank && rank < most)
+    {
+        int used = snprintf(buf, sizeof(buf), "Következő rang: ");
+        talent_text(t, rank + 1, on ? ui_name(on->name) : NULL, buf + used, sizeof(buf) - used);
+        wrap_in(X, y + 2, W, LAST, BLUE, buf);
+    }
+    label(X, 140, MUTE, "Bökj ide: vissza");
 }
 
 static void draw_cell(const NetReward *r, const SkillBook *book, int spot, int x, int y)
@@ -157,6 +213,8 @@ static void draw_cell(const NetReward *r, const SkillBook *book, int spot, int x
         ui_skill_small(s->id, x + 10, y);
         if (!rank && !can)
             ui_darken(x + 10, y, 22, 22);
+        for (int k = 0; k < 4; k++) // Lejátszás-jel: ezt el lehet sütni
+            ui_fill(x + 3 + k, y + 8 + k, 1, 7 - 2 * k, GOLD);
     }
     else
         draw_glyph(glyph_of(talent_at(r->progress.class_id, node)->effect), x + 15, y + 5,
@@ -169,8 +227,6 @@ static void draw_cell(const NetReward *r, const SkillBook *book, int spot, int x
 
 static int describe_skill(const NetReward *r, const SkillDef *s, int y)
 {
-    static const char *targets[] = { "Egy célpont", "Célpont körül", "Körülötted", "Térképen célzod",
-                                     "Magadra", "Egy társra", "A csapatra" };
     static const char *needs[STATUS_COUNT] = { [STATUS_STUN] = "kábult", [STATUS_SLOW] = "lassított",
                                                [STATUS_POISON] = "mérgezett", [STATUS_MARK] = "megjelölt" };
     static const char *does[STATUS_COUNT] = {
@@ -179,7 +235,7 @@ static int describe_skill(const NetReward *r, const SkillDef *s, int y)
         [STATUS_MARK] = "Megjelöl",
     };
     char buf[64];
-    label(TEXT_X, y, MUTE, targets[s->target]);
+    y = draw_sort(PANE_X, y, PANE_W, true, skill_sort(s)) - 11;
     if (s->damage_pct || s->heal_pct)
     {
         snprintf(buf, sizeof(buf), s->damage_pct ? "Sebzés: %d%%" : "Gyógyítás: %d%%",
@@ -269,18 +325,24 @@ void tree_panel_draw(const NetReward *r, bool sure)
         ui_text_center(TREE_X + 2 * CELL_W + CELL_W / 2 - 1, last + 6, best == branch ? "Fő ág" : "Mellékág",
                        best == branch ? GOLD : PAPER, true);
 
-    card(PANE_X - 3, 24, 110, 130, INK);
     const SkillDef *s = tree_skill(cls, node);
     const Talent *t = talent_at(cls, node);
+    if (page)
+    {
+        draw_page(r, s, t, rank, tree_rank_max(node));
+        return;
+    }
+    card(PANE_X - 3, 24, 110, 130, INK);
     int y = wrap(27, GOLD, s ? ui_name(s->name) : t->name);
     if (s)
     {
-        describe_skill(r, s, y);
+        y = describe_skill(r, s, y);
         draw_keys(r, s);
     }
     else
     {
         const SkillDef *on = talent_skill(t);
+        y = draw_sort(PANE_X, y, PANE_W, false, TALENT_SORT);
         talent_text(t, rank, on ? ui_name(on->name) : NULL, buf, sizeof(buf));
         y = wrap(y, PAPER, buf);
         if (tree_twin(node) >= 0)
@@ -296,6 +358,9 @@ void tree_panel_draw(const NetReward *r, bool sure)
             label(TEXT_X, KEYS_Y, MUTE, buf);
         }
     }
+
+    if (y <= LEARN_Y - 11)
+        label(TEXT_X, LEARN_Y - 11, MUTE, "Bökj ide: bővebben");
 
     bool can = skill_can_learn(&book, &r->progress, node);
     card(PANE_X, LEARN_Y, PANE_W, 18, can ? GOLD : SLATE);

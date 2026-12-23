@@ -14,11 +14,13 @@ typedef struct
 {
     uint16_t kills[BOOK_SPECIES];
 } Bestiary;
+#define BOOK_MORE 64 // A 96. fajtól: a mentés végére került
 _Static_assert(sizeof(Bestiary) == 192, "A Bestiary mérete a mentés része");
 
 extern Bestiary book_mine;
+extern uint16_t book_more[BOOK_MORE];
 
-void book_clean(Bestiary *b);
+void book_clean(Bestiary *b, uint16_t more[BOOK_MORE]);
 int book_note(int mob);           // Legyőztünk egyet. Az új csillag sorszáma, vagy 0
 int book_kills(int mob);
 int book_need(int mob, int star); // Az 1-3. csillaghoz ennyi kell

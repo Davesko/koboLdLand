@@ -37,4 +37,14 @@ uint32_t fx_sqrt_int(uint32_t value);     // Egész szám gyöke
 int32_t fx_length(int32_t x, int32_t z);  // Vízszintes hossz
 int16_t fx_heading(int32_t x, int32_t z); // Ebbe az irányba néző szög
 
+// Két pont távolságának négyzete, világpixelben. A világ akkora, hogy átlósan már
+// túlcsordulna: a nagyon messzi egyszerűen nagyon messzi.
+static inline int fx_span2(int x, int y, int a, int b)
+{
+    int dx = x - a, dy = y - b;
+    if (dx > 30000 || dx < -30000 || dy > 30000 || dy < -30000)
+        return 0x7fffffff;
+    return dx * dx + dy * dy;
+}
+
 #endif

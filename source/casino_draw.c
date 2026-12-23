@@ -272,7 +272,7 @@ static void wheel(const RouletteView *r)
     sign(SIGN_LAMP, at[0], at[1], P(9), WHITE);
 }
 
-static void draw_wheel(const Hero heroes[], const HostPacket *v, int local)
+static void draw_wheel(const Hero heroes[], const HostPacket *v)
 {
     const CasinoView *c = &v->casino;
     const RouletteView *r = &c->roulette;
@@ -800,7 +800,7 @@ void casino_draw_stage(const Hero heroes[], const HostPacket *v, int local, int 
     tick++;
     switch (casino_stage())
     {
-        case STAGE_WHEEL: draw_wheel(heroes, v, local); break;
+        case STAGE_WHEEL: draw_wheel(heroes, v); break;
         case STAGE_BLACKJACK: draw_blackjack(heroes, v, local); break;
         case STAGE_POKER: draw_poker(heroes, v, local); break;
         case STAGE_SLOT: draw_slot(v, local); break;

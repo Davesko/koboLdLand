@@ -6,6 +6,9 @@
 #include "world.h"
 
 #define DISTANCE  FX(3.7)
+#define FAR_BACK  FX(7.2) // Repülve: a madár szárnya is elfér a képen
+#define FAR_UP    FX(3.4)
+#define CLEAR_SKY FX(4)   // Ennyivel a táj fölött már semmi nem takar
 #define NEAREST   FX(1.1)
 #define HEIGHT    FX(2.0)
 #define LOOK_UP   FX(0.75) // A karakter feje fölé néz
@@ -15,11 +18,13 @@
 #define EASY      FX(2.4) // Eddig nő fel a követés teljes erőre
 #define TURN_MAX  900     // Célpontváltáskor sem pördül ennél gyorsabban
 
-static void place(Camera *camera, int32_t x, int32_t z)
+static void place(Camera *camera, int32_t x, int32_t y, int32_t z)
 {
     // Ház vagy fal elé gyorsan behúzódik, utána lassan enged vissza.
     int32_t s = sinLerp(camera->yaw), c = cosLerp(camera->yaw);
-    int32_t clear = world_clear_view(x, z, -s, -c, DISTANCE);
+    int32_t away = DISTANCE + fx_mul(FAR_BACK - DISTANCE, camera->air);
+    bool open = camera->air && y > world_rough(x, z) + CLEAR_SKY;
+    int32_t clear = open ? away : world_clear_view(x, z, -s, -c, away);
     if (clear < NEAREST)
         clear = NEAREST;
     if (clear < camera->back)
@@ -32,8 +37,8 @@ static void place(Camera *camera, int32_t x, int32_t z)
 
 void camera_init(Camera *camera, int32_t x, int32_t y, int32_t z, int16_t yaw)
 {
-    *camera = (Camera){ .y = y + HEIGHT, .yaw = yaw, .back = DISTANCE };
-    place(camera, x, z);
+    *camera = (Camera){ .y = y + HEIGHT, .yaw = yaw, .back = DISTANCE, .follow = y };
+    place(camera, x, y, z);
 }
 
 void camera_update(Camera *camera, int32_t x, int32_t y, int32_t z, int turn)
@@ -49,13 +54,21 @@ void camera_update(Camera *camera, int32_t x, int32_t y, int32_t z, int turn)
         camera->yaw += turn * TURN;
 
     camera->shift += ((camera->locked ? SHOULDER : 0) - camera->shift) / 10;
-    place(camera, x, z);
+    if (camera->aloft)
+        camera->air += (FX_ONE - camera->air + 31) / 32;
+    else
+        camera->air -= (camera->air + 23) / 24;
+    place(camera, x, y, z);
 
     // Domb mögött is a talaj felett marad.
     int32_t wanted_y = y + FX(1.1) + (HEIGHT - FX(1.1)) * (camera->back / 64) / (DISTANCE / 64); // Közelről laposabban néz
-    int32_t ground = world_height(camera->x, camera->z) + FX(0.6);
+    wanted_y += fx_mul(FAR_UP - HEIGHT * 3 / 2, camera->air); // A messzebbi kamera magától is feljebb van
+    int32_t ground = world_rough(camera->x, camera->z) + FX(0.6);
     if (wanted_y < ground)
         wanted_y = ground;
+    // Repülve együtt emelkedik a hőssel, különben az ide-oda csúszna a képen.
+    camera->y += fx_mul(y - camera->follow, camera->air);
+    camera->follow = y;
     camera->y += (wanted_y - camera->y) / 8;
     if(camera->y<ground) camera->y=ground;
 }

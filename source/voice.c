@@ -6,6 +6,11 @@
 #include "folk.h"
 #include "fx.h"
 
+// A lakók egyelőre némák: a kiszámolt hang nem lett elég jó. 1: megszólalnak.
+#ifndef VOICE_ON
+#define VOICE_ON 0
+#endif
+
 #define RATE    11025
 #define LONGEST (RATE * 2)
 #define BLOCK   32   // Ennyi mintánként áll át a torok
@@ -94,11 +99,58 @@ static bool pair(int a, int b) // A második betű nem külön hang
            || (b == 'y' && (a == 'g' || a == 'n' || a == 't' || a == 'l')) || a == b;
 }
 
+// --- Halandzsa ------------------------------------------------------------------
+
+// Nyelvenként a szótagok, és hogy szótagról szótagra hova ugrik a hang, százalékban.
+#define SYLLABLES 12
+static const struct { const char *parts[SYLLABLES]; int8_t tune[8]; uint8_t vowel; } tongues[TONGUES] = {
+    [TONGUE_MAN]     = { { "bo", "dum", "gor", "ba", "rog", "mó", "dar", "hum", "go", "bár", "lom", "dú" }, { 6, -2, 3, -6, 0, -9, 4, -4 }, 104 },
+    [TONGUE_WOMAN]   = { { "la", "mi", "lé", "na", "si", "lí", "né", "va", "je", "mí", "ló", "ri" }, { 0, 14, 5, 20, -4, 9, 16, -8 }, 116 },
+    [TONGUE_KOBOLD]  = { { "jip", "krek", "nyi", "tek", "ki", "csik", "pá", "rik", "je", "kip", "tyi", "rek" }, { 0, 24, -8, 30, 12, -14, 26, 4 }, 84 },
+    [TONGUE_ELDER]   = { { "öm", "hö", "mó", "na", "höm", "ej", "mam", "ő", "hum", "jaj", "no", "mö" }, { 4, -6, 0, -10, 7, -12, -3, -8 }, 132 },
+    [TONGUE_NOBLE]   = { { "trü", "lá", "fű", "ző", "ré", "pű", "né", "dö", "lű", "vő", "zé", "mű" }, { 18, 6, -4, 22, 10, -8, 15, 0 }, 122 },
+    [TONGUE_BRUTE]   = { { "ug", "gra", "bu", "urg", "dok", "gru", "ak", "mog", "hu", "brá", "ga", "ruk" }, { 0, -8, 5, -12, 2, -6, -14, 8 }, 112 },
+    [TONGUE_WHISPER] = { { "szi", "fe", "hisz", "su", "fü", "se", "csi", "hó", "szé", "if", "ha", "szu" }, { 0, 3, -3, 5, -5, 2, -2, 4 }, 108 },
+};
+
+// A szöveg minden magánhangzójára egy szótag, az írásjelek a helyükön maradnak. Mindenki
+// a nyelve szótagjainak csak a felét használja, így két azonos nyelvű is mást mond.
+static void babble(const char *who, const char *text, char *out, int size)
+{
+    uint32_t own = 2166136261u, seed;
+    while (*who)
+        own = (own ^ (uint8_t)*who++) * 16777619u;
+    seed = own;
+    int used = 0, last = -1;
+    bool vowel_before = false;
+    while (*text && used < size - 6)
+    {
+        int c = letter(&text);
+        seed = (seed ^ c) * 16777619u;
+        bool vowel = phone_of(c).kind == VOWEL;
+        if (vowel && !vowel_before)
+        {
+            int k = (own + (seed >> 9) % (SYLLABLES / 2)) % SYLLABLES;
+            if (k == last) // Dadogás ne legyen belőle
+                k = (k + 1) % SYLLABLES;
+            last = k;
+            for (const char *s = tongues[voice.tongue].parts[k]; *s; s++)
+                out[used++] = *s;
+        }
+        else if (c == ' ' || c == '.' || c == ',' || c == '!' || c == '?' || c == ':')
+            out[used++] = c;
+        vowel_before = vowel;
+    }
+    out[used] = 0;
+}
+
 static void plan(const char *who, const char *text)
 {
+    static char spoken[PHONES * 3];
     voice = folk_voice(who);
-    if (voice.cry)
-        text = voice.cry;
+    if (!voice.cry)
+        babble(who, text, spoken, sizeof(spoken));
+    text = voice.cry ? voice.cry : spoken;
     phone_count = total = 0;
     asking = false;
     int last = 0;
@@ -108,6 +160,8 @@ static void plan(const char *who, const char *text)
         bool twin = pair(last, c) && !voice.cry; // A kiáltásban a kettőzött betű hosszú
         last = c;
         Phone p = phone_of(c);
+        if (!voice.cry && p.kind == VOWEL) // Kiénekeli, a mássalhangzókat csak odaejti
+            p.length = p.length * tongues[voice.tongue].vowel / 100;
         p.length = p.length * 100 / voice.pace;
         if (twin || !p.length || (p.kind == SILENT && !phone_count))
             continue;
@@ -148,7 +202,8 @@ static void set_pitch(void)
 {
     // Lefelé hajló dallam, a kérdés vége felszalad. A remegés lassú hullám.
     int gone = mouth.at * 100 / (total + 1);
-    int percent = 112 - gone / 4 + (asking && gone > 65 ? gone - 65 : 0) + (mouth.spoken * 5 % 7 - 3) * 2;
+    int percent = 112 - gone / 4 + (asking && gone > 65 ? gone - 65 : 0)
+                  + (voice.cry ? (mouth.spoken * 5 % 7 - 3) * 2 : tongues[voice.tongue].tune[mouth.spoken & 7]);
     int wave = sinLerp((mouth.at * 22) & 32767) * voice.shake / 5;
     int hz = voice.pitch * (percent * 4096 / 100 + wave / 4) >> 12;
     hz += random_of(hz * voice.rasp / 260);
@@ -239,6 +294,8 @@ void voice_hush(void)
 void voice_say(const char *who, const char *text)
 {
     voice_hush();
+    if (!VOICE_ON)
+        return;
     prepare(who, text);
     if (!phone_count)
         return;

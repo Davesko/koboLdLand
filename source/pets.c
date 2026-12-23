@@ -1,5 +1,6 @@
 #include "pets.h"
 
+#include "fx.h"
 #include <stddef.h>
 
 #include "net_party.h"
@@ -40,10 +41,10 @@ static int prey(const NetParty *p, int i, int range)
     for (int m = 0; m < MOB_COUNT; m++)
     {
         const ArenaMob *mob = &p->view.mobs[m];
-        int dx = mob->x - a->x, dy = mob->y - a->y;
-        if (mob->hp && (mob->state & MOB_ANGRY || a->lock == m + 1) && dx * dx + dy * dy < best)
+        int d = fx_span2(mob->x, mob->y, a->x, a->y);
+        if (mob->hp && !mafia_peace(&p->view.live.mafia, m) && (mob->state & MOB_ANGRY || a->lock == m + 1) && d < best)
         {
-            best = dx * dx + dy * dy;
+            best = d;
             found = m;
         }
     }

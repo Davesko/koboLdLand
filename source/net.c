@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "ink.h"
 #include "sets.h"
 #include "paint.h"
 #include "pets.h"
@@ -68,6 +69,7 @@ static Carry mine;             // Az állásom, ahogy a gazda utoljára visszaig
 static uint32_t seed;
 static Outfit outfit;          // Ahogy kinézek
 static uint8_t art[PAINT_PLACES][PAINT_BYTES];
+_Static_assert((sizeof(art) / PIECE >> 8) + 2 < INK_PAGE && INK_MATES == NET_MAX_PLAYERS, "A festés és a rajz lapjai nem érhetnek össze");
 static uint8_t next_part;
 static int next_art;
 static struct                  // A társak külseje a darabjaikból
@@ -152,6 +154,13 @@ static void next_paint(void)
     enum { CHUNKS = PAINT_FACE / PIECE, REPEAT = 4 };
     if ((next_part - PIECES) % REPEAT)
         return; // A csomagban marad az előző
+    // A friss rajz azonnal megy, a régi csak minden hetedik darab a festés közt.
+    static uint8_t since;
+    since = (since + 1) % 7;
+    if ((ink_fresh() || !outfit.faces || !since) && ink_next(&me.page, &me.part, me.piece))
+        return;
+    if (!outfit.faces)
+        return;
     int faces = 0;
     for (uint32_t left = outfit.faces; left; left &= left - 1)
         faces++;
@@ -171,12 +180,13 @@ static void next_paint(void)
 // Minden válaszban elmegy a karakterem egy darabja. Körönként új pillanatkép,
 // utána a festésem egy része. Amíg csatlakozom, a gazdának csak az állásom kell.
 // A gazda állására viszont senki sem kíváncsi, ő a külsejével kezdi.
-enum { HOST_ROUND = 47, GUEST_ROUND = 67 };
+// Amíg friss vonal vár a térképen, addig a karakter darabjai ritkábban mennek.
+enum { HOST_ROUND = 47, GUEST_ROUND = 67, INK_ROUND = 199 };
 static void next_piece(void)
 {
     static uint8_t pieces[PIECE * PIECES];
     int first = want_host ? PIECE_WORN : 0;
-    int round = want_host ? HOST_ROUND : GUEST_ROUND; // Prímek, ahogy a PIECES is, és a WIRE_ROUND körében is hamar minden darab sorra kerül
+    int round = ink_fresh() ? INK_ROUND : want_host ? HOST_ROUND : GUEST_ROUND; // Prímek, ahogy a PIECES is, és a WIRE_ROUND körében is hamar minden darab sorra kerül
     if (next_part < first)
         next_part = first;
     if (next_part >= PIECES)
@@ -189,7 +199,7 @@ static void next_piece(void)
         me.part = next_part;
         memcpy(me.piece, pieces + PIECE * next_part, PIECE);
     }
-    bool painted = outfit.faces && state != NET_JOINING;
+    bool painted = (outfit.faces || ink_wants()) && state != NET_JOINING;
     if (++next_part >= (painted ? first + round : PIECES))
         next_part = first;
 }
@@ -354,6 +364,8 @@ static void reset_session(void)
     local_slot = 0;
     begin_party(me.id ^ seed);
     memset(looks, 0, sizeof(looks));
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        ink_forget(i);
     memset(displayed, 0, sizeof(displayed));
     memset(known, 0, sizeof(known));
     memset(peers, 0, sizeof(peers));
@@ -763,6 +775,12 @@ static void see(int slot, const PlayerPacket *remote)
     {
         memset(&looks[slot], 0, sizeof(looks[slot]));
         looks[slot].id = remote->id;
+        ink_forget(slot);
+    }
+    if (remote->page >= INK_PAGE)
+    {
+        ink_take(slot, remote->page, remote->part, remote->piece);
+        return;
     }
     if (remote->page)
     {

@@ -4,6 +4,7 @@
 
 #include "fx.h"
 #include "net_party.h"
+#include "packs.h"
 
 #define SHARE 60 // A gazdája sebének ennyi százaléka
 

@@ -406,6 +406,33 @@ PLACE(440, 192, 16, 16, ASH, "Kialudt Kapu",
       "...pp..v......z.",
       "...pp...........")
 
+// A három család közös városa: minden ház másé, minden zseb közös.
+PLACE(80, 112, 24, 24, GRASS, "Zsebváros",
+      "WWWWVWWWWWVpgVWWWWVWWWWW",
+      "W.........Qpp.........TW",
+      "W...h......pp...B......W",
+      "W..........pp..........W",
+      "W.J........pp......J.J.W",
+      "W..pppppppppppppppppp..W",
+      "V..pQ......pp.....Qpp..V",
+      "W..p..h....pp..q...pp..W",
+      "W..p.......pp......pp..W",
+      "W..p....ppppppppp..pp..W",
+      "Wpppppppp..pppp.pppppppW",
+      "pppppppp..k.pp...ppppppp",
+      "ppppppppQ...pp..Qppppppp",
+      "Wpppppppp..pppp.pppppppW",
+      "W..p....ppppppppp..pp..W",
+      "W..pZ......pp.....Zpp..W",
+      "W..p..o....pp...h..pp..W",
+      "V..pQ......pp.....Qpp..V",
+      "W..pppppppppppppppppp..W",
+      "W..........pp..........W",
+      "W.T..&..h..pp..f..J....W",
+      "W..........pp.........TW",
+      "W.........Qpp..........W",
+      "WWWWVWWWWWVpgVWWWWVWWWWW")
+
 // --- Szobák, a sorrend a regions.h ROOM_LIST-je
 PLACE(0, 520, 24, 16, PATH, "A Részeg Vakond",
       "########################",

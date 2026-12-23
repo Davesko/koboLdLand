@@ -20,7 +20,7 @@ static bool glowing;
 static rgb haze;
 static int haze_amount;
 static int32_t right_x, right_z;
-static int32_t eye_x, eye_z, eye_sin, eye_cos;
+static int32_t eye_x, eye_z, eye_sin, eye_cos, eye_wide;
 
 int32_t gfx_sight = GFX_FAR;
 
@@ -97,6 +97,8 @@ void gfx_set_view(int32_t x, int32_t z, int16_t yaw)
     eye_cos = cosLerp(yaw);
 }
 
+void gfx_set_drop(int32_t drop) { eye_wide = drop > 0 ? drop / 3 : 0; }
+
 bool gfx_visible(int32_t x, int32_t z, int32_t margin)
 {
     int32_t dx = x - eye_x, dz = z - eye_z;
@@ -105,7 +107,7 @@ bool gfx_visible(int32_t x, int32_t z, int32_t margin)
     if (side < 0)
         side = -side;
     // Vízszintesen kb. 71 fok látszik.
-    return depth > -margin && depth < gfx_sight + margin && side < fx_mul(depth, FX(0.73)) + margin * 5 / 4;
+    return depth > -margin && depth < gfx_sight + margin && side < fx_mul(depth + eye_wide, FX(0.73)) + margin * 5 / 4;
 }
 
 // --- Feliratok ---------------------------------------------------------------
@@ -477,6 +479,8 @@ void gfx_set_billboard(int16_t camera_yaw)
 
 ITCM_CODE void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t half, int tile)
 {
+    if (!gfx_level(y))
+        return;
     int vx = VIEW_X(x), vy = VIEW_Y(y), vz = VIEW_Z(z);
     int h = half >> 1;
     int rx = fx_mul(right_x, h), rz = fx_mul(right_z, h);
@@ -503,6 +507,8 @@ ITCM_CODE void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t half, int 
 
 void gfx_beam(const int32_t from[3], const int32_t to[3], int32_t half, int tile)
 {
+    if (!gfx_level(from[1]) || !gfx_level(to[1]))
+        return;
     int ax = VIEW_X(from[0]), ay = VIEW_Y(from[1]), az = VIEW_Z(from[2]);
     int bx = VIEW_X(to[0]), by = VIEW_Y(to[1]), bz = VIEW_Z(to[2]);
     // A szélessége merőleges a képernyőn látszó irányára.
@@ -527,6 +533,8 @@ void gfx_beam(const int32_t from[3], const int32_t to[3], int32_t half, int tile
 
 void gfx_number(int32_t x, int32_t y, int32_t z, int32_t half, int value)
 {
+    if (!gfx_level(y))
+        return;
     int digit[5], count = 0;
     do
         digit[count++] = value % 10;

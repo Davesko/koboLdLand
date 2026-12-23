@@ -5,6 +5,8 @@
 
 #include "journal.h"
 #include "nodes.h"
+#include "content.h"
+#include "errands.h"
 #include "folk.h"
 #include "gfx.h"
 #include "../source/list.h"
@@ -30,9 +32,14 @@ const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 bool net_craft_busy(void) { return false; }
+void feed_from(const char *source) { (void)source; }
+void feed_full(const char *text) { (void)text; }
+void feed_add(const char *text, int count, int color) { (void)text; (void)count; (void)color; }
 void craft_haul(NetParty *p, int i, int kind, int n) { (void)p; (void)i; (void)kind; (void)n; }
 void panel_notice(const char *text) { (void)text; }
 void panel_changed(void) { }
+void mafia_ui_open(int family, bool boss) { (void)family; (void)boss; }
+void jobs_ui_kill(int kind) { (void)kind; }
 bool panel_close(void) { return town_close(); }
 static int market = -1;
 void market_open(int kind) { market = kind; }
@@ -171,6 +178,10 @@ static void test_folk(void)
         bool used = find(folk_list[i].name);
         for (int k = 0; k < dialog_line_count && !used; k++)
             used = dialog_lines[k].speaker && !strcmp(dialog_lines[k].speaker, folk_list[i].name);
+        for (int k = 1; !used && k <= errand_themes(); k++)
+            used = !strcmp(errand_who(&(Errand){ .theme = k }), folk_list[i].name);
+        for (int k = 0; !used && k < content_mob_count; k++)
+            used = !strcmp(content_mobs[k].name, folk_list[i].name);
         CHECK(used, folk_list[i].name);
     }
 }

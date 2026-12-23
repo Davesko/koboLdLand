@@ -4,16 +4,14 @@
 
 #include "fx.h"
 #include "net_party.h"
+#include "packs.h"
 
-#define RARE_ONE_IN 9  // Ennyi táborból egyben van
+#define RARE_ONE_IN 50 // Ennyi táborból egyben van: a szelídített társ ritka kincs
 #define TIRED_PCT   35
 #define TIRED_TIME  18 // Másodperc
 #define RARE_HP     130
 
-static int distance2(int x, int y, int a, int b)
-{
-    return (x - a) * (x - a) + (y - b) * (y - b);
-}
+static int distance2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 void tame_wake(NetParty *p, int camp)
 {
@@ -114,7 +112,7 @@ static int prey(const NetParty *p, int i)
     {
         const ArenaMob *m = &p->view.mobs[j];
         int d = distance2(a->x, a->y, m->x, m->y);
-        if (m->hp && d < best && (m->state & MOB_ANGRY || a->lock == j + 1)
+        if (m->hp && d < best && !mafia_peace(&p->view.live.mafia, j) && (m->state & MOB_ANGRY || a->lock == j + 1)
             && !(p->view.live.tame.tired && p->view.live.tame.slot == j + 1))
         {
             best = d;

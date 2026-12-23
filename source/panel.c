@@ -26,12 +26,17 @@
 #include "flock.h"
 #include "doors.h"
 #include "happen_ui.h"
+#include "jobs_ui.h"
+#include "errands.h"
+#include "mafia_ui.h"
 #include "guide.h"
 #include "hall_gate.h"
+#include "ink.h"
 #include "market.h"
 #include "minimap.h"
 #include "pets.h"
 #include "quest_work.h"
+#include "rests.h"
 #include "route.h"
 #include "stable.h"
 #include "casino_ui.h"
@@ -68,9 +73,9 @@
 
 enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
 
-// A Napló sorai: a szálak, a kasztküldetés és a mester küldetése.
-#define BOOK_ROW 16
-enum { ROW_CALLING = LINES, ROW_DUTY, BOOK_ROWS };
+// A Napló sorai: a szálak, a kasztküldetés, a vállalt munkák és a mester küldetése.
+#define BOOK_ROW 14
+enum { ROW_CALLING = LINES, ROW_JOBS, ROW_DUTY, BOOK_ROWS };
 
 #define MATE_ROW 23 // Egy társ sora a Csapat fülön, négy fér el
 
@@ -243,6 +248,19 @@ void panel_craft(int page)
     craft_panel_open(page);
 }
 
+// Csarnokban és ellenfél közelében a harc gombjai nem nyithatnak menüt.
+bool panel_danger(void)
+{
+    const HostPacket *v = net_party();
+    const PlayerPacket *a = &v->players[net_local_slot()];
+    if (in_hall(a->y / 16) || panel_fighting())
+        return true;
+    for (int i = 0; i < MOB_COUNT; i++)
+        if (v->mobs[i].hp && !mob_peaceful(v->mobs[i].kind) && !mafia_peace(&v->live.mafia, i) && fx_length(v->mobs[i].x - a->x, v->mobs[i].y - a->y) < 10 * 16)
+            return true;
+    return false;
+}
+
 #define QUICK_FRAMES 24
 
 bool panel_quick(bool touching)
@@ -253,7 +271,8 @@ bool panel_quick(bool touching)
         quick_hold=0;
         return true;
     }
-    if(++quick_hold>QUICK_FRAMES)
+    if(quick_hold<=QUICK_FRAMES) quick_hold++; // Harcban a hosszú nyomás is iszik
+    if(quick_hold>QUICK_FRAMES && !panel_danger())
     {
         quick_hold=0;
         panel_craft(PAGE_GOODS);
@@ -273,8 +292,7 @@ bool panel_pal(bool touching)
     if(++pal_hold>QUICK_FRAMES)
     {
         pal_hold=0;
-        if(!flock_mine.last || flock_mine.last>FLOCK_PET) market_pets();
-        else flock_open();
+        flock_open();
     }
     return false;
 }
@@ -321,6 +339,16 @@ bool panel_fighting(void)
             return true;
     return boss_fighting(&v->boss)
            && fx_length(a->x - BOSS_HOME_X, a->y - BOSS_HOME_Y) < 256;
+}
+
+void panel_battle(bool struck)
+{
+    static bool fought;
+    bool fight = panel_fighting(), first = fight && !fought;
+    fought = fight;
+    if (!first && !(struck && panel_danger()))
+        return;
+    while (panel_close()) {} // Amit utána ütés nélkül maga nyit ki, az nyitva maradhat
 }
 
 static PanelAction study(int action, int *index)
@@ -469,7 +497,10 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         if(active_tab==TAB_QUESTS)
         {
             if(detail<0 && y>=26 && y<26+BOOK_ROW*(ROW_DUTY+(craft_mine.prof>0)))
+            {
                 detail=(y-26)/BOOK_ROW;
+                if(detail==ROW_JOBS) { detail=-1; jobs_ui_open(); }
+            }
             else if(detail>=ROW_CALLING && y>=115)
             {
                 if(x<85) detail=-1;
@@ -524,8 +555,9 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         }
         else
         {
-            if(active_tab==TAB_MENU && y<23 && x>=74 && x<170) { guide_open(hero); return PANEL_NONE; }
-            if(active_tab==TAB_MENU && y<23 && x>=174) { open_maps(); changed=true; return PANEL_NONE; }
+            if(active_tab==TAB_MENU && y<23 && x>=44 && x<140) { guide_open(hero); return PANEL_NONE; }
+            if(active_tab==TAB_MENU && y<23 && x>=142 && x<198) { open_maps(); changed=true; return PANEL_NONE; }
+            if(active_tab==TAB_MENU && y<23 && x>=200) { flock_open(); changed=true; return PANEL_NONE; }
             bool save=active_tab==TAB_MENU && save_ready() && x>=SAVE_BTN_X && x<SAVE_BTN_X+SAVE_BTN_W && y>=SAVE_BTN_Y && y<SAVE_BTN_Y+SAVE_BTN_H;
             panel_close();
             if(save) return PANEL_SAVE;
@@ -576,7 +608,12 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     *index = (y >= 56 ? 2 : 0) + !left;
     const SkillDef *skill = content_skill(hero->skills.id[*index]);
     if (!skill)
-        return touch_tab(TAB_SKILLS);
+    {
+        if (!panel_danger())
+            return touch_tab(TAB_SKILLS);
+        panel_notice("Üres gomb. Harc után a Tudásban töltheted.");
+        return PANEL_NONE;
+    }
     if (skill->target != TARGET_GROUND)
     {
         aiming = -1;
@@ -803,6 +840,13 @@ static RoutePoint trail[200];
 
 void panel_guide(const Hero *hero,int local)
 {
+    int who=ink_news();
+    if(who>=0 && who!=local && net_party()->players[who].id && !notice_left && !chart_open())
+    {
+        static char text[40];
+        snprintf(text,sizeof(text),"%.8s rajzolt a térképre",net_party()->players[who].name);
+        panel_notice(text);
+    }
     if(chart_guide(hero,local,tracked)) { panel_notice("Megérkeztél a jelhez"); changed=true; }
 }
 
@@ -900,7 +944,14 @@ static void draw_map(const Hero heroes[], int count, int local)
                 for(int b=-5;b<=5;b++)
                     if(a*a+b*b<=29 && a*a+b*b>10 && on_map(x+a,z+b)) ui_row(MAP_Y+z+b)[MAP_X+x+a]=UI_WHITE;
         if(rare) draw_spot(x,z,UI_WHITE);
-        else draw_dot(x,z,v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
+        else draw_dot(x,z,mafia_peace(&v->live.mafia,i)?PLUM:v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
+    }
+    for(int i=0;i<rest_count() && chart_sees(SEE_GATE);i++)
+    {
+        const Rest *r=rest_at(i);
+        if(r->town<0 || abs(r->x-at_x)>13 || abs(r->z-at_z)>13) continue;
+        cell_point(r->x,r->z,&x,&z);
+        chart_icon(MAP_X+x,MAP_Y+z,MARK_BIRD,MINT,on_disc);
     }
     // Az élő világ eseménye. Ha kilóg, a korong szélén mutatja az irányt.
     const HappenView *happen=&v->live.happen;
@@ -1158,6 +1209,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(wayhouse_hint(hero)) text=wayhouse_hint(hero);
         else if(den_hint(hero)) text=den_hint(hero);
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
+        else if(mafia_ui_hint(hero,party)) text=mafia_ui_hint(hero,party);
         else if(happen_hint(hero,party)) text=happen_hint(hero,party);
         else if(near && !ready) {
             snprintf(line,sizeof(line),"%s%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",mob_elite(near)?"Vén ":"",
@@ -1279,6 +1331,16 @@ static void draw_calling(void)
 }
 
 // A mesterség küldetése a Naplóban: az utolsó sor és a lapja.
+static void draw_jobs_row(int y)
+{
+    const Job *j=errand_mine.theme?&errand_mine.job:&ties_mine.job;
+    char buf[64];
+    job_text(j,buf,sizeof(buf));
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Munkáim");
+    label(68,y+3,j->type?PAPER:MUTE,j->type?buf:"Kérj a fogadóban vagy a maffiától");
+}
+
 static void draw_duty_row(int y)
 {
     const DutyDef *d=duty_def(craft_mine.prof,duty_mine.step);
@@ -1328,7 +1390,7 @@ static void book(const Hero *hero,int local)
     const NetReward *r=&v->rewards[local];
     const Journal *j=&r->journal;
     static const char *lines[]={"Főszál","Utak","Vadászat","Csapat","Bársony","Gá"};
-    static const char *heads[]={"Táska","Képességek","Küldetésnapló","Csapat","Irányítás"};
+    static const char *heads[]={"Táska","Képességek","Küldetésnapló","Csapat","Menü"};
     char buf[64];
     wood(0,156);
     if(active_tab==TAB_SKILLS || gifting)
@@ -1367,6 +1429,7 @@ static void book(const Hero *hero,int local)
                 label(226,y+3,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:"új");
             }
             draw_calling_row(26+BOOK_ROW*ROW_CALLING);
+            draw_jobs_row(26+BOOK_ROW*ROW_JOBS);
             if(craft_mine.prof) draw_duty_row(26+BOOK_ROW*ROW_DUTY);
         }
         else if(detail==ROW_CALLING) draw_calling();
@@ -1466,10 +1529,12 @@ static void book(const Hero *hero,int local)
     }
     if(active_tab==TAB_MENU)
     {
-        card(74,4,96,18,GOLD);
-        ui_text_center(122,8,"Guide, Szörnykönyv",NIGHT,false);
-        card(174,4,78,18,GOLD);
-        ui_text_center(213,8,"Térképek",NIGHT,false);
+        card(44,4,96,18,GOLD);
+        ui_text_center(92,8,"Guide, Szörnykönyv",NIGHT,false);
+        card(142,4,56,18,GOLD);
+        ui_text_center(170,8,"Térképek",NIGHT,false);
+        card(200,4,52,18,GOLD);
+        ui_text_center(226,8,"Petek",NIGHT,false);
         card(4,25,248,126,INK);
         label(12,29,PAPER,"A   Ütés, beszéd. Tartsd, villanáskor engedd el!");
         label(12,41,PAPER,"Y   Gurulás   B   Ugrás   L / R   Kamera");

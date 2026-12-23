@@ -1,4 +1,5 @@
 #include "powers.h"
+#include "fx.h"
 
 #include <stddef.h>
 
@@ -40,10 +41,7 @@ static bool has(const NetParty *p, int i, PowerId power)
     return item_power(&p->weapons[i]) == power;
 }
 
-static int distance2(int x, int y, int a, int b)
-{
-    return (x - a) * (x - a) + (y - b) * (y - b);
-}
+static int distance2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 void zone_add(NetParty *p, ZoneId kind, int x, int y, int radius, int frames, int owner)
 {
@@ -78,7 +76,7 @@ static int neighbours(const NetParty *p, int j, int range, bool self, int out[],
     for (int k = 0; k < MOB_COUNT; k++)
     {
         const ArenaMob *m = &p->view.mobs[k];
-        if ((k == j && !self) || !fighter_alive(&p->enemy[k]))
+        if ((k == j && !self) || !fighter_alive(&p->enemy[k]) || mafia_peace(&p->view.live.mafia, k))
             continue;
         int d = distance2(at->x, at->y, m->x, m->y), at_n = n;
         if (d > range * range)

@@ -48,6 +48,8 @@ enum
     MAP, // arg: egy kincses térkép szintje, arg2: a magja
     SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
     REST, // arg: REST_, arg2: a járat célja. Lásd rests.h
+    TIES, // arg: ties_bits(), arg2: TIES_. Lásd mafia.h
+    ERRAND, // arg: egy munka bére, lásd errand_pay
     ACTION_END,
 };
 _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
@@ -92,7 +94,8 @@ typedef struct {
     uint8_t craft;        // Mesterség + rang * 16
     uint8_t work;         // WORK_
     // A 0. lapon a karakter egy darabja, lásd carry.h. A többin a festése: a cím
-    // (page - 1) * 256 + part, darabonként négy bájt a PAINT_ helyek oldalain.
+    // (page - 1) * 256 + part, darabonként négy bájt a PAINT_ helyek oldalain. Az
+    // INK_PAGE laptól a térképre írt rajza, lásd ink.h.
     uint8_t part, piece[PIECE];
     uint8_t mate, mate_hue, mate_level; // A szelíd társa, lásd tame.h. 0: nincs
     uint8_t den;          // Kinek az odújában van: hely + 1, lásd den.h
@@ -228,6 +231,7 @@ typedef struct NetParty {
     Pal pals[NET_MAX_PLAYERS][PAL_MEMORY]; // Elöl a legutóbb kint járt
     uint8_t pal_calm[NET_MAX_PLAYERS], pal_clock;
     HappenBrain happen;
+    MafiaBrain mafia;
     TavernBrain table;
     CasinoBrain casino;
     uint32_t purse[NET_MAX_PLAYERS]; // Ennyi zsetonnal érkezik
@@ -235,7 +239,6 @@ typedef struct NetParty {
 
 int bond_level(int bond);
 bool boss_kind(int kind); // Egy csarnok ura
-bool giant_kind(int kind); // Nagy testű: lassú, körbe csap
 int party_story(const HostPacket *v); // A legelőrébb járó játékos főszála nyitja a világot
 bool party_newer(uint16_t next, uint16_t old);
 void party_init(NetParty *party, uint32_t seed);
