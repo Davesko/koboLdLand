@@ -7,6 +7,7 @@
 #include "craft_work.h"
 #include "gfx.h"
 #include "kobold.h"
+#include "market.h"
 #include "menu_style.h"
 #include "regions.h"
 #include "talk.h"
@@ -103,7 +104,7 @@ const Npc npcs[] = {
       { { "Ez a hajó háromszor süllyedt el.", "Kétszer a szárazon." },
         { "A rum elfogyott. A bánat van még,", "azt korsóval mérem." },
         { "Hajózni nem tudok. Süllyedni igen.", "Abban verhetetlen vagyok." } } },
-    { "Harangozó Piri", IN_ROOM(CATHEDRAL, 14, 4), KOBOLD(HORNED, DREADS, 4, 0, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), TOWNSFOLK,
+    { "Harangozó Piri", IN_ROOM(CATHEDRAL, 14, 4), KOBOLD(HORNED, DREADS, 4, 0, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_SHOP + SHOP_CATHEDRAL, -1,
       { { "A Láng házában vagy. Halkan köhögj.", "Az orgona is asztmás." },
         { "Itt mindenki letérdel. Van, aki hisz,", "van, aki csak elejtette a csikket." },
         { "Kilenc napja üres az oltár.", "A perselybe viszont tettek gombot." } } },
@@ -144,6 +145,140 @@ const Npc npcs[] = {
         { "Ezt a csikket egy isten szívta.", "A rúzs nem az övé." },
         { "Lávában fürdeni egyszer lehet.", "De az emlékezetes." } } },
 
+    // A kontinensek boltosai, papjai és kocsmárosai a pultjuk mögött.
+    { "Nyihaha Ubul", 79, 47, KOBOLD(SHAGGY, DREADS, 1, 2, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), -1, TRADE_PETS, -1,
+      { { "Mind szelíd. Amelyik nem az,", "azt sárkányként árulom." },
+        { "Próbakör nincs. A legutóbbi", "vevő azóta is köröz." },
+        { "A gúnárt ne nézd a szemébe.", "Kampó sógora. Nyilvántart." } } },
+    { "Rozsdás Rudi", IN_ROOM(SMITHY, 11, 8), KOBOLD(SHAGGY, BEANIE, 3, 0, ITEM_PLATE_BODY, 0), -1, TRADE_SHOP + SHOP_SMITHY, -1,
+      { { "Ilka kalapál, én eladom.", "Fordítva egyszer próbáltuk. Leégtünk." },
+        { "Ez a kard egy hősé volt.", "Vigyázz, a nyele még ragad tőle." },
+        { "Garancia van. Ha meghalsz benne,", "hozd vissza." } } },
+    { "Cérna Tivadar", IN_ROOM(TAILOR, 7, 4), KOBOLD(EARED, BEANIE, 0, 3, ITEM_CLOTH_BODY, 0), -1, TRADE_SHOP + SHOP_TAILOR, -1,
+      { { "Ez a kabát öltöztet.", "A nadrágot külön kell megkérni." },
+        { "Van kisebb is. Van nagyobb is.", "A te méreted sajnos nincs." },
+        { "Kilenc napja varrom ezt a zsebet.", "Már nem tudom, melyik oldala a kint." } } },
+    { "Félszemű Janka", IN_ROOM(BOWYER, 7, 4), KOBOLD(HORNED, MOHAWK, 4, 1, ITEM_LEATHER_BODY, 0), -1, TRADE_SHOP + SHOP_BOWYER, -1,
+      { { "Célozni egy szemmel kell.", "Én ezt túl komolyan vettem." },
+        { "Ez az íj magától céloz.", "Csak azt nem mondja meg, mire." },
+        { "Ne pengesd! Megsértődik,", "és utána csak balra lő." } } },
+    { "Szikra Aladár", IN_ROOM(MAGIC, 7, 4), KOBOLD(EARED, DREADS, 5, 3, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_SHOP + SHOP_MAGIC, -1,
+      { { "Ez a pálca kívánságot teljesít.", "Nem a tiédet." },
+        { "Ne szólj hozzá a gömbhöz!", "Most békült ki a polccal." },
+        { "A szemöldököm? Tegnap még megvolt.", "Ott a plafonon." } } },
+    { "Karátos Gréta", IN_ROOM(JEWELER, 7, 4), KOBOLD(HORNED, DREADS, 2, 0, ITEM_CLOTH_BODY, 0), -1, TRADE_SHOP + SHOP_JEWELER, -1,
+      { { "Valódi gyémánt. Nézd, karcolja", "az üveget. Jó, az én üvegszemem." },
+        { "Ezt a gyűrűt négyszer hozták vissza.", "Mindig más ujjal." },
+        { "Az amulett megvéd az átoktól.", "Az átok tartozék." } } },
+    { "Lángos Atya", IN_ROOM(FIRE_TEMPLE, 14, 5), KOBOLD(HORNED, BEANIE, 1, 2, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_SHOP + SHOP_FIRE_TEMPLE, -1,
+      { { "Áldás, fiam. Az áldás ingyen van,", "a hozzá járó bot nem." },
+        { "A láva szent. Egyszer beleléptem,", "azóta csak az egyik lábam hívő." },
+        { "Gyónni jöttél? Várj, hívom", "a többieket is." } } },
+    { "Üllő Bandi", IN_ROOM(FIRE_SMITH, 7, 4), KOBOLD(SHAGGY, MOHAWK, 5, 0, ITEM_PLATE_BODY, 0), -1, TRADE_SHOP + SHOP_FIRE_SMITH, -1,
+      { { "Itt olyan meleg van, hogy a kard", "magától hajlik. Mindig rosszfelé." },
+        { "Ezt lávában edzettem.", "A segédemet is. Egyik jobban sikerült." },
+        { "Ne támaszkodj oda!", "Na. Most már támaszkodj." } } },
+    { "Vegyes Vilma", IN_ROOM(FIRE_GOODS, 7, 4), KOBOLD(EARED, MOHAWK, 3, 1, ITEM_LEATHER_BODY, 0), -1, TRADE_SHOP + SHOP_FIRE_GOODS, -1,
+      { { "Van minden. Ami nincs,", "az a hátsó sorban nincs." },
+        { "Ezt cserébe kaptam egy fogért.", "Nem az enyémért." },
+        { "Lejárt? Ez egy sisak.", "Jó, akkor féláron. Nem." } } },
+    { "Halk Emánuel", IN_ROOM(ICE_TEMPLE, 14, 5), KOBOLD(SHAGGY, DREADS, 0, 3, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_SHOP + SHOP_ICE_TEMPLE, -1,
+      { { "Pszt. Itt csendben imádkozunk.", "A múltkori hangos még jégcsap." },
+        { "Ez a buzogány a béke jelképe.", "Aki látta, utána csendben volt." },
+        { "Tüsszenteni kint kell.", "A plafon is csak megfagyott víz." } } },
+    { "Dermedt Dénes", IN_ROOM(ICE_SMITH, 7, 4), KOBOLD(HORNED, MOHAWK, 2, 1, ITEM_MAIL_BODY, ITEM_MAIL_HEAD), -1, TRADE_SHOP + SHOP_ICE_SMITH, -1,
+      { { "Ne nyald meg a kardot!", "Kettő vevőm még mindig itt áll." },
+        { "Hidegen edzett acél.", "Melegen nem is tudnám, nincs meleg." },
+        { "A kalapács a kezemhez fagyott.", "Így legalább nem veszik el." } } },
+    { "Prémes Piroska", IN_ROOM(FURRIER, 7, 4), KOBOLD(SHAGGY, BEANIE, 4, 3, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), -1, TRADE_SHOP + SHOP_FURRIER, -1,
+      { { "Ez a bunda még szuszog.", "Az a jó bunda." },
+        { "Saját szőr. Mármint az enyém.", "Tavasszal van leárazás." },
+        { "Ebben nem fázol.", "Az előző gazdája sem panaszkodott." } } },
+    { "Zúzmara Zita", IN_ROOM(HUT, 7, 4), KOBOLD(EARED, DREADS, 1, 0, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_SHOP + SHOP_HUT, -1,
+      { { "Csukd be az ajtót! Kiment", "a hideg, most hozhatom vissza." },
+        { "Leves is van. Szeletelve adom.", "" },
+        { "Tegnap járt itt valaki. Aztán", "kiderült, hogy tükör." } } },
+    { "Bibircsók Böske", IN_ROOM(WITCH, 7, 4), KOBOLD(HORNED, DREADS, 3, 2, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_SHOP + SHOP_WITCH, -1,
+      { { "Nem vagyok banya. A cégtábla", "volt ennyiért." },
+        { "Ettől szerelmes lesz beléd.", "A bot. A bot lesz szerelmes." },
+        { "Az üstben? Mosás van.", "Kóstolni azért lehet." } } },
+    { "Salak Samu", IN_ROOM(LAVA_SMITH, 7, 4), KOBOLD(SHAGGY, MOHAWK, 2, 3, ITEM_PLATE_BODY, ITEM_PLATE_HEAD), -1, TRADE_SHOP + SHOP_LAVA_SMITH, -1,
+      { { "Kemence nincs. Kinyitom az ablakot,", "és bejön a láva." },
+        { "Ezt a páncélt még forrón vedd fel.", "Utána már nem jön le." },
+        { "Három segédem volt.", "A meleg elvette a kedvüket." } } },
+    { "Nyílhegy Nelli", IN_ROOM(GOLD_BOWS, 7, 4), KOBOLD(EARED, MOHAWK, 0, 1, ITEM_LEATHER_BODY, 0), -1, TRADE_SHOP + SHOP_GOLD_BOWS, -1,
+      { { "Arany nyílvessző nincs.", "Mind visszajött, de nem kérdem honnan." },
+        { "A mókusokra ne lőj.", "Ők itt a törzsvendégek." },
+        { "Ez az íj háromszáz éves.", "A húrja tegnapi. A nadrágomból van." } } },
+    { "Aranykezű Ottó", IN_ROOM(GOLD_SMITH, 7, 4), KOBOLD(HORNED, BEANIE, 4, 2, ITEM_MAIL_BODY, 0), -1, TRADE_SHOP + SHOP_GOLD_SMITH, -1,
+      { { "Aranykezű? Bearanyoztattam.", "Azóta fogni nem tudok vele." },
+        { "Itt még a levél is arany.", "Megpróbáltam vele fizetni. Kinevettek." },
+        { "Ez a pajzs hívogatja a villámot.", "Nagyon jó a kapcsolatuk." } } },
+    { "Pergő Pongrác", IN_ROOM(SAND_SMITH, 7, 4), KOBOLD(SHAGGY, DREADS, 1, 1, ITEM_LEATHER_BODY, 0), -1, TRADE_SHOP + SHOP_SAND_SMITH, -1,
+      { { "Homok van a kardban, a levesben", "és a házasságomban is." },
+        { "Ez a penge a sivatagban edződött.", "Ott felejtettem. Három évre." },
+        { "Rázd ki a csizmád, mielőtt fizetsz.", "A homok is az enyém." } } },
+    { "Szikkadt Szerafin", IN_ROOM(SAND_TEMPLE, 14, 5), KOBOLD(EARED, BEANIE, 5, 0, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_SHOP + SHOP_SAND_TEMPLE, -1,
+      { { "Az esőért imádkozunk. Sörért is,", "mert arra nagyobb az esély." },
+        { "A szentelt víz elfogyott.", "Szentelt homok van. Dörzsöld be." },
+        { "Negyven napja nem ittam.", "Vizet. Vizet nem ittam." } } },
+    { "Alkudozó Ali", IN_ROOM(BAZAAR, 8, 6), KOBOLD(HORNED, MOHAWK, 0, 3, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_SHOP + SHOP_BAZAAR, -1,
+      { { "Neked, barátom, féláron!", "Az egész ár a duplája volt." },
+        { "Ha most nem veszed meg, elviszi", "más. Ott áll. Az az unokaöcsém." },
+        { "Ez a szőnyeg repül.", "Le kell dobni valahonnan." } } },
+    { "Csepp Csongor", IN_ROOM(DEEP_SMITH, 7, 4), KOBOLD(EARED, DREADS, 2, 2, ITEM_PLATE_BODY, ITEM_PLATE_HEAD), -1, TRADE_SHOP + SHOP_DEEP_SMITH, -1,
+      { { "Csepp. Csepp. Hallod?", "Hat éve hallom. Vegyél valamit." },
+        { "Itt lent a rozsda is értékesebb.", "Rozsdásat kérsz, vagy nagyon rozsdásat?" },
+        { "Világos van odafent?", "Ne mondd el. Csak elszomorít." } } },
+    { "Spórás Sára", IN_ROOM(JUNGLE_SHOP, 7, 4), KOBOLD(SHAGGY, DREADS, 4, 0, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), -1, TRADE_SHOP + SHOP_JUNGLE_SHOP, -1,
+      { { "Vettem egy mély levegőt a gombánál.", "Azóta ketten vagyunk idebent." },
+        { "Ami pöttyös, azt ne edd meg.", "Ami nem, az meg fog téged." },
+        { "Ez a tőr magától nőtt.", "Locsolni kell." } } },
+    { "Emlék Elemér", IN_ROOM(SMOKE_SHOP, 7, 4), KOBOLD(HORNED, DREADS, 5, 3, ITEM_CLOTH_BODY, 0), -1, TRADE_SHOP + SHOP_SMOKE_SHOP, -1,
+      { { "Emléket árulok. Ezt például", "te hagytad itt. Nem emlékszel?" },
+        { "Minden darab füstből van.", "A pénzed is olyan lesz." },
+        { "Voltál már itt. Vettél valamit.", "Vissza is hoztad." } } },
+    { "Hamvas Hedvig", IN_ROOM(EMBER_SHOP, 7, 4), KOBOLD(SHAGGY, BEANIE, 1, 2, ITEM_MAIL_BODY, 0), -1, TRADE_SHOP + SHOP_EMBER_SHOP, -1,
+      { { "Porolj le, mielőtt bejössz.", "Ne ide! Az a nagyapám." },
+        { "Ez még langyos. A gazdája is.", "" },
+        { "Itt minden leégett már egyszer.", "Ezért ilyen strapabíró." } } },
+    { "Kormos Kata", IN_ROOM(FIRE_INN, 8, 2), KOBOLD(EARED, MOHAWK, 4, 2, ITEM_CLOTH_BODY, 0), -1, TRADE_DRINK, -1,
+      { { "Megégett Macska, jó napot.", "A macska jól van. A konyha nem." },
+        { "A sör itt magától forr.", "Fújd, mielőtt iszod." },
+        { "Szoba van. Az ágy meleg.", "Az a baj, hogy nagyon." } } },
+    { "Jégcsap Jenő", IN_ROOM(ICE_INN, 17, 2), KOBOLD(HORNED, BEANIE, 3, 1, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), -1, TRADE_DRINK, -1,
+      { { "Lefagyott Farok. Ne kérdezd.", "Az enyém volt." },
+        { "A pálinka nem fagy meg.", "Ezért tisztelem jobban, mint anyámat." },
+        { "Ha ülve maradsz, odafagysz.", "Az ott a törzsasztal. Szó szerint." } } },
+    { "Mókus Mihály", IN_ROOM(GOLD_INN, 11, 2), KOBOLD(SHAGGY, DREADS, 0, 0, ITEM_LEATHER_BODY, 0), -1, TRADE_DRINK, -1,
+      { { "Részeg Mókus. A mókus lépett le", "a kasszával, én csak bérlem." },
+        { "Makkpálinka. Az első pohár keserű.", "A másodikra nem emlékszik senki." },
+        { "Fizetni lehet dióval is.", "Csak akkor harapni kell." } } },
+    { "Száraz Szilvi", IN_ROOM(SAND_INN, 7, 2), KOBOLD(EARED, BEANIE, 2, 3, ITEM_CLOTH_BODY, 0), -1, TRADE_DRINK, -1,
+      { { "Száraz Torok, tessék. Víz nincs.", "Kértek már. Kinevettük." },
+        { "A teve is itt iszik.", "Kulturáltabban, mint te." },
+        { "Árnyékért külön kell fizetni.", "A tiéd is az enyém itt." } } },
+    { "Nyirkos Nándor", IN_ROOM(DEEP_INN, 16, 2), KOBOLD(HORNED, DREADS, 1, 1, ITEM_LEATHER_BODY, 0), -1, TRADE_DRINK, -1,
+      { { "Csepegő Csap. Nem javítjuk meg.", "Az az egyetlen zene idelent." },
+        { "Sötét sör van. Honnan tudnám,", "hogy tényleg az?" },
+        { "Zárva tartani nem szoktunk.", "Nem tudjuk, mikor van este." } } },
+    { "Kovász Karcsi", IN_ROOM(BAKERY, 7, 4), KOBOLD(SHAGGY, BEANIE, 5, 3, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_NONE, -1,
+      { { "Friss kenyér! Kilenc napja friss.", "Fegyvernek is jó." },
+        { "A kemence nem hajlandó sütni.", "Azt mondta, kérjek bocsánatot." },
+        { "Ez a kifli rád nézett.", "Mazsola. Remélem." } } },
+    { "Gőzös Gedeon", IN_ROOM(BATH, 12, 11), KOBOLD(HORNED, MOHAWK, 2, 0, 0, 0), -1, TRADE_NONE, -1,
+      { { "Törülköző nincs. Szemérem sincs.", "A gőz mindent eltakar." },
+        { "A víz tiszta volt.", "Aztán bejött Nándi." },
+        { "Buborékol? Az nem a víz.", "Az én hibám, elnézést." } } },
+    { "Szomjas Szultán", IN_ROOM(PALACE, 12, 3), KOBOLD(EARED, DREADS, 3, 2, ITEM_CLOTH_BODY, ITEM_PLATE_HEAD), -1, TRADE_NONE, -1,
+      { { "Én vagyok a sivatag ura!", "Ami azt illeti, homok ura vagyok." },
+        { "Kétszáz szobám van. A vécét", "még mindig nem találom." },
+        { "Kiürítettük a kincstárat.", "Kellett a hely a hordóknak." } } },
+    { "Ezeréves Eugénia", IN_ROOM(OLD_TREE, 12, 7), KOBOLD(SHAGGY, DREADS, 4, 1, ITEM_CLOTH_BODY, 0), -1, TRADE_NONE, -1,
+      { { "Ez a fa ezeréves. Én is.", "Együtt jártunk iskolába." },
+        { "A fa suttog. Többnyire", "a szomszéd fát szidja." },
+        { "Ne vésd bele a neved.", "Ő is beléd véste a magáét." } } },
+
     // Csak jelenetük van. Aki a történet mostani szakaszában nem beszél, az nincs is ott.
     { "Pernye Bódog", IN_ROOM(TAVERN, 4, 10), KOBOLD(SHAGGY, BEANIE, 5, 2, ITEM_LEATHER_BODY, 0), TOWNSFOLK, ONLY_SCENES },
     { "Koldus", 66, 44, KOBOLD(SHAGGY, BEANIE, 2, 2, 0, 0), TOWNSFOLK, ONLY_SCENES },
@@ -152,6 +287,10 @@ const Npc npcs[] = {
     { "", 83, 43, KOBOLD(HORNED, DREADS, 5, 1, ITEM_LEATHER_BODY, 0), TOWNSFOLK, ONLY_SCENES }, // A másik járókelő
     { "Tábortűz", 52, 44, THING, TOWNSFOLK, ONLY_SCENES },
     { "Kiabálás", 68, 20, THING, TOWNSFOLK, ONLY_SCENES }, // A bánya felől, ahonnan még nem ébred fel
+
+    // A panel.c külön képernyőt nyit hozzá, lásd chest.h
+    { "Közös láda", 64, 51, LOOK_CHEST, 0, 0, 0, 0, 0, 0, -1, TRADE_CHEST, -1,
+      { { "Zárva. Belülről.", "" }, { "Zárva. Belülről.", "" }, { "Zárva. Belülről.", "" } } },
 
     // Titkok
     { "A kecske", IN_ROOM(TAVERN, 14, 11), LOOK_GOAT, 0, 0, 0, 0, 0, 0, -1, TRADE_NONE, 0,
@@ -188,6 +327,9 @@ const Npc npcs[] = {
 const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 
 enum { SECRETS = 8 };
+
+static bool master(int trade) { return trade > TRADE_MASTER && trade < TRADE_SHOP; }
+static bool seller(int trade) { return trade == TRADE_PETS || trade >= TRADE_SHOP; }
 
 static const Npc *open;
 static uint8_t secrets;
@@ -248,6 +390,13 @@ int town_secrets(void)
     return __builtin_popcount(secrets);
 }
 
+uint8_t town_memory(void) { return secrets; }
+
+void town_remember(uint8_t found)
+{
+    secrets = found & ((1 << SECRETS) - 1);
+}
+
 int town_secret_count(void)
 {
     return SECRETS;
@@ -272,6 +421,7 @@ bool town_talking(void)
 bool town_close(void)
 {
     bool was = open;
+    market_close();
     open = NULL;
     craft_master_leave();
     talk_end();
@@ -309,7 +459,12 @@ int town_confirm(void)
     }
     if (open->trade == TRADE_SMITH)
         return UPGRADE;
-    if (open->trade > TRADE_MASTER)
+    if (seller(open->trade))
+    {
+        market_open(open->trade == TRADE_PETS ? MARKET_PETS : open->trade - TRADE_SHOP);
+        return -1;
+    }
+    if (master(open->trade))
     {
         craft_master_accept(open->trade - TRADE_MASTER);
         return -1;
@@ -385,7 +540,15 @@ void town_panel(int local)
             button = "A   Kalapáld";
         }
     }
-    else if (open->trade > TRADE_MASTER)
+    else if (seller(open->trade))
+    {
+        bool pets = open->trade == TRADE_PETS;
+        label(12, 66, GOLD, pets ? "Hátasok és kísérők" : shop_name(open->trade - TRADE_SHOP));
+        label(12, 82, MUTE, pets ? "Földön járók, repülők, hasznos társak." : "Tíz tárgy, mindegyik szinthez kötve.");
+        label(12, 98, MINT, pets ? "A gyorsabb hátas drágább." : "A szám a tárgy szintje, alatta az ára.");
+        button = "A   Mutasd az árut";
+    }
+    else if (master(open->trade))
     {
         craft_master_offer(open->trade - TRADE_MASTER, first, second, offer, sizeof(offer));
         label(12, 70, GOLD, first);
@@ -457,10 +620,20 @@ static int32_t floor_of(const Npc *npc, int32_t x, int32_t z)
     return world_height(x, z) + (world_prop(npc->x, npc->z + 1) == PROP_BAR ? FX(0.5) : 0);
 }
 
+static void draw_chest(void)
+{
+    rgb iron = RGB15(16, 16, 19);
+    part(0, 0, 0, 14, 11, 9, 32, TILE_PLANKS, RGB15(27, 18, 10));
+    part(0, 11, 0, 15, 7, 10, 22, TILE_PLANKS, RGB15(31, 21, 12));
+    part(-9, 0, 0, 2, 18, 10, 24, TILE_PLATE, iron);
+    part(9, 0, 0, 2, 18, 10, 24, TILE_PLATE, iron);
+    part(0, 7, 10, 3, 6, 1, 32, TILE_PLATE, RGB15(31, 24, 6));
+}
+
 static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t face_z, int frame)
 {
     int32_t y = floor_of(npc, x, z);
-    int16_t yaw = fx_heading(face_x - x, face_z - z);
+    int16_t yaw = npc->shape == LOOK_CHEST ? 0 : fx_heading(face_x - x, face_z - z);
     if (npc->shape == LOOK_KOBOLD)
     {
         KoboldLook look = { npc->breed, npc->hair, npc->skin, npc->coat };
@@ -469,7 +642,7 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
         worn[SLOT_HEAD].base_id = npc->head;
         if (npc->trade == TRADE_SMITH)
             worn[SLOT_WEAPON].base_id = ITEM_HAMMER;
-        if (npc->trade > TRADE_MASTER)
+        if (master(npc->trade))
             worn[SLOT_BODY].rarity = RARITY_RARE;
         kobold_draw(&look, worn, &(KoboldPose){ 0 }, x, y, z, yaw, frame + npc->x * 37);
         return;
@@ -481,6 +654,8 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
         draw_goose(frame);
     else if (npc->shape == LOOK_GOAT)
         draw_goat();
+    else if (npc->shape == LOOK_CHEST)
+        draw_chest();
     else
         part(0, 1, 0, 8, 4, 3, 32, TILE_PLATE, RGB15(20, 27, 31));
     glPopMatrix(1);

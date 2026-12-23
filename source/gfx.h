@@ -43,6 +43,7 @@ static inline v16 gfx_view(int32_t value, int32_t origin)
     return (value - origin) >> 1;
 }
 extern int32_t gfx_origin[3];
+extern int gfx_count; // Nagyjából ennyi látható lap ment ki ebben a képkockában
 #define VIEW_X(v) gfx_view(v, gfx_origin[0])
 #define VIEW_Y(v) gfx_view(v, gfx_origin[1])
 #define VIEW_Z(v) gfx_view(v, gfx_origin[2])

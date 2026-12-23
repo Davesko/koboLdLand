@@ -12,6 +12,7 @@ typedef struct
     int16_t yaw;    // Erre néz
     bool locked;    // Célpontra rögzítve
     int32_t target_x, target_z;
+    int32_t back; // Ilyen messze van a hőstől
     int32_t shift; // Rögzítve kicsit oldalra húzódik, hogy a hős ne takarja a célpontot
 } Camera;
 

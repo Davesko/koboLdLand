@@ -271,7 +271,6 @@ static int crafted_rarity(const RecipeDef *r, int score)
 int craft_item_level(const RecipeDef *r, int level)
 {
     int cap = 12 + r->skill / 8;
-    level++;
     return level > cap ? cap : level > LEVEL_MAX ? LEVEL_MAX : level;
 }
 

@@ -9,6 +9,7 @@
 typedef enum { PAGE_RECIPES, PAGE_MATS, PAGE_GOODS, PAGE_TRY, PAGE_CRUSH, PAGE_TABS,
                PAGE_DETAIL = PAGE_TABS, PAGE_SLOTS, PAGE_GAME, PAGE_RESULT, PAGE_GIFT } CraftPage;
 
+void craft_panel_reset(void);            // Másik karakter ült le játszani
 void craft_panel_open(int page);
 void craft_panel_gift(int to);          // Ajándék ennek a társnak
 int craft_panel_friend(void);

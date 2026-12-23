@@ -2,9 +2,12 @@
 
 #include <string.h>
 
+#include "beasts.h"
 #include "effects.h"
 #include "gfx.h"
 #include "net_party.h"
+#include "pets.h"
+#include "ride.h"
 #include "world.h"
 
 #define RUN_SPEED  340
@@ -16,8 +19,6 @@
 #define CHARGE_MAX (HOLD_FRAMES + PERFECT_FRAMES + 1)
 #define BODY       FX(0.25)
 
-#define START_LEVEL 10 // Próbaérték, hogy mind a négy képesség nyitva legyen
-
 void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, KoboldLook look)
 {
     memset(hero, 0, sizeof(*hero));
@@ -27,20 +28,7 @@ void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, Kobo
     hero->yaw = yaw;
     hero->look = look;
     hero->progress.class_id = class_id;
-    hero->potions = 5;
     hero->bag_size = BAG_SIZE;
-}
-
-static int next_usable(const Hero *hero, SlotId slot, int after)
-{
-    const ClassDef *cls = content_class(hero->progress.class_id);
-    for (int i = 0; i < content_item_count; i++)
-    {
-        const ItemDef *item = &content_items[i];
-        if (item->slot == slot && item->id > after && class_can_use(cls, item))
-            return item->id;
-    }
-    return 0;
 }
 
 void hero_stats(const Hero *hero, const Item *item, Stats *out)
@@ -59,44 +47,40 @@ static void refresh_stats(Hero *hero)
     fighter_set_stats(&hero->fighter, &stats, hero->progress.level);
 }
 
-void hero_equip_class(Hero *hero, int class_id, Rng *rng)
+_Static_assert(SAVE_BAG == BAG_MAX, "A táska mérete a mentés része");
+
+void hero_load(Hero *hero, const SaveHero *saved)
 {
-    progress_init(&hero->progress, class_id);
-    hero->progress.level = START_LEVEL;
-
-    memset(hero->equipment, 0, sizeof(hero->equipment));
-    for (int slot = 0; slot < SLOT_COUNT; slot++)
-    {
-        int base = next_usable(hero, slot, 0);
-        if (base)
-            item_make(rng, base, (slot + class_id) % 5, START_LEVEL, &hero->equipment[slot]);
-    }
-
-    SkillBook book;
-    skill_defaults(&book, &hero->skills, &hero->progress);
+    const Carry *c = &saved->carry;
+    hero->look = hero_look(saved->look);
+    hero->progress = (Progress){ c->class_id, c->level, c->xp };
+    hero->potions = c->potions;
+    hero->bag_size = saved->bag_size;
+    memcpy(hero->equipment, saved->equipment, sizeof(hero->equipment));
+    memcpy(hero->bag, saved->bag, sizeof(hero->bag));
+    for (int i = 0; i < SKILL_SLOTS; i++)
+        hero->skills.id[i] = c->bar[i];
 
     Stats stats;
     hero_stats(hero, NULL, &stats);
     fighter_init(&hero->fighter, &stats, hero->progress.level);
 }
 
-void hero_fill_bag(Hero *hero, Rng *rng)
+KoboldLook hero_look(int look)
 {
-    memset(hero->bag, 0, sizeof(hero->bag));
-    for (int i = 0; i < 14; i++)
-    {
-        const ItemDef *item = &content_items[rng_range(rng, 0, ITEM_AMULET - 1)];
-        // Az első nyolcat biztosan felveheti.
-        while (i < 8 && !class_can_use(content_class(hero->progress.class_id), item))
-            item = &content_items[rng_range(rng, 0, ITEM_AMULET - 1)];
-        item_make(rng, item->id, i % 5, START_LEVEL, &hero->bag[i]);
-    }
+    return (KoboldLook){ look / 72 % 3, look / 6 % 3, look % 6, look / 18 % 4 };
+}
+
+int hero_item_level(const Item *item)
+{
+    const ItemDef *def = content_item(item->base_id);
+    return def && def->min_level > item->level ? def->min_level : item->level;
 }
 
 bool hero_can_wear(const Hero *hero, const Item *item)
 {
     const ItemDef *def = content_item(item->base_id);
-    return def && def->min_level <= hero->progress.level
+    return def && hero_item_level(item) <= hero->progress.level
            && class_can_use(content_class(hero->progress.class_id), def);
 }
 
@@ -216,6 +200,11 @@ static int attack(Hero *hero, const Input *input)
 
 int hero_update(Hero *hero, const Input *input, const Camera *camera)
 {
+    if (hero->mount)
+    {
+        ride_update(hero, input, camera);
+        return -1;
+    }
     KoboldPose *pose = &hero->pose;
     int right = !!(input->held & KEY_RIGHT) - !!(input->held & KEY_LEFT);
     int forward = !!(input->held & KEY_UP) - !!(input->held & KEY_DOWN);
@@ -313,13 +302,24 @@ void hero_update_body(Hero *hero, int frame)
     }
 }
 
+static void draw_rider(const Hero *hero, int frame)
+{
+    int32_t y = hero->y + mount_def(hero->mount)->seat * FX_ONE / 32;
+    // Ügetve dobál, repülve lassan ring.
+    y += hero->aloft ? sinLerp(frame * 750 & 32767) / 24 : fx_mul(sinLerp(hero->pose.stride * 2), hero->pose.moving * 6);
+    beast_draw(PET_BYTE(hero->mount, 0), hero->x, y - mount_def(hero->mount)->seat * FX_ONE / 32, hero->z, hero->yaw,
+               hero->pose.stride, hero->pose.moving, hero->aloft, frame);
+    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
+    kobold_draw(&hero->look, hero->equipment, &hero->pose, hero->x, y - FX(0.2), hero->z, hero->yaw, frame);
+}
+
 void hero_draw(const Hero *hero, int frame)
 {
     // Árnyék a talajon, hogy ugrásnál látszódjon, hova érkezik.
     int32_t ground = world_height(hero->x, hero->z) + 80;
     if (!hero->pose.swimming)
     {
-        v16 x = VIEW_X(hero->x), y = VIEW_Y(ground), z = VIEW_Z(hero->z), s = FX(0.16);
+        v16 x = VIEW_X(hero->x), y = VIEW_Y(ground), z = VIEW_Z(hero->z), s = hero->mount ? FX(0.36) : FX(0.16);
         glPolyFmt(POLY_ALPHA(12) | POLY_CULL_NONE | POLY_ID(9) | POLY_FOG);
         glBegin(GL_QUADS);
         glColor(0);
@@ -334,6 +334,11 @@ void hero_draw(const Hero *hero, int frame)
         glEnd();
     }
 
+    if (hero->mount)
+    {
+        draw_rider(hero, frame);
+        return;
+    }
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
     if (hero->trip != G_GIANT)
     {

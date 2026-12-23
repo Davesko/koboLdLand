@@ -7,6 +7,7 @@
 #include "input.h"
 #include "kobold.h"
 #include "camera.h"
+#include "save.h"
 #include "skills.h"
 
 #define BAG_SIZE    20 // Egy lapnyi, ennyivel indul
@@ -25,6 +26,11 @@ typedef struct
     uint8_t dash;        // Roham vagy szökkenés hátralévő képkockái
     int32_t dash_x, dash_z;
 
+    uint8_t mount;     // Amin ül: MOUNT_ vagy 0, lásd ride.h
+    bool aloft;        // Repül vele
+    uint8_t climb;     // Felszállás hátralévő képkockái
+    int16_t gallop;
+
     KoboldLook look;
     Item equipment[SLOT_COUNT];
     Item bag[BAG_MAX];
@@ -39,11 +45,11 @@ typedef struct
 } Hero;
 
 void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, KoboldLook look);
-// Új kaszt: kezdő felszerelés, képességek, teli élet és füst. A táska marad.
-void hero_equip_class(Hero *hero, int class_id, Rng *rng);
-void hero_fill_bag(Hero *hero, Rng *rng); // Próbatárgyak, amíg nincs loot
+void hero_load(Hero *hero, const SaveHero *saved); // Mentett felszerelés, táska, szint
+KoboldLook hero_look(int look); // A csomagban és a mentésben egy szám
 
 // Egy táskahely tárgya a viselt helyére kerül, a régi vissza a táskába.
+int hero_item_level(const Item *item); // Ettől a szinttől viselhető
 bool hero_can_wear(const Hero *hero, const Item *item);
 bool hero_wear(Hero *hero, int bag_index);
 bool hero_take_off(Hero *hero, SlotId slot); // Hamis, ha tele a táska

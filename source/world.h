@@ -76,6 +76,19 @@ typedef enum
     PROP_BAR, PROP_BOOKS, PROP_HEARTH, PROP_CHANDELIER, PROP_ALTAR, PROP_PEW,
     PROP_COLUMN, PROP_ROULETTE, PROP_SLOTS, PROP_CURTAIN, PROP_STOOL, PROP_PLANT,
     PROP_ANVIL, PROP_TELESCOPE, PROP_CART, PROP_BED, PROP_RUG, PROP_TUB,
+    PROP_CAVE_WALL,  // Barlangfal: csak a szabad oldalai látszanak
+    PROP_PALM, PROP_CACTUS, PROP_GOLD_TREE,
+    PROP_GIANT_TREE, // 5x5
+    PROP_PYRAMID,    // 9x9, hordókból
+    PROP_GLOW_SHROOM, PROP_STALAGMITE,
+    PROP_CAVE_MOUTH, // 3x3, a kapuhely tőle két mezővel délre van
+    PROP_TEMPLE,     // 5x5
+    PROP_PALACE,     // 7x7
+    PROP_MUD_HOUSE, PROP_MENHIR,
+    PROP_COLOSSUS,   // Kőből faragott óriásliba
+    PROP_TRAP_FLOWER,
+    PROP_CHEST,      // Rejtett láda, a chests modul rajzolja
+    PROP_CORAL, PROP_KELP,
     PROP_COUNT
 } PropId;
 
@@ -83,8 +96,12 @@ typedef struct
 {
     int16_t cx, cz;
     bool loaded;
+    uint8_t water; // 0: száraz, 1: vegyes, 2: csupa víz
     uint8_t ground[CHUNK_CELLS][CHUNK_CELLS]; // [z][x]
     uint8_t prop[CHUNK_CELLS][CHUNK_CELLS];
+    uint8_t cut[CHUNK_CELLS][CHUNK_CELLS];  // 0, vagy 1 + sarok (ÉK, DK, DNy, ÉNy) + 4 * a másik talaj
+    uint8_t wet[CHUNK_CELLS]; // Soronként nyolc bit: vízfelszín kell fölé
+    uint8_t bare[CHUNK_CELLS][CHUNK_CELLS]; // Barlangfal szabad oldalai: É, K, D, Ny bit
     int16_t height[CHUNK_CELLS + 1][CHUNK_CELLS + 1]; // Sarkonként
     uint8_t shade[CHUNK_CELLS + 1][CHUNK_CELLS + 1];  // 0-31
 } Chunk;
@@ -96,16 +113,22 @@ int world_depth(void);
 
 // Képkockánként egyszer. Legfeljebb budget darabot bont ki, a közelit előbb.
 // Visszaadja, hány darab hiányzik még.
+#define WORLD_ALL 81 // Ennyi darab a teljes környék
 int world_stream(int32_t x, int32_t z, int budget);
 const Chunk *world_chunk(int cx, int cz); // NULL, ha nincs betöltve
 
 GroundId world_ground(int cell_x, int cell_z);
 PropId world_prop(int cell_x, int cell_z);
+bool world_tall(PropId prop); // Fal vagy ház: a kamera nem mehet át rajta
+// Meddig szabad a kilátás a dir irányba (egységvektor), legfeljebb length.
+int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length);
+bool world_blocks(PropId prop, int dx, int dz); // A közepétől ennyi mezőre állva útban van-e
 int world_prop_half(PropId prop); // Ennyi mezőt foglal a közepétől minden irányban
 const char *world_place_name(int cell_x, int cell_z);
 
 int32_t world_height(int32_t x, int32_t z); // A járható felszín
 void world_push_out(int32_t *x, int32_t *z, int32_t radius); // Tárgyakból kitol
+void world_keep_in(int32_t *x, int32_t *z); // Csak a világ széle állítja meg
 bool world_find_target(int32_t x, int32_t z, int32_t range, int32_t *tx, int32_t *tz);
 
 #endif

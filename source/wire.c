@@ -35,6 +35,11 @@ static void move(HostPacket *view, int part, uint8_t *wire, bool pack)
         copy(&wire, &view->craft, sizeof(view->craft), pack);
 }
 
+uint8_t wire_tag(uint32_t id)
+{
+    return id ? id % 255 + 1 : 0;
+}
+
 int wire_turn(int turn)
 {
     turn %= 10;
@@ -46,6 +51,8 @@ void wire_pack(const HostPacket *view, int part, WirePacket *out)
     memset(out, 0, sizeof(*out));
     out->sequence = view->sequence;
     out->part = part;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        out->who[i] = wire_tag(view->players[i].id);
     move((HostPacket *)view, part, out->data, true);
 }
 

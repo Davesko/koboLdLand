@@ -1,0 +1,306 @@
+// A mentés: oda-vissza, sérülés, áramszünet írás közben, más változat, törlés,
+// nevek. Futtatás: make test
+
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#include "names.h"
+#include "save.h"
+
+static char folder[] = "/tmp/kobXXXXXX";
+
+static char *path(const char *file)
+{
+    static char out[64];
+    snprintf(out, sizeof(out), "%s/%s", folder, file);
+    return out;
+}
+
+static int size_of(const char *file)
+{
+    FILE *f = fopen(path(file), "rb");
+    if (!f)
+        return -1;
+    fseek(f, 0, SEEK_END);
+    int size = ftell(f);
+    fclose(f);
+    return size;
+}
+
+static void poke(const char *file, int at, int value)
+{
+    FILE *f = fopen(path(file), "r+b");
+    assert(f);
+    fseek(f, at, SEEK_SET);
+    fputc(value, f);
+    fclose(f);
+}
+
+static SaveHero kobold(const char *name, int class_id, int level)
+{
+    SaveHero h;
+    char text[NAME_LEN];
+    name_from(name, text);
+    save_new(&h, text, class_id, 0, 100);
+    h.carry = carry_new(class_id, level);
+    return h;
+}
+
+static void test_names(void)
+{
+    char name[NAME_LEN], text[NAME_TEXT];
+    name_from("Őűáéíóöü és még", name);
+    name_text(name, text);
+    assert(!strcmp(text, "Őűáéíóöü"));
+    char low[NAME_LEN];
+    name_from("őŰÁÉÍÓÖÜ", low);
+    assert(name_same(name, low) && name_same(low, name));
+    name_from("Őű", low);
+    assert(!name_same(name, low));
+    Rng rng;
+    rng_init(&rng, 3);
+    for (int i = 0; i < 500; i++)
+    {
+        char before[NAME_LEN];
+        memcpy(before, name, NAME_LEN);
+        name_random(&rng, name);
+        name_text(name, text);
+        assert(!name_same(before, name) && text[0] && !strchr(text, '?'));
+    }
+    // Másik konzolról szemét is jöhet
+    for (int i = 0; i < 256; i++)
+    {
+        memset(name, i, NAME_LEN);
+        name_text(name, text);
+        assert(strlen(text) < NAME_TEXT);
+    }
+}
+
+static void test_start(void)
+{
+    for (int c = 0; c < content_class_count; c++)
+    {
+        SaveHero h = kobold("Zokni", content_classes[c].id, 1);
+        save_write(0, &h);
+        const SaveHero *s = save_hero(0);
+        assert(s->carry.level == 1 && s->carry.bar[0] && !s->carry.bar[1]);
+        assert(!save_delete(0) == false);
+        save_new(&h, "Kobold\0", content_classes[c].id, ITEM_SWORD, 0);
+        assert(item_valid(&h.equipment[SLOT_WEAPON]) && item_valid(&h.equipment[SLOT_BODY])
+               && item_valid(&h.equipment[SLOT_LEGS]) && !h.bag[0].base_id);
+    }
+}
+
+static void test_round(void)
+{
+    assert(save_open(folder) && save_ready() && !save_count() && save_free() == 0);
+    SaveHero h = kobold("Böffő", CLASS_MAGE, 14);
+    h.carry.garas = 312;
+    h.carry.xp = 77;
+    h.carry.bond = 40;
+    h.carry.journal.stage[LINE_MAIN] = 3;
+    h.heard = 0x123456789abcull;
+    h.x = 123;
+    h.z = 45;
+    craft_choose(&h.craft, PROF_COOK);
+    h.craft.skill = 80;
+    h.craft.rank = 1;
+    craft_add(&h.craft, MAT_COPPER, 7);
+    Rng rng;
+    rng_init(&rng, 5);
+    for (int i = 0; i < SAVE_BAG; i++)
+        item_make(&rng, content_items[i].id, i % 5, 1 + i, &h.bag[i]);
+    h.bag_size = 40;
+    h.mounts = 1 << 7 | 1 << 2; // Hátasok és kísérők
+    h.pets = 1 << 5;
+    h.mount = 7;
+    h.pet = 5;
+    item_make(&rng, ITEM_STAFF, 2, 9, &h.equipment[SLOT_WEAPON]);
+    assert(save_write(2, &h));
+    item_make(&rng, ITEM_RING, 3, 9, &save_chest()[39]);
+    assert(save_chest_write());
+    Item ring = save_chest()[39];
+
+    assert(save_open(folder) && save_count() == 1 && save_state(2) == SAVE_OK && save_free() == 0);
+    assert(!memcmp(save_hero(2), &h, sizeof(h)));
+    assert(!memcmp(&save_chest()[39], &ring, sizeof(ring)) && !save_chest()[0].base_id);
+
+    // Felváltva írja a két példányt, és mindig az újabb él.
+    for (int i = 0; i < 5; i++)
+    {
+        h.carry.garas = 400 + i;
+        assert(save_write(2, &h) && save_open(folder) && save_hero(2)->carry.garas == 400 + i);
+    }
+    assert(size_of("kobold3a.sav") == size_of("kobold3b.sav") && size_of("kobold3a.sav") > 1000);
+}
+
+// Írás közben elmegy az áram: a félig írt példány helyett az előző él.
+static void test_power(void)
+{
+    static const char *const names[] = { "kobold3a.sav", "kobold3b.sav" };
+    SaveHero h = *save_hero(2);
+    for (int cut = 0; cut < 2 * 1152; cut += 61)
+    {
+        int before = save_hero(2)->carry.garas;
+        char old[2][2048];
+        int size = size_of(names[0]);
+        for (int k = 0; k < 2; k++)
+        {
+            FILE *f = fopen(path(names[k]), "rb");
+            assert(fread(old[k], 1, size, f) == (size_t)size);
+            fclose(f);
+        }
+        h.carry.garas = before + 1;
+        memset(h.bag, 0, cut % 7 * sizeof(Item));
+        assert(save_write(2, &h));
+        // Melyik változott? Annak a vége legyen még a régi.
+        for (int k = 0; k < 2; k++)
+        {
+            char now[2048];
+            FILE *f = fopen(path(names[k]), "r+b");
+            assert(fread(now, 1, size, f) == (size_t)size);
+            if (memcmp(now, old[k], size))
+            {
+                int at = cut % size;
+                fseek(f, at, SEEK_SET);
+                fwrite(old[k] + at, 1, size - at, f);
+            }
+            fclose(f);
+        }
+        assert(save_open(folder) && save_state(2) == SAVE_OK);
+        assert(save_hero(2)->carry.garas == before || save_hero(2)->carry.garas == before + 1);
+        h = *save_hero(2);
+        // Utána is lehet menteni.
+        h.carry.garas = before + 1;
+        assert(save_write(2, &h) && save_open(folder) && save_hero(2)->carry.garas == before + 1);
+        h = *save_hero(2);
+    }
+}
+
+static void test_broken(void)
+{
+    // Mindkét példány sérült: nem tűnik el csendben, és nem is írható felül.
+    SaveHero h = *save_hero(2);
+    poke("kobold3a.sav", 300, 0x5a);
+    poke("kobold3a.sav", 301, 0xa5);
+    poke("kobold3b.sav", 300, 0x5a);
+    poke("kobold3b.sav", 301, 0xa5);
+    assert(save_open(folder) && save_state(2) == SAVE_BROKEN && save_count() == 1);
+    assert(save_hero(2)->name[0] && !save_write(2, &h));
+    assert(save_delete(2) && save_state(2) == SAVE_EMPTY && size_of("kobold3a.sav") < 0);
+    assert(save_write(2, &h) && save_open(folder) && save_state(2) == SAVE_OK);
+
+    // Újabb játékváltozaté: nem nyúlunk hozzá.
+    poke("kobold3a.sav", 4, SAVE_VERSION + 1);
+    assert(save_open(folder) && save_state(2) == SAVE_NEWER && !save_write(2, &h));
+    assert(save_delete(2));
+
+    // Csonka és üres fájl
+    assert(save_write(2, &h) && !truncate(path("kobold3a.sav"), 700));
+    assert(save_open(folder) && save_state(2) == SAVE_BROKEN);
+    assert(!truncate(path("kobold3a.sav"), 0) && save_open(folder) && save_state(2) == SAVE_BROKEN);
+    assert(save_delete(2) && !save_count());
+
+    // A sérült ládát nem lehet törölni: üresen indul újra, de használható.
+    poke("lada_a.sav", 60, 0x77);
+    poke("lada_a.sav", 61, 0x13);
+    assert(save_open(folder) && save_chest_ok() && !save_chest()[39].base_id);
+    assert(save_chest_write() && save_open(folder) && save_chest_ok());
+    poke("lada_a.sav", 4, SAVE_VERSION + 1);
+    assert(save_open(folder) && !save_chest_ok() && !save_chest_write());
+}
+
+// Ép fájl, de lehetetlen értékek: mindent rendbe tesz, nem omlik össze.
+static void test_clean(void)
+{
+    Rng rng;
+    rng_init(&rng, 99);
+    for (int run = 0; run < 3000; run++)
+    {
+        SaveHero h = kobold("Retek", 1 + run % 6, 1 + run % 50);
+        for (int k = 0; k < 30; k++)
+            ((uint8_t *)&h)[rng_range(&rng, 8, sizeof(h) - 1)] = rng_next(&rng);
+        h.carry.class_id = 1 + run % 6;
+        if (run % 40)
+        {
+            Carry c = h.carry;
+            carry_clean(&c, 1 + run % 6);
+            Carry again = c;
+            carry_clean(&again, 1 + run % 6);
+            assert(!memcmp(&c, &again, sizeof(c)));
+            assert(c.level >= 1 && c.level <= LEVEL_MAX && (c.level == LEVEL_MAX || c.xp < xp_to_next(c.level)));
+            continue;
+        }
+        assert(save_write(1, &h) && save_open(folder) && save_state(1) == SAVE_OK);
+        const SaveHero *s = save_hero(1);
+        assert(s->bag_size >= 20 && s->bag_size <= 40 && s->equipment[SLOT_WEAPON].base_id);
+        for (int i = 0; i < SAVE_BAG; i++)
+            assert(!s->bag[i].base_id || item_valid(&s->bag[i]));
+        assert(s->craft.prof < PROF_COUNT && s->craft.skill <= SKILL_CAP);
+    }
+    assert(save_delete(1));
+}
+
+static void test_pieces(void)
+{
+    Carry c = carry_new(CLASS_ROGUE, 22), got;
+    c.garas = 555;
+    Item worn[SLOT_COUNT] = { 0 }, seen[SLOT_COUNT];
+    Rng rng;
+    rng_init(&rng, 1);
+    item_make(&rng, ITEM_LEATHER_BODY, 3, 9, &worn[SLOT_BODY]);
+    uint8_t wire[PIECE * PIECES];
+    // Minden n. csomag ér csak oda: így is összeáll.
+    for (int every = 1; every <= 6; every++)
+    {
+        PieceBox box = { 0 };
+        bool done = false, looks = false;
+        for (int k = 0; k < PIECES * 7 && !(done && looks); k += every)
+        {
+            carry_pack(&c, worn, wire);
+            piece_add(&box, k % PIECES, wire + k % PIECES * PIECE);
+            done |= piece_carry(&box, &got);
+            looks |= piece_worn(&box, seen);
+        }
+        assert(done && looks && !memcmp(&got, &c, sizeof(c)));
+        assert(seen[SLOT_BODY].base_id == ITEM_LEATHER_BODY && seen[SLOT_BODY].rarity == 3 && !seen[SLOT_HEAD].base_id);
+    }
+    // Két állapot keveréke nem megy át.
+    PieceBox box = { 0 };
+    for (int k = 0; k < PIECE_WORN; k++)
+    {
+        c.garas = k < 1 ? 1 : 2;
+        c.xp = k < 1 ? 5 : 900000;
+        carry_pack(&c, worn, wire);
+        piece_add(&box, k, wire + k * PIECE);
+    }
+    assert(!piece_carry(&box, &got) && !box.have);
+}
+
+int main(void)
+{
+    // Kártya nélkül a memóriában él.
+    assert(!save_open(NULL) && !save_ready());
+    test_names();
+    test_start();
+    SaveHero h = kobold("Hurka", CLASS_WARRIOR, 3);
+    assert(!save_write(0, &h) && save_state(0) == SAVE_OK && save_hero(0)->carry.level == 3);
+    assert(!save_open("/nincs/ilyen/mappa") && !save_count());
+
+    assert(mkdtemp(folder));
+    test_round();
+    test_power();
+    test_broken();
+    test_clean();
+    test_pieces();
+    char command[64];
+    unlink(path("lada_a.sav"));
+    unlink(path("lada_b.sav"));
+    snprintf(command, sizeof(command), "%s", folder);
+    assert(!rmdir(command));
+    puts("Mentés: minden rendben");
+    return 0;
+}

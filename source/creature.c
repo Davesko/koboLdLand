@@ -241,6 +241,97 @@ static void stub_golem(bool warning, int frame)
     eyes(5, 42, 12, 2, warning ? RED : RGB15(31, 17, 3));
 }
 
+static void stump(bool warning, int frame)
+{
+    int step = sinLerp((frame * 1300) & 32767) * 4 / FX_ONE;
+    rgb bark = warning ? RGB15(30, 20, 8) : RGB15(22, 15, 10);
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 6, 0, i * step, 4, 8, 4, 26, bark);
+        plain(i * 16, 14, 4 + i * step, 4, 4, 9, 14, bark); // Ágkar
+        plain(i * 8, 32, 0, 2, 10, 2, 8, bark);
+    }
+    gfx_box(&(Box){ 0, 7, 0, 12, 22, 11, 28, TILE_BARK, TILE_BARK, TILE_LOG }, warning ? RGB15(31, 22, 9) : WHITE);
+    gfx_box(&(Box){ 0, 29, 0, 14, 6, 13, 20, TILE_STRAW, TILE_STRAW, TILE_STRAW }, RGB15(31, 17, 4));
+    plain(0, 12, 11, 6, 3, 1, 32, RGB15(4, 2, 2));
+    eyes(5, 20, 11, 2, warning ? RED : YELLOW);
+}
+
+static void scorpion(bool warning, int frame)
+{
+    int step = sinLerp((frame * 1700) & 32767) * 3 / FX_ONE;
+    rgb shell = warning ? RGB15(31, 18, 6) : RGB15(27, 17, 8), dark = gfx_mix(shell, 0, 9);
+    plain(0, 4, 0, 10, 8, 14, 24, shell);
+    for (int i = -1; i <= 1; i += 2)
+    {
+        for (int k = 0; k < 3; k++)
+            plain(i * 14, 0, (k - 1) * 8 + (k & 1 ? step : -step), 6, 5, 1, 20, dark);
+        plain(i * 11, 5, 18, 3, 4, 8, 28, dark);
+        plain(i * 12, 4, 27, 5, 7, 5, 14, shell); // Olló
+    }
+    // A farok ívben a feje fölé hajlik, ütés előtt hátrahúzza.
+    int back = warning ? 4 : 0;
+    plain(0, 8, -16, 4, 9, 4, 28, shell);
+    plain(0, 16, -20, 4, 9, 4, 28, shell);
+    plain(0, 24, -17 - back, 3, 6, 6, 28, shell);
+    gfx_glow(true);
+    plain(0, 24, -8 - back, 2, 4, 4, 6, warning ? RED : RGB15(20, 31, 6));
+    gfx_glow(false);
+    eyes(4, 9, 14, 1, warning ? RED : RGB15(4, 2, 2));
+}
+
+static void puffer(bool warning, int frame)
+{
+    // Ütés előtt felfújja magát.
+    int puff = warning ? 6 : sinLerp((frame * 350) & 32767) * 2 / FX_ONE;
+    rgb skin = warning ? RGB15(31, 17, 21) : RGB15(27, 24, 17);
+    for (int i = -1; i <= 1; i += 2)
+        plain(i * 6, 0, 2, 4, 5, 6, 28, RGB15(17, 13, 10));
+    gfx_box(&(Box){ 0, 4, 0, 14 + puff, 17 + puff, 14 + puff, 24, TILE_CAP, TILE_CAP, TILE_CAP }, skin);
+    plain(0, 20 + puff, 0, 6, 4, 6, 20, RGB15(10, 6, 9));
+    plain(0, 9, 14 + puff, 5, 2, 1, 32, RGB15(5, 2, 3));
+    eyes(6, 14, 14 + puff, 2, warning ? RED : RGB15(4, 6, 4));
+}
+
+static void bat(bool warning, int frame)
+{
+    int flap = sinLerp((frame * 1900) & 32767) * 3200 / FX_ONE, hover = sinLerp((frame * 500) & 32767) * 3 / FX_ONE;
+    rgb fur = warning ? RGB15(29, 15, 9) : RGB15(15, 10, 17);
+    glTranslatef32(0, (22 + hover) * UNIT, 0);
+    plain(0, 0, 0, 7, 11, 7, 24, fur);
+    plain(0, 9, 6, 6, 8, 6, 26, fur);
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 4, 16, 5, 2, 8, 2, 0, fur);
+        glPushMatrix();
+        glTranslatef32(i * 6 * UNIT, 8 * UNIT, 0);
+        glRotateZi(i * flap);
+        plain(i * 13, 0, -2, 12, 1, 8, 30, gfx_mix(fur, RGB15(20, 6, 10), 12));
+        glPopMatrix(1);
+    }
+    eyes(3, 12, 12, 1, warning ? RED : YELLOW);
+}
+
+static void angler(bool warning, int frame)
+{
+    int sway = sinLerp((frame * 700) & 32767) * 5 / FX_ONE, hover = sinLerp((frame * 300) & 32767) * 4 / FX_ONE;
+    rgb skin = warning ? RGB15(30, 16, 10) : RGB15(9, 14, 20), dark = gfx_mix(skin, 0, 10);
+    glTranslatef32(0, (14 + hover) * UNIT, 0);
+    plain(0, 0, 0, 11, 18, 14, 24, skin);
+    plain(0, -2, 10, 10, 6, 10, 28, dark);
+    plain(sway, 5, -19, 2, 9, 7, 40, dark);
+    for (int i = -3; i <= 3; i += 2)
+        plain(i * 3, 4, 19, 1, 5, 1, 8, WHITE);
+    for (int i = -1; i <= 1; i += 2)
+        plain(i * 13, 6, -2, 4, 2, 6, 14, dark);
+    plain(0, 17, 6, 1, 12, 1, 32, dark);
+    plain(0, 28, 12, 1, 1, 7, 32, dark);
+    gfx_glow(true);
+    plain(0, 21, 19, 4, 7, 4, 10, warning ? RED : RGB15(20, 31, 24));
+    gfx_glow(false);
+    eyes(7, 11, 14, 2, warning ? RED : WHITE);
+}
+
 // Az életcsíkja magassága.
 static int bar_height(int kind)
 {
@@ -257,6 +348,9 @@ static int bar_height(int kind)
         case MOB_MAGMA: return 38;
         case MOB_WISP: return 46;
         case MOB_WILD_PIANO: case MOB_STUB: return 66;
+        case MOB_STUMP: return 40;
+        case MOB_SCORPION: case MOB_PUFFER: return 34;
+        case MOB_BAT: case MOB_ANGLER: return 52;
         default: return boss_kind(kind) ? hall_boss_height(kind) : 24;
     }
 }
@@ -281,6 +375,11 @@ static void resident_draw(int kind, bool warning, int frame)
         case MOB_WISP:       wisp(warning, frame); break;
         case MOB_WILD_PIANO: wild_piano(warning, frame); break;
         case MOB_STUB:       stub_golem(warning, frame); break;
+        case MOB_STUMP:      stump(warning, frame); break;
+        case MOB_SCORPION:   scorpion(warning, frame); break;
+        case MOB_PUFFER:     puffer(warning, frame); break;
+        case MOB_BAT:        bat(warning, frame); break;
+        case MOB_ANGLER:     angler(warning, frame); break;
         default:             slime(warning, frame); break;
     }
 }

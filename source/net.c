@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "pets.h"
 #include "wire.h"
 #include <stdio.h>
 
@@ -58,32 +59,66 @@ static int gift_frames;    // Addig küldöm, hogy biztosan odaérjen
 static NetParty party;
 static uint32_t displayed[NET_MAX_PLAYERS];
 static uint16_t displayed_zone;
+static Carry mine;             // Az állásom, ahogy a gazda utoljára visszaigazolta
+static uint32_t seed;
+static Item worn[SLOT_COUNT];  // Amit viselek
+static uint8_t next_part;
+static struct                  // A társak külseje a darabjaikból
+{
+    uint32_t id;
+    PieceBox box;
+    Item worn[SLOT_COUNT];
+} looks[NET_MAX_PLAYERS];
 
 const HostPacket *net_party(void)
 {
     return &party.view;
 }
 
-void net_character(int class_id, int weapon, int look)
+const Carry *net_carry(void) { return &mine; }
+const Item *net_worn(int slot) { return looks[slot].worn; }
+
+// Tiszta lap: a gazda szabályai velem kezdődnek, a mostani állásommal.
+static void begin_party(uint32_t start)
 {
-    me.class_id = class_id;
-    me.weapon = weapon;
-    me.revision = me.quality = 0;
-    me.hand=(Item){0};
+    party_init(&party, start);
+    party_welcome(&party, local_slot, &mine);
+}
+
+void net_character(const char name[8], int look, const Item *weapon, const Carry *carry, uint32_t start)
+{
+    mine = *carry;
+    seed = start;
+    me.class_id = carry->class_id;
+    me.weapon = weapon->base_id;
+    me.quality = weapon->rarity;
+    me.hand = weapon_hand = *weapon;
     me.look = look;
     me.zone = 2;
+    memcpy(me.name, name, sizeof(me.name));
     if (state == NET_OFF)
     {
         me.pet = 0;
         me.id = 1;
-        strcpy(me.name, "Kobold");
-        party_init(&party, 1);
+        begin_party(seed);
     }
+}
+
+// Minden válaszban elmegy a karakterem egy darabja. Körönként új pillanatkép.
+static void next_piece(void)
+{
+    static uint8_t pieces[PIECE * PIECES];
+    if (!next_part)
+        carry_pack(&mine, worn, pieces);
+    me.part = next_part;
+    memcpy(me.piece, pieces + PIECE * next_part, PIECE);
+    next_part = (next_part + 1) % PIECES;
 }
 
 void net_gear(const Item *items, bool swapped)
 {
     Stats gear={0};
+    memcpy(worn,items,sizeof(worn));
     me.ring=items[SLOT_RING].base_id;
     me.amulet=items[SLOT_AMULET].base_id;
     for (int i=1;i<SLOT_COUNT;i++) item_add_stats(&items[i], &gear);
@@ -135,7 +170,12 @@ bool net_give(const Item *item, int to)
     return true;
 }
 
-void net_controls(int action, bool toggle_pet, bool change_zone)
+void net_pets(int mount, int pet)
+{
+    me.pet = PET_BYTE(mount, pet);
+}
+
+void net_controls(int action, bool change_zone)
 {
     // A művelet és az ajándék együtt utazik, addig más nem írhatja felül.
     if (gift_frames && --gift_frames == 0)
@@ -152,8 +192,6 @@ void net_controls(int action, bool toggle_pet, bool change_zone)
         me.action = action;
         ++me.attack;
     }
-    if (toggle_pet)
-        me.pet ^= 1;
     if (change_zone && (state == NET_HOSTING || state == NET_OFF))
         me.zone = me.zone == 1 ? 2 : 1;
 }
@@ -214,13 +252,17 @@ static void reset_session(void)
 
     me.attack = me.pet = me.sequence = 0;
     me.zone = 2;
-    party_init(&party, me.id);
+    me.hand = weapon_hand;
+    swap_waits = false;
+    next_part = 0;
+    local_slot = 0;
+    begin_party(me.id ^ seed);
+    memset(looks, 0, sizeof(looks));
     memset(displayed, 0, sizeof(displayed));
     memset(known, 0, sizeof(known));
     memset(peers, 0, sizeof(peers));
     memset(&stats, 0, sizeof(stats));
     session_frames = 0;
-    local_slot = 0;
 }
 
 static void radio_off(void)
@@ -313,8 +355,7 @@ static void read_local_id(void)
     if (me.id == 0)
         me.id = 1;
 
-    snprintf(me.name, sizeof(me.name), "K%06X", (unsigned)(me.id & 0xffffff));
-    party_init(&party, me.id);
+    begin_party(me.id ^ seed);
 }
 
 static void update_starting(void)
@@ -432,8 +473,8 @@ static bool take_parts(void)
             local_slot = my_slot;
             memcpy(known, view.players, sizeof(known));
         }
-        else if (!(parts_seen & BIT(0)))
-            continue;
+        else if (!(parts_seen & BIT(0)) || parts[part].who[local_slot] != wire_tag(me.id))
+            continue; // Ha a gazda épp nem lát minket, a mi helyünkön nullák állnak
         if (!wire_unpack(&parts[part], &party.view))
             continue;
         last[part] = parts[part].sequence;
@@ -534,7 +575,9 @@ static void update_client(void)
     if (peers[0].silence > PEER_TIMEOUT)
     {
         radio_off();
-        party_init(&party, me.id);
+        me.hand = weapon_hand;
+        gift_frames = 0;
+        begin_party(me.id ^ seed); // Egyedül folytatja, ahol a gazdánál tartott
         set_state(NET_LOST);
     }
 }
@@ -573,7 +616,11 @@ void net_update(void)
             // A gazda csak a válaszunkból ismer meg minket.
             if (state == NET_JOINING
                 && Wifi_AssocStatus() == ASSOCSTATUS_ASSOCIATED)
+            {
+                ++me.sequence; // Enélkül a gazda réginek venné a következő darabot
+                next_piece();
                 Wifi_MultiplayerClientReplyTxFrame(&me, sizeof(me));
+            }
             break;
         case NET_CONNECTED:
             update_client();
@@ -586,6 +633,33 @@ void net_update(void)
         update_stats();
 }
 
+static void host_tick(void)
+{
+    // Ha bármiért kiestem a saját játékomból, ugyanazzal az állással térek vissza.
+    if (!party.view.players[local_slot].id)
+        party_welcome(&party, local_slot, &mine);
+    party_tick(&party, known);
+}
+
+static void remember(void)
+{
+    Carry now;
+    if (party.view.players[local_slot].id == me.id && party_carry(&party.view, local_slot, &now)
+        && now.class_id == mine.class_id)
+        mine = now;
+}
+
+static void see(int slot, const PlayerPacket *remote)
+{
+    if (looks[slot].id != remote->id)
+    {
+        memset(&looks[slot], 0, sizeof(looks[slot]));
+        looks[slot].id = remote->id;
+    }
+    piece_add(&looks[slot].box, remote->part, remote->piece);
+    piece_worn(&looks[slot].box, looks[slot].worn);
+}
+
 uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
 {
     uint32_t mask = BIT(local_slot);
@@ -596,7 +670,8 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
         me.y = positions[local_slot].y;
         memset(known, 0, sizeof(known));
         known[local_slot] = me;
-        party_tick(&party, known);
+        host_tick();
+        remember();
         return mask;
     }
     if (state != NET_HOSTING && state != NET_CONNECTED)
@@ -605,10 +680,12 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
     ++me.sequence;
     me.x = positions[local_slot].x;
     me.y = positions[local_slot].y;
+    next_piece();
     known[local_slot] = me;
 
     if (state == NET_HOSTING)
-        party_tick(&party, known);
+        host_tick();
+    remember();
 
     for (int slot = 0; slot < NET_MAX_PLAYERS; slot++)
     {
@@ -622,6 +699,7 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
         positions[slot].x = snap ? remote->x : party_smooth(positions[slot].x, remote->x);
         positions[slot].y = snap ? remote->y : party_smooth(positions[slot].y, remote->y);
         displayed[slot] = remote->id;
+        see(slot, remote);
         mask |= BIT(slot);
     }
     displayed_zone = party.view.zone;

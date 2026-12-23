@@ -172,6 +172,19 @@ void effects_update(int32_t x, int32_t z, int frame)
                 if(frame%15==0) smoke(px,y+200,pz,RGB15(24,19,29),900);
                 else spawn((Particle){px,y+FX(0.4),pz,0,40,0,170,0,110,0,SPARK,RGB15(25,17,31)});
                 break;
+            case MOOD_GOLD: // Hulló levél
+                spawn((Particle){px,y+FX(3),pz,40+spread(30),-70,spread(40),330,0,130,0,SPARK,frame&8?RGB15(31,17,3):RGB15(31,25,5)});
+                break;
+            case MOOD_DESERT: // Homokfúvás
+                spawn((Particle){px,y+FX(0.3)+spread(FX(0.3)),pz,190,8,30,230,0,60,0,SPARK,RGB15(31,27,18)});
+                break;
+            case MOOD_JUNGLE: case MOOD_DEEP: // Lebegő spóra
+                spawn((Particle){px,y+FX(1)+spread(FX(0.8)),pz,spread(20),14,spread(20),200,0,120,0,SPARK,
+                                 at==MOOD_DEEP?RGB15(10,27,28):RGB15(18,31,17)});
+                break;
+            case MOOD_ABYSS: // Buborék
+                spawn((Particle){px,y+FX(0.2),pz,spread(20),75,spread(20),250,0,110,0,SPARK,RGB15(21,30,31)});
+                break;
             case MOOD_ASHTRAY: // Hulló hamu
                 if(frame%10) spawn((Particle){px,y+FX(3.2),pz,18,-70,9,210,0,130,0,SPARK,RGB15(17,15,15)});
                 // fallthrough

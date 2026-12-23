@@ -44,7 +44,7 @@ int boss_cart_y(int cart)
 static bool fighting(const NetParty *p, int i)
 {
     const PlayerPacket *a = &p->view.players[i];
-    return a->id && a->zone == p->view.zone && fighter_alive(&p->heroes[i])
+    return a->id && a->zone == p->view.zone && fighter_alive(&p->heroes[i]) && !party_aloft(p, i)
            && distance2(a->x, a->y, BOSS_HOME_X, BOSS_HOME_Y) <= LEASH * LEASH;
 }
 
@@ -64,13 +64,26 @@ static void enter(NetParty *p, BossState state, int frames)
     set_guard(p, state == BOSS_DOWN ? -OPEN_PCT : ARMOR_PCT);
 }
 
-void boss_spawn(NetParty *p)
+// A legerősebb játékoshoz igazodik, a mobs.def határai között.
+static int fit(NetParty *p)
 {
     const MobDef *mob = content_mob(MOB_MINE_BRUTE);
+    int level = mob->min_level;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        if (p->view.players[i].id && p->view.rewards[i].progress.level > level)
+            level = p->view.rewards[i].progress.level;
+    if (level > mob->max_level)
+        level = mob->max_level;
     Stats stats;
-    stats_for_mob(mob, 10, &stats);
+    stats_for_mob(mob, level, &stats);
     stats.value[STAT_HP] = stats.value[STAT_HP] * HP_PCT / 100;
-    fighter_init(&p->enemy[BOSS], &stats, 10);
+    fighter_init(&p->enemy[BOSS], &stats, level);
+    return level;
+}
+
+void boss_spawn(NetParty *p)
+{
+    int level = fit(p);
 
     BossView *b = &p->view.boss;
     b->phase = 1;
@@ -78,8 +91,9 @@ void boss_spawn(NetParty *p)
     b->cart = 0;
     p->combo[BOSS] = 0;
     p->brain = (BossBrain){ .red_wait = 500, .purple_wait = 800, .cart_wait = 120 };
-    p->view.mobs[BOSS] = (ArenaMob){ stats.value[STAT_HP], stats.value[STAT_HP],
-                                     BOSS_HOME_X, BOSS_HOME_Y, MOB_MINE_BRUTE, 0, 10, 0, 0 };
+    int hp = p->enemy[BOSS].hp;
+    p->view.mobs[BOSS] = (ArenaMob){ hp, hp,
+                                     BOSS_HOME_X, BOSS_HOME_Y, MOB_MINE_BRUTE, 0, level, 0, 0 };
     enter(p, BOSS_SLEEP, SLEEP_FRAMES);
 }
 
@@ -87,7 +101,8 @@ void boss_spawn(NetParty *p)
 static void wake(NetParty *p)
 {
     ArenaMob *m = &p->view.mobs[BOSS];
-    int hp = m->max_hp * (100 + HP_PER_FRIEND * (p->brain.players - 1)) / 100;
+    m->level = fit(p); // Amióta itt alszik, szintet léphettek
+    int hp = p->enemy[BOSS].hp * (100 + HP_PER_FRIEND * (p->brain.players - 1)) / 100;
     p->enemy[BOSS].stats.value[STAT_HP] = p->enemy[BOSS].hp = hp;
     m->hp = m->max_hp = hp;
     enter(p, BOSS_CHASE, 50);

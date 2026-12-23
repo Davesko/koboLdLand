@@ -82,7 +82,7 @@ static void test_xp(void)
     CHECK(progress_add_xp(&p, 1) == 1 && p.level == 2 && p.xp == 0);
     CHECK(progress_add_xp(&p, xp_to_next(2) + xp_to_next(3) + 7) == 2 && p.level == 4 && p.xp == 7);
     progress_add_xp(&p, 0xFFFFFFFF);
-    CHECK(p.level == LEVEL_MAX && p.xp == 0 && progress_skill_points(&p) == 25);
+    CHECK(p.level == LEVEL_MAX && p.xp == 0 && progress_skill_points(&p) == 26);
     CHECK(progress_add_xp(&p, 1000) == 0 && p.xp == 0);
 
     const MobDef *slime = content_mob(MOB_SLIME);
@@ -121,7 +121,7 @@ static void test_loot(void)
                 for (int b = a + 1; b < ITEM_AFFIX_MAX; b++)
                     CHECK(item.affixes[a].id == 0 || item.affixes[a].id != item.affixes[b].id);
         }
-        CHECK(drops > 29000 && drops < 31000);
+        CHECK(drops > (wolf->drop_pct - 1) * 1000 && drops < (wolf->drop_pct + 1) * 1000);
         CHECK(rarity[RARITY_COMMON] > drops * 58 / 100 && rarity[RARITY_COMMON] < drops * 62 / 100);
         CHECK(rarity[RARITY_LEGENDARY] > 0);
         for (int s = 0; s < SLOT_COUNT; s++)
@@ -279,8 +279,11 @@ static void test_skills(void)
 
     // Képességfa: kell a pont, a szint és az ág előző foka
     enum { FIRST = 0, SECOND = 1, OTHER = 3 };
-    CHECK(!skill_learn(&book, &p, FIRST)); // 1. szinten még nincs pont
-    p.level = 2;
+    // 1. szinten egy pont jár, és a kezdő kobold ezzel egy képességet kap
+    skill_defaults(&book, &bar, &p);
+    CHECK(bar.id[0] && !bar.id[1] && skill_points_left(&p, &book) == 0);
+    bar = (SkillBar){ 0 };
+    book = (SkillBook){ 0 };
     CHECK(!skill_learn(&book, &p, SECOND) && !skill_learn(&book, &p, -1) && !skill_learn(&book, &p, SKILL_NODES));
     CHECK(skill_learn(&book, &p, FIRST) && skill_points_left(&p, &book) == 0);
     CHECK(!skill_learn(&book, &p, FIRST));
@@ -288,7 +291,7 @@ static void test_skills(void)
     for (int i = 0; i < 4; i++)
         CHECK(skill_learn(&book, &p, FIRST));
     CHECK(!skill_learn(&book, &p, FIRST));
-    CHECK(skill_rank(&book, skill_at(CLASS_WARRIOR, FIRST)) == 5 && skill_points_left(&p, &book) == 20);
+    CHECK(skill_rank(&book, skill_at(CLASS_WARRIOR, FIRST)) == 5 && skill_points_left(&p, &book) == 21);
 
     // Gombok
     int cls = CLASS_WARRIOR;
@@ -305,7 +308,7 @@ static void test_skills(void)
     skill_defaults(&book, &start, &p);
     for (int i = 0; i < SKILL_SLOTS; i++)
         CHECK(start.id[i]);
-    CHECK(skill_points_left(&p, &book) == 1);
+    CHECK(skill_points_left(&p, &book) == 2);
 
     // Mana és töltési idő
     Fighter me, mob;

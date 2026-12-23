@@ -50,6 +50,9 @@ int dialog_start(const char *who, int stage, bool again)
     return dialog_start(who, stage, false);
 }
 
+uint64_t dialog_memory(void) { return heard; }
+void dialog_remember(uint64_t memory) { heard = memory; }
+
 int dialog_next(int line)
 {
     line++;

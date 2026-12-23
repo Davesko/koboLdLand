@@ -1,0 +1,19 @@
+// MOUNT(azonosító, kulcs, név, szint, ár, sebesség (a gyalogos 100), repül, úszik, nyereg magassága, leírás)
+// COMPANION(azonosító, kulcs, név, szint, ár, másodperc két hatás közt, érték, leírás)
+// Az azonosítók a hálózaton utaznak, 1-15 közt. Új csak a végére kerülhet.
+
+MOUNT(1, BOAR,   "Szutykos vaddisznó", 5,  800,   150, 0, 0, 23, "Koszos, sértődős, gyors.")
+MOUNT(2, GANDER, "Nyerges gúnár",      10, 2500,  175, 0, 1, 30, "Vízen is visz. Közben szid.")
+MOUNT(3, LIZARD, "Páncélos gyík",      12, 6000,  200, 0, 0, 25, "Alacsony, széles, megállíthatatlan.")
+MOUNT(4, STAG,   "Füstszarvas",        15, 12000, 235, 0, 1, 37, "Átfut a tavon, mert elfelejti, hogy víz.")
+MOUNT(5, OWL,    "Óriásbagoly",        18, 30000, 250, 1, 1, 34, "Repül. Éjjel is, főleg éjjel.")
+MOUNT(6, ROC,    "Viharmadár",         19, 38000, 290, 1, 1, 36, "Repül. A felhőknek köszön.")
+MOUNT(7, DRAGON, "Kátránysárkány",     20, 48000, 330, 1, 1, 40, "Repül. A leggyorsabb. Köhög.")
+
+COMPANION(1, MOTH,   "Lámpalepke",       1,  300,  5,  5,  "Gyógyít: 5 mp-enként 5% élet")
+COMPANION(2, WOLF,   "Farkaskölyök",     5,  700,  3,  70, "Harap: 3 mp-enként megmarja az ellenfelet")
+COMPANION(3, FOX,    "Füstróka",         8,  1200, 4,  8,  "Füstöt ad: 4 mp-enként 8")
+COMPANION(4, TURTLE, "Házas teknős",     10, 1800, 9,  25, "Véd: 9 mp-enként 25% pajzs, 4 mp-ig")
+COMPANION(5, MAGPIE, "Tolvaj szarka",    10, 2200, 0,  35, "Összeszedi a zsákmányt, +35% garas")
+COMPANION(6, MOLE,   "Szimatoló vakond", 12, 2600, 0,  60, "A térképen mutatja a közeli ládákat")
+COMPANION(7, GHOST,  "Kölyöklidérc",     15, 4200, 6,  40, "Megfagyaszt: 6 mp-enként 40% lassítás")

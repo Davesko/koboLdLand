@@ -13,7 +13,7 @@
 
 #define GROUP_COUNT  4  // Egyszerre ébren lévő táborok
 #define GROUP_SIZE   3
-#define CAMP_MAX     420
+#define CAMP_MAX     1000
 #define CAMP_RESPAWN 150 // Másodperc
 
 typedef struct

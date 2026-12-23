@@ -1,5 +1,5 @@
 // Pótlék a libnds helyett, hogy a town modul logikája a saját gépen is futhasson.
-// Csak a dialog_test használja, rajzolni nem tud.
+// Rajzolni nem tud.
 
 #ifndef STUB_NDS_H
 #define STUB_NDS_H
@@ -24,6 +24,10 @@ typedef int16_t v16;
 #define glRotateYi(angle) ((void)(angle))
 #define sinLerp(angle) ((void)(angle), 0)
 #define cosLerp(angle) ((void)(angle), 0)
+
+#define BIT(n) (1u << (n))
+static inline int enterCriticalSection(void) { return 0; }
+static inline void leaveCriticalSection(int old) { (void)old; }
 
 enum
 {

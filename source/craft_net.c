@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "net_party.h"
+#include "pets.h"
+#include "shops.h"
 
 static int near2(int x, int y, int a, int b)
 {
@@ -65,6 +67,9 @@ void craft_loot(NetParty *p, int i, int kind)
         { MOB_SHADE, MAT_DUST2, 60 }, { MOB_MAGMA, MAT_THICKHIDE, 60 }, { MOB_MAGMA, MAT_EMBER_ORE, 30 },
         { MOB_FROST, MAT_FROSTGLASS, 45 }, { MOB_WISP, MAT_DUST3, 60 }, { MOB_WILD_PIANO, MAT_GOLDNUGGET, 40 },
         { MOB_WILD_PIANO, MAT_BONE, 100 }, { MOB_STUB, MAT_DUST4, 100 }, { MOB_STUB, MAT_ASHBLOOM, 80 },
+        { MOB_STUMP, MAT_SPOTCAP, 45 }, { MOB_STUMP, MAT_HIDE, 35 }, { MOB_SCORPION, MAT_THICKHIDE, 65 },
+        { MOB_PUFFER, MAT_SLIME, 80 }, { MOB_PUFFER, MAT_DUST2, 35 }, { MOB_BAT, MAT_HIDE, 60 },
+        { MOB_BAT, MAT_EMBER_ORE, 25 }, { MOB_ANGLER, MAT_FROSTGLASS, 30 }, { MOB_ANGLER, MAT_BONE, 60 },
     };
     int prof = p->view.players[i].craft & 15;
     for (unsigned k = 0; k < sizeof(drops) / sizeof(drops[0]); k++)
@@ -83,6 +88,25 @@ static void gather(NetParty *p, int i, int index, int hits)
     const PlayerPacket *a = &p->view.players[i];
     if (!node || near2(a->x, a->y, node->x * 16 + 8, node->z * 16 + 8) > 48 * 48)
         return;
+    if (node->group == GROUP_CHEST)
+    {
+        // Láda: garas, egy biztos tárgy, és némi anyag a tájról.
+        if (craft_node_taken(&p->view.craft, index))
+            return;
+        set_taken(p, index, true);
+        p->craft.node_rest[index] = CHEST_REST;
+        NetReward *r = &p->view.rewards[i];
+        int coins = r->garas + 60 + r->progress.level * 8 + rng_range(&p->rng, 0, 90);
+        r->garas = coins > GARAS_MAX ? GARAS_MAX : coins;
+        Item item = { 0 };
+        for (int k = 0; k < 40 && !item.base_id; k++)
+            loot_roll(&p->rng, content_mob(node->tier > 1 ? MOB_WARDEN_ICE : MOB_LAVA_GIANT), r->progress.level,
+                      r->progress.class_id, &item);
+        if (item.base_id)
+            party_give(p, i, &item);
+        haul(p, i, craft_gathered(rng_range(&p->rng, 0, GATHER_GROUPS - 1), node->tier), 2);
+        return;
+    }
     bool chest = node->group == GROUP_NONE;
     int kind = chest ? MAT_NOTE : craft_gathered(node->group, node->tier);
     if (craft_node_taken(&p->view.craft, index))
@@ -260,7 +284,7 @@ bool craft_act(NetParty *p, int i)
             use(p, i, a->arg);
             return true;
         case GATHER:
-            gather(p, i, a->arg, a->arg2);
+            gather(p, i, a->arg | a->arg2 >> 2 << 8, a->arg2 & 3);
             return true;
         case PAY:
         {
@@ -277,6 +301,24 @@ bool craft_act(NetParty *p, int i)
             if (friend_near(p, i, to) && item_valid(&a->hand))
                 party_give(p, to, &a->hand);
             return true;
+        case BUY:
+        {
+            Item item = shop_item(a->arg, a->arg2);
+            int price = item.base_id ? shop_price(&item) : 0;
+            if (price && r->garas >= price && r->progress.level >= item.level && party_give(p, i, &item))
+                r->garas -= price;
+            return true;
+        }
+        case ADOPT:
+        {
+            // A szintet a vevő gépe nézi, mert az tudja, próbán vagyunk-e.
+            const MountDef *mount = mount_def(a->arg >> 4);
+            const PetDef *pet = pet_def(a->arg & 15);
+            int price = mount ? mount->price : pet ? pet->price : 0;
+            if (r->garas >= price)
+                r->garas -= price;
+            return true;
+        }
         default:
             return false;
     }

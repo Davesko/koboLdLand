@@ -48,6 +48,12 @@ void craft_panel_open(int to)
     change();
 }
 
+void craft_panel_reset(void)
+{
+    craft_panel_open(PAGE_RECIPES);
+    first_row = recipe = 0;
+}
+
 void craft_panel_gift(int to)
 {
     craft_panel_open(PAGE_GIFT);

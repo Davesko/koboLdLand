@@ -107,7 +107,7 @@ static void next_round(bool hit)
         craft_gather.length = lengths[craft_gather.round];
         return;
     }
-    net_craft_action(GATHER, craft_gather.node, craft_gather.hits);
+    net_craft_action(GATHER, craft_gather.node & 255, craft_gather.hits | craft_gather.node >> 8 << 2);
     craft_gather.node = -1;
 }
 
@@ -129,6 +129,18 @@ bool craft_work_input(const Hero *h, Input *input)
         int node = node_here(h);
         if (node < 0)
             return false;
+        if (node_at(node)->group == GROUP_CHEST)
+        {
+            // A ládával nem kell ügyeskedni, csak odatalálni.
+            net_craft_action(GATHER, node & 255, node >> 8 << 2);
+            int32_t x = node_at(node)->x * FX_ONE + FX_ONE / 2, z = node_at(node)->z * FX_ONE + FX_ONE / 2;
+            effects_burst(x, world_height(x, z) + FX(0.6), z, RGB15(31, 25, 6));
+            sfx_play(SFX_READY, 0);
+            tell("Kincs! Nézd meg a táskád");
+            input->held &= ~KEY_A;
+            input->pressed &= ~KEY_A;
+            return true;
+        }
         *g = (Gather){ .node = node, .length = 60 };
         hurt_hp = h->fighter.hp;
         input->held &= ~KEY_A;
@@ -222,7 +234,7 @@ const char *craft_work_hint(const Hero *h)
     {
         const Node *n = node_at(node);
         snprintf(line, sizeof(line), "A: %s",
-                 n->group == GROUP_NONE ? "Elrejtett jegyzet" : craft_kind_name(craft_gathered(n->group, n->tier)));
+                 n->group == GROUP_CHEST ? "Láda kinyitása" : n->group == GROUP_NONE ? "Elrejtett jegyzet" : craft_kind_name(craft_gathered(n->group, n->tier)));
         return line;
     }
     return craft_bench_near(h) ? "A: Műhely" : NULL;

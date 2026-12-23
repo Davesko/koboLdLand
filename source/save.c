@@ -1,0 +1,359 @@
+#include "save.h"
+
+#include <errno.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#define MAGIC 0x53424f4bu // "KOBS"
+#define FILES (SAVE_SLOTS + 1)
+#define CHEST SAVE_SLOTS  // Az utolsó fájlpár a láda
+
+typedef struct
+{
+    uint32_t magic;
+    uint16_t version, size;
+    uint32_t sequence;
+    uint32_t crc; // A fejléc eleje és a tartalom
+} Header;
+
+typedef struct
+{
+    Header header;
+    union
+    {
+        SaveHero hero;
+        Item chest[CHEST_SIZE];
+        uint8_t bytes[1];
+    };
+} Record;
+
+typedef enum { COPY_NONE, COPY_OK, COPY_BAD, COPY_NEWER } CopyState;
+
+static char folder[64];
+static bool ready;
+static SaveHero heroes[SAVE_SLOTS];
+static Item chest[CHEST_SIZE];
+static struct
+{
+    SaveState state;
+    uint32_t sequence;
+    uint8_t next; // Melyik példányba írunk legközelebb
+} files[FILES];
+static Record record; // Nagy a veremhez
+
+static uint32_t crc32(uint32_t crc, const void *data, int size)
+{
+    static uint32_t table[16];
+    if (!table[1])
+        for (int i = 0; i < 16; i++)
+        {
+            uint32_t v = i;
+            for (int bit = 0; bit < 4; bit++)
+                v = v & 1 ? v >> 1 ^ 0xedb88320u : v >> 1;
+            table[i] = v;
+        }
+    const uint8_t *p = data;
+    crc = ~crc;
+    while (size--)
+    {
+        crc ^= *p++;
+        crc = crc >> 4 ^ table[crc & 15];
+        crc = crc >> 4 ^ table[crc & 15];
+    }
+    return ~crc;
+}
+
+static uint32_t sum(const Record *r)
+{
+    return crc32(crc32(0, &r->header, offsetof(Header, crc)), r->bytes, r->header.size);
+}
+
+static int body_size(int file)
+{
+    return file == CHEST ? (int)sizeof(chest) : (int)sizeof(SaveHero);
+}
+
+static void path_of(char *out, int size, int file, int copy)
+{
+    if (file == CHEST)
+        snprintf(out, size, "%s/lada_%c.sav", folder, 'a' + copy);
+    else
+        snprintf(out, size, "%s/kobold%d%c.sav", folder, file + 1, 'a' + copy);
+}
+
+static CopyState read_copy(int file, int copy)
+{
+    char path[96];
+    path_of(path, sizeof(path), file, copy);
+    memset(&record, 0, sizeof(record));
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return errno == ENOENT ? COPY_NONE : COPY_BAD;
+    size_t got = fread(&record, 1, sizeof(record), f);
+    fclose(f);
+    const Header *h = &record.header;
+    if (got < sizeof(Header) || h->magic != MAGIC)
+        return COPY_BAD;
+    if (h->version > SAVE_VERSION || h->size > body_size(file))
+        return COPY_NEWER;
+    if (got < sizeof(Header) + h->size || sum(&record) != h->crc)
+        return COPY_BAD;
+    // A rövidebb, régi mentés vége 0.
+    memset(record.bytes + h->size, 0, sizeof(record) - sizeof(Header) - h->size);
+    return COPY_OK;
+}
+
+// --- Ellenőrzés --------------------------------------------------------------
+
+static void clean_items(Item *items, int count)
+{
+    for (int i = 0; i < count; i++)
+        if (!item_valid(&items[i]))
+            items[i] = (Item){ 0 };
+}
+
+static int starter(int class_id, SlotId slot)
+{
+    for (int i = 0; i < content_item_count; i++)
+        if (content_items[i].slot == slot && content_items[i].min_level == 1
+            && class_can_use(content_class(class_id), &content_items[i]))
+            return content_items[i].id;
+    return 0;
+}
+
+static void give(Item *out, int base_id, int rarity)
+{
+    Rng rng;
+    rng_init(&rng, base_id);
+    if (base_id)
+        item_make(&rng, base_id, rarity, 1, out);
+}
+
+static bool clean_hero(SaveHero *h)
+{
+    const ClassDef *cls = content_class(h->carry.class_id);
+    if (!cls)
+        return false;
+    carry_clean(&h->carry, cls->id);
+    if (!h->name[0])
+        memcpy(h->name, "Kobold\0", NAME_MAX_LEN);
+    if (h->bag_size < 20)
+        h->bag_size = 20;
+    if (h->bag_size > SAVE_BAG)
+        h->bag_size = SAVE_BAG;
+    if (h->tracked >= LINES)
+        h->tracked = 0;
+    clean_items(h->bag, SAVE_BAG);
+    clean_items(h->equipment, SLOT_COUNT);
+    for (int slot = 0; slot < SLOT_COUNT; slot++)
+    {
+        const ItemDef *def = content_item(h->equipment[slot].base_id);
+        if (def && ((int)def->slot != slot || !class_can_use(cls, def)))
+            h->equipment[slot] = (Item){ 0 };
+    }
+    // Fegyver nélkül a gazda nem engedne be.
+    if (!h->equipment[SLOT_WEAPON].base_id)
+        give(&h->equipment[SLOT_WEAPON], starter(cls->id, SLOT_WEAPON), RARITY_COMMON);
+
+    // Az állatok azonosítója 1-7, a 0. bit nem él.
+    h->mounts &= 0xfe;
+    h->pets &= 0xfe;
+    if (h->mount > 7 || !(h->mounts >> h->mount & 1))
+        h->mount = 0;
+    if (h->pet > 7 || !(h->pets >> h->pet & 1))
+        h->pet = 0;
+
+    Craft *c = &h->craft;
+    if (c->prof >= PROF_COUNT)
+        *c = (Craft){ 0 };
+    if (!c->prof)
+        c->rank = c->skill = c->known = 0;
+    if (c->rank > 3)
+        c->rank = 3;
+    if (c->prof && (c->skill < 1 || c->skill > craft_skill_cap(c)))
+        c->skill = c->skill < 1 ? 1 : craft_skill_cap(c);
+    for (int i = 0; i < MAT_END; i++)
+        c->mats[i] = !craft_material(i) ? 0 : c->mats[i] > STACK_MAX ? STACK_MAX : c->mats[i];
+    for (int i = 0; i < GOOD_END; i++)
+        c->goods[i] = !craft_good(i) ? 0 : c->goods[i] > STACK_MAX ? STACK_MAX : c->goods[i];
+    if (!craft_good(c->quick))
+        c->quick = 0;
+    return true;
+}
+
+// --- Beolvasás ---------------------------------------------------------------
+
+static void load(int file)
+{
+    CopyState found[2];
+    uint32_t sequence[2] = { 0, 0 };
+    files[file].state = SAVE_EMPTY;
+    files[file].sequence = 0;
+    files[file].next = 0;
+    if (file < SAVE_SLOTS)
+        memset(&heroes[file], 0, sizeof(heroes[file]));
+    else
+        memset(chest, 0, sizeof(chest));
+
+    for (int copy = 0; copy < 2; copy++)
+    {
+        found[copy] = read_copy(file, copy);
+        sequence[copy] = record.header.sequence;
+        if (found[copy] != COPY_OK)
+            continue;
+        if (files[file].state == SAVE_OK && (int32_t)(sequence[copy] - sequence[0]) < 0)
+            continue;
+        if (file < SAVE_SLOTS && !clean_hero(&record.hero))
+        {
+            found[copy] = COPY_BAD;
+            continue;
+        }
+        if (file < SAVE_SLOTS)
+            heroes[file] = record.hero;
+        else
+        {
+            memcpy(chest, record.chest, sizeof(chest));
+            clean_items(chest, CHEST_SIZE);
+        }
+        files[file].state = SAVE_OK;
+        files[file].sequence = sequence[copy];
+        files[file].next = !copy;
+    }
+    if (found[0] == COPY_NEWER || found[1] == COPY_NEWER)
+        files[file].state = SAVE_NEWER;
+    else if (files[file].state != SAVE_OK && (found[0] == COPY_BAD || found[1] == COPY_BAD))
+        files[file].state = SAVE_BROKEN;
+    // Törölni nem lehet, ezért a mindkét példányában sérült láda üresen indul.
+    if (file == CHEST && files[file].state == SAVE_BROKEN)
+        files[file].state = SAVE_EMPTY;
+    if (file < SAVE_SLOTS && files[file].state >= SAVE_BROKEN)
+    {
+        memset(&heroes[file], 0, sizeof(heroes[file]));
+        memcpy(heroes[file].name, files[file].state == SAVE_NEWER ? "Idegen\0" : "Romlott", NAME_MAX_LEN);
+    }
+}
+
+bool save_open(const char *where)
+{
+    memset(files, 0, sizeof(files));
+    memset(heroes, 0, sizeof(heroes));
+    memset(chest, 0, sizeof(chest));
+    ready = false;
+    if (!where || strlen(where) >= sizeof(folder))
+        return false;
+    strcpy(folder, where);
+    struct stat info;
+    if (mkdir(folder, 0777) && (stat(folder, &info) || !S_ISDIR(info.st_mode)))
+        return false;
+    for (int file = 0; file < FILES; file++)
+        load(file);
+    ready = true;
+    return true;
+}
+
+bool save_ready(void) { return ready; }
+
+SaveState save_state(int slot)
+{
+    return slot < 0 || slot >= SAVE_SLOTS ? SAVE_EMPTY : files[slot].state;
+}
+
+const SaveHero *save_hero(int slot) { return &heroes[slot]; }
+
+int save_count(void)
+{
+    int n = 0;
+    for (int i = 0; i < SAVE_SLOTS; i++)
+        n += files[i].state != SAVE_EMPTY;
+    return n;
+}
+
+int save_free(void)
+{
+    for (int i = 0; i < SAVE_SLOTS; i++)
+        if (files[i].state == SAVE_EMPTY)
+            return i;
+    return -1;
+}
+
+// --- Kiírás ------------------------------------------------------------------
+
+static bool store(int file, const void *body)
+{
+    if (files[file].state >= SAVE_BROKEN)
+        return false;
+    files[file].state = SAVE_OK;
+    if (!ready)
+        return false;
+    int size = body_size(file);
+    memset(&record, 0, sizeof(record));
+    record.header = (Header){ MAGIC, SAVE_VERSION, size, files[file].sequence + 1, 0 };
+    memcpy(record.bytes, body, size);
+    record.header.crc = sum(&record);
+
+    char path[96];
+    path_of(path, sizeof(path), file, files[file].next);
+    // A meglévő fájl helyére írunk: ilyenkor a kártya foglaltsági táblája nem
+    // változik, ezért gyorsabb, és áramszünetkor sem sérülhet.
+    FILE *f = fopen(path, "r+b");
+    if (!f)
+        f = fopen(path, "w+b");
+    if (!f)
+        return false;
+    size += sizeof(Header);
+    bool ok = fwrite(&record, 1, size, f) == (size_t)size;
+    ok = !fclose(f) && ok;
+    if (!ok)
+        return false; // Ugyanezt a példányt írjuk újra, a másik ép
+    files[file].sequence++;
+    files[file].next = !files[file].next;
+    return true;
+}
+
+bool save_write(int slot, const SaveHero *hero)
+{
+    if (slot < 0 || slot >= SAVE_SLOTS || files[slot].state >= SAVE_BROKEN)
+        return false;
+    heroes[slot] = *hero;
+    return store(slot, hero);
+}
+
+bool save_delete(int slot)
+{
+    if (slot < 0 || slot >= SAVE_SLOTS)
+        return false;
+    bool ok = true;
+    // Előbb a régebbi példány, hogy félbeszakítva ne egy korábbi állapot térjen vissza.
+    for (int k = 0; ready && k < 2; k++)
+    {
+        char path[96];
+        path_of(path, sizeof(path), slot, k ? !files[slot].next : files[slot].next);
+        if (remove(path) && errno != ENOENT)
+            ok = false;
+    }
+    if (!ok)
+        return false;
+    memset(&files[slot], 0, sizeof(files[slot]));
+    memset(&heroes[slot], 0, sizeof(heroes[slot]));
+    return true;
+}
+
+Item *save_chest(void) { return chest; }
+bool save_chest_ok(void) { return files[CHEST].state < SAVE_BROKEN; }
+bool save_chest_write(void) { return store(CHEST, chest); }
+
+void save_new(SaveHero *h, const char name[NAME_MAX_LEN], int class_id, int weapon, int look)
+{
+    memset(h, 0, sizeof(*h));
+    memcpy(h->name, name, NAME_MAX_LEN);
+    h->look = look;
+    h->bag_size = 20;
+    h->carry = carry_new(class_id, 1);
+    h->carry.potions = 3;
+    h->carry.garas = START_GARAS;
+    give(&h->equipment[SLOT_WEAPON], weapon, RARITY_COMMON);
+    give(&h->equipment[SLOT_BODY], starter(class_id, SLOT_BODY), RARITY_COMMON);
+    give(&h->equipment[SLOT_LEGS], starter(class_id, SLOT_LEGS), RARITY_COMMON);
+}
