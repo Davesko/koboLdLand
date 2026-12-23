@@ -1,11 +1,12 @@
 #include "events.h"
 
 #include "net_party.h"
+#include "packs.h"
 #include "regions.h"
 #include "tricks.h"
 #include "world.h"
 
-#define FIRST ((GROUP_COUNT - 1) * GROUP_SIZE) // Az esemény ellenfelei a mobs tömbben
+#define SLOT(k) (p->events.slot[k])
 
 static int near2(int x, int y, int a, int b) { return (x - a) * (x - a) + (y - b) * (y - b); }
 
@@ -17,17 +18,23 @@ static bool playing(const NetParty *p, int i)
 
 static EventView *view_of(NetParty *p) { return &p->view.craft.event; }
 
-bool events_busy(const NetParty *p) { return p->view.craft.event.kind; }
+bool events_holds(const NetParty *p, int mob)
+{
+    for (int m = 0; m < EVENT_SLOTS; m++)
+        if (p->view.craft.event.kind && SLOT(m) == mob)
+            return true;
+    return false;
+}
 
 // Amíg a kihirdetése látszik, a hely már felszabadul.
 static void clear_mobs(NetParty *p)
 {
-    for (int m = FIRST; m < FIRST + GROUP_SIZE; m++)
+    for (int m = 0; m < EVENT_SLOTS; m++)
     {
-        if (!p->view.mobs[m].hp)
+        if (!p->view.mobs[SLOT(m)].hp)
             continue;
-        party_remove_mob(p, m);
-        p->view.mobs[m].state = MOB_LEAVING; // Nem meghalt: ne maradjon utána zsákmány
+        party_remove_mob(p, SLOT(m));
+        p->view.mobs[SLOT(m)].state = MOB_LEAVING; // Nem meghalt: ne maradjon utána zsákmány
     }
 }
 
@@ -42,43 +49,35 @@ void events_reset(NetParty *p)
 static int alive(const NetParty *p)
 {
     int n = 0;
-    for (int m = FIRST; m < FIRST + GROUP_SIZE; m++)
-        n += p->view.mobs[m].hp > 0;
+    for (int m = 0; m < EVENT_SLOTS; m++)
+        n += p->view.mobs[SLOT(m)].hp > 0;
     return n;
-}
-
-static int level_near(const NetParty *p, int x, int y)
-{
-    int level = 1;
-    for (int i = 0; i < NET_MAX_PLAYERS; i++)
-        if (playing(p, i) && near2(p->view.players[i].x, p->view.players[i].y, x, y) < EVENT_NEAR * EVENT_NEAR
-            && p->view.rewards[i].progress.level > level)
-            level = p->view.rewards[i].progress.level;
-    return level;
 }
 
 static void place(NetParty *p, int m, int kind, int x, int y)
 {
-    party_add_mob(p, FIRST + m, kind, level_near(p, x, y), x, y);
+    party_place_mob(p, SLOT(m), kind, region_level(habitat(x / 16, y / 16), x / 16, y / 16), x, y);
 }
 
-// Akinek a szintje ide való. A sivatag alatt lakó nem jelenik meg kezdőknek.
-static int bandit(const NetParty *p, int m)
+// Egy a vidék lakói közül: kis termetű, vagy épp óriás.
+static int local(const NetParty *p, bool giant)
 {
     const EventView *e = &p->view.craft.event;
-    int kind = resident(habitat(e->x / 16, e->y / 16), m);
-    return kind ? kind : MOB_WOLF;
+    int area = habitat(e->x / 16, e->y / 16), found = 0;
+    for (int k = 0; region_pack(area, k); k++)
+        if (giant_kind(region_pack(area, k)->kind) == giant && !found)
+            found = region_pack(area, k)->kind;
+    return found || giant ? found : MOB_WOLF;
 }
 
 static void bandits(NetParty *p)
 {
-    static const int8_t around[GROUP_SIZE][2] = { { 0, -30 }, { -28, 18 }, { 28, 18 } };
+    static const int8_t around[EVENT_SLOTS][2] = { { 0, -30 }, { -28, 18 }, { 28, 18 } };
     const EventView *e = view_of(p);
-    for (int m = 0; m < GROUP_SIZE; m++)
+    for (int m = 0; m < EVENT_SLOTS; m++)
     {
-        int kind = bandit(p, m);
-        place(p, m, giant_kind(kind) ? bandit(p, 0) : kind, e->x + around[m][0], e->y + around[m][1]);
-        p->minds[FIRST + m].leashed = true;
+        place(p, m, local(p, false), e->x + around[m][0], e->y + around[m][1]);
+        p->minds[SLOT(m)].leashed = true;
     }
 }
 
@@ -87,7 +86,7 @@ static void flock(NetParty *p)
     const EventView *e = view_of(p);
     int turn = rng_range(&p->events.rng, 0, 3);
     static const int8_t sides[4][2] = { { 0, -96 }, { 96, 0 }, { 0, 96 }, { -96, 0 } };
-    for (int m = 0; m < GROUP_SIZE; m++)
+    for (int m = 0; m < EVENT_SLOTS; m++)
     {
         int x = e->x + sides[turn][0] + (m - 1) * (sides[turn][1] ? 30 : 0);
         int y = e->y + sides[turn][1] + (m - 1) * (sides[turn][0] ? 30 : 0);
@@ -164,28 +163,28 @@ bool events_start(NetParty *p, int kind, int guide)
 {
     EventHost *h = &p->events;
     EventView *e = view_of(p);
-    if (!find_place(p, kind, guide))
+    if (!find_place(p, kind, guide) || !camps_room(p, EVENT_SLOTS, h->slot))
+    {
+        *e = (EventView){ 0 };
         return false;
+    }
     static const uint16_t length[HAPPEN_COUNT] = { 0, 240, 200, 240, 50 };
-    // Ami ott aludt volna, annak a csoportja most az eseményé.
-    camps_yield(p);
     e->kind = h->last = kind;
     e->phase = PHASE_FIGHT;
     e->value = kind == HAPPEN_CART ? 100 : kind == HAPPEN_GEESE ? 1 : 0;
     h->left = length[kind];
     h->clock = h->alone = h->wave = h->step = 0;
     h->done = 0;
-    int level = level_near(p, e->x, e->y), home = resident(habitat(e->x / 16, e->y / 16), 0);
     switch (kind)
     {
         case HAPPEN_CART: bandits(p); break;
         case HAPPEN_GEESE: flock(p); break;
         case HAPPEN_GIANT:
         {
-            int giant = resident(habitat(e->x / 16, e->y / 16), GROUP_SIZE - 1);
-            place(p, 0, giant_kind(giant) ? giant : level >= 12 ? MOB_LAVA_GIANT : home ? home : MOB_WOLF, e->x, e->y);
-            party_elite(p, FIRST);
-            p->minds[FIRST].leashed = true;
+            int giant = local(p, true);
+            place(p, 0, giant ? giant : local(p, false), e->x, e->y);
+            party_elite(p, SLOT(0));
+            p->minds[SLOT(0)].leashed = true;
             break;
         }
         default:
@@ -354,8 +353,8 @@ void events_tick(NetParty *p)
                 break;
             }
             // A térkép a vándorral együtt mozog.
-            e->x = p->view.mobs[FIRST].x;
-            e->y = p->view.mobs[FIRST].y;
+            e->x = p->view.mobs[SLOT(0)].x;
+            e->y = p->view.mobs[SLOT(0)].y;
             break;
     }
 }

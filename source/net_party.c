@@ -1,4 +1,7 @@
 #include "net_party.h"
+#include "drop_table.h"
+#include "packs.h"
+#include "sets.h"
 #include "search.h"
 #include "tricks.h"
 #include "pets.h"
@@ -31,6 +34,7 @@ int bond_level(int bond)
 bool boss_kind(int kind) { return hall_index(kind)>=0; }
 bool giant_kind(int kind)
 {
+    kind=mob_base(kind);
     return kind==MOB_LAVA_GIANT || kind==MOB_WARDEN_ICE || kind==MOB_WILD_PIANO || kind==MOB_STUB;
 }
 int party_story(const HostPacket *v)
@@ -86,15 +90,20 @@ static void equip(NetParty *p, int i, bool reset)
 
 void party_refresh(NetParty *p, int i) { equip(p, i, false); }
 
+// A játékoshoz igazított szintnek a faj határain belül kell maradnia.
 void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
+{
+    const MobDef *def = content_mob(kind);
+    party_place_mob(p, slot, kind, fx_clamp(level, def->min_level, def->max_level), x, y);
+}
+
+void party_place_mob(NetParty *p, int slot, int kind, int level, int x, int y)
 {
     const MobDef *def = content_mob(kind);
     Stats stats;
     int count = 0;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         count += p->view.players[i].id != 0;
-    if (level < def->min_level) level = def->min_level;
-    if (level > def->max_level) level = def->max_level;
     stats_for_mob(def, level, &stats);
     // Hogy legyen idő jelezni, kitérni és egymásra építeni.
     int tough = boss_kind(kind) ? TOUGH_PCT * 3/4 : giant_kind(kind) ? TOUGH_PCT / 2 : TOUGH_PCT;
@@ -106,6 +115,8 @@ void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
     }
     stats.value[STAT_HP] = stats.value[STAT_HP] * tough / 100;
     stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * fierce / 100;
+    if (boss_kind(kind))
+        count = trial_size(p);
     if (count > 1)
         stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
     party_remove_mob(p, slot);
@@ -165,6 +176,8 @@ static const uint8_t guards[HALL_COUNT][3]={
     {MOB_FROST,MOB_STUB,MOB_WISP}
 };
 
+int hall_guard(int hall, int i) { return guards[hall][i]; }
+
 // Kazamatában három hullám, a harmadik a főellenség.
 static void spawn_wave(NetParty *p, int guide)
 {
@@ -175,22 +188,24 @@ static void spawn_wave(NetParty *p, int guide)
         party_remove_mob(p, m);
     v->respawn = 0;
     if (!p->open) return; // Nincs bent senki
-    // A Záróra és az alvilági csarnokok csapatra vannak szabva: egyedül kisebb a szintje és az élete.
-    bool lone = depth>=9 && hall_present(p)<2;
+    // A történet változatában egyedül is legyőzhető a főellenség.
+    bool easy = v->trial.mode!=TRIAL_GROUP, lone = easy && depth>=9 && hall_present(p)<2;
     level += 2*(depth-1)+v->wave-(lone?10:0);
     if (v->wave == 2)
     {
         party_add_mob(p,0,hall_boss(depth-1),level,cx,(HALL_Z-3)*16);
-        if (lone)
-        {
-            int hp = p->enemy[0].hp*2/3;
-            p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
-            v->mobs[0].hp = v->mobs[0].max_hp = hp;
-        }
+        int hp = fx_clamp(p->enemy[0].hp*trial_health(p,depth-1)/100,1,60000);
+        p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
+        v->mobs[0].hp = v->mobs[0].max_hp = hp;
     }
     else for (int m = 0; m < WAVE_COUNT; ++m)
         // A második hullám a csarnok rendes őrsége, az első gyengébb.
         party_add_mob(p,m,guards[depth-1][v->wave==0 && m==1?0:m],level,cx+64*(m-1),(HALL_Z-4)*16);
+}
+
+static int wish(const HostPacket *v, int i)
+{
+    return v->players[i].pose&POSE_GROUP?TRIAL_GROUP:TRIAL_STORY;
 }
 
 // Új hullám: a feladat is újraindul, nem csak a szörnyek.
@@ -202,6 +217,7 @@ static void begin_wave(NetParty *p, int guide, int wave)
     p->blow=p->calls=0;
     p->wiped=false;
     hall_begin(p);
+    trial_begin(p);
     spawn_wave(p,guide);
 }
 
@@ -228,6 +244,8 @@ static void hall_run(NetParty *p, int guide)
     bool open=hall_present(p)>0, wiped=true;
     for(int i=0;i<NET_MAX_PLAYERS;i++)
         if(active(v,i) && in_hall(v->players[i].y/16) && fighter_alive(&p->heroes[i])) wiped=false;
+    // Aki elsőként lép be, annak a választása számít.
+    if(open && !p->open) v->trial.mode=wish(v,guide);
     if(open!=p->open || (wiped && !p->wiped)) begin_wave(p,guide,0);
     p->wiped=wiped;
     bool done=p->open && hall_tick(p);
@@ -363,7 +381,7 @@ static int mates(const NetParty *p,int i)
 
 bool party_give(NetParty *p,int i,const Item *item)
 {
-    for(int k=0;k<4;k++)
+    for(int k=0;k<GIFTS;k++)
         if(!p->gifts[i][k].base_id) { p->gifts[i][k]=*item; return true; }
     return false;
 }
@@ -381,8 +399,8 @@ static void hand_over(NetParty *p,int i)
     if(!p->gifts[i][0].base_id) return;
     r->last_drop=p->gifts[i][0];
     ++r->drops;
-    memmove(&p->gifts[i][0],&p->gifts[i][1],3*sizeof(Item));
-    p->gifts[i][3]=(Item){0};
+    memmove(&p->gifts[i][0],&p->gifts[i][1],(GIFTS-1)*sizeof(Item));
+    p->gifts[i][GIFTS-1]=(Item){0};
     p->gift_wait[i]=20;
 }
 
@@ -408,6 +426,38 @@ void party_gain(NetParty *p,int i,int xp,int garas)
     if(progress_add_xp(&r->progress,xp)) equip(p,i,false);
 }
 
+// Egy játékos zsákmánya a táblázatból (content/loot.def). Mindenkinek külön dob.
+static void loot(NetParty *p, int i, int kind, int level)
+{
+    NetReward *r = &p->view.rewards[i];
+    bool boss = boss_kind(kind), easy = boss && p->view.trial.mode != TRIAL_GROUP;
+    int count, prof = p->view.players[i].craft & 15;
+    const Drop *d = drop_rows(kind, &count);
+    for (int k = 0; k < count; k++)
+    {
+        // A történet főellensége csak sima holmit ad.
+        if (d[k].type == DROP_SKIN || (easy && drop_named(&d[k]))
+            || !rng_chance(&p->rng, drop_pct(&d[k], r->progress.class_id, prof), 100))
+            continue;
+        Item item;
+        if (d[k].type == DROP_JUNK)
+            craft_haul(p, i, JUNK_BASE + d[k].what, 1);
+        else if (d[k].type == DROP_MAT)
+            craft_haul(p, i, d[k].what, 1);
+        else if (drop_item(&p->rng, &d[k], easy ? RARITY_FINE : content_mob(kind)->min_rarity, level,
+                           r->progress.class_id, &item))
+        {
+            party_give(p, i, &item);
+            if (item.base_id == p->weapons[i].base_id && item.rarity > r->rarity && item.level <= r->progress.level)
+            {
+                p->weapons[i] = item;
+                r->rarity = item.rarity;
+                equip(p, i, false);
+            }
+        }
+    }
+}
+
 static void reward_party(NetParty *p, int j)
 {
     int kind = p->view.mobs[j].kind, level = mob_level(&p->view.mobs[j]);
@@ -419,29 +469,10 @@ static void reward_party(NetParty *p, int j)
         if (!active(&p->view, i) || dist(p->view.players[i].x,p->view.players[i].y,x,z)>400*400)
             continue;
         NetReward *r = &p->view.rewards[i];
-        Item item;
-        bool relic=boss_kind(kind);
         int friends=mates(p,i);
         together|=friends>0;
-        // Az első három ékszert ad, a romvárak urai a kaszt saját fegyverét,
-        // a Vámháztól kezdve egyedi fegyvert.
-        if(relic)
-        {
-            int base=kind<=MOB_CANTOR?ITEM_ROOT+kind-MOB_MOTHER:
-                     kind<=MOB_MOON?ITEM_SPEAR+r->progress.class_id-CLASS_WARRIOR:
-                     unique_for(p,r->progress.class_id,level);
-            item_make(&p->rng,base,kind>=MOB_MOON?RARITY_LEGENDARY:RARITY_HEROIC,level,&item);
-        }
-        if (relic || loot_roll(&p->rng, mob, level, r->progress.class_id, &item))
-        {
-            party_give(p,i,&item);
-            if (item.base_id == p->weapons[i].base_id && item.rarity > r->rarity && item.level <= r->progress.level)
-            {
-                p->weapons[i] = item;
-                r->rarity = item.rarity;
-                equip(p,i,false);
-            }
-        }
+        craft_haul(p,i,HAUL_KILL,mob_base(kind));
+        loot(p,i,kind,level);
         // A Bányarém után a kovács egy fokozattal fejleszti a fegyvert.
         if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY)
         {
@@ -455,9 +486,8 @@ static void reward_party(NetParty *p, int j)
         // Közös harcért több XP jár, a kötelékkel még több.
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0);
         party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             pets_coins(p->view.players[i].pet&15,relic?50*(1+hall_index(kind)):(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
-        journal_update(&r->journal,0,0,kind,friends);
-        craft_loot(p,i,kind);
+             pets_coins(p->view.players[i].pet&15,boss_kind(kind)?50*(1+hall_index(kind)):(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
+        journal_update(&r->journal,0,0,mob_base(kind),friends);
         search_leave_body(p,i,&p->view.mobs[j]);
         if (r->kills < 3)
             ++r->kills;
@@ -709,6 +739,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         }
     }
     if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
+    if (s && boss_kind(m->kind)) trial_struck(p, i);
     m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
     if (j == BOSS)
     {
@@ -741,6 +772,7 @@ static void harm(NetParty *p, int i, int j, int power, StatusId status, int valu
         lay_status(p, i, j, status, frames);
     }
     if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
+    if (boss_kind(m->kind)) trial_struck(p, i);
     m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
     if (j == BOSS)
     {
@@ -922,8 +954,10 @@ static void strike(NetParty *p, int i, int action)
     charge_up(p, i, x, y);
     announce(p, i, action==PERFECT ? CAST_PERFECT : heavy ? CAST_HEAVY : CAST_LIGHT, fly, target, x, y);
     party_mana(p, i, action==PERFECT ? 10 : heavy ? 5 : 1);
-    shoot(p, i, (Shot){.target=target, .splash=heavy?26:0, .x=x, .y=y,
-        .power=action==PERFECT ? PERFECT_POWER : heavy ? 220 : 80}, fly);
+    int power = action==PERFECT ? PERFECT_POWER : heavy ? 220 : 80;
+    if (p->fury[i]) power = power * 17/10; // Behajtó készlet: gurulás utáni ütés
+    p->fury[i] = 0;
+    shoot(p, i, (Shot){.target=target, .splash=heavy?26:0, .x=x, .y=y, .power=power}, fly);
 }
 
 static void bless(NetParty *p, int i, int slot, const SkillDef *s)
@@ -1106,7 +1140,7 @@ static void act(NetParty *p, int i)
     }
     if(a->action==DRINK)
     {
-        if(fighter_alive(hero) && r->potions && !r->potion_wait
+        if(!trial_held(p,i) && fighter_alive(hero) && r->potions && !r->potion_wait
            && fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
         {
             --r->potions;
@@ -1114,7 +1148,7 @@ static void act(NetParty *p, int i)
         }
         return;
     }
-    if (!fighter_can_act(hero))
+    if (!fighter_can_act(hero) || trial_held(p,i))
         return;
     if (a->action == EVADE)
     {
@@ -1123,6 +1157,7 @@ static void act(NetParty *p, int i)
             r->evade = a->amulet==ITEM_COAL?24:16;
             if(a->ring==ITEM_STAR) restore_mana(hero,8);
             p->dodge[i] = 65;
+            set_rolled(p, i, a->work >> 4);
         }
     }
     else if (a->action >= X_SKILL && a->action <= R_SKILL)
@@ -1236,6 +1271,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (r->flash) --r->flash;
         if (p->cooldown[i]) --p->cooldown[i];
         if (p->dodge[i]) --p->dodge[i];
+        if (p->fury[i]) --p->fury[i];
         if (p->since[i] < 1000) ++p->since[i];
         skillbar_update(&p->bars[i]);
         fighter_update(&p->heroes[i]);
@@ -1259,6 +1295,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         v->wave=v->respawn=0;
         v->hall=(HallView){0};
         camps_tick(p,area>=0);
+        v->trial=(TrialView){.mode=area>=0?wish(v,guide):TRIAL_NONE};
         if(area>=0) begin_wave(p,guide,0);
     }
     else if(area>=0) hall_run(p,guide);
@@ -1277,6 +1314,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             act(p,i);
         shots_tick(p,i);
     }
+    bool chanting = trial_tick(p);
     for (int j = 0; j < MOB_COUNT; ++j)
     {
         ArenaMob *m = &v->mobs[j];
@@ -1284,7 +1322,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             continue;
         if (p->combo[j]) --p->combo[j];
         fighter_update(&p->enemy[j]);
-        if (j!=BOSS && (trick_cling(p,j) || fighter_alive(&p->enemy[j])))
+        if (j!=BOSS && (trick_cling(p,j) || fighter_alive(&p->enemy[j])) && !(chanting && j==0))
             mob_tick(p,j);
         m->hp = p->enemy[j].hp;
         show_state(p,j);
@@ -1293,10 +1331,12 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             m->warning = 0;
             reward_party(p,j);
             camps_killed(p,j);
+            corpse_add(p,j);
         }
     }
     if (p->area>=0) hall_settle(p);
     craft_tick(p);
+    corpse_tick(p);
     search_tick(p);
     events_tick(p);
     pets_tick(p);

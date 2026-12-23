@@ -1,5 +1,6 @@
 #include "craft_draw.h"
 
+#include "net_party.h"
 #include "craft_work.h"
 #include "effects.h"
 #include "gfx.h"
@@ -254,6 +255,33 @@ void craft_draw_world(int32_t x, int32_t z, const CraftView *view, int frame)
         draw_gadget(&view->seats[i], x, z, frame);
 }
 
+// Lapos test, felfelé néző lábakkal: messziről is látszik, hogy ebből még jöhet valami.
+void craft_draw_corpses(int32_t from_x, int32_t from_z, const Corpse corpses[CORPSE_MAX], int frame)
+{
+    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(5) | POLY_FOG);
+    for (int i = 0; i < CORPSE_MAX; i++)
+    {
+        const Corpse *c = &corpses[i];
+        int32_t x = c->x * 256, z = c->y * 256;
+        if (!c->kind || fx_beyond(x - from_x, z - from_z, SIGHT) || !gfx_visible(x, z, FX(2)))
+            continue;
+        const CraftSeat *mine = &net_party()->craft.seats[net_local_slot()];
+        if (mine->body && mine->body_x == c->x && mine->body_y == c->y)
+            continue; // Ezt a quest_work rajzolja, teljes alakban
+        bool stone = c->kind == MOB_LAVA_GIANT || c->kind == MOB_WARDEN_ICE || c->kind == MOB_STUB;
+        int32_t y = world_height(x, z);
+        glPushMatrix();
+        gfx_translate(x, y, z);
+        glRotateYi(c->serial * 5000 & 32767);
+        part(0, 0, 0, 13, 5, 8, 22, stone ? TILE_ROCK : TILE_LEATHER, stone ? RGB15(15, 14, 15) : RGB15(15, 11, 9));
+        for (int k = 0; k < 4; k++)
+            part((k & 1) * 14 - 7, 4, (k >> 1) * 8 - 4, 2, 6, 2, 24, TILE_PLAIN, RGB15(22, 19, 14));
+        glPopMatrix(1);
+        if ((frame + i * 11) % 40 == 0)
+            effects_rise(x, y + FX(0.4), z, FX(0.3), 2, RGB15(31, 28, 14));
+    }
+}
+
 // --- A koboldon --------------------------------------------------------------
 
 static const rgb badge[PROF_COUNT] = { 0, RGB15(10, 27, 9), RGB15(29, 13, 5), RGB15(26, 8, 20), RGB15(19, 10, 31),
@@ -365,10 +393,9 @@ void craft_draw_trip(const Hero *h, int frame)
 
 void craft_draw_gather(int frame)
 {
-    const Node *n = node_at(craft_gather.node);
-    if (!n || !craft_gather.length)
+    if (craft_gather.node < 0 || !craft_gather.length)
         return;
-    int32_t x = n->x * FX_ONE + FX_ONE / 2, z = n->z * FX_ONE + FX_ONE / 2;
+    int32_t x = craft_gather.x, z = craft_gather.z;
     int from, to;
     gather_window(&from, &to);
     // A gyűrű 2 mezőről szűkül, a zöld sávban kell megállítani.

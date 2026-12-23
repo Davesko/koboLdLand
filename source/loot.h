@@ -53,6 +53,8 @@ bool item_valid(const Item *item);
 // Hozzáadja a tárgy értékeit. Üres vagy érvénytelen tárgynál nem csinál semmit.
 void item_add_stats(const Item *item, Stats *stats);
 
+int loot_rarity(Rng *rng, int min_rarity); // Súlyok szerint, legalább ennyi
+
 // Egy játékos saját lootja egy megölt mobból. Játékosonként egyszer hívd.
 // Hamis, ha nem esett semmi. Csak a kaszt által használható tárgy eshet.
 bool loot_roll(Rng *rng, const MobDef *mob, int mob_level, int class_id,

@@ -1,14 +1,15 @@
 #include "tricks.h"
 
 #include "fx.h"
+#include "packs.h"
 #include "regions.h"
 #include "world.h"
 
 static int near2(int x, int y, int a, int b) { return (x - a) * (x - a) + (y - b) * (y - b); }
 
-bool trick_leaps(int kind) { return kind == MOB_SLIME || kind == MOB_LYNX; }
-bool trick_howls(int kind) { return kind == MOB_WOLF || kind == MOB_RIMEWOLF; }
-bool trick_shelled(int kind) { return kind == MOB_SCARAB; }
+bool trick_leaps(int kind) { return mob_base(kind) == MOB_SLIME || mob_base(kind) == MOB_LYNX; }
+bool trick_howls(int kind) { return mob_base(kind) == MOB_WOLF || mob_base(kind) == MOB_RIMEWOLF; }
+bool trick_shelled(int kind) { return mob_base(kind) == MOB_SCARAB; }
 bool trick_flees(int kind) { return kind == MOB_MOLE; }
 
 bool trick_howling(const ArenaMob *m)
@@ -20,7 +21,7 @@ int trick_radius(const ArenaMob *m)
 {
     if (trick_leaps(m->kind) && m->span == LEAP_SPAN)
         return 25;
-    if (m->kind == MOB_PUFFER && m->span == FUSE_SPAN)
+    if (mob_base(m->kind) == MOB_PUFFER && m->span == FUSE_SPAN)
         return 46;
     return mob_reach(m->kind);
 }
@@ -33,13 +34,20 @@ static bool standable(int x, int y)
 
 static void warn(ArenaMob *m, int span) { m->warning = m->span = span; }
 
-// A csapatából kidőlt társ helyére új jön. Ha nincs hely, nem vonyít.
-static int free_place(const NetParty *p, int j)
+// Hova jöhet a hívott társ: kazamatában és eseménynél egy kidőlt helyére, a nyílt
+// világban bárhova. Ha nincs hely, nem vonyít.
+static int free_place(NetParty *p, int j)
 {
-    int first = j / GROUP_SIZE * GROUP_SIZE;
-    for (int m = first; m < first + GROUP_SIZE; m++)
-        if (m != j && !p->view.mobs[m].hp)
-            return m;
+    uint8_t slot;
+    if (p->camps.camp[j] >= 0)
+        return camps_room(p, 1, &slot) ? slot : -1;
+    bool event = events_holds(p, j);
+    for (int m = 0; m < EVENT_SLOTS; m++)
+    {
+        int k = event ? p->events.slot[m] : m;
+        if (k != j && !p->view.mobs[k].hp)
+            return k;
+    }
     return -1;
 }
 
@@ -80,7 +88,7 @@ bool trick_hunt(NetParty *p, int j, int target, int distance)
         warn(m, HOWL_SPAN);
         return true;
     }
-    if (m->kind == MOB_SANDMAGE && !mind->rest && distance < 30 * 30 && blink(p, j, target))
+    if (mob_base(m->kind) == MOB_SANDMAGE && !mind->rest && distance < 30 * 30 && blink(p, j, target))
     {
         mind->rest = BLINK_REST; // Közben utol lehet érni
         p->swing[j] = 50;
@@ -122,7 +130,12 @@ bool trick_finish(NetParty *p, int j)
         return true;
     const MobBrain old = p->minds[j];
     int target = p->target[j];
-    party_add_mob(p, slot, m->kind, mob_level(m), old.home_x, old.home_y);
+    party_place_mob(p, slot, mob_base(m->kind), mob_level(m), old.home_x, old.home_y);
+    if (p->camps.camp[j] >= 0) // A táborral együtt alszik el, de nem lakik ott
+    {
+        p->camps.camp[slot] = p->camps.camp[j];
+        p->camps.member[slot] = CAMP_CALLED;
+    }
     // Aki hívásra jött, az nem hív tovább.
     p->minds[slot].leashed = old.leashed;
     p->minds[slot].tricked = true;
@@ -136,9 +149,9 @@ void trick_hit(NetParty *p, int j, int i)
     ArenaMob *m = &p->view.mobs[j];
     MobBrain *mind = &p->minds[j];
     NetReward *r = &p->view.rewards[i];
-    if (m->kind == MOB_SCORPION)
+    if (mob_base(m->kind) == MOB_SCORPION)
         fighter_add_status(&p->heroes[i], STATUS_POISON, 1 + fighter_attack(&p->enemy[j]) / 8, 240);
-    if (m->kind != MOB_GOOSE)
+    if (mob_base(m->kind) != MOB_GOOSE)
         return;
     // A behajtó liba szó szerint veszi a munkáját.
     int take = 2 + mob_level(m) / 3;
@@ -177,14 +190,14 @@ int trick_guard(NetParty *p, int i, int j)
 
 bool trick_lit(const NetParty *p, int j)
 {
-    return p->view.mobs[j].kind == MOB_PUFFER && p->minds[j].tricked;
+    return mob_base(p->view.mobs[j].kind) == MOB_PUFFER && p->minds[j].tricked;
 }
 
 bool trick_cling(NetParty *p, int j)
 {
     ArenaMob *m = &p->view.mobs[j];
     Fighter *f = &p->enemy[j];
-    if (m->kind != MOB_PUFFER)
+    if (mob_base(m->kind) != MOB_PUFFER)
         return false;
     if (!p->minds[j].tricked)
     {

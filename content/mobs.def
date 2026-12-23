@@ -45,5 +45,30 @@ MOB(37, SCARAB, "Borostyánbogár", 13, 26, 135, 14, 14, 190, 62, RARITY_FINE)
 MOB(38, SANDMAGE, "Homokjós", 15, 29, 94, 19, 7, 215, 66, RARITY_FINE)
 MOB(39, RIMEWOLF, "Dérfarkas", 18, 33, 149, 20, 10, 250, 68, RARITY_FINE)
 MOB(40, THUNDERBIRD, "Viharsólyom", 21, 36, 118, 23, 8, 290, 72, RARITY_RARE)
-// 41: világesemény, táborban nem lakik
-MOB(41, MOLE, "Kincsvakond", 3, 50, 95, 5, 4, 260, 100, RARITY_FINE)
+
+// 41-61: a ritka, nevesített szörnyek, vidékenként egy. Hogy melyik kire hasonlít és
+// hol él: source/packs.c
+MOB(41, OLD_WOLF, "Öreg Farkas", 1, 50, 180, 12, 7, 700, 100, RARITY_RARE)
+MOB(42, OLGA, "Ollós Olga", 1, 50, 216, 12, 12, 700, 100, RARITY_RARE)
+MOB(43, IGNAC, "Izzadó Ignác", 1, 50, 580, 22, 17, 1500, 100, RARITY_RARE)
+MOB(44, DENES, "Dermedt Dénes", 1, 50, 660, 23, 19, 1500, 100, RARITY_RARE)
+MOB(45, KARCSI, "Kalapos Karcsi", 1, 50, 165, 13, 6, 700, 100, RARITY_RARE)
+MOB(46, NANDI, "Nyúlós Nándi", 1, 50, 150, 10, 5, 700, 100, RARITY_RARE)
+MOB(47, VENDEL, "Végrehajtó Vendel", 1, 50, 198, 15, 9, 700, 100, RARITY_RARE)
+MOB(48, HEAD_GOOSE, "Főlúd", 1, 50, 210, 15, 7, 700, 100, RARITY_RARE)
+MOB(49, ALADAR, "Álmatlan Aladár", 1, 50, 198, 16, 7, 700, 100, RARITY_RARE)
+MOB(50, SARI, "Sistergő Sári", 1, 50, 252, 18, 11, 700, 100, RARITY_RARE)
+MOB(51, FLORIAN, "Fagyos Flórián", 1, 50, 240, 20, 9, 700, 100, RARITY_RARE)
+MOB(52, OUT_OF_TUNE, "Hamis Zongora", 1, 50, 640, 21, 16, 1500, 100, RARITY_RARE)
+MOB(53, SAMU, "Slukk Samu", 1, 50, 680, 25, 19, 1500, 100, RARITY_RARE)
+MOB(54, TIHAMER, "Tuskó Tihamér", 1, 50, 234, 16, 11, 700, 100, RARITY_RARE)
+MOB(55, FERENC, "Fullánk Ferenc", 1, 50, 246, 20, 12, 700, 100, RARITY_RARE)
+MOB(56, PUKKANCS, "Pukkancs", 1, 50, 288, 17, 7, 700, 100, RARITY_RARE)
+MOB(57, OLD_BAT, "Vén Csaholó", 1, 50, 168, 17, 6, 700, 100, RARITY_RARE)
+MOB(58, VAKSI, "Vaksi Lámpás", 1, 50, 264, 20, 9, 700, 100, RARITY_RARE)
+MOB(59, AGOSTON, "Agancsos Ágoston", 1, 50, 260, 16, 9, 700, 100, RARITY_RARE)
+MOB(60, BORBALA, "Borostyán Borbála", 1, 50, 390, 18, 16, 900, 100, RARITY_RARE)
+MOB(61, VIKTOR, "Viharvert Viktor", 1, 50, 350, 26, 11, 1100, 100, RARITY_RARE)
+
+// Világesemény, táborban nem lakik
+MOB(62, MOLE, "Kincsvakond", 3, 50, 95, 5, 4, 260, 100, RARITY_FINE)

@@ -6,6 +6,7 @@
 
 #include "craft.h"
 #include "craft_net.h"
+#include "duties.h"
 #include "hero.h"
 
 extern Craft craft_mine;
@@ -14,13 +15,17 @@ extern Rng craft_rng;
 typedef struct
 {
     int node;            // -1: nem gyűjt
-    int round, hits;     // Három kör
+    int round, hits;     // Három kör, tetemnél egy
+    int rounds;
+    int32_t x, z;
+    uint8_t serial;      // A tetem sorszáma
     int frame, length;   // A kör állása
     int flash;           // Az utolsó nyomás visszajelzése
     bool good;
 } Gather;
 extern Gather craft_gather;
 #define GATHER_ROUNDS 3
+#define GATHER_CORPSE 1000 // + a tetem helye: ekkor nem lelőhely
 bool gather_now(void);         // Most kell nyomni
 void gather_window(int *from, int *to); // A kör ezredében
 
@@ -40,6 +45,7 @@ const char *craft_title(int prof, int rank);
 // A mester ajánlata két sorban és a gombja. accept: mit tesz a gomb.
 void craft_master_offer(int prof, char *first, char *second, char *button, int size);
 void craft_master_accept(int prof);
+bool craft_master_duty(int prof); // A lépés van soron: a town_panel a történetét is kiírja
 void craft_master_leave(void);
 
 #endif

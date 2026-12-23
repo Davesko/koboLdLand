@@ -1,8 +1,9 @@
 // Az ellenfelek állandó táborai a nyílt világban. Minden tábornak fix helye van:
 // a lakói ott járőröznek, a betolakodót egy darabig üldözik, aztán hazamennek.
 //
-// A csomagban egyszerre GROUP_COUNT tábor fér el, ezért a gazda a játékosokhoz
-// legközelebbieket tartja ébren. A többi helye és legyőzött lakói megmaradnak.
+// Egy tábor egy magányos farkas is lehet, vagy egy egész libacsapat. A csomagban
+// egyszerre CAMP_SLOTS ellenfél fér el, ezért a gazda a játékosokhoz legközelebbi
+// táborokat tartja ébren. A többi helye és legyőzött lakói megmaradnak.
 // Csak a gazda számolja.
 
 #ifndef CAMPS_H
@@ -11,15 +12,19 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GROUP_COUNT  4  // Egyszerre ébren lévő táborok
-#define GROUP_SIZE   3
-#define CAMP_MAX     1000
+#define CAMP_SLOTS   12 // Ennyi ellenfél fér el egyszerre a nyílt világban
+#define WAVE_COUNT   3  // Ebből a kazamata hullámáé az első három hely
+#define CAMP_MAX     1500
+#define CAMP_CALLED  7  // A member helyén: vonyításra jött, nem lakik ott
 #define CAMP_RESPAWN 150 // Másodperc
+#define RARE_REST    900 // Egy ritka szörny ennyi ideig biztosan nem jön vissza
+#define RARE_CHANCE  24  // Ennyi ébredő táborból egy helyén ő van
 
 typedef struct
 {
     int16_t x, z; // A közepe, mezőben
     uint8_t area; // habitat()
+    uint8_t kind, count, level; // Ki lakja, hányan és milyen erősek: lásd packs.h
 } Camp;
 
 typedef enum
@@ -46,9 +51,12 @@ typedef struct
 
 typedef struct
 {
-    int16_t active[GROUP_COUNT]; // Tábor sorszáma, -1: szabad
+    int16_t camp[CAMP_SLOTS];    // Melyik tábor lakója áll itt, -1: szabad
+    uint8_t member[CAMP_SLOTS];  // Hányadik lakója
+    uint8_t rest[CAMP_SLOTS];    // Halála után amíg a gépek kirajzolják
     uint8_t dead[CAMP_MAX];      // Legyőzött lakók bitjei
     uint8_t timer[CAMP_MAX];     // Másodperc a visszatérésükig
+    uint16_t rare_rest[32];      // Vidékenként, másodperc
     uint8_t clock;
 } CampState;
 
@@ -56,11 +64,14 @@ struct NetParty;
 
 int camp_count(void);
 const Camp *camp_at(int index);
+int camp_slot(const struct NetParty *party, int camp, int member); // Hol áll a lakója, -1: nincs ébren
 
 void camps_reset(struct NetParty *party);
-// Kiválasztja az ébren lévőket. dungeon: az első csoport a kazamatáé.
+// Kiválasztja az ébren lévőket. dungeon: az első WAVE_COUNT hely a kazamatáé.
 void camps_tick(struct NetParty *party, bool dungeon);
-void camps_yield(struct NetParty *party); // Az utolsó csoport helyét átadja egy eseménynek
+bool camps_free(const struct NetParty *party, int mob); // Üres hely a mobs tömbben
+// Ennyi üres hely, ha kell, a legtávolabbi, senkitől sem látott tábor elaltatásával.
+bool camps_room(struct NetParty *party, int need, uint8_t slots[]);
 void camps_killed(struct NetParty *party, int mob);
 void camps_alert(struct NetParty *party, int mob, int player); // Megütötték
 void mob_tick(struct NetParty *party, int mob);

@@ -20,6 +20,7 @@ enum { PHASE_FIGHT, PHASE_ESCORT, PHASE_WON, PHASE_LOST };
 #define EVENT_NEAR    (24 * 16) // Ennyin belül vesz részt valaki
 #define EVENT_ESCORT  (7 * 16)  // A szekér csak akkor indul, ha van mellette valaki
 #define EVENT_WAVES   3
+#define EVENT_SLOTS   3         // Ennyi ellenfele lehet egyszerre
 #define EVENT_FIRST   150       // Másodperc az első eseményig
 #define EVENT_OFF     0xffff
 
@@ -34,10 +35,11 @@ typedef struct
     uint16_t road, done; // A szekér útja és ami megvan belőle, 1/16 mezőben
     int8_t way_x, way_z;
     int16_t from_x, from_y;
+    uint8_t slot[EVENT_SLOTS]; // Az ellenfelei a mobs tömbben
 } EventHost;
 
 void events_reset(struct NetParty *party);
-bool events_busy(const struct NetParty *party); // Az utolsó csoport helye az övé
+bool events_holds(const struct NetParty *party, int mob); // A hely most az eseményé
 bool events_start(struct NetParty *party, int kind, int guide); // Hamis, ha nincs hely
 void events_tick(struct NetParty *party);
 

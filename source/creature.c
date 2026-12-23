@@ -4,6 +4,7 @@
 #include "gfx.h"
 #include "ground.h"
 #include "hall_draw.h"
+#include "packs.h"
 #include "regions.h"
 #include "spells.h"
 #include "tricks.h"
@@ -356,7 +357,7 @@ static void treasure_mole(int frame)
 // Az életcsíkja magassága.
 static int bar_height(int kind)
 {
-    switch (kind)
+    switch (mob_base(kind))
     {
         case MOB_HART: return 48;
         case MOB_MOLE: return 36;
@@ -385,6 +386,7 @@ static int bar_height(int kind)
 static void resident_draw(int kind, bool warning, int frame)
 {
     rgb alert = RGB15(31, 20, 4);
+    kind = mob_base(kind);
     switch (kind)
     {
         case MOB_HART: case MOB_RIMEWOLF:
@@ -704,7 +706,8 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         z -= cosLerp(spots[index].yaw) * flash / 40;
     }
     int32_t y = world_height(x, z);
-    if (m->kind == MOB_THUNDERBIRD || m->kind == MOB_LANTERN || m->kind == MOB_SPORE || m->kind == MOB_EMBER || m->kind == MOB_WISP || m->kind == MOB_FROST)
+    int base = mob_base(m->kind);
+    if (base == MOB_THUNDERBIRD || base == MOB_LANTERN || base == MOB_SPORE || base == MOB_EMBER || base == MOB_WISP || base == MOB_FROST)
         y += FX(0.4) + sinLerp((frame * 320) & 32767) / 7; // Lebeg
     if (leaping(m) && m->warning <= LEAP_FLIGHT)
         y += m->warning * (LEAP_FLIGHT - m->warning) * FX(1.3) / (LEAP_FLIGHT * LEAP_FLIGHT / 4);
@@ -740,6 +743,9 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     if (lord && view->hall.shield)
         hall_shield_draw(m, x, y, z);
     glPolyFmt(SOLID);
+    // A kamera orra előtt a csík kitakarná a fél képernyőt.
+    if (gfx_depth(x, z) < FX(2.2))
+        return;
     int32_t height = creature_height(m->kind);
     if (elite)
         height = fx_mul(height, ELITE_SIZE);

@@ -105,6 +105,11 @@ bool gfx_visible(int32_t x, int32_t z, int32_t margin)
     return depth > -margin && depth < GFX_FAR + margin && side < fx_mul(depth, FX(0.73)) + margin * 5 / 4;
 }
 
+int32_t gfx_depth(int32_t x, int32_t z)
+{
+    return fx_mul(x - eye_x, eye_sin) + fx_mul(z - eye_z, eye_cos);
+}
+
 void gfx_set_light(int r, int g, int b)
 {
     light_r = r;

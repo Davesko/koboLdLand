@@ -12,7 +12,7 @@
 _Static_assert(sizeof(((HostPacket *)0)->players) <= ROOM, "1. rész");
 _Static_assert(REWARD * NET_MAX_PLAYERS <= ROOM, "2. rész");
 _Static_assert(sizeof(Journal) * NET_MAX_PLAYERS + TAIL - REST <= ROOM, "3. rész");
-_Static_assert(sizeof(CraftView) <= ROOM, "4. rész");
+_Static_assert(sizeof(HostPacket) - TAIL <= ROOM, "4. rész");
 
 static void copy(uint8_t **wire, void *state, int size, bool pack)
 {
@@ -32,7 +32,7 @@ static void move(HostPacket *view, int part, uint8_t *wire, bool pack)
     if (part == 2)
         copy(&wire, &view->zone, TAIL - REST, pack);
     if (part == 3)
-        copy(&wire, &view->craft, sizeof(view->craft), pack);
+        copy(&wire, &view->craft, sizeof(HostPacket) - TAIL, pack);
 }
 
 uint8_t wire_tag(uint32_t id)

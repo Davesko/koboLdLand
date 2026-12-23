@@ -6,6 +6,7 @@
 #include "effects.h"
 #include "net_party.h"
 #include "panel.h"
+#include "pocket.h"
 #include "sfx.h"
 #include "ui.h"
 #include "world.h"
@@ -91,8 +92,7 @@ static bool enemy_near(const Hero *h, int32_t range)
 static void next_round(bool hit)
 {
     static const uint8_t lengths[GATHER_ROUNDS] = { 60, 50, 42 };
-    const Node *node = node_at(craft_gather.node);
-    int32_t x = node->x * FX_ONE + FX_ONE / 2, z = node->z * FX_ONE + FX_ONE / 2, y = world_height(x, z);
+    int32_t x = craft_gather.x, z = craft_gather.z, y = world_height(x, z);
     craft_gather.hits += hit;
     craft_gather.good = hit;
     craft_gather.flash = 14;
@@ -102,12 +102,15 @@ static void next_round(bool hit)
         effects_burst(x, y + FX(0.5), z, RGB15(31, 26, 8));
     else
         effects_dust(x, y, z);
-    if (++craft_gather.round < GATHER_ROUNDS)
+    if (++craft_gather.round < craft_gather.rounds)
     {
         craft_gather.length = lengths[craft_gather.round];
         return;
     }
-    net_craft_action(GATHER, craft_gather.node & 255, craft_gather.hits | craft_gather.node >> 8 << 2);
+    if (craft_gather.node >= GATHER_CORPSE) // Egy kör, a jó időzítés számít háromnak
+        net_craft_action(SKIN, craft_gather.node - GATHER_CORPSE, craft_gather.hits * 3 | craft_gather.serial << 2);
+    else
+        net_craft_action(GATHER, craft_gather.node & 255, craft_gather.hits | craft_gather.node >> 8 << 2);
     craft_gather.node = -1;
 }
 
@@ -115,6 +118,21 @@ static int node_here(const Hero *h)
 {
     int node = h->pose.roll || h->pose.airborne ? -1 : node_near(h->x >> 8, h->z >> 8);
     return node >= 0 && !craft_node_taken(&net_party()->craft, node) ? node : -1;
+}
+
+static int corpse_here(const Hero *h)
+{
+    return h->pose.roll || h->pose.airborne ? -1 : corpse_near(net_party()->corpses, h->x >> 8, h->z >> 8);
+}
+
+// Kicsúszott a keze alól: más elvitte, vagy letelt a perce.
+static bool gone(const Gather *g)
+{
+    const HostPacket *v = net_party();
+    if (g->node < GATHER_CORPSE)
+        return craft_node_taken(&v->craft, g->node);
+    const Corpse *c = &v->corpses[g->node - GATHER_CORPSE];
+    return !c->kind || c->serial != g->serial;
 }
 
 bool craft_work_input(const Hero *h, Input *input)
@@ -126,7 +144,17 @@ bool craft_work_input(const Hero *h, Input *input)
     {
         if (!(input->pressed & KEY_A) || h->pose.charge || enemy_near(h, FX(3)))
             return false;
-        int node = node_here(h);
+        int node = node_here(h), corpse = corpse_here(h);
+        if (corpse >= 0 && !net_craft_busy())
+        {
+            const Corpse *c = &net_party()->corpses[corpse];
+            *g = (Gather){ .node = GATHER_CORPSE + corpse, .length = 50, .rounds = 1, .serial = c->serial,
+                           .x = c->x * 256, .z = c->y * 256 };
+            hurt_hp = h->fighter.hp;
+            input->held &= ~KEY_A;
+            input->pressed &= ~KEY_A;
+            return true;
+        }
         if (node < 0)
             return false;
         if (node_at(node)->group == GROUP_CHEST)
@@ -141,7 +169,8 @@ bool craft_work_input(const Hero *h, Input *input)
             input->pressed &= ~KEY_A;
             return true;
         }
-        *g = (Gather){ .node = node, .length = 60 };
+        *g = (Gather){ .node = node, .length = 60, .rounds = GATHER_ROUNDS,
+                       .x = node_at(node)->x * FX_ONE + FX_ONE / 2, .z = node_at(node)->z * FX_ONE + FX_ONE / 2 };
         hurt_hp = h->fighter.hp;
         input->held &= ~KEY_A;
         input->pressed &= ~KEY_A;
@@ -155,7 +184,7 @@ bool craft_work_input(const Hero *h, Input *input)
         return false;
     }
     hurt_hp = h->fighter.hp;
-    if (craft_node_taken(&net_party()->craft, g->node))
+    if (gone(g))
     {
         g->node = -1;
         tell("Más elvitte előled");
@@ -183,12 +212,24 @@ static void receive(const CraftSeat *seat)
     while (seen_hauls != seat->hauls)
     {
         Haul haul = seat->haul[seen_hauls++ % HAULS];
-        const char *name = craft_kind_name(haul.kind);
-        if (!haul.n)
+        const JunkDef *junk = haul.kind >= JUNK_BASE ? junk_def(haul.kind - JUNK_BASE) : NULL;
+        const char *name = junk ? junk->name : craft_kind_name(haul.kind);
+        if (haul.kind == HAUL_KILL)
+        {
+            duty_note(&craft_mine, DUTY_KILL, haul.n, 1);
+            panel_changed();
+            continue;
+        }
+        if (junk)
+            snprintf(message, sizeof(message), pocket_add(haul.kind - JUNK_BASE, haul.n) ? "+ %s" : "Tele a zseb: %s", name);
+        else if (haul.kind >= HAUL_NOTHING)
+            snprintf(message, sizeof(message), haul.kind == HAUL_GONE ? "Más elvitte előled" : "Nem értesz hozzá, elrontottad");
+        else if (!haul.n)
             snprintf(message, sizeof(message), "Más elvitte: %s", name);
         else
         {
             int n = craft_add(&craft_mine, haul.kind, haul.n);
+            duty_note(&craft_mine, DUTY_GATHER, haul.kind, haul.n);
             snprintf(message, sizeof(message), n ? "+%d %s" : "Tele van: %d %s", n ? n : STACK_MAX, name);
             sfx_play(SFX_READY, 0);
         }
@@ -229,7 +270,12 @@ const char *craft_work_hint(const Hero *h)
     static char line[64];
     if (craft_gather.node >= 0)
         return gather_now() ? "A: MOST!" : "Várj...";
-    int node = node_here(h);
+    int node = node_here(h), corpse = corpse_here(h);
+    if (corpse >= 0)
+    {
+        snprintf(line, sizeof(line), "A: Kinyerés (%s)", ui_name(content_mob(net_party()->corpses[corpse].kind)->name));
+        return line;
+    }
     if (node >= 0)
     {
         const Node *n = node_at(node);
@@ -282,10 +328,22 @@ static const char *recipe_title(int index)
     return ui_name(craft_recipe_name(craft_recipe(craft_mine.prof, index)));
 }
 
+// A rang pénzbe kerül, de előbb a hozzá tartozó küldetéseket kell elvégezni.
+static int rank_price(void)
+{
+    return duty_mine.step >= duty_rank_steps(craft_mine.rank + 1) ? craft_rank_price(&craft_mine) : 0;
+}
+
+bool craft_master_duty(int prof)
+{
+    return craft_mine.prof == prof && !rank_price()
+           && (duty_ready(&duty_mine, &craft_mine) || duty_offered(&duty_mine, &craft_mine));
+}
+
 void craft_master_offer(int prof, char *first, char *second, char *button, int size)
 {
     Craft *c = &craft_mine;
-    int index = c->prof == prof ? lesson() : -1, rank = craft_rank_price(c);
+    int index = c->prof == prof ? lesson() : -1, rank = rank_price();
     if (c->prof != prof)
     {
         snprintf(first, size, "Mesterség: %s", craft_prof_name(prof));
@@ -299,6 +357,13 @@ void craft_master_offer(int prof, char *first, char *second, char *button, int s
             snprintf(second, size, "Csak egy mesterséged lehet. Elvész: %d. szint!", c->skill);
             snprintf(button, size, sure ? "A   Biztos! Kezdem elölről" : "A   Váltok");
         }
+    }
+    else if (craft_master_duty(prof))
+    {
+        const DutyDef *d = duty_def(prof, duty_mine.step);
+        snprintf(first, size, "%s: %d %s", duty_verb(d), d->count, ui_name(duty_target(d)));
+        duty_reward(prof, duty_mine.step, second, size);
+        snprintf(button, size, duty_mine.taken ? "A   Kész, itt van" : "A   Elvállalom");
     }
     else if (rank)
     {
@@ -322,7 +387,9 @@ void craft_master_offer(int prof, char *first, char *second, char *button, int s
                 next = r->skill;
         }
         snprintf(first, size, "%s   %d / %d", craft_title(prof, c->rank), c->skill, SKILL_CAP);
-        if (next > SKILL_CAP)
+        if (duty_mine.taken)
+            snprintf(second, size, "Folyamatban: %s", duty_def(prof, duty_mine.step)->title);
+        else if (next > SKILL_CAP)
             snprintf(second, size, "Mindent megtanítottam. Ijesztő vagy.");
         else
             snprintf(second, size, "Gyere vissza a %d. szinten.", next);
@@ -342,6 +409,7 @@ void craft_master_accept(int prof)
         }
         bool first = !c->prof;
         craft_choose(c, prof);
+        duty_mine = (Duty){ 0 };
         const RecipeDef *r = craft_recipe(prof, 0);
         for (int k = 0; first && k < NEEDS; k++)
             if (r->need[k].n)
@@ -352,7 +420,19 @@ void craft_master_accept(int prof)
     }
     if (net_craft_busy())
         return;
-    int price = craft_rank_price(c), index = lesson();
+    if (craft_master_duty(prof))
+    {
+        if (duty_mine.taken)
+        {
+            net_craft_action(DUTY, prof, duty_mine.step);
+            duty_finish(&duty_mine, c);
+        }
+        else
+            duty_mine.taken = 1;
+        sfx_play(SFX_BLESS, 0);
+        return;
+    }
+    int price = rank_price(), index = lesson();
     bool rank = price;
     if (!rank)
     {

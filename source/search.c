@@ -1,5 +1,7 @@
 #include "search.h"
 
+#include "packs.h"
+
 int search_game(int kind)
 {
     switch (kind)
@@ -28,11 +30,12 @@ int search_line(const Journal *j, int kind)
 void search_leave_body(NetParty *p, int i, const ArenaMob *m)
 {
     CraftSeat *seat = &p->view.craft.seats[i];
-    bool wanted = search_line(&p->view.rewards[i].journal, m->kind) >= 0;
+    int kind = mob_base(m->kind);
+    bool wanted = search_line(&p->view.rewards[i].journal, kind) >= 0;
     // A küldetéshez kellő tetemet egy mellékes elit nem írhatja felül.
     if (!wanted && (!mob_elite(m) || search_line(&p->view.rewards[i].journal, seat->body) >= 0))
         return;
-    seat->body = m->kind;
+    seat->body = kind;
     seat->body_level = m->level;
     seat->body_x = m->x;
     seat->body_y = m->y;
