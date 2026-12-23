@@ -9,6 +9,7 @@
 #ifndef SAVE_H
 #define SAVE_H
 
+#include "bestiary.h"
 #include "calling.h"
 #include "carry.h"
 #include "craft.h"
@@ -45,11 +46,12 @@ typedef struct
     Calling calling;         // A kasztom küldetéssora
     Flock flock;             // Szelíd társak
     Den den;                 // Az odúm
+    Bestiary book;           // Szörnykönyv
 } SaveHero;
 
 _Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Calling) == 4, "A zseb mérete a mentés része");
 _Static_assert(sizeof(Craft) == 104, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den), "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary), "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

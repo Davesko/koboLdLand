@@ -304,13 +304,13 @@ static void test_crafts(void)
     in[0].arg2 = DUTY_STEPS;
     press(0, DUTY);
     assert(v->rewards[0].garas == before);
-    // A legyőzött faj a küldetéseknek: a ritka is az alapfajnak számít.
+    // A legyőzött szörny híre: a nevesített a saját nevén jön, a küldetés a fajára fordítja.
     int kills = v->craft.seats[0].hauls;
     party_add_mob(&party, 0, MOB_OLD_WOLF, 10, in[0].x + 10, in[0].y);
     party.enemy[0].hp = 0;
     tick(1);
     party_remove_mob(&party, 0);
-    assert(collect(0, HAUL_KILL) == MOB_WOLF && v->craft.seats[0].hauls != kills);
+    assert(collect(0, HAUL_KILL) == MOB_OLD_WOLF && mob_base(MOB_OLD_WOLF) == MOB_WOLF && v->craft.seats[0].hauls != kills);
 
     // Ajándék és fizetés
     in[0].arg = MAT_IRON;

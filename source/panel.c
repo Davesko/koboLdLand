@@ -1503,7 +1503,7 @@ static void book(const Hero *hero,int local)
     if(active_tab==TAB_MENU)
     {
         card(74,4,96,18,GOLD);
-        ui_text_center(122,8,"Guide: ki mit ejt",NIGHT,false);
+        ui_text_center(122,8,"Guide, Szörnykönyv",NIGHT,false);
         card(4,25,248,126,INK);
         label(12,29,PAPER,"A   Ütés, beszéd. Tartsd, villanáskor engedd el!");
         label(12,41,PAPER,"Y   Gurulás   B   Ugrás   L / R   Kamera");

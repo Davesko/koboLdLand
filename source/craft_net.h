@@ -33,10 +33,10 @@ typedef struct
 } CraftView;
 
 // Amikor nincs mit adni: a játékos gépe ezekből ír üzenetet.
-// HAUL_KILL: nem holmi, az n a legyőzött faj, a mesterek küldetéseihez.
+// HAUL_KILL: nem holmi, az n a legyőzött szörny, a küldetésekhez és a Szörnykönyvhöz.
 enum { HAUL_KILL = 253, HAUL_NOTHING, HAUL_GONE };
 
-#define HAUL_QUEUE 16
+#define HAUL_QUEUE 32 // Egy nagy varázslat egyszerre öt szörnyet is elvihet
 typedef struct
 {
     uint16_t node_rest[NODE_MAX]; // Másodperc az újratermésig

@@ -1,5 +1,5 @@
 // Guide: melyik vidéken és csarnokban mi él, mit ejt, és mekkora eséllyel.
-// Ugyanabból a táblázatból ír, amiből a gazda sorsol (drop_table.h).
+// Ugyanabból a táblázatból ír, amiből a gazda sorsol (drop_table.h). A másik lapja a Szörnykönyv.
 
 #ifndef GUIDE_H
 #define GUIDE_H

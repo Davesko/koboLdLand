@@ -11,6 +11,8 @@
 #include "den_ui.h"
 #include "flock.h"
 #include "gfx.h"
+#include "bestiary.h"
+#include "guide.h"
 #include "kobold.h"
 #include "town.h"
 #include "hall_gate.h"
@@ -196,6 +198,20 @@ static void callings(void)
     look_at(hero.x, hero.z, FX(4), FX(6));
     town_draw(hero.x, hero.z, 20);
     save("kaszt_hugo");
+
+    // A Szörnykönyv lapja és a zsákmánylista.
+    hero.x = 68 * FX_ONE;
+    hero.z = 48 * FX_ONE;
+    book_mine.kills[MOB_WOLF] = 31;
+    book_mine.kills[MOB_OLD_WOLF] = 9;
+    guide_open(&hero);
+    guide_draw(&hero);
+    sub("guide");
+    guide_touch(150, 80);
+    guide_draw(&hero);
+    sub("szornykonyv");
+    guide_touch(150, 80);
+    guide_close();
 
     static const uint8_t body[] = { ITEM_PLATE_BODY, ITEM_LEATHER_BODY, ITEM_CLOTH_BODY, ITEM_MAIL_BODY, ITEM_LEATHER_BODY, ITEM_PLATE_BODY };
     preview_clear(768, 256, 0x3c4a5c);

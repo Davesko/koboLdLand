@@ -3,9 +3,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bestiary.h"
 #include "calling.h"
 #include "effects.h"
 #include "net_party.h"
+#include "packs.h"
 #include "panel.h"
 #include "pocket.h"
 #include "sfx.h"
@@ -19,6 +21,7 @@ Gather craft_gather = { .node = -1 };
 static uint8_t seen_hauls;
 static bool synced, sure;
 static int use_wait, hurt_hp;
+static int book_owed; // Csillagokért járó garas, amiről a gazda még nem tud
 static char message[64];
 
 void craft_work_init(void)
@@ -27,7 +30,7 @@ void craft_work_init(void)
     craft_gather = (Gather){ .node = -1 };
     rng_init(&craft_rng, 4711);
     synced = sure = false;
-    use_wait = hurt_hp = 0;
+    use_wait = hurt_hp = book_owed = 0;
 }
 
 static void tell(const char *text)
@@ -201,6 +204,17 @@ bool craft_work_input(const Hero *h, Input *input)
 
 static int my_class(void) { return net_party()->rewards[net_local_slot()].progress.class_id; }
 
+static void write_book(int mob)
+{
+    int star = book_note(mob);
+    if (!star)
+        return;
+    book_owed += book_garas(star);
+    snprintf(message, sizeof(message), star == 1 ? "Új a Szörnykönyvben: %s" : "Szörnykönyv, új csillag: %s",
+             ui_name(content_mob(mob)->name));
+    panel_notice(message);
+}
+
 // --- Csomag ------------------------------------------------------------------
 
 static void receive(const CraftSeat *seat)
@@ -219,8 +233,10 @@ static void receive(const CraftSeat *seat)
         const char *name = junk ? junk->name : craft_kind_name(haul.kind);
         if (haul.kind == HAUL_KILL)
         {
-            duty_note(&craft_mine, DUTY_KILL, haul.n, 1);
-            calling_note(my_class(), CALLING_KILL, haul.n);
+            // A nevesített a fajának is számít, a könyvben külön lapja van.
+            duty_note(&craft_mine, DUTY_KILL, mob_base(haul.n), 1);
+            calling_note(my_class(), CALLING_KILL, mob_base(haul.n));
+            write_book(haul.n);
             panel_changed();
             continue;
         }
@@ -248,6 +264,11 @@ void craft_work_update(Hero *h, int local)
     if (use_wait)
         use_wait--;
     calling_room = craft_free_slot(h) >= 0;
+    if (book_owed && !use_wait && !net_craft_busy() && v->rewards[local].hp)
+    {
+        net_craft_action(SELL, book_owed & 255, book_owed >> 8);
+        book_owed = 0;
+    }
     rng_range(&craft_rng, 0, 1); // A játékos ütemétől függjön, mi jön ki
     if (v->players[local].id)
         receive(&v->craft.seats[local]);

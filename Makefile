@@ -236,7 +236,7 @@ HOSTCC		?= cc
 # A gazda szabályai: minden, amire a net_party.c épít.
 PARTY_C		= source/net_party.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 
-RULES_C		:= source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
+RULES_C		:= source/bestiary.c source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
 
 test:
@@ -276,7 +276,7 @@ test:
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
@@ -312,6 +312,15 @@ test-calling:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/calling_test tests/calling_test.c $(PARTY_C)
 	$(V)./build/calling_test
+
+test: test-bestiary
+.PHONY: test-bestiary
+test-bestiary:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/bestiary_test tests/bestiary_test.c $(PARTY_C)
+	$(V)./build/bestiary_test
 
 clean:
 	@echo "  CLEAN"

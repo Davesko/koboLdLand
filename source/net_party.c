@@ -503,7 +503,7 @@ static void reward_party(NetParty *p, int j)
         NetReward *r = &p->view.rewards[i];
         int friends=mates(p,i);
         together|=friends>0;
-        craft_haul(p,i,HAUL_KILL,mob_base(kind));
+        craft_haul(p,i,HAUL_KILL,kind);
         loot(p,i,kind,level);
         // A Bányarém után a kovács egy fokozattal fejleszti a fegyvert.
         if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY)

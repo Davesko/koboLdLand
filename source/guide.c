@@ -3,6 +3,7 @@
 #include <nds.h>
 #include <stdio.h>
 
+#include "bestiary.h"
 #include "craft_work.h"
 #include "drop_table.h"
 #include "menu_style.h"
@@ -17,7 +18,7 @@
 #define LOOT_X  98
 #define ROW_H   10
 
-static bool open, halls;
+static bool open, halls, reading; // reading: a zsákmány helyett a Szörnykönyv lapja
 static int land, hall, chosen;
 
 static int step_land(int from, int by)
@@ -107,6 +108,8 @@ void guide_touch(int x, int y)
         guide_close();
     else if (x < LIST_W + 4 && y >= 115)
         swap(x >= 48);
+    else if (x >= LOOT_X)
+        reading = !reading;
 }
 
 void guide_key(const Input *input)
@@ -120,11 +123,77 @@ void guide_key(const Input *input)
         guide_close();
     if (input->pressed & KEY_A)
         swap(!halls);
+    if (input->pressed & KEY_X)
+        reading = !reading;
     if (side)
         turn(side);
     else if (down)
         chosen = (chosen + down + n) % n;
     panel_changed();
+}
+
+static void draw_stars(int x, int y, int stars)
+{
+    for (int i = 0; i < BOOK_STARS; i++)
+        for (int k = -2; k <= 2; k++)
+        {
+            int half = 2 - (k < 0 ? -k : k);
+            ui_fill(x + i * 7 + 2 - half, y + 2 + k, 2 * half + 1, 1, i < stars ? GOLD : NIGHT);
+        }
+}
+
+// Szóközöknél tör. A sorok számát adja vissza.
+static int paragraph(int x, int y, int width, int color, const char *text)
+{
+    char line[64];
+    int rows = 0;
+    while (*text)
+    {
+        int n = 0, fits = 0;
+        while (text[n] && n < (int)sizeof(line) - 1)
+        {
+            line[n] = text[n];
+            line[++n] = 0;
+            if (text[n] && text[n] != ' ')
+                continue;
+            if (ui_text_width(line) > width && fits)
+                break;
+            fits = n;
+        }
+        if (!fits)
+            fits = n;
+        line[fits] = 0;
+        label(x, y + 12 * rows++, color, line);
+        text += fits;
+        while (*text == ' ')
+            text++;
+    }
+    return rows;
+}
+
+static void draw_page(int kind)
+{
+    char text[64];
+    int kills = book_kills(kind), stars = book_stars(kind), total = book_total();
+    card(LOOT_X, 23, 155, 130, INK);
+    label(LOOT_X + 6, 27, GOLD, ui_name(content_mob(kind)->name));
+    draw_stars(LOOT_X + 128, 30, stars);
+    if (kills)
+        paragraph(LOOT_X + 6, 43, 143, PAPER, book_text(kind));
+    else
+        paragraph(LOOT_X + 6, 43, 143, MUTE, "Üres lap. Győzz le egyet, és kiderül, ki ő.");
+    snprintf(text, sizeof(text), "Legyőzve: %d", kills);
+    label(LOOT_X + 6, 96, MINT, text);
+    if (stars < BOOK_STARS)
+        snprintf(text, sizeof(text), "%d. csillag: %d   +%d garas", stars + 1, book_need(kind, stars + 1), book_garas(stars + 1));
+    else
+        snprintf(text, sizeof(text), "Mindent tudsz róla.");
+    label(LOOT_X + 6, 108, MUTE, text);
+    snprintf(text, sizeof(text), "%s", book_title(total));
+    label(LOOT_X + 6, 125, GOLD, text);
+    snprintf(text, sizeof(text), "%d / %d", total, book_max());
+    label(LOOT_X + 149 - ui_text_width(text), 125, GOLD, text);
+    label(LOOT_X + 6, 139, MUTE, "X vagy bökj ide: zsákmány");
 }
 
 static void draw_loot(const Hero *h, int kind)
@@ -177,7 +246,8 @@ void guide_draw(const Hero *h)
         bool special = halls ? !i : list[i] == region_rare(land);
         if (i == chosen)
             ui_fill(6, y, LIST_W - 4, ENTRY_H - 1, DEEP);
-        label(10, y + 4, i == chosen ? MINT : special ? PLUM : PAPER, ui_name(content_mob(list[i])->name));
+        draw_stars(LIST_W - 21, y + 13, book_stars(list[i]));
+        label(10, y + 3, i == chosen ? MINT : special ? PLUM : PAPER, ui_name(content_mob(list[i])->name));
     }
     for (int i = 0; i < 2; i++)
     {
@@ -186,6 +256,11 @@ void guide_draw(const Hero *h)
     }
     card(4, 135, LIST_W, 18, SLATE);
     ui_text_center(50, 139, "B   Vissza", PAPER, false);
+    if (reading)
+    {
+        draw_page(list[chosen]);
+        return;
+    }
     draw_loot(h, list[chosen]);
-    label(LOOT_X + 6, 140, MUTE, halls && !chosen ? "Fegyver, szív, arany: Csapat" : "Zöld: anyag   Piros: más kaszté");
+    label(LOOT_X + 6, 140, MUTE, halls && !chosen ? "Fegyver, szív, arany: Csapat" : "X vagy bökj ide: Szörnykönyv");
 }
