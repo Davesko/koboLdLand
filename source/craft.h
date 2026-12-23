@@ -20,7 +20,9 @@ typedef enum { GROUP_ORE, GROUP_HERB, GROUP_GEM, GROUP_FOOD, GROUP_RUNE, GROUP_F
 
 typedef enum
 {
-    GOOD_HEAL, GOOD_SMOKE, GOOD_BREW, GOOD_MEAL, GOOD_TRIP, GOOD_OIL, GOOD_BOMB, GOOD_GADGET, GOOD_GEM, GOOD_RUNE
+    GOOD_HEAL, GOOD_SMOKE, GOOD_BREW, GOOD_MEAL, GOOD_TRIP, GOOD_OIL, GOOD_BOMB, GOOD_GADGET,
+    GOOD_MAGIC, // Nem fogy el, csak pihen. Eddig használható, innentől tárgyra való
+    GOOD_GEM, GOOD_RUNE
 } GoodKind;
 
 // Az ikonok sorrendje a lapon, lásd tools/make_ui.py.
@@ -30,7 +32,7 @@ typedef enum
     ICON_SLIME, ICON_BONE, ICON_FEATHER, ICON_HEART, ICON_SCROLL, ICON_BOOK, ICON_BOTTLE, ICON_FLASK,
     ICON_DROP, ICON_BOWL, ICON_LEG, ICON_BOMB, ICON_TRAP, ICON_TURRET, ICON_CUT, ICON_TABLET,
     ICON_PROF, // + mesterség - 1
-    ICON_BAG = ICON_PROF + 7
+    ICON_BAG = ICON_PROF + 7, ICON_HOPSTONE, ICON_CLOAK, ICON_FROSTCLOCK, ICON_MAGNET, ICON_MIRROR, ICON_DOWSER
 } IconId;
 
 enum
@@ -43,7 +45,9 @@ enum
 #undef GOOD
     MAT_M_NONE = 0,
     MAT_END = 40,
-    GOOD_END = 58,
+    GOOD_OLD = 58,  // A Craft goods tömbje eddig tart, a többi a spare elején van
+    GOOD_END = 64,
+    GOOD_MAGIC_FIRST = GOOD_OLD,
     GOOD_BASE = 64, // Közös számozásban az anyagok után a készletek
     STACK_MAX = 99
 };
@@ -85,15 +89,16 @@ typedef struct
     uint16_t skill;     // 1-300
     uint16_t known;     // A mesterség receptjei, bitenként
     uint8_t mats[MAT_END];
-    uint8_t goods[GOOD_END];
+    uint8_t goods[GOOD_OLD];
     uint8_t quick;      // Az italgombon lévő készlet, 0: a sima ital
-    uint8_t spare[7];
+    uint8_t spare[7];   // A GOOD_OLD feletti készletek, és egy tartalék
 } Craft;
 
 typedef enum { HUE_LOCKED, HUE_GREY, HUE_GREEN, HUE_YELLOW, HUE_ORANGE } RecipeHue;
 
 const MaterialDef *craft_material(int id); // Ismeretlenre NULL
 const GoodDef *craft_good(int id);
+int craft_stack(int kind); // Ennyi fér el belőle
 int craft_bomb_wait(int good); // Képkocka a következő készletig
 const char *craft_prof_name(int prof);
 const char *craft_rank_name(int rank);

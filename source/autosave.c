@@ -123,6 +123,8 @@ static void snapshot(const Hero *h)
     now = last; // A neve, a külseje és a tartalék mezők maradnak
     now.world = 1;
     now.carry = *net_carry();
+    int garas = now.carry.garas + craft_owed(); // Amit már eladott, de a gazda még nem könyvelt el
+    now.carry.garas = garas > GARAS_MAX ? GARAS_MAX : garas;
     now.bag_size = h->bag_size;
     now.secrets = town_memory();
     now.tracked = panel_tracked();

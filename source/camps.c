@@ -442,6 +442,7 @@ void camps_alert(NetParty *p, int mob, int player)
     if (mob >= BOSS)
         return;
     const ArenaMob *hit = &p->view.mobs[mob];
+    p->craft.hidden[player] = 0; // Aki üt, azt már látják
     bool wild = p->camps.camp[mob] >= 0, social = !wild || mob_social(hit->kind);
     int helpers = 0, room = CAMP_SLOTS;
     if (wild && social && !mob_peaceful(hit->kind))
@@ -641,7 +642,7 @@ static void hunt(NetParty *p, int j)
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         const PlayerPacket *a = &v->players[i];
-        if (!playing(p, i) || !fighter_alive(&p->heroes[i]))
+        if (!playing(p, i) || !fighter_alive(&p->heroes[i]) || p->craft.hidden[i])
             continue;
         int d = distance2(a->x, a->y, m->x, m->y);
         if (d < best)
@@ -760,7 +761,7 @@ void mob_tick(NetParty *p, int j)
             else if (range > ROAD_SEEN && on_road(&p->view.players[who]))
                 range = ROAD_SEEN;
         }
-        if (who >= 0 && range >= 0 && d <= range * range && fighter_alive(&p->heroes[who]))
+        if (who >= 0 && range >= 0 && d <= range * range && fighter_alive(&p->heroes[who]) && !p->craft.hidden[who])
             camps_alert(p, j, who);
         else if (mind->leashed)
             patrol(p, j);

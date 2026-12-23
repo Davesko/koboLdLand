@@ -46,6 +46,8 @@ FOLK(NOBLE,   "Blöff Bianka",        "Pókerosztó",          NULL,        202,
 FOLK(NOBLE,   "Krupié Kornél",     "Krupié",              NULL,        148,  98, 134,  1,  0)
 FOLK(KOBOLD,  "Táncos Tihamér",    "Báli táncos",         NULL,        186, 122, 136,  5, 10)
 FOLK(MAN,     "Nyihaha Ubul",      "Hátasárus",           NULL,        138,  96, 108, 14, 14)
+FOLK(WOMAN,   "Batyus Böbe",       "Táskaárus",           NULL,        212, 104, 106,  5,  0)
+FOLK(ELDER,   "Hókusz Hubert",     "Varázsholmi-árus",    NULL,        118, 122, 100, 13, 12)
 FOLK(BRUTE,   "Rozsdás Rudi",      "Fegyverárus",         NULL,        100, 104, 110, 15,  0)
 FOLK(NOBLE,   "Cérna Tivadar",     "Ruhaárus",            NULL,        174, 126, 102,  0,  3)
 FOLK(WOMAN,   "Félszemű Janka",    "Íjárus",              NULL,        204,  98, 108,  9,  0)

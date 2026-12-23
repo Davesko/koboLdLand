@@ -1,7 +1,5 @@
 #include "shops.h"
 
-enum { WARE_SMITH, WARE_BOWS, WARE_CLOTH, WARE_MAGIC, WARE_JEWEL, WARE_TEMPLE, WARE_ALL };
-
 static const struct { const char *name; uint8_t ware, low, high; } shops[] = {
 #define SHOP(id, key, name, ware, low, high) { name, WARE_##ware, low, high },
 #include "shops.def"
@@ -9,6 +7,7 @@ static const struct { const char *name; uint8_t ware, low, high; } shops[] = {
 };
 
 const char *shop_name(int shop) { return shops[shop].name; }
+int shop_ware(int shop) { return shop >= 0 && shop < SHOP_COUNT ? shops[shop].ware : WARE_ALL; }
 
 static bool sells(int ware, const ItemDef *item)
 {

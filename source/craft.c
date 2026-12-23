@@ -217,8 +217,15 @@ int craft_read(Rng *rng, Craft *c, int material)
 
 static uint8_t *stack(Craft *c, int kind)
 {
+    int good = kind - GOOD_BASE;
     return craft_material(kind) ? &c->mats[kind]
-           : craft_good(kind - GOOD_BASE) ? &c->goods[kind - GOOD_BASE] : NULL;
+           : !craft_good(good) ? NULL : good < GOOD_OLD ? &c->goods[good] : &c->spare[good - GOOD_OLD];
+}
+
+int craft_stack(int kind)
+{
+    const GoodDef *good = craft_good(kind - GOOD_BASE);
+    return good && good->kind == GOOD_MAGIC ? 1 : STACK_MAX;
 }
 
 int craft_have(const Craft *c, int kind)
@@ -232,8 +239,8 @@ int craft_add(Craft *c, int kind, int count)
     uint8_t *n = stack(c, kind);
     if (!n)
         return 0;
-    if (count > STACK_MAX - *n)
-        count = STACK_MAX - *n;
+    if (count > craft_stack(kind) - *n)
+        count = craft_stack(kind) - *n;
     *n += count;
     return count;
 }

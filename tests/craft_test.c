@@ -127,7 +127,7 @@ static void test_tables(void)
         assert(sources[FROM_DROP] && sources[FROM_HIDDEN] && sources[FROM_TRY] && sources[FROM_QUEST] == 2);
     }
     for (int id = 1; id < GOOD_END; id++)
-        assert(!craft_good(id) || made[id]);
+        assert(!craft_good(id) || made[id] || craft_good(id)->kind == GOOD_MAGIC);
 }
 
 static void stock(Craft *c)

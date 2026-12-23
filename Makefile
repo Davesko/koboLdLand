@@ -293,7 +293,7 @@ test:
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/prefs.c source/mafia_ties.c source/jobs.c source/errands.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/prefs.c source/mafia_ties.c source/jobs.c source/errands.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/marks.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
@@ -371,7 +371,7 @@ test-chart:
 	@$(MKDIR) -p build
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/chart_test tests/chart_test.c source/prefs.c source/town.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/talk.c $(PARTY_C)
+		-o build/chart_test tests/chart_test.c source/prefs.c source/town.c source/marks.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/talk.c $(PARTY_C)
 	$(V)./build/chart_test
 
 test: test-ink

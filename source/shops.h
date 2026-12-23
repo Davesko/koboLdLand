@@ -15,7 +15,10 @@ enum
     SHOP_COUNT
 };
 
+enum { WARE_SMITH, WARE_BOWS, WARE_CLOTH, WARE_MAGIC, WARE_JEWEL, WARE_TEMPLE, WARE_ALL };
+
 const char *shop_name(int shop);
+int shop_ware(int shop); // WARE_: mit árul
 Item shop_item(int shop, int slot);
 int shop_price(const Item *item);
 

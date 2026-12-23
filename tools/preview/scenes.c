@@ -683,6 +683,9 @@ static void panels(void)
     SHOT("terkep_varos");
     TAP(200, 37 + 13 * 2 + 5);
     SHOT("terkep_boltok");
+    TAP(68, 58);
+    SHOT("terkep_kartya");
+    TAP(60, 120);
     TAP(230, 27);
     TAP(200, 37 + 13 * 2 + 5);
     SHOT("terkep_helyek");

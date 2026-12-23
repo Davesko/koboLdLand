@@ -6,14 +6,12 @@
 
 #include "hero.h"
 #include "input.h"
+#include "marks.h"
 
 // Amit külön ki és be lehet kapcsolni. A kerek térkép is ehhez igazodik.
 // A sorrend a mentés része: a rejtettek bitjei ezek.
 typedef enum { SEE_QUEST, SEE_SHOP, SEE_MASTER, SEE_FOLK, SEE_GATE, SEE_HALL, SEE_MATE, SEE_EVENT, SEE_COUNT } See;
 
-typedef enum { MARK_ASK, MARK_DONE, MARK_BAG, MARK_HAMMER, MARK_FOLK, MARK_DOOR, MARK_BOAT, MARK_PORTAL, MARK_CAVE,
-               MARK_SKULL, MARK_MATE, MARK_STAR, MARK_GEM, MARK_LOCK, MARK_ALL,
-               MARK_BIRD, MARK_FLAG, MARK_CROSS, MARK_ICONS } ChartIcon;
 
 bool chart_sees(See kind);
 uint8_t chart_hidden(void);        // A mentésbe. 0: minden látszik

@@ -74,6 +74,7 @@
 #include "story.h"
 #include "voice.h"
 #include "regions.h"
+#include "relics.h"
 
 #include "title.h"
 enum Screen { TITLE, CAMP, CREATE, NAMING, DELETING, INTRO, LOBBY, PLAY };
@@ -194,7 +195,7 @@ static int talk(Hero *h,Input *input)
     if(market_shown())
     {
         // A pultnál a nyilak válogatnak, a B visszalép a beszélgetéshez.
-        if(input->pressed&KEY_B) { market_close(); panel_changed(); }
+        if(input->pressed&KEY_B) market_back();
         else market_key(h,input);
         input->held&=KEY_TOUCH;
         input->pressed&=KEY_TOUCH;
@@ -919,6 +920,7 @@ static void update(Input input)
     for(int i=0;i<NET_MAX_PLAYERS;i++)
         if(mask&BIT(i)) lay(i);
     craft_work_update(h,local);
+    relics_update(h);
     quest_work_update();
     show_paint();
     autosave_tick(h);

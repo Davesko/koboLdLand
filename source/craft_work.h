@@ -39,6 +39,11 @@ bool craft_bench_near(const Hero *hero);
 bool craft_place_ok(const Hero *hero, const RecipeDef *recipe);
 const char *craft_place_name(const RecipeDef *recipe);
 
+extern int craft_magic; // Most elsütött varázstárgy, amit a relics visz végbe, vagy 0
+int craft_magic_wait(int good); // Képkocka a varázstárgy pihenéséből
+void craft_magic_ready(int good); // Mégsem sikerült: azonnal újra használható
+void craft_owe(int garas);      // Eladásért járó garas: a gazda sorban megkapja
+int craft_owed(void);
 bool craft_use(const Hero *hero, int good); // Hamis, ha most nem megy
 int craft_free_slot(const Hero *hero);      // Üres táskahely, vagy -1
 const char *craft_title(int prof, int rank);

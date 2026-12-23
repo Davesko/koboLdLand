@@ -18,7 +18,7 @@ P = [(1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)]
 INK = (24, 12, 8)
 GOLD = [(96, 56, 16), (160, 104, 32), (216, 160, 64), (255, 224, 136)]
 WOODS = [(40, 22, 12), (62, 36, 20), (80, 48, 26), (104, 64, 34)]
-HEIGHT = 952
+HEIGHT = 968
 
 # Négy árnyalatú színsorok, a sorrend a RAMP_ lista a ui.h-ban.
 RAMPS = [
@@ -1055,9 +1055,53 @@ def purse(d):
     d.rectangle((6, 7, 9, 10), fill=GOLD[2])
 
 
+def hopstone(d):
+    d.ellipse((2, 7, 13, 15), fill=P[1])
+    d.ellipse((4, 8, 9, 11), fill=P[2])
+    d.polygon([(8, 0), (12, 5), (9, 5), (9, 7), (7, 7), (7, 5), (4, 5)], fill=CYAN)
+
+
+def cloak_icon(d):
+    d.polygon([(6, 1), (9, 1), (14, 14), (1, 14)], fill=P[1])
+    d.line((8, 5, 8, 14), fill=P[0])
+    d.line((4, 7, 2, 14), fill=P[2])
+    d.rectangle((6, 2, 9, 5), fill=P[0])
+    d.point((8, 5), fill=GOLD[3])
+
+
+def frostclock(d):
+    d.ellipse((1, 1, 14, 14), fill=P[1])
+    d.ellipse((3, 3, 12, 12), fill=P[3])
+    d.line((8, 8, 8, 4), fill=P[0])
+    d.line((8, 8, 11, 8), fill=P[0])
+
+
+def magnet(d):
+    d.arc((2, 1, 13, 13), 180, 360, fill=RED, width=4)
+    d.rectangle((2, 7, 5, 11), fill=RED)
+    d.rectangle((10, 7, 13, 11), fill=RED)
+    d.rectangle((2, 12, 5, 14), fill=STEEL[3])
+    d.rectangle((10, 12, 13, 14), fill=STEEL[3])
+
+
+def mirror(d):
+    d.ellipse((2, 0, 13, 11), fill=GOLD[2])
+    d.ellipse((4, 2, 11, 9), fill=CYAN)
+    d.line((6, 6, 9, 3), fill=P[3])
+    d.rectangle((7, 11, 8, 15), fill=GOLD[1])
+
+
+def dowser(d):
+    d.line((3, 1, 12, 1), fill=GOLD[1])
+    d.line((8, 1, 8, 8), fill=STEEL[2])
+    d.polygon([(8, 7), (12, 11), (8, 15), (4, 11)], fill=GOLD[2])
+    d.line((8, 8, 5, 11), fill=GOLD[3])
+
+
 CRAFT = [ore, herb, crystal, mushroom, root, dust, fiber, hide, slime_drop, bone, feather, heart, small_scroll, book,
          bottle, flask, drop, bowl, leg, bomb, jaws, cannon, cut, tablet,
-         flask, anvil_icon, needle, chisel, ring_icon, pot, cog, purse]
+         flask, anvil_icon, needle, chisel, ring_icon, pot, cog, purse,
+         hopstone, cloak_icon, frostclock, magnet, mirror, dowser]
 for i, paint in enumerate(CRAFT):
     # A mesterség jele nem festhető át: a főzeté itt kap színt.
     sprite(i % 16 * 16, 920 + i // 16 * 16, (16, 16), paint)

@@ -6,8 +6,8 @@
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "gear.h"
-#include "pocket.h"
 #include "sets.h"
+#include "stash.h"
 #include "ui.h"
 #include "menu_style.h"
 
@@ -56,11 +56,11 @@ static const uint8_t slot_order[SLOT_COUNT] = {
     SLOT_HEAD, SLOT_BODY, SLOT_HANDS, SLOT_LEGS,       // Jobb oszlop
 };
 
-enum { STUFF = 256 };   // Innen anyag, készlet vagy limlom: + a közös számozása
+enum { STUFF = STASH_STUFF }; // Innen anyag, készlet vagy limlom: + a közös számozása
 static int selected;    // Táskahely, vagy BAG_MAX + SLOT_, vagy STUFF +, vagy NOTHING
 static int page;        // Laponként BAG_SIZE hely
 // Minden együtt: elöl a felszerelés, utána az anyagok, a készletek és a limlom.
-static uint16_t entries[BAG_MAX + MAT_END + GOOD_END + JUNK_END];
+static uint16_t entries[STASH_MAX];
 static int entry_count;
 static bool confirm;    // Az eldobást még egyszer meg kell nyomni
 static const char *notice;
@@ -80,35 +80,18 @@ void bag_open(void)
     changed = true;
 }
 
-static int stuff_count(int kind)
-{
-    return kind >= JUNK_BASE ? pocket_mine[kind - JUNK_BASE] : craft_have(&craft_mine, kind);
-}
-
 static void gather_entries(const Hero *hero)
 {
-    entry_count = 0;
-    for (int i = 0; i < hero->bag_size; i++)
-        if (hero->bag[i].base_id)
-            entries[entry_count++] = i;
-    for (int id = 1; id < MAT_END; id++)
-        if (craft_material(id) && craft_have(&craft_mine, id))
-            entries[entry_count++] = STUFF + id;
-    for (int id = 1; id < GOOD_END; id++)
-        if (craft_good(id) && craft_have(&craft_mine, GOOD_BASE + id))
-            entries[entry_count++] = STUFF + GOOD_BASE + id;
-    for (int id = 1; id < JUNK_END; id++)
-        if (junk_def(id) && pocket_mine[id])
-            entries[entry_count++] = STUFF + JUNK_BASE + id;
+    entry_count = stash_list(hero, entries);
     if (page * BAG_SIZE >= entry_count)
-        page = 0;
+        page = entry_count ? (entry_count - 1) / BAG_SIZE : 0;
 }
 
 static int pages(void) { return entry_count ? (entry_count + BAG_SIZE - 1) / BAG_SIZE : 1; }
 
 static int selected_stuff(void) // Közös számozás, vagy 0
 {
-    return selected >= STUFF && stuff_count(selected - STUFF) ? selected - STUFF : 0;
+    return selected >= STUFF && stash_stuff(selected - STUFF) ? selected - STUFF : 0;
 }
 
 static const GoodDef *usable(void)
@@ -173,7 +156,7 @@ BagAction bag_touch(Hero *hero, int x, int y)
         return BAG_NONE;
     }
     if (usable() && inside(x, y, BUTTON_X, WEAR_Y, BUTTON_W, BUTTON_H))
-        notice = craft_use(hero, selected_stuff() - GOOD_BASE) ? "Elhasználtad." : "Most nem megy.";
+        notice = craft_use(hero, selected_stuff() - GOOD_BASE) ? usable() && usable()->kind == GOOD_MAGIC ? "Elsütötted, most pihen." : "Elhasználtad." : "Most nem megy.";
     else if (selected==NOTHING && inside(x, y, BUTTON_X, DROP_Y, BUTTON_W, BUTTON_H))
         page = (page + 1) % pages();
     else if (selected==NOTHING && inside(x,y,BUTTON_X,WEAR_Y,BUTTON_W,BUTTON_H))
@@ -202,6 +185,13 @@ BagAction bag_touch(Hero *hero, int x, int y)
             hero_drop(hero, selected);
             selected = NOTHING;
         }
+        else
+            confirm = true;
+    }
+    else if (inside(x, y, BUTTON_X, DROP_Y, BUTTON_W, BUTTON_H) && selected_stuff())
+    {
+        if (confirmed)
+            stash_remove(hero, selected, stash_stuff(selected_stuff())); // Az egész kupac
         else
             confirm = true;
     }
@@ -499,10 +489,10 @@ static void draw_stuff(int kind)
     const JunkDef *junk = kind >= JUNK_BASE ? junk_def(kind - JUNK_BASE) : NULL;
     char text[64];
     ui_text(9, 113, junk ? junk->name : craft_kind_name(kind), UI_INK, false);
-    snprintf(text, sizeof(text), "%d db", stuff_count(kind));
+    snprintf(text, sizeof(text), "%d db", stash_stuff(kind));
     ui_text(152 - ui_text_width(text), 113, text, UI_LIFE_DARK, false);
     if (junk)
-        snprintf(text, sizeof(text), "Limlom. A bolt %d garast ad érte.", junk->price);
+        snprintf(text, sizeof(text), "Limlom. Eladni való, másra nem jó.");
     else if (mat)
         snprintf(text, sizeof(text), "Alapanyag a mesterségekhez.");
     else
@@ -510,6 +500,14 @@ static void draw_stuff(int kind)
     ui_text(9, 124, notice ? notice : text, notice ? UI_LIFE_DARK : UI_INK, false);
     if (!notice && good && !usable())
         ui_text(9, 133, "A Mesterség lapon teheted tárgyra.", UI_LIFE_DARK, false);
+    else if (good && good->kind == GOOD_MAGIC)
+    {
+        int wait = craft_magic_wait(kind - GOOD_BASE);
+        snprintf(text, sizeof(text), wait ? "Még %d mp-ig pihen." : "Nem fogy el. Pihenése %d mp.", wait ? wait / 60 + 1 : good->seconds);
+        ui_text(9, 133, text, UI_LIFE_DARK, false);
+    }
+    snprintf(text, sizeof(text), "Boltban darabja %d garas.", stash_worth(kind));
+    ui_text(9, 142, text, UI_LIFE_DARK, false);
 }
 
 static void draw_info(const Hero *hero)
@@ -558,6 +556,11 @@ static void draw_info(const Hero *hero)
         snprintf(text, sizeof(text), "%d/4 %s", worn, set_text(set, worn >= 2));
         ui_text(9, 142, text, UI_LIFE_DARK, false);
     }
+    else if (!notice && selected < BAG_MAX)
+    {
+        snprintf(text, sizeof(text), "Boltban %d garast ér.", stash_price(hero, selected));
+        ui_text(9, 142, text, UI_LIFE_DARK, false);
+    }
 }
 
 // Nyíl a sarokban: felfelé zöld, ha mindenben jobb, lefelé piros, ha mindenben rosszabb.
@@ -582,7 +585,7 @@ static void draw_kind(int kind, int x, int y, bool is_selected)
     char text[8];
     ui_outline(x, y, 24, 24, UI_TAN);
     craft_icon(kind, x + 4, y + 1, false);
-    snprintf(text, sizeof(text), "%d", stuff_count(kind));
+    snprintf(text, sizeof(text), "%d", stash_stuff(kind));
     ui_text(x + 23 - ui_text_width(text), y + 14, text, UI_CREAM, true);
     if (is_selected)
     {
@@ -638,7 +641,7 @@ void bag_draw(const Hero *hero)
     if (selected_stuff())
     {
         draw_button(WEAR_Y, "Használ", usable());
-        draw_button(DROP_Y, "Eldob", false);
+        draw_button(DROP_Y, confirm ? "Mindet? Igen" : "Eldob", true);
         return;
     }
     draw_button(WEAR_Y,!item?"Rendezés":selected>=BAG_MAX?"Levesz":"Felvesz",
