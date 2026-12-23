@@ -562,6 +562,21 @@ void creature_update(const HostPacket *view)
     }
 }
 
+void creature_beast(int kind, rgb hue, int size, int32_t x, int32_t y, int32_t z, int16_t yaw, int frame)
+{
+    tint = hue;
+    tinted = 21;
+    size = size * FX_ONE / 1000;
+    glPolyFmt(SOLID);
+    glPushMatrix();
+    gfx_translate(x, y, z);
+    glRotateYi(yaw);
+    glScalef32(size, size, size);
+    resident_draw(kind, false, frame);
+    glPopMatrix(1);
+    tinted = 0;
+}
+
 static void badges(const ArenaMob *m, int32_t x, int32_t y, int32_t z, int frame)
 {
     gfx_glow(true);
@@ -622,6 +637,19 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
 
     tint = flash > 2 ? WHITE : m->state & MOB_SLOWED ? RGB15(8, 20, 31) : RGB15(8, 29, 4);
     tinted = flash > 2 ? 26 : m->state & (MOB_SLOWED | MOB_POISONED) ? 14 : 0;
+
+    const TameView *tame = &view->live.tame;
+    if (tame->slot == index + 1)
+    {
+        // Ritka színű: messziről is feltűnik.
+        if (flash <= 2)
+        {
+            tint = beast_color(tame->hue);
+            tinted = 21;
+        }
+        if (frame % 9 == 0)
+            effects_rise(x, y + FX(0.3), z, FX(0.6), 1, beast_color(tame->hue));
+    }
 
     // A kamera és a játékos (a gazdapont) közé kerülve átlátszó.
     int32_t dx = x - camera->x, dz = z - camera->z;

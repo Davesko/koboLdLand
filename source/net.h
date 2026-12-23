@@ -1,4 +1,4 @@
-// Helyi többjátékos kapcsolat: egy gazda és legfeljebb két csatlakozó.
+// Helyi többjátékos kapcsolat: egy gazda és legfeljebb három csatlakozó.
 //
 // Használat: net_host() vagy net_scan() + net_join(), majd képkockánként egyszer
 // net_update(). Játék közben utána net_exchange(). Kilépéskor net_leave().
@@ -9,11 +9,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define NET_MAX_PLAYERS 3
+#define NET_MAX_PLAYERS 4
 
 // Növeld, ha bármelyik csomag felépítése változik. Eltérő verziójú játékok nem
 // tudnak csatlakozni egymáshoz.
-#define NET_PROTOCOL_VERSION 24
+#define NET_PROTOCOL_VERSION 25
 
 typedef enum
 {

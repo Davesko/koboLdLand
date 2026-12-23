@@ -2,6 +2,7 @@
 // nevek. Futtatás: make test
 
 #include <assert.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -318,11 +319,38 @@ static void test_old(void)
     assert(save_delete(1));
 }
 
+// A limlomzsebes, de társak és odú előtti mentés: ami új, az üres, a többi megmarad.
+static void test_before_den(void)
+{
+    enum { OLD = offsetof(SaveHero, flock), HEAD = 16 };
+    static uint8_t file[HEAD + OLD];
+    SaveHero h = kobold("Zsebes", CLASS_MAGE, 20);
+    h.junk[3] = 7;
+    h.flock = (Flock){ .list = { { MOB_WOLF, 1, 5, 0, 0 } }, .active = 1 };
+    h.den.owned = 5;
+    assert(save_write(1, &h));
+    FILE *f = fopen(path("kobold2a.sav"), "rb");
+    assert(fread(file, 1, sizeof(file), f) == sizeof(file));
+    fclose(f);
+    file[6] = OLD & 255;
+    file[7] = OLD >> 8;
+    uint32_t sum = crc(crc(0, file, 12), file + HEAD, OLD);
+    memcpy(file + 12, &sum, 4);
+    f = fopen(path("kobold2a.sav"), "wb");
+    fwrite(file, 1, sizeof(file), f);
+    fclose(f);
+    assert(save_open(folder) && save_state(1) == SAVE_OK);
+    const SaveHero *s = save_hero(1);
+    assert(s->carry.level == 20 && s->junk[3] == 7 && !s->flock.list[0].species && !s->den.owned);
+    assert(save_delete(1));
+}
+
 static void test_pieces(void)
 {
     Carry c = carry_new(CLASS_ROGUE, 22), got;
     c.garas = 555;
-    Outfit outfit = { .look = { .skin = 3, .nose = NOSE_PIG, .mark_color = 5 }, .faces = 0x1000401 }, seen;
+    Outfit outfit = { .look = { .skin = 3, .nose = NOSE_PIG, .mark_color = 5 }, .faces = 0x1000401,
+                      .den = { .place = { 1, 7, 21 }, .trophies = 0x1005 } }, seen;
     Item *worn = outfit.worn;
     Rng rng;
     rng_init(&rng, 1);
@@ -348,7 +376,8 @@ static void test_pieces(void)
         assert(item_seed(body) == item_seed(&worn[SLOT_BODY]));
         assert(seen.worn[SLOT_OFFHAND].base_id==ITEM_SUN_SHIELD);
         assert(item_seed(&seen.worn[SLOT_WEAPON]) == item_seed(&worn[SLOT_WEAPON]));
-        assert(!memcmp(&seen.look, &outfit.look, sizeof(seen.look)) && seen.faces == outfit.faces);
+        assert(!memcmp(&seen.look, &outfit.look, sizeof(seen.look)) && seen.faces == outfit.faces
+               && !memcmp(&seen.den, &outfit.den, sizeof(seen.den)));
     }
     // Két állapot keveréke nem megy át.
     PieceBox box = { 0 };
@@ -379,6 +408,7 @@ int main(void)
     test_broken();
     test_clean();
     test_old();
+    test_before_den();
     test_pieces();
     char command[64];
     unlink(path("lada_a.sav"));

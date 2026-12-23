@@ -229,7 +229,7 @@ static void put_to_sleep(NetParty *p, int camp)
 
 static bool free_slot(const NetParty *p, int m)
 {
-    return p->camps.camp[m] < 0 && !p->camps.rest[m];
+    return p->camps.camp[m] == -1 && !p->camps.rest[m];
 }
 
 // A vidék nevesített szörnye néha elfoglal egy tábort.
@@ -267,6 +267,8 @@ static void wake_up(NetParty *p, int first, int camp)
         p->minds[slot].leashed = true;
         p->minds[slot].wait = rng_range(&p->rng, 20, 200);
     }
+    if (!rare)
+        tame_wake(p, camp);
 }
 
 // Akik elég közel vannak az ébredéshez. Egyszer kell végignézni a sok tábort, nem
@@ -340,6 +342,36 @@ static void choose(NetParty *p, int first, const int16_t close[], int close_coun
             room += free_slot(p, m);
     }
     wake_up(p, first, best);
+}
+
+int camps_lend(NetParty *p, int n)
+{
+    for (int first = CAMP_SLOTS - n; first >= WAVE_COUNT; first--)
+    {
+        bool good = true;
+        for (int m = first; m < first + n; m++)
+        {
+            int camp = p->camps.camp[m];
+            good &= free_slot(p, m) || (camp >= 0 && calm(p, camp) && camp_distance(p, camp, NULL) > UNSEEN * UNSEEN);
+        }
+        if (!good)
+            continue;
+        for (int m = first; m < first + n; m++)
+        {
+            if (p->camps.camp[m] >= 0)
+                put_to_sleep(p, p->camps.camp[m]);
+            p->camps.camp[m] = CAMP_LENT;
+        }
+        return first;
+    }
+    return 0;
+}
+
+void camps_return(NetParty *p, int first, int n)
+{
+    for (int m = first; m < first + n; m++)
+        if (p->camps.camp[m] == CAMP_LENT)
+            p->camps.camp[m] = -1;
 }
 
 void camps_tick(NetParty *p, bool dungeon)
@@ -554,6 +586,8 @@ static void land(NetParty *p, int j)
             continue;
         }
         fighter_hit(&p->rng, &p->enemy[j], hero, 100);
+        if (grade_rule(p, RULE_VAMPIRE) && j < WAVE_COUNT)
+            fighter_heal(&p->enemy[j], p->enemy[j].stats.value[STAT_HP] / 12);
     }
 }
 
@@ -573,6 +607,8 @@ static void hunt(NetParty *p, int j)
         return;
     }
     if (p->swing[j])
+        p->swing[j]--;
+    if (p->swing[j] && j < WAVE_COUNT && m->hp * 3 < m->max_hp && grade_rule(p, RULE_RAGE))
         p->swing[j]--;
 
     int best = 1 << 30, target = -1;
@@ -603,12 +639,14 @@ static void hunt(NetParty *p, int j)
     if (best <= range * range)
     {
         mind->blocked = 0;
-        if (!p->swing[j])
+        if (!p->swing[j] && !(boss_kind(m->kind) && trick_quiet(&v->live.trick)))
             m->warning = m->span = boss_kind(m->kind) ? hall_windup(p) : mob_reach(m->kind) > 27 ? 42 : 32;
         return;
     }
     // A vadak gyorsak, a nagyok lassúak. A lassított minden második lépést kihagyja.
     int pace = quick(m->kind) ? 1 : giant_kind(m->kind) ? 3 : 2;
+    if (pace > 1 && j < WAVE_COUNT && grade_rule(p, RULE_SWIFT))
+        pace--;
     if (fighter_speed_pct(enemy) < 100)
         pace *= 2;
     if ((v->sequence + j) % pace == 0)

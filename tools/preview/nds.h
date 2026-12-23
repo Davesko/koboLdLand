@@ -30,7 +30,7 @@ typedef uint32_t u32;
 #define GL_TEXTURE_COLOR0_TRANSPARENT 0
 #define degreesToAngle(d) ((d) * 32768 / 360)
 
-enum { GL_TEXTURE_2D, GL_BLEND = 0, GL_ANTIALIAS = 0, GL_FOG = 0, GL_QUADS = 1, GL_TEXTURE = 2, GL_PROJECTION = 3, GL_MODELVIEW = 4,
+enum { GL_TEXTURE_2D, GL_BLEND = 0, GL_ANTIALIAS = 0, GL_FOG = 0, GL_QUADS = 1, GL_TRIANGLES = 5, GL_QUAD_STRIP = 6, GL_TEXTURE = 2, GL_PROJECTION = 3, GL_MODELVIEW = 4,
        GL_RGB16 = 3, GL_RGB256 = 4 };
 
 extern int preview_polygons; // Ennyi lap ment ki, a háttal állók nélkül

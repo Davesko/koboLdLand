@@ -1,0 +1,192 @@
+#include "flock.h"
+
+#include <stdio.h>
+
+#include "choice.h"
+#include "panel.h"
+#include "sfx.h"
+#include "stable.h"
+
+Flock flock_mine;
+static uint8_t caught, hunts;
+static bool ready; // A számlálók kezdőértéke megvan
+
+const Beast *flock_active(void)
+{
+    return flock_mine.active ? &flock_mine.list[flock_mine.active - 1] : NULL;
+}
+
+static int room(void)
+{
+    for (int k = 0; k < TAME_MAX; k++)
+        if (!flock_mine.list[k].species)
+            return k;
+    return -1;
+}
+
+static const char *title_of(const Beast *b)
+{
+    static char text[40];
+    snprintf(text, sizeof(text), "%s %s", beast_color_name(b->hue), beast_name(b->species));
+    return text;
+}
+
+void flock_update(const Hero *hero, const HostPacket *v, int local)
+{
+    const TameView *t = &v->live.tame;
+    static char text[64];
+    if (!v->players[local].id)
+        ready = false; // Másik gazda számlálói máshonnan indulnak
+    else if (!ready)
+    {
+        ready = true;
+        caught = t->caught;
+        hunts = t->hunts[local];
+    }
+    else
+    {
+        if (caught != t->caught)
+        {
+            caught = t->caught;
+            int k = room();
+            if (t->who == local && k >= 0)
+            {
+                flock_mine.list[k] = (Beast){ .species = t->species, .hue = t->got, .level = t->level };
+                flock_mine.active = k + 1;
+                stable_mine.pet = 0;
+                snprintf(text, sizeof(text), "%s: mostantól veled tart!", title_of(&flock_mine.list[k]));
+                panel_notice(text);
+                sfx_play(SFX_BLESS, 0);
+                panel_changed();
+            }
+        }
+        int gained = (uint8_t)(t->hunts[local] - hunts);
+        hunts = t->hunts[local];
+        Beast *b = flock_mine.active ? &flock_mine.list[flock_mine.active - 1] : NULL;
+        if (b && gained)
+        {
+            int stage = beast_stage(b->level);
+            int limit = hero->progress.level < TAME_TOP ? hero->progress.level : TAME_TOP;
+            if (beast_grow(b, gained, limit))
+            {
+                snprintf(text, sizeof(text), beast_stage(b->level) > stage ? "%s megnőtt! %d. szint" : "%s: %d. szint",
+                         title_of(b), b->level);
+                panel_notice(text);
+                sfx_play(SFX_READY, 0);
+            }
+        }
+    }
+    if (stable_mine.pet)
+        flock_mine.active = 0; // Egyszerre egy állat kísér
+    const Beast *b = flock_active();
+    net_mate(b ? b->species : 0, b ? b->hue : 0, b ? b->level : 0);
+}
+
+static bool near(const Hero *hero, const HostPacket *v, int range)
+{
+    const TameView *t = &v->live.tame;
+    if (!t->slot)
+        return false;
+    const ArenaMob *m = &v->mobs[t->slot - 1];
+    int dx = m->x - (hero->x >> 8), dz = m->y - (hero->z >> 8);
+    return m->hp && dx * dx + dz * dz <= range * range;
+}
+
+bool flock_offer(const Hero *hero, const HostPacket *v)
+{
+    return v->live.tame.tired && near(hero, v, TAME_RANGE - 4);
+}
+
+bool flock_catch(void)
+{
+    if (room() < 0)
+    {
+        panel_notice("Tele a csorda, engedj el valakit");
+        flock_open();
+        return true;
+    }
+    if (net_craft_busy())
+        return false;
+    net_craft_action(TAME, 0, 0);
+    return true;
+}
+
+const char *flock_hint(const Hero *hero, const HostPacket *v)
+{
+    static char text[48];
+    const TameView *t = &v->live.tame;
+    if (!near(hero, v, 160))
+        return NULL;
+    if (t->tired)
+        snprintf(text, sizeof(text), near(hero, v, TAME_RANGE - 4) ? "A: szelídítsd meg! (%d)" : "Elfáradt, menj oda! (%d)", t->tired);
+    else
+        snprintf(text, sizeof(text), "%s %s! Gyengítsd le", beast_color_name(t->hue),
+                 beast_name(v->mobs[t->slot - 1].kind));
+    return text;
+}
+
+// --- A lista ---------------------------------------------------------------
+
+enum { LET_GO = 100, SURE = 200 };
+
+static void fill(int sure);
+
+static void pick(Hero *hero, int id)
+{
+    (void)hero;
+    if (id >= SURE)
+    {
+        flock_mine.list[id - SURE] = (Beast){ 0 };
+        if (flock_mine.active == id - SURE + 1)
+            flock_mine.active = 0;
+        fill(-1);
+    }
+    else if (id >= LET_GO)
+        fill(id - LET_GO);
+    else
+    {
+        flock_mine.active = flock_mine.active == id + 1 ? 0 : id + 1;
+        if (flock_mine.active)
+            stable_mine.pet = 0;
+        fill(-1);
+    }
+}
+
+static void fill(int sure)
+{
+    char side[20], hint[52];
+    if (sure < 0)
+        choice_again("Szelíd társaim", pick);
+    else
+        choice_again("Biztosan elengeded?", pick);
+    int n = 0;
+    for (int k = 0; k < TAME_MAX; k++)
+    {
+        const Beast *b = &flock_mine.list[k];
+        if (!b->species || (sure >= 0 && sure != k))
+            continue;
+        n++;
+        snprintf(side, sizeof(side), "%s%d. szint", flock_mine.active == k + 1 ? "veled, " : "", b->level);
+        snprintf(hint, sizeof(hint), b->level < TAME_TOP ? "%s. Fejlődés: %d/%d" : "%s", beast_text(b->species), b->xp,
+                 beast_next(b->level));
+        if (sure < 0)
+            choice_row(k, title_of(b), side, hint, true);
+        else
+            choice_row(SURE + k, title_of(b), "Igen, menjen", "Nem jön vissza. A B gomb mégsem.", true);
+    }
+    for (int k = 0; sure < 0 && k < TAME_MAX; k++)
+        if (flock_mine.list[k].species)
+        {
+            char text[48];
+            snprintf(text, sizeof(text), "Elengedem: %s", title_of(&flock_mine.list[k]));
+            choice_row(LET_GO + k, text, "", "Helyet csinál egy újnak.", true);
+        }
+    if (!n)
+        choice_row(0, "Még nincs társad", "", "Keress ritka színű vadat, és gyengítsd le.", false);
+}
+
+void flock_open(void)
+{
+    choice_open("Szelíd társaim", pick);
+    fill(-1);
+}

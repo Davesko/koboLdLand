@@ -1,57 +1,12 @@
 #include "hall_draw.h"
 
-#include "gfx.h"
+#include "floor_draw.h"
+#include "live_draw.h"
 #include "regions.h"
-
-#define SOLID (POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(5) | POLY_FOG)
-#define FLAT(alpha, id) (POLY_ALPHA(alpha) | POLY_CULL_NONE | POLY_ID(id) | POLY_FOG)
-#define STEP 128 // Egy hálózati egység a GPU koordinátáiban
-#define SIDES 20
 
 #define DANGER RGB15(31, 6, 3)
 #define SAFE   RGB15(6, 28, 14)
 #define SHARE  RGB15(8, 17, 31)
-
-static void point(int x, int z, int lift)
-{
-    glVertex3v16(fx_clamp(x, -250, 250) * STEP, lift, fx_clamp(z, -250, 250) * STEP);
-}
-
-// Lapos körgyűrű a csarnok közepéhez képest.
-static void ring(int x, int z, int inner, int outer, int lift, rgb color)
-{
-    gfx_color(color, 31);
-    gfx_uv(TILE_PLAIN, 8, 8);
-    glBegin(GL_QUAD_STRIP);
-    for (int i = 0; i <= SIDES; i++)
-    {
-        int angle = i % SIDES * 32768 / SIDES;
-        int32_t s = sinLerp(angle), c = cosLerp(angle);
-        point(x + (s * inner >> 12), z + (c * inner >> 12), lift);
-        point(x + (s * outer >> 12), z + (c * outer >> 12), lift);
-    }
-    glEnd();
-}
-
-static void area(int x0, int z0, int x1, int z1, int lift, rgb color)
-{
-    gfx_color(color, 31);
-    gfx_uv(TILE_PLAIN, 8, 8);
-    glBegin(GL_QUADS);
-    point(x0, z1, lift);
-    point(x1, z1, lift);
-    point(x1, z0, lift);
-    point(x0, z0, lift);
-    glEnd();
-}
-
-static void pillar(int x, int z, int height, int size, int tile, rgb color)
-{
-    glPushMatrix();
-    glTranslatef32(x * STEP, 0, z * STEP);
-    gfx_box(&(Box){ 0, height, 0, size, size * 3, size, 6, tile, tile, tile }, color);
-    glPopMatrix(1);
-}
 
 static void draw_goal(const HallView *h, int frame)
 {
@@ -65,36 +20,36 @@ static void draw_goal(const HallView *h, int frame)
             {
                 bool lit = h->taken & 1 << i;
                 hall_point(GOAL_RUNES, i, &x, &z);
-                glPolyFmt(FLAT(lit ? 28 : 15, 40));
-                ring(x, z, lit ? 0 : GOAL_R - 4, GOAL_R, 40, colors[i]);
-                glPolyFmt(SOLID);
-                pillar(x, z, lit ? 30 : bob, 6, TILE_GEM, colors[i]);
+                glPolyFmt(FLOOR_FLAT(lit ? 28 : 15, 40));
+                floor_ring(x, z, lit ? 0 : GOAL_R - 4, GOAL_R, 40, colors[i]);
+                glPolyFmt(FLOOR_SOLID);
+                floor_pillar(x, z, lit ? 30 : bob, 6, TILE_GEM, colors[i]);
             }
             break;
         case GOAL_GATHER:
-            glPolyFmt(SOLID);
+            glPolyFmt(FLOOR_SOLID);
             for (int i = 0; i < HALL_POINTS; i++)
             {
                 if (h->taken & 1 << i)
                     continue;
                 hall_point(GOAL_GATHER, i, &x, &z);
-                pillar(x, z, bob, 5, TILE_GEM, RGB15(31, 24, 7));
+                floor_pillar(x, z, bob, 5, TILE_GEM, RGB15(31, 24, 7));
             }
             break;
         case GOAL_HOLD:
-            glPolyFmt(FLAT(12, 41));
-            ring(0, 0, 0, HOLD_R * h->done / (h->need ? h->need : 1), 40, SAFE);
-            glPolyFmt(FLAT(28, 42));
-            ring(0, 0, HOLD_R - 3, HOLD_R, 60, RGB15(31, 27, 8));
+            glPolyFmt(FLOOR_FLAT(12, 41));
+            floor_ring(0, 0, 0, HOLD_R * h->done / (h->need ? h->need : 1), 40, SAFE);
+            glPolyFmt(FLOOR_FLAT(28, 42));
+            floor_ring(0, 0, HOLD_R - 3, HOLD_R, 60, RGB15(31, 27, 8));
             break;
         case GOAL_PLATES:
             for (int i = 0; i < 2; i++)
             {
                 hall_point(GOAL_PLATES, i, &x, &z);
-                glPolyFmt(FLAT(26, 43));
-                ring(x, z, 0, GOAL_R + 6, 40, h->taken & 1 << i ? SAFE : RGB15(15, 15, 18));
-                glPolyFmt(SOLID);
-                pillar(x, z, bob + 8, 4, TILE_GEM, h->taken & 1 << i ? SAFE : RGB15(31, 27, 8));
+                glPolyFmt(FLOOR_FLAT(26, 43));
+                floor_ring(x, z, 0, GOAL_R + 6, 40, h->taken & 1 << i ? SAFE : RGB15(15, 15, 18));
+                glPolyFmt(FLOOR_SOLID);
+                floor_pillar(x, z, bob + 8, 4, TILE_GEM, h->taken & 1 << i ? SAFE : RGB15(31, 27, 8));
             }
             break;
         default:
@@ -107,43 +62,43 @@ static void draw_blow(const HallView *h, int boss_x, int boss_z, int left)
     // Ahogy közeledik a csapás, úgy telik meg színnel.
     int alpha = 6 + 16 * (h->span - left) / (h->span ? h->span : 1);
     int edge = 12 * 16 - 3;
-    glPolyFmt(FLAT(alpha, 44));
+    glPolyFmt(FLOOR_FLAT(alpha, 44));
     switch (h->blow)
     {
         case BLOW_NEAR:
-            ring(boss_x, boss_z, 0, BLOW_NEAR_R, 80, DANGER);
+            floor_ring(boss_x, boss_z, 0, BLOW_NEAR_R, 80, DANGER);
             break;
         case BLOW_DONUT:
-            area(-edge, -edge, edge, edge, 70, DANGER);
-            glPolyFmt(FLAT(28, 45));
-            ring(boss_x, boss_z, 0, BLOW_DONUT_R, 100, SAFE);
+            floor_area(-edge, -edge, edge, edge, 70, DANGER);
+            glPolyFmt(FLOOR_FLAT(28, 45));
+            floor_ring(boss_x, boss_z, 0, BLOW_DONUT_R, 100, SAFE);
             break;
         case BLOW_CROSS:
-            area(-edge, -BLOW_CROSS_R, edge, BLOW_CROSS_R, 80, DANGER);
-            area(-BLOW_CROSS_R, -edge, BLOW_CROSS_R, -BLOW_CROSS_R, 80, DANGER);
-            area(-BLOW_CROSS_R, BLOW_CROSS_R, BLOW_CROSS_R, edge, 80, DANGER);
+            floor_area(-edge, -BLOW_CROSS_R, edge, BLOW_CROSS_R, 80, DANGER);
+            floor_area(-BLOW_CROSS_R, -edge, BLOW_CROSS_R, -BLOW_CROSS_R, 80, DANGER);
+            floor_area(-BLOW_CROSS_R, BLOW_CROSS_R, BLOW_CROSS_R, edge, 80, DANGER);
             break;
         case BLOW_HALF:
         {
             int x = h->spots[0][0], z = h->spots[0][1];
-            area(x > 0 ? 0 : -edge, z > 0 ? 0 : -edge, x < 0 ? 0 : edge, z < 0 ? 0 : edge, 80, DANGER);
+            floor_area(x > 0 ? 0 : -edge, z > 0 ? 0 : -edge, x < 0 ? 0 : edge, z < 0 ? 0 : edge, 80, DANGER);
             break;
         }
         case BLOW_BELT:
-            ring(boss_x,boss_z,40,88,80,DANGER);
+            floor_ring(boss_x,boss_z,40,88,80,DANGER);
             break;
         case BLOW_MARKS:
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < NET_MAX_PLAYERS; i++)
             {
                 bool twice = i && h->spots[i][0] == h->spots[0][0] && h->spots[i][1] == h->spots[0][1];
                 if (!twice)
-                    ring(h->spots[i][0] * 2, h->spots[i][1] * 2, 0, BLOW_MARK_R, 80 + i * 8, DANGER);
+                    floor_ring(h->spots[i][0] * 2, h->spots[i][1] * 2, 0, BLOW_MARK_R, 80 + i * 8, DANGER);
             }
             break;
         case BLOW_SOAK:
-            ring(h->spots[0][0] * 2, h->spots[0][1] * 2, 0, BLOW_SOAK_R, 80, SHARE);
-            glPolyFmt(FLAT(31, 45));
-            ring(h->spots[0][0] * 2, h->spots[0][1] * 2, BLOW_SOAK_R - 4, BLOW_SOAK_R, 100, WHITE);
+            floor_ring(h->spots[0][0] * 2, h->spots[0][1] * 2, 0, BLOW_SOAK_R, 80, SHARE);
+            glPolyFmt(FLOOR_FLAT(31, 45));
+            floor_ring(h->spots[0][0] * 2, h->spots[0][1] * 2, BLOW_SOAK_R - 4, BLOW_SOAK_R, 100, WHITE);
             break;
     }
 }
@@ -158,37 +113,37 @@ static void draw_trial(const HostPacket *v, int cx, int frame)
     {
         const PlayerPacket *a = &v->players[t->captive - 1];
         int x = a->x - cx * 16, z = a->y - HALL_Z * 16;
-        glPolyFmt(SOLID);
+        glPolyFmt(FLOOR_SOLID);
         for (int i = 0; i < 6; i++)
         {
             int angle = (i * 32768 / 6 + frame * 60) & 32767;
-            pillar(x + sinLerp(angle) * 11 / FX_ONE, z + cosLerp(angle) * 11 / FX_ONE, 0, 2, TILE_GEM, RGB15(20, 8, 31));
+            floor_pillar(x + sinLerp(angle) * 11 / FX_ONE, z + cosLerp(angle) * 11 / FX_ONE, 0, 2, TILE_GEM, RGB15(20, 8, 31));
         }
         // Ide kell állni, és belül látszik, mennyi van még hátra.
-        glPolyFmt(FLAT(16, 46));
-        ring(x, z, TRIAL_HOLD - 3, TRIAL_HOLD, 90, WHITE);
+        glPolyFmt(FLOOR_FLAT(16, 46));
+        floor_ring(x, z, TRIAL_HOLD - 3, TRIAL_HOLD, 90, WHITE);
         if (t->wake)
-            ring(x, z, 0, TRIAL_HOLD * t->wake / TRIAL_WAKE, 80, SAFE);
+            floor_ring(x, z, 0, TRIAL_HOLD * t->wake / TRIAL_WAKE, 80, SAFE);
     }
     if (t->cast)
     {
         // Összehúzódó kör: amikor a főellenséghez ér, vége.
         int left = t->cast * 5 + 14;
-        glPolyFmt(FLAT(20, 46));
-        ring(bx, bz, left - 5, left, 110, RGB15(31, 8, 28));
-        ring(bx, bz, 0, 14 + (frame >> 2 & 3), 100, __builtin_popcount(t->hands) ? RGB15(31, 25, 6) : RGB15(28, 6, 31));
+        glPolyFmt(FLOOR_FLAT(20, 46));
+        floor_ring(bx, bz, left - 5, left, 110, RGB15(31, 8, 28));
+        floor_ring(bx, bz, 0, 14 + (frame >> 2 & 3), 100, __builtin_popcount(t->hands) ? RGB15(31, 25, 6) : RGB15(28, 6, 31));
         for (int i = 0; i < 4; i++)
         {
             int angle = (i * 8192 - frame * 220) & 32767;
-            glPolyFmt(SOLID);
-            pillar(bx + sinLerp(angle) * 26 / FX_ONE, bz + cosLerp(angle) * 26 / FX_ONE,
+            glPolyFmt(FLOOR_SOLID);
+            floor_pillar(bx + sinLerp(angle) * 26 / FX_ONE, bz + cosLerp(angle) * 26 / FX_ONE,
                    20 + (frame + i * 9) % 30, 3, TILE_GEM, RGB15(31, 12, 30));
         }
     }
     if (t->fight && !t->rage)
     {
-        glPolyFmt(FLAT(14, 46));
-        ring(bx, bz, 12, 22 + (frame >> 1 & 7), 95, RGB15(31, 5, 2));
+        glPolyFmt(FLOOR_FLAT(14, 46));
+        floor_ring(bx, bz, 12, 22 + (frame >> 1 & 7), 95, RGB15(31, 5, 2));
     }
 }
 
@@ -209,6 +164,7 @@ void hall_draw(const HostPacket *v, int frame)
         draw_goal(&v->hall, frame);
     if (v->hall.blow && boss->warning)
         draw_blow(&v->hall, boss->x - cx * 16, boss->y - HALL_Z * 16, boss->warning);
+    live_trick_draw(v, cx, frame);
     if (v->trial.fight)
         draw_trial(v, cx, frame);
     gfx_glow(false);
@@ -380,7 +336,7 @@ void hall_boss_shape(const ArenaMob *m, int frame)
 
 void hall_shield_draw(const ArenaMob *m, int32_t x, int32_t y, int32_t z)
 {
-    glPolyFmt(FLAT(9, 46));
+    glPolyFmt(FLOOR_FLAT(9, 46));
     glPushMatrix();
     gfx_translate(x, y, z);
     gfx_glow(true);
