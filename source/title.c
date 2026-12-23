@@ -64,7 +64,7 @@ int title_update(const Input *in)
 
 void title_draw(void)
 {
-    static const char *names[]={"Új kaland","Multiplayer","Beállítások"};
+    static const char *names[]={"Egyedül","Haverokkal","Beállítások"};
     static const char *prefs[]={"Menüzene","Kamera","Vissza"};
     static const char *levels[]={"Ki","Halk","Közepes","Hangos"};
     static const char *hints[]={"Egy játékos","2-3 játékos","Hang és kamera"};

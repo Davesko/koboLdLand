@@ -6,6 +6,7 @@
 
 static int row, cls, weapon, skin, hair, coat, breed, page;
 bool creator_first(void) { return page==0; }
+void creator_open(void) { page=row=0; }
 static int *const options[]={&breed,&skin,&hair,&coat};
 static const int counts[]={3,6,3,4};
 static const char *titles[]={"Fajta","Bőrszín","Frizura","Köpeny"};
@@ -66,7 +67,7 @@ bool arena_creator_update(const Input *in)
 void arena_preview(void)
 {
     static const char *roles[]={"Közelharc","Távolsági","Területi","Gyógyító","Méreg","Védelem"};
-    panel_begin(page?"Külső":"Koboldland",page?"02 / 02":"01 / 02");
+    panel_begin(page?"Külső":"Koboldland",page?"02 / 03":"01 / 03");
     if(!page)
     {
         for(int i=0;i<6;i++)
@@ -115,5 +116,5 @@ void arena_preview(void)
     }
     if(page) label(12,173,MUTE,"B  Vissza");
     card(page?82:7,163,page?167:242,26,GOLD);
-    ui_text_center(page?165:128,170,page?"A  Kész":"A  Testreszabás",NIGHT,false);
+    ui_text_center(page?165:128,170,page?"A  Jöhet a neve":"A  Testreszabás",NIGHT,false);
 }

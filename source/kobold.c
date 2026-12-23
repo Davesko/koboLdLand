@@ -306,6 +306,11 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     int left = swing, right = -swing;
     if (pose->airborne)
         left = 4000, right = -3000;
+    if (pose->sitting)
+    {
+        glTranslatef32(0, -UNIT / 2, 0);
+        left = right = -7400;
+    }
     draw_leg(-1, left, &equipment[SLOT_LEGS], skin);
     draw_leg(1, right, &equipment[SLOT_LEGS], skin);
 

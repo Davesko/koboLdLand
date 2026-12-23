@@ -4,6 +4,7 @@
 #define PANEL_H
 
 #include "hero.h"
+#include "town.h"
 
 typedef enum
 {
@@ -31,6 +32,11 @@ void panel_changed(void); // Más a felszerelés vagy a kaszt
 void panel_signal(const char *text); // Harci jelzés, minden mást megelőz. NULL: nincs
 void panel_notice(const char *text); // Rövid üzenet a szalagon
 void panel_locked(int x, int z, int need); // Üzenet: mennyi főküldetés hiányzik ide
+bool panel_talk(const Npc *npc); // Megszólítja, vagy kinyitja a ládát
+bool panel_chest(void);          // A láda van nyitva
+bool panel_fighting(void);       // Harcban vagyok
+int panel_tracked(void);         // A követett küldetésszál, a mentésbe
+void panel_track(int line);
 void panel_draw(const Hero heroes[], int count, int local);
 
 #endif

@@ -59,6 +59,11 @@ void sky_update(void)
     day_time = (day_time + 1) % DAY_FRAMES;
 }
 
+void sky_set(int phase)
+{
+    day_time = phase * PHASE_FRAMES;
+}
+
 void sky_skip(void)
 {
     day_time = (day_time / PHASE_FRAMES + 1) % 4 * PHASE_FRAMES;

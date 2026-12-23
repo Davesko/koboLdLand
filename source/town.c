@@ -153,6 +153,10 @@ const Npc npcs[] = {
     { "Tábortűz", 52, 44, THING, TOWNSFOLK, ONLY_SCENES },
     { "Kiabálás", 68, 20, THING, TOWNSFOLK, ONLY_SCENES }, // A bánya felől, ahonnan még nem ébred fel
 
+    // A panel.c külön képernyőt nyit hozzá, lásd chest.h
+    { "Közös láda", 64, 51, LOOK_CHEST, 0, 0, 0, 0, 0, 0, -1, TRADE_CHEST, -1,
+      { { "Zárva. Belülről.", "" }, { "Zárva. Belülről.", "" }, { "Zárva. Belülről.", "" } } },
+
     // Titkok
     { "A kecske", IN_ROOM(TAVERN, 14, 11), LOOK_GOAT, 0, 0, 0, 0, 0, 0, -1, TRADE_NONE, 0,
       { { "(Néz.)", "" }, { "(Még mindig néz.)", "" }, { "(Pislogott. Vagy te pislogtál.)", "" } } },
@@ -246,6 +250,13 @@ bool town_goal(const Journal *journal, int line, int *x, int *z)
 int town_secrets(void)
 {
     return __builtin_popcount(secrets);
+}
+
+uint8_t town_memory(void) { return secrets; }
+
+void town_remember(uint8_t found)
+{
+    secrets = found & ((1 << SECRETS) - 1);
 }
 
 int town_secret_count(void)
@@ -451,10 +462,20 @@ static void draw_goat(void)
     }
 }
 
+static void draw_chest(void)
+{
+    rgb iron = RGB15(16, 16, 19);
+    part(0, 0, 0, 14, 11, 9, 32, TILE_PLANKS, RGB15(27, 18, 10));
+    part(0, 11, 0, 15, 7, 10, 22, TILE_PLANKS, RGB15(31, 21, 12));
+    part(-9, 0, 0, 2, 18, 10, 24, TILE_PLATE, iron);
+    part(9, 0, 0, 2, 18, 10, 24, TILE_PLATE, iron);
+    part(0, 7, 10, 3, 6, 1, 32, TILE_PLATE, RGB15(31, 24, 6));
+}
+
 static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32_t face_z, int frame)
 {
     int32_t y = world_height(x, z);
-    int16_t yaw = fx_heading(face_x - x, face_z - z);
+    int16_t yaw = npc->shape == LOOK_CHEST ? 0 : fx_heading(face_x - x, face_z - z);
     if (npc->shape == LOOK_KOBOLD)
     {
         KoboldLook look = { npc->breed, npc->hair, npc->skin, npc->coat };
@@ -475,6 +496,8 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
         draw_goose(frame);
     else if (npc->shape == LOOK_GOAT)
         draw_goat();
+    else if (npc->shape == LOOK_CHEST)
+        draw_chest();
     else
         part(0, 1, 0, 8, 4, 3, 32, TILE_PLATE, RGB15(20, 27, 31));
     glPopMatrix(1);
