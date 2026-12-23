@@ -378,10 +378,30 @@ játéktervet). A színek élénkek, a világ mesés. A mocsok a szövegben van.
 | Suttogó erdő | Sötétkék, ezüst, tompa lila |
 | Harmadik Műszak | Fekete, rozsda, parázsnarancs |
 
-**Hang:** nedves harmonika (valaki belehányt), tuba, bögrék ütemre. Minden téma ugyanannak a
-kocsmadalnak a változata: az erdőben lassan, a bányában kalapáccsal, a
-főellenségnél dühösen. A demo végén kiöntik a harmonikát, és akkor
-szól először tisztán.
+**Hang:** tiszta fantasy, visszafogott, órákig hallgatható háttérzene: hosszú vonósok, hárfa,
+fuvola, kevés dallam. Minden tájnak saját, a többitől független zenéje van, éjjel
+ugyanaz halkabban, kevesebb hangszerrel. Alsókorty fenséges himnuszt kapott, amelybe
+beleszól a tuba és egy kissé részeg harmonika. A harmonika másutt csak a kocsmákban
+szól. Rendes harcnál marad a táj zenéje, csak a főellenségnek van csatazenéje.
+
+| Hely | Zene |
+| --- | --- |
+| Alsókorty | Himnusz kürttel, trombitával, kórussal, tubával és harmonikával |
+| Kocsmák | Gyors harmonika, lant, koccanó bögrék |
+| Zöldhon | Fuvola és hárfa |
+| Hamuföld | Mély kürt, dobok, távoli üllő |
+| Fagyperem | Csengők, halk kórus, szél |
+| Éjerdő | Klarinét, zenedoboz, baglyok |
+| Lángtorok | Nagydobok, mély rezek, kórus |
+| Feketejég | Lassú, kísérteties keringő |
+| Túlfüst | Lebegő akkordok, üveghang, kalimba |
+| Hamutál | Magányos nádsíp mély zúgás fölött |
+| Aranyerdő | Oboa, hárfa, vonósok |
+| Szomjas-sivatag | Nádsíp, oud, kézidob |
+| Pöfetegdzsungel | Marimba, fadob, fuvola |
+| Alvilág | Csepegés, csengők, visszhang |
+| Tengerfenék | Hárfahullámok, bálnaének |
+| Csarnokok, bánya, kripta | Kórus, üstdob, gong |
 
 ## Nyitott kérdések
 
