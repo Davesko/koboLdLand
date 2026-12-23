@@ -428,6 +428,8 @@ static void land(NetParty *p, int j)
             continue;
         }
         fighter_hit(&p->rng, &p->enemy[j], hero, 100);
+        if (grade_rule(p, RULE_VAMPIRE) && j < WAVE_COUNT)
+            fighter_heal(&p->enemy[j], p->enemy[j].stats.value[STAT_HP] / 12);
     }
 }
 
@@ -447,6 +449,8 @@ static void hunt(NetParty *p, int j)
         return;
     }
     if (p->swing[j])
+        p->swing[j]--;
+    if (p->swing[j] && j < WAVE_COUNT && m->hp * 3 < m->max_hp && grade_rule(p, RULE_RAGE))
         p->swing[j]--;
 
     int best = 1 << 30, target = -1;
@@ -483,6 +487,8 @@ static void hunt(NetParty *p, int j)
     }
     // A vadak gyorsak, a nagyok lassúak. A lassított minden második lépést kihagyja.
     int pace = quick(m->kind) ? 1 : giant_kind(m->kind) ? 3 : 2;
+    if (pace > 1 && j < WAVE_COUNT && grade_rule(p, RULE_SWIFT))
+        pace--;
     if (fighter_speed_pct(enemy) < 100)
         pace *= 2;
     if ((v->sequence + j) % pace == 0)

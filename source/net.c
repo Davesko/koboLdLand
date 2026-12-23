@@ -6,6 +6,7 @@
 #include <stdio.h>
 
 #include <string.h>
+#include <time.h>
 
 #include <nds.h>
 #include <dswifi9.h>
@@ -104,6 +105,7 @@ void net_art(int place, const uint8_t *from)
 static void begin_party(uint32_t start)
 {
     party_init(&party, start);
+    grades_week(&party, time(NULL) / (7 * 24 * 60 * 60));
     party_welcome(&party, local_slot, &mine);
 }
 

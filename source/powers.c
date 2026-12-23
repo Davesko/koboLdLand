@@ -174,6 +174,18 @@ void powers_kill(NetParty *p, int j)
     }
 }
 
+static void explode(NetParty *p, Zone *z)
+{
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        const PlayerPacket *a = &p->view.players[i];
+        if (a->id && a->zone == p->view.zone && distance2(a->x, a->y, z->x, z->y) <= z->radius * z->radius)
+            party_scald(p, i, 24);
+    }
+    z->kind = ZONE_BOOM;
+    z->left = SPARK / ZONE_TICKS;
+}
+
 static void zones_tick(NetParty *p)
 {
     for (int k = 0; k < ZONES; k++)
@@ -183,7 +195,10 @@ static void zones_tick(NetParty *p)
             continue;
         if (p->powers.clock % ZONE_TICKS == 0 && !--z->left)
         {
-            *z = (Zone){ 0 };
+            if (z->kind == ZONE_FUSE)
+                explode(p, z);
+            else
+                *z = (Zone){ 0 };
             continue;
         }
         if ((p->powers.clock + k * 7) % 30 || !p->view.players[z->owner].id)

@@ -22,9 +22,10 @@ typedef enum
     ZONE_NONE,
     ZONE_FIRE, ZONE_ICE,                                    // Ezek hatnak is
     ZONE_BOOM, ZONE_BOLT, ZONE_VENOM, ZONE_SHOCK, ZONE_SOUL, // Ezek csak látszanak
+    ZONE_FUSE,                                               // Ha lejár, a játékosokat üti
 } ZoneId;
 
-#define ZONES      8
+#define ZONES      12
 #define ZONE_TICKS 4 // A left ennyi képkockánként fogy
 typedef struct
 {

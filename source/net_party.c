@@ -132,6 +132,23 @@ void party_remove_mob(NetParty *p, int slot)
                 p->shots[i][k].frames = 0;
 }
 
+bool party_scald(NetParty *p, int i, int pct)
+{
+    Fighter *hero = &p->heroes[i];
+    if (!fighter_alive(hero)) return true;
+    if (p->view.rewards[i].evade)
+    {
+        party_mana(p, i, 12);
+        party_event(p, i, EVENT_DODGE);
+        return false;
+    }
+    const StatusEffect *guard = &hero->statuses[STATUS_GUARD];
+    int hurt = hero->stats.value[STAT_HP] * pct / 100;
+    if (guard->frames_left) hurt = hurt * (100 - guard->value) / 100;
+    hero->hp = hero->hp > hurt ? hero->hp - hurt : 0;
+    return true;
+}
+
 static bool active(const HostPacket *v, int i)
 {
     return v->players[i].id && v->players[i].zone == v->zone;
@@ -178,6 +195,8 @@ static void spawn_wave(NetParty *p, int guide)
     else for (int m = 0; m < WAVE_COUNT; ++m)
         // A második hullám a csarnok rendes őrsége, az első gyengébb.
         party_add_mob(p,m,guards[depth-1][v->wave==0 && m==1?0:m],level,cx+64*(m-1),(HALL_Z-4)*16);
+    for (int m = 0; m < WAVE_COUNT; ++m)
+        if (v->mobs[m].hp) grades_mob(p,m);
 }
 
 // Új hullám: a feladat is újraindul, nem csak a szörnyek.
@@ -202,7 +221,10 @@ static void call_guards(NetParty *p)
     {
         ++p->calls;
         for(int k=1;k<WAVE_COUNT;k++)
+        {
             party_add_mob(p,k,guards[hall_index(m->kind)][k],m->level,m->x+(k==1?-48:48),m->y);
+            grades_mob(p,k);
+        }
     }
     v->hall.shield=v->mobs[1].hp || v->mobs[2].hp;
     if(v->hall.shield) p->enemy[0].statuses[STATUS_GUARD]=(StatusEffect){100,2};
@@ -214,6 +236,7 @@ static void hall_run(NetParty *p, int guide)
     HostPacket *v=&p->view;
     if(v->wave>=3) return;
     bool open=hall_present(p)>0, wiped=true;
+    if(p->regrade) { grades_enter(p); begin_wave(p,guide,0); }
     for(int i=0;i<NET_MAX_PLAYERS;i++)
         if(active(v,i) && in_hall(v->players[i].y/16) && fighter_alive(&p->heroes[i])) wiped=false;
     if(open!=p->open || (wiped && !p->wiped)) begin_wave(p,guide,0);
@@ -277,6 +300,7 @@ bool party_carry(const HostPacket *v, int i, Carry *out)
     memcpy(out->bar, r->bar, sizeof(out->bar));
     memcpy(out->rank, r->rank, sizeof(out->rank));
     out->journal = r->journal;
+    out->grade = r->grade;
     return true;
 }
 
@@ -301,7 +325,7 @@ static bool arrive(NetParty *p, int i, const PlayerPacket *a)
 
     p->view.players[i] = *a;
     *r = (NetReward){ .progress = { c.class_id, c.level, c.xp }, .garas = c.garas,
-                      .potions = c.potions, .kills = c.kills, .journal = c.journal };
+                      .potions = c.potions, .kills = c.kills, .journal = c.journal, .grade = c.grade };
     if (c.bond > p->view.bond)
         p->view.bond = c.bond;
     memset(p->gifts[i], 0, sizeof(p->gifts[i]));
@@ -443,6 +467,7 @@ static void reward_party(NetParty *p, int j)
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0);
         gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
              pets_coins(p->view.players[i].pet&15,relic?50*(1+hall_index(kind)):mob->xp_pct/40+rng_range(&p->rng,0,level/4)));
+        if (relic) grades_reward(p,i,j);
         journal_update(&r->journal,0,0,kind,friends);
         craft_loot(p,i,kind);
         if (r->kills < 3)
@@ -1053,6 +1078,7 @@ static void act(NetParty *p, int i)
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
     if(craft_act(p,i)) return;
+    if(a->action==GRADE) { grades_ask(p,i,a->arg); return; }
     if(a->action>=ACCEPT)
     {
         if(a->action<ACTION_END) journal_take(&r->journal,a->action-ACCEPT);
@@ -1261,7 +1287,8 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         v->hall=(HallView){0};
         tricks_reset(p);
         camps_tick(p,area>=0);
-        if(area>=0) begin_wave(p,guide,0);
+        if(area>=0) { grades_enter(p); begin_wave(p,guide,0); }
+        else grades_leave(p);
     }
     else if(area>=0) hall_run(p,guide);
     camps_tick(p,p->area>=0);
@@ -1294,12 +1321,14 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             m->warning = 0;
             powers_kill(p,j);
+            grades_kill(p,j);
             reward_party(p,j);
             camps_killed(p,j);
         }
     }
     if (p->area>=0) hall_settle(p);
     powers_tick(p);
+    grades_tick(p);
     craft_tick(p);
     pets_tick(p);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)

@@ -18,7 +18,7 @@ static int16_t zone_x[ZONES];
 static const rgb zone_colors[] = {
     [ZONE_FIRE] = RGB15(31, 13, 3), [ZONE_ICE] = RGB15(15, 26, 31), [ZONE_BOOM] = RGB15(31, 20, 5),
     [ZONE_BOLT] = RGB15(31, 30, 16), [ZONE_VENOM] = RGB15(12, 28, 6), [ZONE_SHOCK] = RGB15(24, 20, 14),
-    [ZONE_SOUL] = RGB15(22, 14, 31),
+    [ZONE_SOUL] = RGB15(22, 14, 31), [ZONE_FUSE] = DANGER,
 };
 
 void live_update(const HostPacket *v)
@@ -39,7 +39,7 @@ void live_update(const HostPacket *v)
             zone_age[k] = 0;
             zone_kind[k] = z->kind;
             zone_x[k] = z->x;
-            if (z->kind > ZONE_ICE)
+            if (z->kind > ZONE_ICE && z->kind != ZONE_FUSE)
             {
                 int32_t x = z->x * 256, y = z->y * 256;
                 if (gfx_visible(x, y, FX(3)))
@@ -64,6 +64,11 @@ static void draw_zone(const Zone *z, int age, int frame)
     if (z->kind <= ZONE_ICE)
     {
         glPolyFmt(FLOOR_FLAT(z->left < 8 ? 4 + z->left : 13, 47));
+        floor_ring(0, 0, 0, z->radius, 60, color);
+    }
+    else if (z->kind == ZONE_FUSE)
+    {
+        glPolyFmt(FLOOR_FLAT(z->left < 5 && frame & 4 ? 26 : 14, 47));
         floor_ring(0, 0, 0, z->radius, 60, color);
     }
     else if (age < 24)

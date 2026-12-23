@@ -347,6 +347,8 @@ void tricks_tick(NetParty *p)
         finish(p);
     *t = (TrickView){ 0 };
     p->tricks.wait = p->view.mobs[0].hp * 2 < p->view.mobs[0].max_hp ? WAIT * 3 / 4 : WAIT;
+    if (grade_rule(p, RULE_TRICKS))
+        p->tricks.wait /= 3;
 }
 
 const char *trick_text(const TrickView *t, int local)

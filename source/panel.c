@@ -13,6 +13,7 @@
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "drops.h"
+#include "choice.h"
 #include "market.h"
 #include "pets.h"
 #include "route.h"
@@ -167,7 +168,7 @@ static bool plan_here(int x,int z);
 void panel_world(void)
 {
     if(atlas_open==ATLAS_WORLD) { panel_close(); return; }
-    if(craft_panel_busy() || town_talking() || market_shown() || chest_shown) return;
+    if(craft_panel_busy() || town_talking() || market_shown() || choice_shown() || chest_shown) return;
     if(active_tab>=0) panel_close();
     atlas_open=ATLAS_WORLD;
     atlas_realm=-1;
@@ -193,6 +194,7 @@ bool panel_talk(const Npc *npc)
 
 bool panel_close(void)
 {
+    if (choice_close()) { changed=true; return true; }
     if (market_close()) { changed=true; return true; }
     if (chest_shown) { chest_shown=false; changed=true; return true; }
     if (town_close()) { changed=true; return true; }
@@ -362,10 +364,16 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         return PANEL_NONE;
     if (y >= TAB_Y)
     {
+        choice_close();
         market_close();
         town_close();
         chest_shown = false;
         return touch_tab(fx_clamp((x - 3) / 50, 0, TAB_COUNT - 1));
+    }
+    if (choice_shown())
+    {
+        choice_touch(hero, x, y);
+        return PANEL_NONE;
     }
     if (market_shown())
     {
@@ -1915,7 +1923,11 @@ void panel_draw(const Hero heroes[], int count, int local)
 
     if (all)
         draw_tabs();
-    if(market_shown())
+    if(choice_shown())
+    {
+        if(all || clock_frames%10==0) choice_draw();
+    }
+    else if(market_shown())
     {
         if(all || clock_frames%10==0) market_draw(&heroes[local]);
     }

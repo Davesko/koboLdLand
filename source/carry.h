@@ -17,7 +17,8 @@ typedef struct
     uint8_t class_id, level, potions, kills;
     uint8_t bar[SKILL_SLOTS], rank[SKILL_NODES];
     Journal journal;
-    uint8_t spare[2];
+    uint8_t grade;    // A legjobb teljesített csarnokfokozat, lásd grades.h
+    uint8_t spare[1];
 } Carry;
 
 _Static_assert(sizeof(Carry) == 40, "A Carry mérete a mentés és a protokoll része");

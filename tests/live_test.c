@@ -371,10 +371,101 @@ static void test_tricks(void)
     tick(1500);
 }
 
+static void test_grades(void)
+{
+    // Egymás utáni heteken mindig más pár jön, és a kettő sosem ugyanaz.
+    party_init(&party, 1);
+    int seen = 0;
+    for (int week = 2900; week < 2960; week++)
+    {
+        uint8_t old[2] = { v->live.grade.rules[0], v->live.grade.rules[1] };
+        grades_week(&party, week);
+        const uint8_t *r = v->live.grade.rules;
+        assert(r[0] && r[1] && r[0] != r[1] && r[0] < RULE_COUNT && r[1] < RULE_COUNT && r[0] != old[0]);
+        assert(*rule_text(r[0]));
+        seen |= 1 << r[0] | 1 << r[1];
+    }
+    assert(seen == (1 << RULE_COUNT) - 2);
+
+    int hp[2], garas[2];
+    for (int round = 0; round < 2; round++)
+    {
+        cx = 12 * 16;
+        team(4, CLASS_WARRIOR, ITEM_SWORD, 50, 832, 744);
+        in[0].arg = 2;
+        press(0, GRADE); // Előbb az elsőt kell teljesíteni
+        assert(!party.wish);
+        in[0].arg = round;
+        press(0, GRADE);
+        for (int i = 0; i < 4; i++)
+            put(i, 0, 120);
+        tick(2);
+        assert(v->live.grade.grade == round);
+        v->live.grade.rules[0] = RULE_BURST;
+        full();
+        put(1, -64, -64);
+        in[1].action = BASIC;
+        party.enemy[0].hp = 0;
+        tick(1);
+        assert(zones(ZONE_FUSE) == round);
+        tick(70);
+        assert((party.heroes[1].hp < 5000) == round);
+        for (int t = 0; t < 4000 && v->wave < 2; t++)
+        {
+            for (int m = 0; m < WAVE_COUNT; m++)
+                party.enemy[m].hp = 0;
+            v->hall.done = v->hall.need;
+            full();
+            tick(1);
+        }
+        assert(v->mobs[0].kind == hall_boss(0));
+        hp[round] = v->mobs[0].max_hp;
+        garas[round] = v->rewards[0].garas;
+        int drops = v->rewards[0].drops;
+        party.enemy[0].hp = 0;
+        tick(120);
+        garas[round] = v->rewards[0].garas - garas[round];
+        assert(v->rewards[0].grade == round && (uint8_t)(v->rewards[0].drops - drops) == 1 + round);
+        assert(!round || v->rewards[0].last_drop.rarity >= RARITY_HEROIC);
+        Carry c;
+        assert(party_carry(v, 0, &c) && c.grade == round);
+        carry_clean(&c, CLASS_WARRIOR);
+        assert(c.grade == round);
+        c.level = 49;
+        carry_clean(&c, CLASS_WARRIOR);
+        assert(!c.grade);
+        for (int i = 0; i < 4; i++)
+        {
+            in[i].x = 832;
+            in[i].y = 744;
+        }
+        tick(1);
+        assert(!v->live.grade.grade && !party.wish);
+    }
+    assert(hp[1] > hp[0] * 11 / 10 && garas[1] > garas[0]);
+    // Elkésett kérésnél a menet az új fokozaton indul újra.
+    in[0].arg = 1;
+    for (int i = 0; i < 4; i++)
+        put(i, 0, 120);
+    tick(5);
+    assert(!v->live.grade.grade);
+    press(0, GRADE);
+    tick(1);
+    assert(v->live.grade.grade == 1 && v->wave == 0);
+    // Minden szabály mellett végig lehet állni a termet.
+    for (int rule = 1; rule < RULE_COUNT; rule++)
+    {
+        v->live.grade.rules[0] = rule;
+        full();
+        tick(500);
+    }
+}
+
 int main(void)
 {
     world_init();
     test_powers();
     test_tricks();
+    test_grades();
     puts("Az élő világ próbája sikerült.");
 }

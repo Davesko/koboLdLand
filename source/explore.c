@@ -11,6 +11,7 @@
 #include "load.h"
 #include "menu_style.h"
 #include "town.h"
+#include <stdio.h>
 #include <string.h>
 #include "creature.h"
 #include "effects.h"
@@ -22,6 +23,8 @@
 #include "craft_work.h"
 #include "hall_draw.h"
 #include "live_draw.h"
+#include "choice.h"
+#include "grades.h"
 #include "market.h"
 #include "paint.h"
 #include "paint_ui.h"
@@ -155,6 +158,15 @@ static int talk(Hero *h,Input *input)
         input->pressed&=KEY_TOUCH;
         return -1;
     }
+    if(choice_shown())
+    {
+        if(input->pressed&KEY_B) { choice_close(); panel_changed(); }
+        else choice_key(h,input);
+        quiet=true;
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+        return -1;
+    }
     if(h->aloft) return -1;
     if(panel_chest())
     {
@@ -245,6 +257,35 @@ static bool pass(Hero *h,const Passage *gate)
     if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); return false; }
     jump(h,gate->tx,gate->tz);
     panel_notice(indoor(gate->z)?world_place_name(gate->tx,gate->tz):gate->label);
+    return true;
+}
+
+// Az 50. szinten a csarnok kapujában fokozat is választható.
+static const Passage *hall_gate;
+static void pick_grade(Hero *h,int grade)
+{
+    choice_close();
+    if(near_gate(h->x>>12,h->z>>12)!=hall_gate) return;
+    net_craft_action(GRADE,grade,0);
+    pass(h,hall_gate);
+}
+
+static bool enter(Hero *h,const Passage *gate)
+{
+    const NetReward *r=&net_party()->rewards[local];
+    if(gate->kind!=PASS_HALL || r->progress.level<GRADE_LEVEL || !story_open(gate)) return pass(h,gate);
+    static const char *const names[]={"Rendes csarnok","I. fokozat","II. fokozat","III. fokozat","IV. fokozat","V. fokozat",
+        "VI. fokozat","VII. fokozat","VIII. fokozat","IX. fokozat","X. fokozat"};
+    const GradeView *g=&net_party()->live.grade;
+    hall_gate=gate;
+    choice_open(gate->label,pick_grade);
+    for(int k=0;k<=GRADE_MAX;k++)
+    {
+        char side[20],hint[52];
+        snprintf(side,sizeof(side),"+%d%% élet%s",k*18,k && k<=r->grade?", kész":"");
+        snprintf(hint,sizeof(hint),"%s",!k?"A régi, megszokott módon.":rule_text(g->rules[k>=GRADE_TWICE && k&1]));
+        choice_row(k,names[k],side,k>r->grade+1?"Előbb győzd le az előző fokozatot.":hint,k<=r->grade+1);
+    }
     return true;
 }
 
@@ -374,7 +415,7 @@ static void update(Input input)
     }
     int action=talk(h,&input);
     const Passage *gate=near_gate(h->x>>12,h->z>>12);
-    if(gate && !h->aloft && input.pressed&KEY_A && !town_talking() && !craft_panel_busy() && !enemy_near(h) && pass(h,gate))
+    if(gate && !h->aloft && input.pressed&KEY_A && !town_talking() && !craft_panel_busy() && !enemy_near(h) && enter(h,gate))
     {
         input.held&=~KEY_A;
         input.pressed&=~KEY_A;
@@ -391,7 +432,7 @@ static void update(Input input)
             case PANEL_PASSAGE:
             {
                 const Passage *gate=near_gate(h->x>>12,h->z>>12);
-                if(gate && pass(h,gate)) action=-1;
+                if(gate && enter(h,gate)) action=-1;
                 break;
             }
             case PANEL_ACTION: case PANEL_STUDY: action=index; break;
@@ -425,6 +466,18 @@ static void update(Input input)
     panel_guide(h,local);
     creature_update(v);
     live_update(v);
+    // Belépéskor kiírja, milyen szabályok élnek most.
+    static uint8_t grade;
+    if(v->live.grade.grade!=grade)
+    {
+        static char text[64];
+        grade=v->live.grade.grade;
+        if(grade && in_hall(h->z>>12))
+        {
+            snprintf(text,sizeof(text),"%d. fokozat: %s",grade,rule_text(v->live.grade.rules[0]));
+            panel_notice(text);
+        }
+    }
     lock_target(h,&input);
     int32_t before_x=h->x,before_z=h->z;
     int strike=hero_update(h,&input,&camera);

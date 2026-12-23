@@ -4,6 +4,7 @@
 #ifndef LIVE_H
 #define LIVE_H
 
+#include "grades.h"
 #include "powers.h"
 #include "tricks.h"
 
@@ -11,6 +12,7 @@ typedef struct
 {
     Zone zones[ZONES];
     TrickView trick;
+    GradeView grade;
 } LiveView;
 
 #endif

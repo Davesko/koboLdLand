@@ -32,6 +32,7 @@ enum
     GATHER, PAY, GIFT, GIVE,
     BUY,   // arg: bolt, arg2: hely a pulton
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
+    GRADE, // arg: a kért csarnokfokozat
     ACTION_END,
 };
 
@@ -109,6 +110,7 @@ typedef struct {
     uint8_t bar[SKILL_SLOTS];  // Képességek a gombokon
     uint8_t rank[SKILL_NODES]; // A képességfa
     Journal journal;
+    uint8_t grade; // Legjobb csarnokfokozat
 } NetReward;
 
 typedef struct {
@@ -177,6 +179,9 @@ typedef struct NetParty {
     uint8_t venom[MOB_COUNT];  // A mérge ereje: a halál a hatásokat törli
     PowerBrain powers;
     TrickBrain tricks;
+    uint8_t wish, fresh; // Kért fokozat, és meddig kérhető még a belépés után
+    bool regrade;
+    uint16_t rain;
 } NetParty;
 
 int bond_level(int bond);
@@ -205,6 +210,7 @@ bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el
 bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
+bool party_scald(NetParty *party, int i, int pct); // Az élete százaléka. Hamis, ha kigurult előle
 void party_harm(NetParty *party, int i, int mob, int power); // Mint a robbanás, egy ellenfélre
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
 // A választott karakter. A seed a véletlen magja, minden induláskor más legyen.

@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "grades.h"
+
 Carry carry_new(int class_id, int level)
 {
     Carry c = { .class_id = class_id, .level = level };
@@ -76,6 +78,8 @@ void carry_clean(Carry *c, int class_id)
             c->journal.count[i] = quest->count;
     }
     c->journal.taken &= (1 << LINES) - 1;
+    if (c->grade > GRADE_MAX || c->level < GRADE_LEVEL)
+        c->grade = 0;
     memset(c->spare, 0, sizeof(c->spare));
 }
 
