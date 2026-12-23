@@ -58,6 +58,8 @@
 #include "hero.h"
 #include "herds.h"
 #include "horizon.h"
+#include "feed.h"
+#include "target.h"
 #include "music.h"
 #include "names.h"
 #include "nameplate.h"
@@ -124,6 +126,7 @@ static void reset(void)
     effects_init();
     spells_init();
     drops_init();
+    feed_init();
     quest_work_reset();
 }
 
@@ -832,6 +835,7 @@ static void update(Input input)
             h->fighter.mana=r->mana;
             h->fighter.stats.value[STAT_HP]=r->max_hp;
             h->fighter.stats.value[STAT_MANA]=r->max_mana;
+            if(known && r->potions>h->potions) feed_add("ital",r->potions-h->potions,OVER_RED);
             h->potions=r->potions;
             h->potion_wait=r->potion_wait;
             for(int j=0;j<SKILL_SLOTS;j++)
@@ -1229,6 +1233,13 @@ void explore_run(void)
         }
         else { draw_menu(&input); banner_hide(); }
         banner_update();
+        if(playing)
+        {
+            target_update(&heroes[local],net_party(),locked);
+            feed_update();
+        }
+        overlay_show(playing && scene==PLAY && !paint_ui_shown() && !quest_game_shown());
+        overlay_flush();
         scenery();
         load_mark();
         effects_update(heroes[local].x,heroes[local].z,frame);

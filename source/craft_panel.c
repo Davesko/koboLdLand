@@ -7,6 +7,7 @@
 #include "craft_game.h"
 #include "craft_work.h"
 #include "duties.h"
+#include "feed.h"
 #include "fx.h"
 #include "menu_style.h"
 #include "panel.h"
@@ -385,9 +386,16 @@ static void finish(Hero *h, int points)
         return;
     }
     duty_note(&craft_mine, DUTY_CRAFT, recipe, 1);
+    feed_from("Készítés");
+    if (result.kind)
+        feed_add(craft_kind_name(result.kind), result.count, OVER_GREEN);
+    if (result.bag > h->bag_size)
+        feed_add("Nagyobb hátizsák", 0, OVER_GOLD);
     if (result.item.base_id)
     {
         int slot = craft_free_slot(h);
+        if (slot >= 0)
+            feed_add(ui_name(content_item(result.item.base_id)->name), 1, OVER_RARITY + result.item.rarity);
         if (slot >= 0)
             h->bag[slot] = result.item;
     }

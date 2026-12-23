@@ -45,6 +45,9 @@ int route_trace(int x, int z, RoutePoint *out, int max) { (void)x; (void)z; (voi
 // --- Amit a town és a craft_work hívna ---
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 bool net_craft_busy(void) { return false; }
+void feed_from(const char *source) { (void)source; }
+void feed_full(const char *text) { (void)text; }
+void feed_add(const char *text, int count, int color) { (void)text; (void)count; (void)color; }
 void panel_notice(const char *text) { (void)text; }
 void panel_changed(void) { }
 int panel_tracked(void) { return 0; }

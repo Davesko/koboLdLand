@@ -5,6 +5,7 @@
 
 #include "bag.h"
 #include "craft_panel.h"
+#include "feed.h"
 #include "flock.h"
 #include "menu_style.h"
 #include "paint.h"
@@ -100,6 +101,8 @@ static void buy_sack(Hero *hero)
     {
         net_craft_action(PAY, sacks[k].price & 255, sacks[k].price >> 8);
         hero->bag_size = sacks[k].size;
+        feed_from(shop_name(open));
+        feed_add(sacks[k].name, 1, OVER_GOLD);
         sfx_play(SFX_BLESS, 0);
         snprintf(text, sizeof(text), "Új táska: már %d hely van benne", sacks[k].size);
         panel_notice(text);
@@ -123,6 +126,7 @@ static void buy(const Hero *hero)
     else if (!net_craft_busy())
     {
         net_craft_action(BUY, open, chosen);
+        feed_from(shop_name(open));
         sfx_play(SFX_READY, 0);
         panel_notice("Megvetted, a táskádban van");
     }

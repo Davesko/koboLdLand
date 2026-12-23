@@ -1,5 +1,5 @@
 #include <nds.h>
-#include "banner.h"
+#include "overlay.h"
 #include "explore.h"
 #include "panel.h"
 #include "menu_style.h"
@@ -20,7 +20,7 @@ int main(void)
         ui_flush();
         for (;;) cothread_yield_irq(IRQ_VBLANK);
     }
-    banner_init();
+    overlay_init();
     explore_run();
     return 0;
 }

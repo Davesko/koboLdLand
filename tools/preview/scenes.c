@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "banner.h"
+#include "feed.h"
+#include "overlay.h"
+#include "target.h"
 #include "chart.h"
 #include "calling.h"
 #include "camera.h"
@@ -334,6 +338,38 @@ static void touch(int x, int y)
     panel_touch(&hero, x, y, &index);
 }
 
+extern void preview_overlay(void);
+
+// A felső képernyő feliratai: célpont, helynév, zsákmány.
+static void hud(void)
+{
+    at(68, 48);
+    look_at(hero.x, hero.z, FX(2), FX(5));
+    hero.fighter.hp = 100;
+    overlay_init();
+    overlay_show(true);
+    memset(packet.mobs, 0, sizeof(packet.mobs));
+    packet.mobs[2] = (ArenaMob){ .hp = 137, .max_hp = 480, .x = hero.x >> 8, .y = (hero.z >> 8) - 30, .kind = MOB_WOLF, .level = 12 | MOB_ELITE,
+                                 .state = MOB_ANGRY | MOB_POISONED | MOB_SLOWED | MOB_MARKED };
+    target_update(&hero, &packet, 2);
+    banner_show("Alsókorty", "A Nagyfüst fővárosa");
+    feed_init();
+    feed_from("Láda");
+    feed_add("garas", 84, OVER_GOLD);
+    feed_add("Kovácsolt páncéling", 1, OVER_RARITY + 2);
+    feed_from("Dérfarkas");
+    feed_add("Rézérc", 1, OVER_GREEN);
+    feed_add("Rézérc", 2, OVER_GREEN);
+    feed_update();
+    overlay_flush();
+    town_draw(hero.x, hero.z, 20);
+    preview_overlay();
+    save("felso_kiiras");
+    memset(packet.mobs, 0, sizeof(packet.mobs));
+    target_update(&hero, &packet, -1);
+    overlay_show(false);
+}
+
 // Az alsó képernyő: Napló, a kasztküldetés lapja, Menü, térképtok, rajz a térképen.
 static void panels(void)
 {
@@ -513,7 +549,7 @@ void scenes(void)
     journal_init();
     town_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
-    if (!getenv("CSAK_TERKEP"))
+    if (!getenv("CSAK_TERKEP") && !getenv("CSAK_HUD"))
         flights();
     if (getenv("CSAK_MERES"))
     {
@@ -522,6 +558,9 @@ void scenes(void)
     }
     if (getenv("CSAK_TERKEP"))
         return panels();
+    hud();
+    if (getenv("CSAK_HUD"))
+        return;
     if (getenv("CSAK_REPULES"))
         return;
     plates();

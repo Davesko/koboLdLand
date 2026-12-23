@@ -314,11 +314,12 @@ int preview_banner;
 // A felső képernyő feliratos rétege a kép fölé.
 void preview_overlay(void)
 {
-    for (int y = 0; preview_banner && y < 192; y++)
-        for (int x = 0; x < 256; x++)
+    for (int y = 0; preview_banner && y < height; y++)
+        for (int x = 0; x < width; x++)
         {
-            const uint8_t *tile = (const uint8_t *)(preview_main + 8192) + preview_main[y / 8 * 32 + x / 8] * 32;
-            int color = tile[y % 8 * 4 + x % 8 / 2] >> x % 2 * 4 & 15;
+            int u = x * 256 / width, v = y * 192 / height;
+            const uint8_t *tile = (const uint8_t *)(preview_main + 8192) + preview_main[v / 8 * 32 + u / 8] * 32;
+            int color = tile[v % 8 * 4 + u % 8 / 2] >> u % 2 * 4 & 15;
             for (int k = 0; color && k < 3; k++)
                 pixels[(y * width + x) * 3 + k] = (BG_PALETTE[color] >> k * 5 & 31) * 255 / 31;
         }
