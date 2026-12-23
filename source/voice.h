@@ -1,5 +1,6 @@
-// A lakók hangja. Nincs hozzá hangfájl: a kimondott szöveg betűiből számolja ki a
-// mormogást, mindenkinek a saját torkával (folk.h). Csak a helyi játékos hallja.
+// A lakók hangja. Nincs hozzá hangfájl. Magyarul érthetően felolvasni egy DS nem tud,
+// ezért mindenki halandzsázik: a szöveg szavainak ütemére, a saját nyelvén és a saját
+// torkával (folk.h). Csak a helyi játékos hallja.
 
 #ifndef VOICE_H
 #define VOICE_H

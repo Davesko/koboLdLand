@@ -11,6 +11,7 @@
 #include "panel.h"
 #include "regions.h"
 #include "sfx.h"
+#include "voice.h"
 #include "wages.h"
 
 enum { ROW_ERRAND = 1, ROW_FAMILY, ROW_DROP, ROW_TAKE, ROW_OTHER, ROW_TIE };
@@ -194,6 +195,7 @@ void jobs_ui_offer(const Hero *hero)
         choice_row(0, "Most senkinek nincs baja", "", "Ez is olyan nap.", false);
         return;
     }
+    voice_say(errand_who(&offer), errand_plea(&offer));
     choice_row(0, errand_who(&offer), errand_title(&offer), errand_plea(&offer), false);
     job_text(&offer.job, text, sizeof(text));
     snprintf(side, sizeof(side), "%d lépés", offer.steps);

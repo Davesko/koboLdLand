@@ -5,6 +5,8 @@
 
 #include "journal.h"
 #include "nodes.h"
+#include "content.h"
+#include "errands.h"
 #include "folk.h"
 #include "gfx.h"
 #include "../source/list.h"
@@ -176,6 +178,10 @@ static void test_folk(void)
         bool used = find(folk_list[i].name);
         for (int k = 0; k < dialog_line_count && !used; k++)
             used = dialog_lines[k].speaker && !strcmp(dialog_lines[k].speaker, folk_list[i].name);
+        for (int k = 1; !used && k <= errand_themes(); k++)
+            used = !strcmp(errand_who(&(Errand){ .theme = k }), folk_list[i].name);
+        for (int k = 0; !used && k < content_mob_count; k++)
+            used = !strcmp(content_mobs[k].name, folk_list[i].name);
         CHECK(used, folk_list[i].name);
     }
 }

@@ -9,6 +9,7 @@
 #include "market.h"
 #include "panel.h"
 #include "sfx.h"
+#include "voice.h"
 #include "wages.h"
 
 enum { ROW_JOB = 1, ROW_GUARD, ROW_MARKET, ROW_GIFT, ROW_INSULT, ROW_PEACE };
@@ -272,6 +273,9 @@ static void fill(bool fresh)
 void mafia_ui_open(int family, bool boss)
 {
     with = family;
+    static const char *const lines[4] = { "Na, mi kell? Gyorsan mondd.", "Üzlet? Mindig lehet róla beszélni.", "Szépen köszönj, aztán fizess.", "Te vagy az, akiről beszéltek?" };
+    if (!boss)
+        voice_say(content_mob(MOB_HAND + family)->name, lines[rng_range(jobs_ui_rng(), 0, 3)]);
     at_boss = boss;
     fill(true);
 }
