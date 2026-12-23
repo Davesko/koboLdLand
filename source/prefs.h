@@ -30,12 +30,12 @@ enum
     PUT_DEFAULT, PUT_SKILL, PUT_POTION = PUT_SKILL + 4, PUT_SADDLE, PUT_PAL, PUT_BOTH, PUT_EMPTY,
     PUT_GOOD = 128 // + G_ azonosító
 };
-#define PLACES 6 // Balra fent, jobbra fent, balra középen, jobbra középen, balra lent, jobbra lent
+#define PREF_PLACES 6 // Balra fent, jobbra fent, balra középen, jobbra középen, balra lent, jobbra lent
 
 typedef struct
 {
     uint8_t pick[PREF_ROOM]; // Hányadik választás él
-    uint8_t place[PLACES];   // PUT_
+    uint8_t place[PREF_PLACES];   // PUT_
     uint8_t spare[10];
 } Prefs;
 

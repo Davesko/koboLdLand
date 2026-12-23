@@ -77,7 +77,7 @@ int prefs_music(void)
 
 int prefs_place(int place)
 {
-    static const uint8_t usual[PLACES] = { PUT_SKILL, PUT_SKILL + 1, PUT_SKILL + 2, PUT_SKILL + 3, PUT_POTION, PUT_BOTH };
+    static const uint8_t usual[PREF_PLACES] = { PUT_SKILL, PUT_SKILL + 1, PUT_SKILL + 2, PUT_SKILL + 3, PUT_POTION, PUT_BOTH };
     int what = prefs_mine.place[place];
     bool known = what >= PUT_GOOD ? craft_good(what - PUT_GOOD) && craft_good(what - PUT_GOOD)->kind < GOOD_GEM
                                   : what && what <= PUT_EMPTY;

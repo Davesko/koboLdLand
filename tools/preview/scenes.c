@@ -1,3 +1,5 @@
+#include <assert.h>
+#include "prefs.h"
 #include "packs.h"
 #include "skill_text.h"
 #include "tree_panel.h"
@@ -639,7 +641,25 @@ static void panels(void)
     touch(210, 170);
     panel_draw(heroes, 1, 0, 0);
     sub("menu");
-    touch(200, 10);
+    touch(110,110); panel_draw(heroes,1,0,0); sub("beallitas");
+    touch(235,34);
+    assert(prefs_pace()==100);
+    touch(112,34);
+    assert(prefs_pace()==92);
+    touch(220,10); panel_draw(heroes,1,0,0); sub("gombok");
+    for (int i=0; i<4; i++) touch(235,34);
+    assert(prefs_place(0)==PUT_POTION);
+    touch(112,122);
+    assert(prefs_place(4)==PUT_SKILL+3);
+    touch(210,170);
+    touch(18,18);
+    assert(panel_quick(false));
+    panel_draw(heroes,1,0,0);
+    sub("gombcsere");
+    prefs_put(0,PUT_DEFAULT);
+    prefs_put(4,PUT_DEFAULT);
+    touch(210,170);
+    touch(160, 10);
     panel_draw(heroes, 1, 0, 0);
     sub("menu_terkepek");
     panel_close();

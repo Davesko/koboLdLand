@@ -316,7 +316,7 @@ static void work(Hero *h,Input *input,int *action)
     if(!h->mount && !town_talking()) craft_work_input(h,input);
     if(panel_quick(input->touching))
     {
-        if(craft_mine.quick) craft_use(h,craft_mine.quick);
+        if(panel_good()) craft_use(h,panel_good());
         else *action=DRINK;
     }
     net_craft(craft_mine.prof,craft_mine.rank,
