@@ -27,7 +27,8 @@
 #define RICH       31
 
 static int32_t view_sin,view_cos;
-static int32_t view_far;
+static int32_t view_far, view_near, view_wide;
+static int builds;  // Ennyi új lista készülhet még ebben a képben, mielőtt a másik részletesség is megteszi
 static int busy;    // A mostani határ a kettő között
 static int most = BUSY; // Ennyi lapot bír most a hardver: a fele képen kívül is lehet
 static int rich;    // 0-31: a szabad helytől függően messzebbről is részletes minden
@@ -43,19 +44,29 @@ ITCM_CODE static bool in_view(const Camera *camera, int32_t x, int32_t z, int32_
     depth = fx_mul(dx, view_sin) + fx_mul(dz, view_cos);
     if (side < 0)
         side = -side;
-    // Vízszintesen kb. 71 fok látszik.
-    return depth > -margin && depth < view_far + margin
-        && side < fx_mul(depth, FX(0.73)) + margin * 5 / 4;
+    // Vízszintesen kb. 71 fok látszik. A magasból nézve a lenti táj messzebb van,
+    // mint a térképen, ezért szélesebb sáv fér a képbe, ami pedig közel van, az a kép alja alatt.
+    return depth > view_near - margin && depth < view_far + margin
+        && side < fx_mul(depth + view_wide, FX(0.73)) + margin * 5 / 4;
 }
 
-static int ground_tile(GroundId ground, int x, int z)
+// A valódi távolság a magasságkülönbséggel együtt, gyökvonás nélkül (pár százalék a hibája).
+static inline int32_t slant(int32_t flat, int32_t drop)
+{
+    if (flat < 0) flat = -flat;
+    if (drop < 0) drop = -drop;
+    return flat > drop ? flat + drop * 3 / 8 * (drop / 64) / (flat / 64 + 1) : drop + flat * 3 / 8;
+}
+
+// far: több mezőt fed egy lap. Arra a virág óriási foltként kerülne, és közelebb érve eltűnne.
+static int ground_tile_far(GroundId ground, int x, int z, bool far)
 {
     switch (ground)
     {
         case GROUND_GRASS:
         {
             int pick = (x * 7 + z * 13 + x * z) & 15;
-            return pick == 3 ? TILE_FLOWERS : pick & 1 ? TILE_GRASS2 : TILE_GRASS;
+            return pick == 3 && !far ? TILE_FLOWERS : pick & 1 ? TILE_GRASS2 : TILE_GRASS;
         }
         case GROUND_MOSS: return TILE_MOSS;
         case GROUND_ROCK: return TILE_ROCK;
@@ -66,6 +77,8 @@ static int ground_tile(GroundId ground, int x, int z)
         default:          return TILE_SAND;
     }
 }
+
+static int ground_tile(GroundId ground, int x, int z) { return ground_tile_far(ground, x, z, false); }
 
 // A délvidékek ugyanazokat a csempéket más színben kapják.
 static int scenery; // MOOD_ az éppen rajzolt darabon
@@ -155,7 +168,7 @@ static void draw_block(const Chunk *chunk, int lx, int lz, int coarse)
         if ((a[0] == a[1] && a[0] == b[0] && a[0] == b[1]) || (!wet && coarse >= MERGED_GROUND))
         {
             gfx_glow(b[1] == GROUND_LAVA);
-            ground_quad(chunk, ground_tile(b[1], chunk->cx * 8 + lx, chunk->cz * 8 + lz), lx, lz, lx + 2, lz + 2);
+            ground_quad(chunk, ground_tile_far(b[1], chunk->cx * 8 + lx, chunk->cz * 8 + lz, true), lx, lz, lx + 2, lz + 2);
             return;
         }
     }
@@ -177,7 +190,7 @@ static void draw_patch(const Chunk *chunk, int lx, int lz, int coarse)
             draw_block(chunk, lx + (i & 1) * 2, lz + (i & 2), coarse);
         return;
     }
-    int tile = ground_tile(chunk->ground[lz + 2][lx + 1], chunk->cx * 8 + lx, chunk->cz * 8 + lz);
+    int tile = ground_tile_far(chunk->ground[lz + 2][lx + 1], chunk->cx * 8 + lx, chunk->cz * 8 + lz, true);
     rgb tint = land(chunk->ground[lz + 2][lx + 1]);
     static const uint8_t corner[4][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 0, 0 } };
     gfx_glow(false);
@@ -540,6 +553,8 @@ static const Camera *view;
 // Igaz, ha a tárgy a kamera és a karakter (a gazdapont) közé esik.
 static bool blocks_view(PropId prop, int x, int z)
 {
+    if (view->air > FX(0.6))
+        return false; // Repülve minden a hős alatt van
     switch (prop)
     {
         case PROP_BUSH: case PROP_FERN: case PROP_LOG: case PROP_STUMP: case PROP_FLOWERS: case PROP_REEDS:
@@ -575,7 +590,9 @@ enum { ITEM_PROP, ITEM_LIVELY, ITEM_DECK, ITEM_TUFT };
 typedef struct
 {
     uint8_t cell, prop, kind; // cell: z * 8 + x
-    bool big;                 // A nagy épület zsúfolt képen is marad
+    bool big : 1;             // A nagy épület zsúfolt képen is marad
+    bool rough : 1;           // Legutóbb az egyszerű alakja látszott
+    bool shown : 1;           // Legutóbb látszott
     uint16_t wide;            // Sugár a kiszűréshez, 1/16 mező
     int32_t y;
     GfxList looks[2];         // Közeli, távoli
@@ -585,6 +602,7 @@ typedef struct
 {
     int16_t cx, cz;
     bool ready;
+    uint8_t level, fine[4]; // A talaj legutóbbi részletessége egyben és negyedenként
     uint8_t count, large; // Az első large darab messziről is látszik, a többi apróság
     GfxList near[4][2];   // Negyedenként: teljes, összevont
     GfxList far[2];       // Az egész darab
@@ -693,22 +711,65 @@ static void ground_list(const Chunk *chunk, GfxList *list, int part, int coarse)
         ground_part(chunk, part, coarse);
 }
 
+static int ground_level(int32_t away)
+{
+    return away > BROAD + FX(4) ? BROAD_GROUND : away > MERGED + FX(4) ? MERGED_GROUND : away > COARSE + FX(1) ? PLAIN_GROUND : NEAR_GROUND;
+}
+
+// Durvulni a határon szokott, finomodni csak beljebb: így a határon mozogva nem villog a minta.
+static int steady_level(int before, int32_t away)
+{
+    int level = ground_level(away);
+    if (level < before)
+    {
+        level = ground_level(away + FX(1.6));
+        level = level < before ? level : before;
+    }
+    return level;
+}
+
+// Ha ebben a képben már sok új lista készült, a másik részletesség is jó, amíg erre sor kerül.
+static bool postpone(const GfxList *want, const GfxList *other)
+{
+    if (list_ready(want))
+        return false;
+    if (builds > 0 || !list_ready(other))
+    {
+        builds--;
+        return false;
+    }
+    return true;
+}
+
 static void ground_chunk(const Chunk *chunk, Sketch *sketch, int32_t away)
 {
     int32_t x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
     scenery = chunk->mood;
     glPushMatrix();
     gfx_translate(x0, chunk->base, z0);
-    if (away > MERGED + FX(4))
+    int32_t drop = view->y - chunk->base;
+    int coarse = steady_level(sketch ? sketch->level : NEAR_GROUND, slant(away, drop));
+    if (sketch)
+        sketch->level = coarse;
+    if (coarse >= MERGED_GROUND)
     {
-        int coarse = away > BROAD + FX(4) ? BROAD_GROUND : MERGED_GROUND;
+        if (sketch && postpone(&sketch->far[coarse - MERGED_GROUND], &sketch->far[BROAD_GROUND - coarse]))
+            coarse = MERGED_GROUND + BROAD_GROUND - coarse;
         ground_list(chunk, sketch ? &sketch->far[coarse - MERGED_GROUND] : NULL, -1, coarse);
     }
     else
         for (int i = 0; i < 4; i++)
             if (in_view(view, x0 + (i & 1 ? FX(6) : FX(2)), z0 + (i & 2 ? FX(6) : FX(2)), FX(2.9)))
             {
-                int coarse = depth > COARSE + FX(1) ? PLAIN_GROUND : NEAR_GROUND;
+                coarse = steady_level(sketch ? sketch->fine[i] : NEAR_GROUND, slant(depth, drop));
+                if (coarse > PLAIN_GROUND)
+                    coarse = PLAIN_GROUND;
+                if (sketch)
+                {
+                    sketch->fine[i] = coarse;
+                    if (postpone(&sketch->near[i][coarse], &sketch->near[i][!coarse]))
+                        coarse = !coarse;
+                }
                 ground_list(chunk, sketch ? &sketch->near[i][coarse] : NULL, i, coarse);
             }
     glPopMatrix(1);
@@ -825,22 +886,34 @@ static void draw_item(const Chunk *chunk, Item *item)
         tuft_place(x, z, &px, &pz);
     if (!in_view(view, px, pz, item->wide << 8))
         return;
-    bool crowded = gfx_count > busy;
+    bool crowded = gfx_count > busy, shown = item->shown;
+    int32_t keep = shown ? FX(1.2) : 0, flat = depth; // Ami már látszik, az kicsit messzebbről is marad
+    depth = slant(depth, view->y - item->y);
+    item->shown = false;
     if (item->kind == ITEM_TUFT)
     {
-        if (depth > TUFTS || gfx_count > busy - 80)
+        if (depth > TUFTS + keep || gfx_count > busy - 80)
             return;
         simple = depth > FX(6);
     }
     else if (item->kind != ITEM_DECK)
     {
-        if ((depth > TINY && tiny(item->prop)) || (crowded && depth > FX(9) && !item->big)
+        if ((depth > TINY + keep && tiny(item->prop)) || (crowded && flat > FX(9) && !item->big)
             || (item->prop == PROP_CATHEDRAL && fx_length(px - gfx_origin[0], pz - gfx_origin[2]) > CATHEDRAL_NEAR))
             return;
-        simple = depth > SIMPLE || (crowded && depth > FX(5));
+        simple = depth > SIMPLE - (item->rough ? FX(1.5) : 0) || (crowded && depth > FX(5));
+        item->rough = simple;
     }
     int ground = chunk->ground[lz][lx];
     GfxList *list = item->kind == ITEM_LIVELY || !sketches ? NULL : &item->looks[simple];
+    if (list && !list_ready(list) && builds <= 0 && flat > FX(24) && !shown)
+        return; // A ködben ráér egy-két képpel később felbukkanni
+    if (list && postpone(list, &item->looks[!simple]))
+    {
+        simple = !simple;
+        list = &item->looks[simple];
+    }
+    item->shown = true;
     if (list && stale(list))
     {
         list_begin();
@@ -1064,6 +1137,12 @@ void world_draw(const Camera *camera)
     find_doors(at_x,at_z);
     now++;
     view_far=GFX_FAR - FX(12)*load_ease()/31;
+    int32_t drop=inside?0:camera->y-world_rough(camera->x,camera->z);
+    view_wide=drop>0?drop/3:0;
+    // A kép alja kb. 47 fokkal néz lefelé. A magas tárgyak miatt nyolc mezőt ráhagy.
+    view_near=drop>FX(10)?(drop-FX(8))*7/8:0;
+    gfx_set_drop(drop);
+    builds=10-load_ease()/6;
     // Lassan bővül, gyorsan szűkül. Köztük széles a sáv, hogy ne villogjon.
     int full=gfx_fullness();
     if(full>94) most-=most>BUSY_LEAST?30:0;

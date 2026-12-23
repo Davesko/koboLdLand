@@ -8,6 +8,7 @@ import glob
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image
 
@@ -28,15 +29,22 @@ for name in ("atlas", "uisheet"):  # Amit a játéknál a grit készít
         f.write(f"static const unsigned char {name}Bitmap[] = {{{','.join(map(str, image.getdata()))}}};\n")
 
 SOURCES = "gfx kobold kobold_head grip weapons look gear paint loot content stats rng craft skills combat fx ui menu_style".split()
-SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry den events feats talents search quest_game quest_draw grades powers tame tame_data tavern tricks craft_net hall_gate nodes camps packs trial corpses sets drop_table bestiary maps ink maps_host lug stack calling duties pals pocket hall boss journal regions world camera world_draw landmarks wilds creature ground floor_draw live_draw hall_draw choice den_ui tavern_ui happen_ui flock town effects guide sing sing_draw hero beasts ride panel chart craft_panel craft_work tree_panel minimap route chest craft_game folk nameplate baked fauna flora drawing land plan shape ways roads rests signs slope wayhouse".split()
+SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry den events feats talents search quest_game quest_draw grades powers tame tame_data tavern tricks craft_net hall_gate nodes camps packs trial corpses sets drop_table bestiary maps ink maps_host lug stack calling duties pals pocket hall boss journal regions world camera world_draw landmarks wilds creature ground floor_draw live_draw hall_draw choice den_ui tavern_ui happen_ui flock town effects guide sing sing_draw hero beasts ride panel chart craft_panel craft_work tree_panel minimap route chest craft_game folk nameplate baked fauna flora drawing land plan shape ways roads rests signs slope wayhouse list load glide".split()
 have = SOURCES + SCREENS
 program = os.path.join(BUILD, "preview")
-built = subprocess.run(
-    ["cc", "-std=gnu11", "-g", "-O1", "-Wall", "-fsanitize=address,undefined", "-I" + HERE, "-I" + BUILD,
-     "-I" + os.path.join(ROOT, "source"), "-I" + os.path.join(ROOT, "content"), "-o", program,
-     os.path.join(HERE, "preview.c"), os.path.join(HERE, "scenes.c"), os.path.join(HERE, "gl.c")]
-    + [os.path.join(ROOT, "source", s + ".c") for s in have] + ["-lm"])
-if built.returncode:
+FLAGS = ["-std=gnu11", "-g", "-O1", "-Wall", "-fsanitize=address,undefined", "-I" + HERE, "-I" + BUILD,
+         "-I" + os.path.join(ROOT, "source"), "-I" + os.path.join(ROOT, "content")]
+
+
+def compile_one(path):  # Egyszerre több fájl fordul, így pár másodperc az egész
+    out = os.path.join(BUILD, os.path.basename(path)[:-2] + ".o")
+    return out, subprocess.run(["cc", *FLAGS, "-c", path, "-o", out]).returncode
+
+
+paths = [os.path.join(HERE, s) for s in ("preview.c", "scenes.c", "gl.c")] + [os.path.join(ROOT, "source", s + ".c") for s in have]
+with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 2)) as pool:
+    results = list(pool.map(compile_one, paths))
+if any(code for _, code in results) or subprocess.run(["cc", *FLAGS, "-o", program, *[o for o, _ in results], "-lm"]).returncode:
     sys.exit("Nem fordul le")
 for old in glob.glob(os.path.join(BUILD, "*.ppm")):
     os.remove(old)

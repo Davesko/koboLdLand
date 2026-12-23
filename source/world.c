@@ -248,16 +248,80 @@ static bool time_left(int started, int rows)
 {
     if (rows < 2)
         return true; // Enélkül teli képkockáknál sosem érne a végére
-    return rows < 12 && load_since(started) < 34 - load_ease() * 3 / 4;
+    return rows < 24 && load_since(started) < 34 - load_ease() * 3 / 4;
+}
+
+static int32_t way_x, way_z; // Merre halad a játékos: az utóbbi képkockák lépései, simítva
+static void follow(int32_t x, int32_t z)
+{
+    static int32_t last_x, last_z;
+    int32_t step_x = x - last_x, step_z = z - last_z;
+    bool jumped = fx_beyond(step_x, step_z, FX(2));
+    way_x = jumped ? 0 : way_x + (step_x * 8 - way_x) / 8;
+    way_z = jumped ? 0 : way_z + (step_z * 8 - way_z) / 8;
+    last_x = x;
+    last_z = z;
+}
+
+// Menet közben képkockánként néhány sor készül el, időre. Előbb az, amelyik felé a
+// játékos halad: repülve a táj széle különben a szeme előtt bukkanna fel.
+static int stream_ahead(int32_t x, int32_t z, int reach, int started)
+{
+    int cx = x >> 15, cz = z >> 15, missing, rows = 0;
+    do
+    {
+        int best = 1 << 30, best_x = 0, best_z = 0;
+        missing = 0;
+        for (int dz = -reach; dz <= reach; dz++)
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                if (world_chunk(cx + dx, cz + dz))
+                    continue;
+                missing++;
+                int range = abs(dx) > abs(dz) ? abs(dx) : abs(dz);
+                int score = range * 4096 - (dx * way_x + dz * way_z) / 4;
+                if (range < 2)
+                    score = -(1 << 20) + range; // A lába alatt mindenképp kell
+                else if (job.row > 0 && job.cx == cx + dx && job.cz == cz + dz)
+                    score = -100000; // A megkezdettet csak közeli hiány miatt hagyja félbe
+                if (score < best)
+                {
+                    best = score;
+                    best_x = cx + dx;
+                    best_z = cz + dz;
+                }
+            }
+        if (!missing)
+            break;
+        if (job.row < 0 || job.cx != best_x || job.cz != best_z)
+        {
+            job.cx = best_x;
+            job.cz = best_z;
+            job.row = 0;
+        }
+        bool now = best < -200000;
+        for (; job.row < JOB_ROWS && (now || time_left(started, rows)); rows++)
+            job_row();
+        if (job.row < JOB_ROWS)
+            break;
+        chunk_finish(cache_slot(best_x, best_z));
+        missing--;
+    } while (missing && time_left(started, rows));
+    done_x = missing ? -1 : cx;
+    done_z = missing ? -1 : cz;
+    return missing;
 }
 
 int world_stream(int32_t x, int32_t z, int budget)
 {
+    follow(x, z);
     if (budget == 1 && done_x == (x >> 15) && done_z == (z >> 15))
         return 0;
     int started = load_line();
     int cx = (x >> 12) >> 3, cz = (z >> 12) >> 3;
     int missing = 0, reach = indoor(z >> 12) ? 2 : LOAD_RANGE; // Szobából nem látni tovább
+    if (budget == 1)
+        return stream_ahead(x, z, reach, started);
 
     for (int range = 0; range <= reach; range++)
     {
@@ -271,21 +335,15 @@ int world_stream(int32_t x, int32_t z, int budget)
                     continue;
                 if (budget > 0)
                 {
-                    // Menet közben (budget 1) képkockánként néhány sor készül el.
                     if (job.row < 0 || job.cx != cx + dx || job.cz != cz + dz)
                     {
-                        // A megkezdett darabot akkor hagyja félbe, ha közelebbi hiányzik.
                         job.cx = cx + dx;
                         job.cz = cz + dz;
                         job.row = 0;
                     }
-                    bool now = budget > 1 || range < 2;
-                    for (int rows = 0; job.row < JOB_ROWS && (now || time_left(started, rows)); rows++)
+                    while (job.row < JOB_ROWS)
                         job_row();
-                    if (job.row == JOB_ROWS)
-                        chunk_finish(cache_slot(cx + dx, cz + dz));
-                    else
-                        missing++;
+                    chunk_finish(cache_slot(cx + dx, cz + dz));
                     budget--;
                 }
                 else
@@ -315,6 +373,14 @@ int32_t world_height(int32_t x, int32_t z)
     int32_t north = a + fx_mul(b - a, tx);
     int32_t south = c + fx_mul(d - c, tx);
     return north + fx_mul(south - north, tz);
+}
+
+int32_t world_rough(int32_t x, int32_t z)
+{
+    int cell_x = x >> 12, cell_z = z >> 12;
+    if (world_chunk(cell_x >> 3, cell_z >> 3) || indoor(cell_z) || cell_x < 0 || cell_z < 0)
+        return world_height(x, z);
+    return land_height(cell_x, cell_z);
 }
 
 int32_t world_climb(int32_t x, int32_t z, int32_t dx, int32_t dz)

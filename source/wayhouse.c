@@ -157,7 +157,7 @@ int wayhouse_fly(Hero *hero)
         return goal;
     }
     int16_t yaw = fx_heading(dx, dz);
-    hero->yaw += (int16_t)(yaw - hero->yaw) / 12;
+    hero->yaw += fx_turn(hero->yaw, yaw) / 12;
     hero->x += fx_mul(sinLerp(yaw), pace);
     hero->z += fx_mul(cosLerp(yaw), pace);
     // A hegyeket idejében látja, és föléjük emelkedik.
@@ -171,9 +171,9 @@ int wayhouse_fly(Hero *hero)
     int32_t height = far < FX(30) ? CRUISE * (far >> 8) / (FX(30) >> 8) + FX(1) : CRUISE;
     int32_t step = (top + height - hero->y) / 40;
     hero->y += fx_clamp(step, -FX(0.16), FX(0.2));
-    int32_t low = world_height(hero->x, hero->z) + FX(1);
+    int32_t low = world_rough(hero->x, hero->z) + FX(1);
     if (hero->y < low)
-        hero->y = low;
+        hero->y += (low - hero->y + 5) / 6;
     hero->vy = 0;
     hero->gallop = pace;
     hero->pose.riding = true;

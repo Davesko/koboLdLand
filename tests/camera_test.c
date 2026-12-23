@@ -22,6 +22,7 @@ void gfx_set_billboard(int16_t yaw) { (void)yaw; }
 void gfx_set_view(int32_t x, int32_t z, int16_t yaw) { (void)x; (void)z; (void)yaw; }
 void gfx_set_lookat(const int32_t eye[3], const int32_t to[3]) { (void)eye; (void)to; }
 int32_t world_height(int32_t x, int32_t z) { (void)x; (void)z; return 0; }
+int32_t world_rough(int32_t x, int32_t z) { (void)x; (void)z; return 0; }
 int32_t world_clear_view(int32_t x, int32_t z, int32_t a, int32_t b, int32_t length)
 {
     (void)x; (void)z; (void)a; (void)b;
@@ -87,9 +88,35 @@ static void close_up(void)
     clear_view = FX(9);
 }
 
+// Repülve messzebb áll, a házak nem húzzák közel, és a hős nem csúszkál a képen.
+static void flight(void)
+{
+    Camera camera;
+    camera_init(&camera, 0, 0, 0, 0);
+    camera.aloft = true;
+    clear_view = FX(1.2);
+    int32_t y = FX(6);
+    for (int f = 0; f < 240; f++)
+        camera_update(&camera, 0, y, 0, 0);
+    CHECK(camera.back > FX(6.5), "repülve is közel marad");
+    int32_t gap = camera.y - y;
+    for (int f = 0; f < 60; f++)
+    {
+        y += 140;
+        camera_update(&camera, 0, y, 0, 0);
+        CHECK(abs(camera.y - y - gap) < FX(0.05), "emelkedéskor elmarad a hőstől");
+    }
+    camera.aloft = false;
+    for (int f = 0; f < 240; f++)
+        camera_update(&camera, 0, 0, 0, 0);
+    CHECK(camera.back <= clear_view + 2 && !camera.air, "leszállva nem állt vissza");
+    clear_view = FX(9);
+}
+
 int main(void)
 {
     turns();
+    flight();
     for (int start = -32768; start < 32768; start += 4096)
     {
         orbit(1, start);

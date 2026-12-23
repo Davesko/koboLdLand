@@ -36,6 +36,7 @@
 #include "story.h"
 #include "menu_style.h"
 #include "regions.h"
+#include "ride.h"
 #include "sing.h"
 #include "tavern_ui.h"
 #include "world.h"
@@ -51,7 +52,6 @@ void voice_say(const char *who, const char *text) { (void)who; (void)text; }
 bool talk_next(void) { return false; }
 void talk_end(void) { }
 void talk_draw(const char *title) { (void)title; }
-int load_ease(void) { return 0; }
 int spells_flash(int mob) { (void)mob; return 0; }
 bool story_open(const Passage *gate) { (void)gate; return true; }
 const Outfit *net_outfit(int slot) { static Outfit none; (void)slot; return &none; }
@@ -427,13 +427,62 @@ static void panels(void)
     craft_mine.prof = 0;
 }
 
+// Repülés: egymás utáni képkockák emelkedve, fordulva. A kamera a játéké.
+static void flights(void)
+{
+    static Hero h;
+    int x, z;
+    land_from_plan(68, 60, &x, &z);
+    h = (Hero){ .x = x * FX_ONE, .z = z * FX_ONE };
+    world_stream(h.x, h.z, 200);
+    h.y = world_height(h.x, h.z);
+    h.look = look_folk(1, 2, 3, 1);
+    ride_mount(&h, 6);
+    Camera camera;
+    camera_init(&camera, h.x, h.y, h.z, 0);
+    int32_t before = h.y, worst = 0;
+    int most = 0;
+    for (int f = 0; f < 900; f++)
+    {
+        ride_update(&h, &(Input){ .held = KEY_UP | (f < 420 ? KEY_B : 0), .pressed = f == 5 ? KEY_B : 0 }, &camera);
+        world_stream(h.x, h.z, 1);
+        camera.aloft = h.aloft;
+        camera_update(&camera, h.x, h.y, h.z, f % 300 > 220);
+        if (abs(h.y - before) > worst)
+            worst = abs(h.y - before);
+        before = h.y;
+        preview_clear(512, 384, 0x9ab4d8);
+        gfx_begin_frame();
+        gfx_set_light(29, 29, 29);
+        gfx_set_origin(h.x, h.y, h.z);
+        camera_apply(&camera, h.x, h.y, h.z);
+        world_draw(&camera);
+        hero_draw(&h, f);
+        world_draw_water(&camera, f);
+        most = gfx_count > most ? gfx_count : most;
+        gfx_end_frame();
+        if (f == 60 || f == 150 || f == 300 || (f >= 600 && f < 604) || f == 800)
+        {
+            char name[32];
+            snprintf(name, sizeof(name), "repules_%03d", f);
+            save(name);
+            printf("%s: magasság %d, lapok %d\n", name, (int)(h.y - world_rough(h.x, h.z)) >> 12, gfx_count);
+        }
+    }
+    printf("Repülés: legnagyobb függőleges lépés %d, legtöbb lap %d\n", (int)worst, most);
+}
+
 void scenes(void)
 {
     world_init();
+    world_draw_init();
     nodes_init();
     journal_init();
     town_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    flights();
+    if (getenv("CSAK_REPULES"))
+        return;
     plates();
     callings();
     dens();

@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <nds.h>
 #include "journal.h"
 #include "nodes.h"
@@ -45,6 +46,24 @@ int main(void)
             tick(&h,0,0);
             assert(h.mount==mount && h.y==y);
         }
+    }
+    // Fák, házak és dombok közt repülve sem ugrik a magasság, a talajba sem merül.
+    int32_t x=FX(1),z=FX(1);
+    world_start(&x,&z);
+    assert(!world_stream(x,z,WORLD_ALL));
+    Hero h={.x=x,.y=world_height(x,z),.z=z};
+    assert(!ride_mount(&h,7));
+    tick(&h,KEY_B,KEY_B);
+    for(int f=0;f<6000;f++)
+    {
+        int32_t before=h.y;
+        Camera c={.yaw=f*37%32768};
+        int up=f%900<120?KEY_B:f%900>500?KEY_Y:0;
+        if(h.aloft) ride_update(&h,&(Input){.held=KEY_UP|up},&c);
+        else tick(&h,KEY_B,KEY_B);
+        while(world_stream(h.x,h.z,1)) { }
+        assert(abs(h.y-before)<=FX(0.45));
+        assert(h.y>=world_floor(h.x,h.z,h.y)-8 || h.y<0);
     }
     puts("A magaslatok és a három repülő hátas próbája sikerült.");
 }

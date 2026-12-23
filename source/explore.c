@@ -749,7 +749,8 @@ static void update(Input input)
     int aim_x=h->x>>8,aim_y=h->z>>8;
     spells_aim(panel_aim(h,&aim_x,&aim_y));
     net_aim(aim_x,aim_y);
-    world_stream(h->x,h->z,wayhouse_flying()?2:1);
+    world_stream(h->x,h->z,1);
+    camera.aloft=h->aloft;
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
     net_pose(h->yaw,h->y>>6,h->pose.moving|(h->pose.charge>4?POSE_CHARGE:0)|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
