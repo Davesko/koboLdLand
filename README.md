@@ -136,6 +136,9 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
 - Nyereg gomb: röviden érintve felülsz vagy leszállsz, hosszan nyomva a hátasok és
   kísérők listája nyílik. Nyeregből A vagy Y is leszáll. Repülő hátassal B felszáll
   és emelkedik, Y ereszkedik. Szobába nyeregben nem lehet bemenni.
+- Társ gomb: akinek van kísérője vagy szelíd társa, annak a nyereg gombja kettéválik.
+  Az alsó fele röviden érintve elrakja vagy előveszi az állatot, hosszan nyomva
+  a listát nyitja. Ha kint van, itt látszik az élete. Ha elfogy, fél percig pihen.
 - A legyőzött ellenfél tárgya a földre esik, a fényoszlop színe a ritkasága. Menj
   rá, és a tiéd. Tele táskánál ott marad.
 - A támadás: röviden gyenge. Tartsd nyomva, és a felvillanáskor engedd el: ez a
@@ -195,7 +198,8 @@ A térkép lila pontja világeseményt jelez.
 ## Útikalauz
 
 A város kapuin belül a kaput vagy ajtót a kerek térkép alatti szalag nevezi meg:
-érintsd meg, és átlépsz. Ami zárva van, arra kiírja, hány főküldetés hiányzik.
+nyomd meg az A-t, vagy érintsd meg a szalagot, és átlépsz. Magától semmi nem visz
+át. Ha ellenfél van a közelben, az A üt, ilyenkor csak az érintés működik. Ami zárva van, arra kiírja, hány főküldetés hiányzik.
 
 | Mi nyílik | Ennyi leadott főküldetés után |
 | --- | --- |

@@ -5,25 +5,20 @@
 
 #include "gfx.h"
 #include "story.h"
+#include "town.h"
 #include "world.h"
 
 #define SEEN FX(21)
 
 static int32_t middle(int cell) { return cell * FX_ONE + FX_ONE / 2; }
 
-const Passage *doors_walked(int32_t x, int32_t z)
+const Passage *doors_here(int32_t x, int32_t z)
 {
     const Passage *gate = near_gate(x >> 12, z >> 12);
-    if (!gate || gate->kind == PASS_FERRY || gate->kind == PASS_HALL)
+    const Npc *npc = gate ? town_near(x >> 12, z >> 12) : NULL;
+    if (npc && fx_length(x - middle(npc->x), z - middle(npc->z)) < fx_length(x - middle(gate->x), z - middle(gate->z)))
         return NULL;
-    int32_t dx = x - middle(gate->x), dz = z - middle(gate->z);
-    if (dx < -FX(0.65) || dx > FX(0.65))
-        return NULL;
-    // Bent délre van a kijárat, kint északra a ház fala vagy a portál.
-    if (indoor(gate->z))
-        return dz > FX(0.35) ? gate : NULL;
-    int32_t from = gate->kind == PASS_DOOR || gate->kind == PASS_CAVE ? -FX(0.45) : -FX(0.9);
-    return dz < from && dz > -FX(2) ? gate : NULL;
+    return gate;
 }
 
 static void lit(int x, int y, int z, int w, int h, int d, int top, int tile, rgb color)

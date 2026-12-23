@@ -48,6 +48,12 @@ void market_open(int kind)
     panel_changed();
 }
 
+void market_pets(void)
+{
+    market_open(MARKET_STABLE);
+    flock = true;
+}
+
 bool market_shown(void) { return open >= 0; }
 
 bool market_close(void)

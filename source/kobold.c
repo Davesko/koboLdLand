@@ -2,7 +2,9 @@
 
 #include "gear.h"
 #include "gfx.h"
+#include "grip.h"
 #include "paint.h"
+#include "weapons.h"
 
 rgb rarity_color(int rarity)
 {
@@ -35,133 +37,6 @@ static void panel(int place, const int8_t faces[5], int x, int y, int z, int w, 
     Box b = { x, y, z, w, h, d, top, tile, tile, tile };
     gfx_box(&b, tint);
     gfx_paint_box(&b, place, faces);
-}
-
-static void draw_weapon(const Item *item)
-{
-    Gear g = gear_of(item);
-    rgb trim = g.trim, steel = g.main;
-    bool legendary = g.glow;
-    int more = g.size; // 0-3: ennyivel hosszabb, szélesebb
-
-    // A kéz alatt a nyél, a z tengely mentén előre a penge.
-    switch (worn_kind(item))
-    {
-        case KIND_SPEAR:
-            box(0,-1,8,1,2,19,32,TILE_LOG,WHITE);
-            box(0,-2,31,2,4,5+more,9,TILE_BLADE,steel);
-            if(g.spikes) box(0,-1,24,4,2,1,20,TILE_BLADE,trim);
-            if(g.cuff) box(0,-5,23,1,5,1,30,TILE_CLOTH,g.gem);
-            break;
-        case KIND_CROSSBOW:
-            box(0,-2,6,2,4,10,32,TILE_LOG,WHITE);
-            box(0,-1,12,10+more,2,2,20,TILE_PLATE,trim);
-            box(0,1,11,1,1,9,10,TILE_BLADE,steel);
-            break;
-        case KIND_ORB:
-            gfx_glow(true);
-            box(0,2,7,4+more/2,9+more,4+more/2,10,TILE_GEM,g.gem);
-            box(0,6,7,7,2,7,16,TILE_PLATE,trim);
-            break;
-        case KIND_TOTEM:
-            box(-3,-8,5,2,30,2,32,TILE_LOG,WHITE);
-            box(-3,19,5,6+more,5,3,23,TILE_LOG,trim);
-            gfx_glow(true);
-            box(-3,21,8,2,5,2,13,TILE_GEM,g.gem);
-            break;
-        case KIND_CHAKRAM:
-            for(int s=-1;s<=1;s+=2) {
-                box(s*7,0,9,1,2,7,22,TILE_BLADE,trim);
-                box(0,0,9+s*7,7,2,1,22,TILE_BLADE,steel);
-            }
-            break;
-        case KIND_HAMMER:
-            box(0,-1,7,1,2,13,32,TILE_LOG,WHITE);
-            box(0,-9-more/2,19,4+more/2,18+more,5,27,g.tile,steel);
-            box(0,-2,24,3,4,1,12,TILE_GEM,g.gem);
-            if(g.spikes) box(0,9+more/2,19,2,4,2,0,TILE_BLADE,trim);
-            break;
-        case KIND_SWORD:
-            box(0, -1, 0, 1, 2, 4, 32, TILE_LEATHER, g.gem);
-            box(0, -1, 5, 3 + more, 2, 1, 32, TILE_PLAIN, trim);
-            if (g.cuff)
-                box(0, -2, -4, 2, 4, 1, 26, TILE_PLAIN, g.gem);
-            gfx_glow(legendary);
-            box(0, -1, 15 + more, 2, 2 + (g.shape == 1), 9 + more, 26 - g.shape * 2, TILE_BLADE, legendary ? trim : steel);
-            if (g.spikes)
-                box(0, -1, 9, 3, 2, 2, 20, TILE_BLADE, trim);
-            break;
-        case KIND_AXE:
-            box(0, -1, 7, 1, 2, 11, 32, TILE_LOG, WHITE);
-            gfx_glow(legendary);
-            box(0, -6 - more, 16, 1, 12 + more, 4, 18, TILE_BLADE, legendary ? trim : steel);
-            if (g.shape & 1) // Kétélű
-                box(0, -5, 10, 1, 10, 3, 18, TILE_BLADE, steel);
-            if (g.spikes)
-                box(0, 1, 18, 1, 6, 1, 0, TILE_BLADE, trim);
-            break;
-        case KIND_BOW:
-            box(-3, -14, 4, 1, 8, 1, 32, TILE_STEM, trim);
-            box(-3, -7, 6, 1, 14, 1, 32, TILE_STEM, trim);
-            box(-3, 6, 4, 1, 8, 1, 32, TILE_STEM, trim);
-            box(-3, 14, 3, 1, 2 + more, 1, 8, TILE_BLADE, steel);
-            box(-3, -2, 6, 2, 4, 2, 32, TILE_LEATHER, g.gem);
-            break;
-        case KIND_DAGGER:
-            box(0, -1, 0, 1, 2, 3, 32, TILE_LEATHER, g.gem);
-            box(0, -1, 7 + more / 2, 1, 2, 5 + more / 2, 24 - g.shape * 3, TILE_BLADE, steel);
-            box(0, -1, 3, 2 + (more & 1), 2, 1, 32, TILE_PLAIN, trim);
-            break;
-        case KIND_STAFF:
-            box(-4, -10, 5, 1, 36, 1, 32, TILE_LOG, WHITE);
-            gfx_glow(true);
-            box(-4, 25, 5, 2 + more / 2, 6 + more, 2 + more / 2, 14, TILE_PLAIN, g.gem);
-            gfx_glow(false);
-            box(-4, 23, 5, 3 + g.shape / 2, 3, 3, 40, TILE_STEM, trim);
-            break;
-        case KIND_WAND:
-            box(0, -1, 4, 1, 2, 6, 32, TILE_LOG, WHITE);
-            gfx_glow(true);
-            box(0, -2, 11, 2, 4 + more / 2, 2, 20, TILE_GEM, g.gem);
-            break;
-        case KIND_MACE:
-            box(0, -1, 5, 1, 2, 9, 32, TILE_LOG, WHITE);
-            box(0, -4, 15, 3 + more / 2, 8, 4, 26, g.tile, steel);
-            if (g.spikes)
-                box(0, 4, 15, 1, 5, 1, 0, TILE_BLADE, trim);
-            break;
-        default:
-            break;
-    }
-    if(item->base_id>=ITEM_RIME && item->base_id<=ITEM_QUAKE)
-    {
-        // A markolat körüli rúnakövek a fegyverrel együtt fordulnak.
-        gfx_glow(true);
-        box(0,2,1,2,4,2,6,TILE_GEM,g.gem);
-        switch(item->base_id)
-        {
-            case ITEM_GLACIER:
-                for(int s=-1;s<=1;s+=2) box(-4+s*4,24,5,2,9,2,0,TILE_GEM,g.gem);
-                break;
-            case ITEM_QUAKE:
-                for(int s=-1;s<=1;s+=2) box(0,s*9,19,3,4,4,22,TILE_RIBS,g.gem);
-                break;
-            case ITEM_COMET:
-                for(int s=-1;s<=1;s+=2) box(-3,s*12,6,2,4,4,8,TILE_GEM,g.gem);
-                break;
-            case ITEM_SUNEDGE:
-                box(0,1,16,1,1,10,12,TILE_PLAIN,RGB15(31,26,6));
-                break;
-            case ITEM_ORBIT:
-                for(int s=-1;s<=1;s+=2) box(s*8,0,9,3,2,3,0,TILE_GEM,g.gem);
-                break;
-            default: break;
-        }
-        if(item_unique(item->base_id))
-            for(int side=-1;side<=1;side+=2)
-                box(side*4,1,1,1,4,1,0,TILE_GEM,g.gem);
-    }
-    gfx_glow(false);
 }
 
 // Vállvért. A side a kobold bal (+1) vagy jobb válla.
@@ -217,102 +92,65 @@ static void draw_pads(const Gear *g, int side)
     }
 }
 
-static void draw_shield(const Item *item)
+static void limb(const Bone *b)
 {
-    // Kívül a +x oldala látszik, az a festhető eleje.
-    static const int8_t faces[5] = { FACE_LEFT, FACE_FRONT, FACE_RIGHT, FACE_BACK, FACE_EXTRA };
-    Gear g = gear_of(item);
-    int round = g.shape % 3;
-    Box shield = { 4, -8 - g.size / 2, 0, 1, 17 + g.size, 8 + (round == 1), round == 2 ? 20 : 28,
-                   g.emblem == EMBLEM_NONE ? TILE_SHIELD : g.tile, g.tile, g.tile };
-    if(item->base_id>=ITEM_BRASS_SHIELD && item->base_id<=ITEM_SUN_SHIELD)
-    {
-        shield.d=6+g.size;
-        shield.h=14+g.size*3;
-        shield.y=-(int)shield.h/2;
-        shield.top=item->base_id==ITEM_SUN_SHIELD?32:22;
-        shield.side=g.tile;
-    }
-    else if (g.shape & 1)
-        shield.side = TILE_SHIELD;
-    gfx_box(&shield, g.main);
-    gfx_paint_box(&shield, PAINT_SHIELD, faces);
-    if(item->base_id>=ITEM_BRASS_SHIELD && item->base_id<=ITEM_SUN_SHIELD)
-    {
-        box(4,shield.y,0,2,2,shield.d,32,TILE_PLATE,g.trim);
-        box(4,shield.y+shield.h-1,0,2,2,shield.d*shield.top/32,32,TILE_PLATE,g.trim);
-    }
-    if(gfx_face_painted(PAINT_SHIELD,FACE_FRONT)) return; // A címer teljes felülete látszódjon.
-    box(5, -2, 0, 1, 5, 2, 22, TILE_PLATE, g.trim);
-    if (g.spikes)
-    {
-        glPushMatrix();
-        glTranslatef32(6 * UNIT, UNIT / 2, 0);
-        glRotateZi(-8192);
-        box(0, 0, 0, 1, 4 + g.spikes, 1, 0, TILE_BLADE, g.trim);
-        glPopMatrix(1);
-    }
+    glTranslatef32(b->from.x / 4, b->from.y / 4, b->from.z / 4);
+    glRotateXi(b->angle);
+    glRotateZi(b->roll);
+    // Ha messzire nyúl, a karja vele nyúlik.
+    int32_t usual = 11 * GRIP_ONE / 2;
+    if (b->length > usual * 9 / 8)
+        glScalef32(FX_ONE, b->length * FX_ONE / usual, FX_ONE);
 }
 
-static void draw_arm(int side, int angle, int roll, const Item equipment[SLOT_COUNT], const Gear *body,
-                     const KoboldLook *look, rgb skin)
+// Könyökben hajló kar, a tenyere a megadott pontra zárul.
+static void draw_arm(int side, V3 hand, const Item equipment[SLOT_COUNT], const Gear *body, const KoboldLook *look, rgb skin)
 {
     static const int8_t sleeve[5] = { FACE_EXTRA, FACE_EXTRA, FACE_EXTRA, FACE_EXTRA, -1 };
     const int8_t glove[5] = { FACE_FRONT, side > 0 ? FACE_RIGHT : FACE_LEFT, FACE_BACK,
                               side > 0 ? FACE_LEFT : FACE_RIGHT, -1 };
     const Item *hands = &equipment[SLOT_HANDS];
     int tile = kobold_skin_tile(look);
+    Bone bones[2];
+    // A könyök kifelé és lefelé áll.
+    grip_arm((V3){ side * 8 * GRIP_ONE, 14 * GRIP_ONE, 0 }, hand, (V3){ side * 2600, -3000, -1500 }, bones);
 
     glPushMatrix();
-    glTranslatef32(side * 8 * UNIT, 14 * UNIT, 0);
-    glRotateXi(angle);
-    glRotateZi(roll);
-
+    limb(&bones[0]);
     // A rongyfelsőnek nincs ujja.
     if (body && !body->rag)
-        panel(PAINT_BODY, sleeve, 0, -6, 0, 2, 7, 2, 32, body->tile, body->main);
-    else if (body)
-    {
-        box(0, -6, 0, 2, 7, 2, 32, tile, skin);
-        panel(PAINT_BODY, sleeve, 0, -2, 0, 3, 3, 3, 28, body->tile, body->main);
-    }
+        panel(PAINT_BODY, sleeve, 0, -5, 0, 2, 6, 2, 32, body->tile, body->main);
     else
-        box(0, -6, 0, 2, 7, 2, 32, tile, skin);
+        box(0, -5, 0, 2, 6, 2, 32, tile, skin);
+    if (body && body->rag)
+        panel(PAINT_BODY, sleeve, 0, -2, 0, 3, 3, 3, 28, body->tile, body->main);
+    if (body)
+        draw_pads(body, side);
+    glPopMatrix(1);
+
+    glPushMatrix();
+    limb(&bones[1]);
+    if (body && !body->rag)
+        panel(PAINT_BODY, sleeve, 0, -4, 0, 2, 5, 2, 34, body->tile, body->main);
+    else
+        box(0, -4, 0, 2, 5, 2, 34, tile, skin);
     if (hands->base_id)
     {
         Gear g = gear_of(hands);
-        panel(PAINT_HANDS, glove, 0, -11, 0, 3, 5, 3, 30, g.tile, g.main);
+        panel(PAINT_HANDS, glove, 0, -8, 0, 3, 5, 3, 30, g.tile, g.main);
         if (g.cuff)
-            box(0, -7, 0, 4, 2 + g.size / 2, 4, 34, g.rag ? TILE_RAGS : TILE_PLAIN, g.trim);
+            box(0, -4, 0, 4, 2 + g.size / 2, 4, 34, g.rag ? TILE_RAGS : TILE_PLAIN, g.trim);
         for (int i = 0; i < g.spikes; i++) // Bütykök
         {
             glPushMatrix();
-            glTranslatef32(side * 3 * UNIT, -9 * UNIT, (i * 2 - g.spikes + 1) * UNIT);
+            glTranslatef32(side * 3 * UNIT, -6 * UNIT, (i * 2 - g.spikes + 1) * UNIT);
             glRotateZi(side * -8192);
             box(0, 0, 0, 1, 4, 1, 0, TILE_BLADE, g.trim);
             glPopMatrix(1);
         }
     }
     else
-        box(0, -10, 0, 2, 4, 2, 32, TILE_SKIN, skin);
-    if (body)
-        draw_pads(body, side);
-
-    glTranslatef32(0, -9 * UNIT, 0);
-    if (side < 0 && equipment[SLOT_WEAPON].base_id)
-        draw_weapon(&equipment[SLOT_WEAPON]);
-
-    const Item *offhand = &equipment[SLOT_OFFHAND];
-    if (side > 0 && worn_kind(offhand) == KIND_SHIELD)
-        draw_shield(offhand);
-    else if (side > 0 && offhand->base_id)
-    {
-        Gear g = gear_of(offhand);
-        box(2, 1, 5, 1 + g.size / 2, 3, 1, 32, TILE_PLATE, g.trim);
-        gfx_glow(true);
-        box(2, -4 - g.size, 5, 2, 5 + g.size, 2, 12, g.shape & 1 ? TILE_GEM : TILE_PLAIN, g.gem);
-        gfx_glow(false);
-    }
+        box(0, -8, 0, 2, 4, 2, 36, TILE_SKIN, skin);
     glPopMatrix(1);
 }
 
@@ -510,6 +348,19 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     int bob = pose->riding ? 0 : pose->moving ? (swing < 0 ? -swing : swing) / 40 : sway / 100;
     glTranslatef32(0, bob, 0);
 
+    const Item *weapon = &equipment[SLOT_WEAPON], *offhand = &equipment[SLOT_OFFHAND];
+    Grip grip;
+    grip_pose(&grip, weapon->base_id ? worn_kind(weapon) : KIND_ANY, offhand->base_id != 0, pose, frame);
+
+    // A csípője fölött dől és csavarodik, a lába áll.
+    glPushMatrix();
+    glTranslatef32(0, 6 * UNIT, 0);
+    glRotateXi(grip.lean);
+    glTranslatef32(0, -6 * UNIT, 0);
+    draw_tail(look, skin, sinLerp(frame * 300 + pose->stride) / 3);
+
+    glPushMatrix();
+    glRotateYi(grip.body);
     draw_torso(body, &shirt, look, skin, pose->moving);
     if (equipment[SLOT_AMULET].base_id)
     {
@@ -519,29 +370,38 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
         box(0, 10, 5, 1 + (g.size == 3), 4, 1, 8 + g.shape * 4, TILE_PLAIN, g.gem);
         gfx_glow(false);
     }
-
-    draw_tail(look, skin, sinLerp(frame * 300 + pose->stride) / 3);
-
-    // Támadáskor a jobb kar felülről csap le. A nézőnek a -x a jobb oldala.
-    int right_arm = -swing - 1200, left_arm = swing - 600;
-    if (pose->attack)
-    {
-        int t = ATTACK_FRAMES - pose->attack;
-        right_arm = t < 6 ? -2500 * t : -15000 + (t - 6) * 1200;
-    }
-    else if (pose->charge > 6) // Feltartva gyűjti az erőt
-        right_arm = -1250 * (pose->charge < 12 ? pose->charge : 12) + sinLerp((frame * 3000) & 32767) / 12;
-    if (pose->riding)
-        right_arm = left_arm = -5200;
-    if (pose->swimming)
-        right_arm = -9000 + sway * 2, left_arm = -9000 - sway * 2;
     const Gear *sleeves = body->base_id ? &shirt : NULL;
-    draw_arm(-1, right_arm, -700, equipment, sleeves, look, skin);
-    draw_arm(1, left_arm, 700, equipment, sleeves, look, skin);
+    draw_arm(-1, grip_turn(grip.right, -grip.body), equipment, sleeves, look, skin);
+    draw_arm(1, grip_turn(grip.left, -grip.body), equipment, sleeves, look, skin);
+    glPopMatrix(1);
+
+    if (weapon->base_id)
+    {
+        glPushMatrix();
+        glTranslatef32(grip.at.x / 4, grip.at.y / 4, grip.at.z / 4);
+        glRotateYi(grip.yaw);
+        glRotateXi(grip.pitch);
+        glRotateYi(grip.twist);
+        weapon_draw(weapon, &grip, frame);
+        glPopMatrix(1);
+    }
+    if (offhand->base_id)
+    {
+        glPushMatrix();
+        if (worn_kind(weapon) == KIND_BOW || grip.stowed) // Foglalt a keze: az övén lóg
+            glTranslatef32(9 * UNIT, 6 * UNIT, -3 * UNIT);
+        else
+            glTranslatef32(grip.left.x / 4, grip.left.y / 4, grip.left.z / 4);
+        glRotateYi(grip.body / 2);
+        weapon_offhand(offhand, frame);
+        glPopMatrix(1);
+    }
+
     glPushMatrix();
     glTranslatef32(0, 16 * UNIT, UNIT);
-    glRotateXi(sway / 7);
+    glRotateXi(sway / 7 - grip.lean);
     kobold_head(look, &equipment[SLOT_HEAD]);
+    glPopMatrix(1);
     glPopMatrix(1);
     glPopMatrix(1);
 }

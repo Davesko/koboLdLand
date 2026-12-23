@@ -234,7 +234,7 @@ static int talk(Hero *h,Input *input)
         input->held&=KEY_TOUCH;
         input->pressed&=KEY_TOUCH;
     }
-    else if(npc && (input->pressed&KEY_A))
+    else if(npc && (input->pressed&KEY_A) && !doors_here(h->x,h->z))
     {
         for(int i=0;i<MOB_COUNT;i++)
             if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
@@ -468,6 +468,7 @@ static int walking(int i)
 {
     const PlayerPacket *a=&net_party()->players[i];
     const Beast *b=flock_active();
+    if(pal_rest(net_party()->live.pals[i])) return 0; // Kidőlt, pihen
     if(i==local) return b?MATE_WALK(b->species,b->hue,b->level):stable_mine.pet;
     return a->mate?MATE_WALK(a->mate,a->mate_hue,a->mate_level):a->pet&15;
 }
@@ -512,6 +513,8 @@ static void update(Input input)
         input.held&=KEY_TOUCH;
         input.pressed&=KEY_TOUCH;
     }
+    // Magától senkit nem visz át semmi: A gomb vagy a szalag érintése kell.
+    gate=doors_here(h->x,h->z);
     if(gate && !h->aloft && input.pressed&KEY_A && !town_talking() && !craft_panel_busy() && !enemy_near(h) && enter(h,gate))
     {
         input.held&=~KEY_A;
@@ -528,8 +531,8 @@ static void update(Input input)
         {
             case PANEL_PASSAGE:
             {
-                const Passage *gate=near_gate(h->x>>12,h->z>>12);
-                if(gate && enter(h,gate)) action=-1;
+                const Passage *gate=hall_gate_shown()?near_gate(h->x>>12,h->z>>12):doors_here(h->x,h->z);
+                if(gate && !h->aloft && enter(h,gate)) action=-1;
                 break;
             }
             case PANEL_ACTION: case PANEL_STUDY: action=index; break;
@@ -552,6 +555,7 @@ static void update(Input input)
         }
         net_gear(h->equipment,memcmp(&before,&h->equipment[0],sizeof(Item))!=0);
     }
+    if(panel_pal(input.touching)) { flock_toggle(); panel_changed(); }
     if(panel_mount(input.touching)) { stable_toggle(h); panel_changed(); }
     if(input.pressed&KEY_SELECT)
     {
@@ -594,8 +598,6 @@ static void update(Input input)
         h->x=before_x;
         h->z=before_z;
     }
-    gate=h->aloft?NULL:doors_walked(h->x,h->z);
-    if(gate && !hall_gate_shown() && (h->pose.moving || h->pose.roll)) { if(enter(h,gate)) strike=-1; }
     if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); den_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
@@ -613,7 +615,7 @@ static void update(Input input)
     world_stream(h->x,h->z,1);
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
-    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
+    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->pose.charge>4?POSE_CHARGE:0)|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
     flock_update(h,v,local);
     den_update(h,v,local);
     net_pets(h->mount,stable_mine.pet);
@@ -634,7 +636,7 @@ static void update(Input input)
             static uint16_t last;
             static uint8_t casts,events;
             static bool known;
-            drops_update(h,v,local,stable_mine.pet==PET_MAGPIE);
+            drops_update(h,v,local,stable_mine.pet==PET_MAGPIE && !pal_rest(v->live.pals[local]));
             if(r->casts!=casts && known) own_cast(h,r);
             if(r->events!=events && known) tell_event(r);
             casts=r->casts;
@@ -683,6 +685,9 @@ static void update(Input input)
             other->pose.moving=a->pose&31;
             other->pose.stride+=other->pose.moving*(other->mount?90:40);
             if(other->pose.attack) other->pose.attack--;
+            // A töltését csak jelzi, a képkockákat itt számoljuk.
+            if(a->pose&POSE_CHARGE) other->pose.wound=other->pose.charge=fx_clamp(other->pose.charge+1,5,HOLD_FRAMES+PERFECT_FRAMES);
+            else other->pose.charge=other->pose.charge>4?other->pose.charge-4:0; // Az ütése kicsit később ér ide
         }
         other->trip=v->craft.seats[i].trip;
         stable_follow(other,i,walking(i));

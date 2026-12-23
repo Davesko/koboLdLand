@@ -11,6 +11,7 @@
 #include "trial.h"
 #include "journal.h"
 #include "live.h"
+#include "pals.h"
 #include "loot.h"
 #include "skills.h"
 #include "talents.h"
@@ -211,6 +212,8 @@ typedef struct NetParty {
     uint16_t rain;
     uint8_t rare_kind, tame_clock;
     uint16_t mate_clock[NET_MAX_PLAYERS];
+    Pal pals[NET_MAX_PLAYERS][PAL_MEMORY]; // Elöl a legutóbb kint járt
+    uint8_t pal_calm[NET_MAX_PLAYERS], pal_clock;
     HappenBrain happen;
     TavernBrain table;
 } NetParty;
