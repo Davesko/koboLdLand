@@ -15,11 +15,12 @@
 
 static struct
 {
-    char text[40], side[20], hint[52];
+    char text[40], side[32], hint[80];
     int16_t id;
     bool enabled;
 } rows[CHOICE_ROWS];
 static int count, chosen, top;
+static bool fresh; // Most nyílt: az első választható sor lesz a kijelölt
 static const char *title;
 static ChoicePick on_pick;
 
@@ -35,6 +36,7 @@ void choice_open(const char *name, ChoicePick pick)
 {
     choice_again(name, pick);
     chosen = top = 0;
+    fresh = true;
 }
 
 void choice_row(int id, const char *text, const char *side, const char *hint, bool enabled)
@@ -45,6 +47,11 @@ void choice_row(int id, const char *text, const char *side, const char *hint, bo
     snprintf(rows[count].side, sizeof(rows[0].side), "%s", side ? side : "");
     snprintf(rows[count].hint, sizeof(rows[0].hint), "%s", hint ? hint : "");
     rows[count].id = id;
+    if (enabled && fresh)
+    {
+        chosen = count;
+        fresh = false;
+    }
     rows[count++].enabled = enabled;
 }
 

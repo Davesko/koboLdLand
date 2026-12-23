@@ -36,11 +36,6 @@ int bond_level(int bond)
 }
 
 bool boss_kind(int kind) { return hall_index(kind)>=0; }
-bool giant_kind(int kind)
-{
-    kind=mob_base(kind);
-    return kind==MOB_LAVA_GIANT || kind==MOB_WARDEN_ICE || kind==MOB_WILD_PIANO || kind==MOB_STUB;
-}
 int party_story(const HostPacket *v)
 {
     int best=0;
@@ -317,6 +312,7 @@ void party_init(NetParty *p, uint32_t seed)
     p->area = -1;
     camps_reset(p);
     events_reset(p);
+    mafia_reset(p, true);
 }
 
 void party_welcome(NetParty *p, int i, const Carry *carry)
@@ -538,10 +534,7 @@ static void reward_party(NetParty *p, int j)
     if(together && p->view.bond<BOND_MAX) p->view.bond+=boss_kind(kind) || kind==MOB_MINE_BRUTE?10:1;
 }
 
-static int dist(int x, int y, int a, int b)
-{
-    return (x-a)*(x-a) + (y-b)*(y-b);
-}
+static int dist(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 static int reach(int weapon)
 {
@@ -571,7 +564,7 @@ static void echo_tick(NetParty *p, int i)
     {
         Fighter *f = &p->enemy[j];
         ArenaMob *m = &p->view.mobs[j];
-        if (!fighter_alive(f)) continue;
+        if (!fighter_alive(f) || mafia_calm(p, j)) continue;
         int d = dist(r->mark_x,r->mark_y,m->x,m->y);
         if (weapon_family(weapon) == ITEM_BOW)
         {
@@ -697,7 +690,7 @@ static void wave_hit(NetParty *p, int i, int target, int power)
     for (int j = 0; j < MOB_COUNT; j++)
     {
         const ArenaMob *m = &p->view.mobs[j];
-        if (j == target || !fighter_alive(&p->enemy[j]) || dist(at->x,at->y,m->x,m->y) > 56*56)
+        if (j == target || !fighter_alive(&p->enemy[j]) || mafia_calm(p, j) || dist(at->x,at->y,m->x,m->y) > 56*56)
             continue;
         p->hitter[j] = i;
         fighter_hit(&p->rng, &p->heroes[i], &p->enemy[j], power);
@@ -816,6 +809,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
 // Bomba, csapda, ágyú: nem a fegyver üt, ezért a hatásai sem számítanak.
 static void harm(NetParty *p, int i, int j, int power, StatusId status, int value, int frames)
 {
+    if (mafia_calm(p, j)) return;
     HostPacket *v = &p->view;
     Fighter *enemy = &p->enemy[j];
     ArenaMob *m = &v->mobs[j];
@@ -877,7 +871,7 @@ static void land(NetParty *p, int i, const Shot *shot)
     for (int j = 0; j < MOB_COUNT; ++j)
     {
         ArenaMob *m = &v->mobs[j];
-        if (!fighter_alive(&p->enemy[j]) || (j != shot->target
+        if (!fighter_alive(&p->enemy[j]) || mafia_calm(p, j) || (j != shot->target
             && (!shot->splash || dist(x,y,m->x,m->y) > shot->splash*shot->splash)))
             continue;
         if (s && j != BOSS && !boss_kind(m->kind) && (s->id == SKILL_VORTEX || s->id == SKILL_ANCHOR))
@@ -947,7 +941,7 @@ static int find_target(const NetParty *p, int i, int range)
     for (int j = 0; j < MOB_COUNT; ++j)
     {
         int d = dist(a->x,a->y,v->mobs[j].x,v->mobs[j].y);
-        if (fighter_alive(&p->enemy[j]) && d < best)
+        if (fighter_alive(&p->enemy[j]) && d < best && !mafia_calm(p, j))
         {
             target = j;
             best = d;
@@ -1008,6 +1002,7 @@ static void strike(NetParty *p, int i, int action)
     int target = find_target(p, i, heavy ? range + 6 : range);
     if (target < 0)
         return;
+    if (mafia_calm(p, target)) mafia_provoke(p, i); // Befogta és megütötte: ez már szándékos
     int x = v->mobs[target].x, y = v->mobs[target].y;
     int fly = range > 50 ? root(dist(a->x,a->y,x,y)) / 9 : 0;
     p->since[i] = 0;
@@ -1084,7 +1079,7 @@ static void cast(NetParty *p, int i, int slot)
     {
         bool near = false;
         for (int j = 0; j < MOB_COUNT; j++)
-            near |= fighter_alive(&p->enemy[j])
+            near |= fighter_alive(&p->enemy[j]) && !mafia_calm(p, j)
                     && dist(x,y,v->mobs[j].x,v->mobs[j].y) <= s->radius*s->radius;
         if (!near)
             return;
@@ -1094,6 +1089,7 @@ static void cast(NetParty *p, int i, int slot)
         target = find_target(p, i, s->range);
         if (target < 0)
             return;
+        if (mafia_calm(p, target)) mafia_provoke(p, i);
         x = v->mobs[target].x;
         y = v->mobs[target].y;
         int d = root(dist(a->x,a->y,x,y));
@@ -1377,7 +1373,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if(p->area>=0)
             for(int m=0;m<WAVE_COUNT;m++) party_remove_mob(p,m);
         if(change) for(int m=0;m<BOSS;m++) party_remove_mob(p,m);
-        if(change) { camps_reset(p); events_reset(p); }
+        if(change) { camps_reset(p); events_reset(p); mafia_reset(p, false); }
         p->area=area;
         v->wave=v->respawn=0;
         v->hall=(HallView){0};
@@ -1390,6 +1386,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     else if(area>=0) hall_run(p,guide);
     camps_tick(p,p->area>=0);
     events_tick(p);
+    mafia_tick(p);
     stack_tick(p);
     tavern_tick(p);
     if (v->zone == 1)

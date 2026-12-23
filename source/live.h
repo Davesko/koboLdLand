@@ -6,6 +6,7 @@
 
 #include "events.h"
 #include "grades.h"
+#include "mafia.h"
 #include "net.h"
 #include "powers.h"
 #include "tame.h"
@@ -20,6 +21,7 @@ typedef struct
     TameView tame;
     HappenView happen;
     TavernView tavern;
+    MafiaView mafia;
     uint8_t pals[NET_MAX_PLAYERS]; // A társak élete, lásd pals.h
 } LiveView;
 

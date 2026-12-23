@@ -13,6 +13,9 @@ typedef struct
     bool locked;    // Célpontra rögzítve
     int32_t target_x, target_z;
     int32_t back; // Ilyen messze van a hőstől
+    bool aloft;       // Repül: messzebbről nézi, és a házak nem húzzák közel
+    int32_t air;      // Mennyire állt át repülésre, 0-1,0
+    int32_t follow;   // A hős magassága az előző képkockán
     int32_t shift; // Rögzítve kicsit oldalra húzódik, hogy a hős ne takarja a célpontot
 } Camera;
 

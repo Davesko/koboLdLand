@@ -93,7 +93,7 @@ static void frame(NetPosition at[NET_MAX_PLAYERS])
         from_host(WIFI_MPTYPE_CMD, 0, size);
 }
 
-enum { JOINED_BY = 400, PURCHASE = 500, QUIET = 700, BACK = 1000, GONE = 1500, END = 2000 };
+enum { JOINED_BY = 400, PURCHASE = 500, QUIET = 1000, BACK = 1300, GONE = 1600, END = 2100 };
 
 // Két oldalán festett felső, hogy a darabokból kelljen összerakni.
 static const uint8_t *drawing(int seed)
@@ -118,9 +118,14 @@ static void host(void)
     net_gear(h.equipment, false);
     net_art(PAINT_HEAD, NULL);
     net_art(PAINT_BODY, drawing(3));
+    // Mindketten rajzolnak a térképre, a másiké is odaér.
+    ink_mine.count = 0;
+    ink_begin(1, 70, 50);
+    for (int i = 1; i < 9; i++)
+        ink_to(70 + i * 4, 50 + i % 2 * 20, 1);
     net_host();
     NetPosition at[NET_MAX_PLAYERS] = { { 68 * 16, 48 * 16 } };
-    bool seen = false, painted = false;
+    bool seen = false, painted = false, inked = false;
     for (int f = 0; f < END; f++)
     {
         on_air = f < GONE;
@@ -135,10 +140,13 @@ static void host(void)
         seen |= party.view.players[1].id && net_outfit(1)->worn[SLOT_BODY].base_id == ITEM_MAIL_BODY
                 && net_outfit(1)->worn[SLOT_BODY].rarity == RARITY_HEROIC && net_outfit(1)->look.nose == NOSE_TRUNK;
         painted |= !memcmp(net_paint(1, PAINT_BODY), drawing(7), PAINT_BYTES);
+        int a[2], b[2], color;
+        inked |= ink_count(1) == 3 && ink_line(1, 2, a, b, &color) && b[0] == 120 && b[1] == 90 && color == 2;
         if (f > BACK - 60 && f < BACK - 20)
             assert(!party.view.players[1].id); // A csendes társ kiesett
         assert(party.view.rewards[0].progress.level == 20 || !party.view.players[0].id);
     }
+    assert(inked);
     assert(seen && (painted || lost_every <= 3) && party.view.bond >= 44);
 }
 
@@ -159,10 +167,14 @@ static void client(void)
     net_character(h.name, &h.look, &h.equipment[0], &h.carry, 5);
     net_gear(h.equipment, false);
     net_art(PAINT_BODY, drawing(7));
+    ink_mine.count = 0;
+    ink_begin(2, 100, 90);
+    ink_to(110, 60, 1);
+    ink_to(120, 90, 1);
     net_scan();
     NetPosition at[NET_MAX_PLAYERS] = { [1] = { 69 * 16, 48 * 16 } };
     at[0] = at[1];
-    bool lost = false, painted = false;
+    bool lost = false, painted = false, inked = false;
     for (int f = 0; f < END; f++)
     {
         on_air = f < QUIET || f >= BACK; // Közben hallgat, a gazda kiejti
@@ -182,9 +194,12 @@ static void client(void)
         assert(c->level == 7 && c->xp == 123 && c->journal.stage[LINE_MAIN] == 2 && c->bond >= 44);
         assert(c->garas <= 345 && c->garas >= 295 && (f % 100 || c->garas == 345 - 25 * bought));
         lost |= state == NET_LOST;
+        int a[2], b[2], color;
+        inked |= local_slot == 1 && ink_count(0) == 9 && ink_line(0, 8, a, b, &color) && b[0] == 102 && b[1] == 50 && color == 1;
         painted |= local_slot == 1 && net_outfit(0)->look.horns == HORNS_RAM
                    && !memcmp(net_paint(0, PAINT_BODY), drawing(3), PAINT_BYTES);
     }
+    assert(inked);
     // Ha szabályosan elvész minden n., a rajz csak percek alatt ér át.
     assert((painted || lost_every <= 3) && lost && net_carry()->potions == 3 && party.view.rewards[local_slot].rarity == RARITY_RARE);
 }

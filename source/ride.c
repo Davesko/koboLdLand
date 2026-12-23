@@ -16,6 +16,7 @@
 #define OVER    FX(3.0)     // Efölött a fák és a házak nem állítják meg
 #define CEILING FX(18)      // Ennyire a táj fölé. Aki ennél magasabban van, lassan ereszkedik.
 #define LIFT    140         // Emelkedés és süllyedés képkockánként
+#define SWOOP   FX(0.3)     // Akadály fölé legfeljebb ilyen gyorsan
 #define TAKEOFF 100         // Ennyi képkockán át magától emelkedik
 
 const char *ride_mount(Hero *hero, int mount)
@@ -55,13 +56,21 @@ static bool free_below(const Hero *hero)
 {
     int32_t x = hero->x, z = hero->z;
     world_push_out(&x, &z, BODY);
-    return x == hero->x && z == hero->z;
+    // Aki egy fához simul, azt a kitolás kerekítése még arrébb tenné pár egységgel: az szabad.
+    return !fx_beyond(x - hero->x, z - hero->z, FX(0.03));
 }
 
 static int32_t surface(int32_t x, int32_t z, int32_t feet, const MountDef *def)
 {
     int32_t ground = world_floor(x, z, feet);
     return def->swims && ground < FLOATS ? FLOATS : ground;
+}
+
+// Ennyivel közelít a célhoz egy képkocka alatt: lassul a végén, de pontosan odaér.
+static int32_t glide(int32_t left, int part, int32_t most)
+{
+    int32_t step = (left + part - 1) / part;
+    return step < most ? step : most;
 }
 
 static void fly(Hero *hero, const Input *input, const MountDef *def)
@@ -76,22 +85,28 @@ static void fly(Hero *hero, const Input *input, const MountDef *def)
     }
     hero->vy += ((rise ? LIFT : 0) - (sink ? LIFT : 0) - hero->vy) / 5;
     if (!rise && !sink && hero->vy > -5 && hero->vy < 5) hero->vy=0;
-    hero->y += hero->vy;
 
-    // Domb fölé magától emelkedik, a felhők alatt marad.
-    int32_t top = world_height(hero->x, hero->z);
-    top = (top > 0 ? top : 0) + CEILING;
-    if (hero->y > top)
+    // A felhők alatt marad. A plafon a tájat követi, ezért puhán: a dombok ne rázzák.
+    int32_t land = world_rough(hero->x, hero->z), top = (land > 0 ? land : 0) + CEILING;
+    if (hero->y < top)
     {
-        if (hero->vy > 0) hero->vy=0;
-        hero->y -= hero->y - top < LIFT ? hero->y - top : LIFT;
+        int32_t room = glide(top - hero->y, 8, LIFT);
+        if (hero->vy > room) hero->vy = room;
     }
-    bool deck = floor > world_height(hero->x, hero->z) + OVER; // Lebegő udvar: az alatta lévő fák nem zavarnak
+    else
+    {
+        if (hero->vy > 0) hero->vy = 0;
+        hero->y -= glide(hero->y - top, 16, LIFT);
+    }
+    hero->y += hero->vy;
+    bool deck = floor > land + OVER; // Lebegő udvar: az alatta lévő fák nem zavarnak
     int32_t low = deck || free_below(hero) ? floor : floor + OVER;
     if (!def->swims && low < FLOATS) low=FLOATS;
     if (hero->y < low)
     {
-        hero->y=low;
+        // Domb vagy háztető fölé puhán emelkedik, de a földbe sosem merül.
+        hero->y += glide(low - hero->y, 6, SWOOP);
+        if (hero->y < floor) hero->y = floor;
         if (hero->vy<0) hero->vy=0;
     }
     if (sink && (def->swims || floor >= SWIM_Y) && low == floor && hero->y <= floor + FX(0.12))
@@ -129,12 +144,13 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
     int steps = hero->gallop / 400 + 1;
     for (int i = 0; i < steps; i++)
     {
+        int32_t step_x = hero->x, step_z = hero->z;
         hero->x += fx_mul(sinLerp(hero->yaw), hero->gallop / steps);
         hero->z += fx_mul(cosLerp(hero->yaw), hero->gallop / steps);
-        if (hero->aloft && hero->y > world_height(hero->x, hero->z) + OVER - FX(0.3))
+        if (hero->aloft && hero->y > world_rough(hero->x, hero->z) + OVER - FX(0.3))
             world_keep_in(&hero->x, &hero->z);
         else
-            world_push_out(&hero->x, &hero->z, BODY);
+            world_walk(&hero->x, &hero->z, step_x, step_z, BODY);
     }
     if (!hero->aloft && hero->y > FLOATS + FX(0.1) && slope_hold(&hero->x, &hero->z, from_x, from_z, hero->y))
         hero->gallop = hero->gallop * 7 / 8;

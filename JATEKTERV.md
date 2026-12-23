@@ -219,6 +219,9 @@ passzív hely. A képességek számai: `content/skills.def`, a passzívoké:
   többit a jól időzített ütés, kitérés és a kombó adja.
 - Azonos hatásból egy lehet valakin: két mérgezés nem adódik össze.
 - Töltődő képesség nem cserélhető le a gombról.
+- **[ELDÖNTVE]** A fában minden helyről látszik, hogy elsüthető-e (arany sáv, háromszög)
+  vagy magától hat (menta sáv). A leírásra bökve teljes magyarázat nyílik
+  (`source/skill_text.c`).
 
 ### Fejlődés [JAVASLAT]
 
@@ -331,6 +334,43 @@ esemény van, a térképen lila pont jelzi, és minden közeli résztvevő kap j
 | Kincsvakond | Menekül a kincsével, 50 mp után elássa magát |
 | Éjféli kereskedő | Ritka holmit árul |
 
+Minden vadon élő fajnak saját résztája van, ahol fészkel (`source/packs.c`), a
+Szörnykönyv ki is írja. A 96. fajtól a rajzuk a `source/critters.c`-ben van.
+
+### Maffiák [KIPRÓBÁLÁS ALATT]
+
+**[ELDÖNTVE]** Három család él a világban, közös városuk Zsebváros. Lehet velük üzletelni
+és össze is lehet veszni velük. A többi szám **[JAVASLAT]**.
+
+| Család | Főnök | Riválisa |
+| --- | --- | --- |
+| A Csendes Kéz | Suttogó Szilárd | Az Olajos Kanál |
+| Az Olajos Kanál | Kanalas Keresztély | A Selyemzokni |
+| A Selyemzokni | Selyem Szidónia | A Csendes Kéz |
+
+- **Bandák:** családonként négy, három emberrel. Települések közt járnak, az útjukat a
+  `make bake` számolja ki. A gazda mind a tizenkettőt lépteti, de egyszerre csak egy él
+  szörnyként (`source/mafia.c`). A világtérképen látszanak.
+- **Bizalom:** -100-tól 100-ig, játékosonként, a mentésben (`source/mafia_ties.c`). Amit az
+  egyik család kap, annak a felét a riválisa rossz néven veszi, de ettől még nem támad.
+- **Üzlet** a bandával vagy a főnökkel: munka, húsz perc védelem, feketepiac 10
+  bizalomtól, boríték. 50 bizalomtól vagy védelem alatt beszállnak a harcodba.
+- **Harag:** ha megütöd vagy megsérted őket, -30 alatt meglátásra támadnak, városon
+  kívül. A verekedés a közelben lévő társaknak is szól, a viszony nem. Békét a főnöknél
+  lehet venni.
+- Csomagszállítás közben a megbízó riválisa a csomagért jön.
+- Amíg nincs harag, a banda nem célpont, és véletlen ütés sem éri. Aki befogja és
+  megüti, az szándékosan teszi.
+
+### Megbízások [KIPRÓBÁLÁS ALATT]
+
+Minden fogadóban és reptetőmesternél akad valaki, akinek baja van. A játék tizenkét
+megbízóból és a környékből rak össze három-öt lépéses láncot: vadászat, szállítás,
+felderítés (`source/jobs.c`, `source/errands.c`). Lépésenként fizet, a végén tárgyat is
+ad. Egyszerre egy megbízás és egy családi munka fut, a Napló „Munkáim” sorában.
+A bért a gazda fizeti (`source/wages.c`), de hogy a munka kész-e, azt a játékos gépe
+mondja meg, ahogy a bestiáriumnál is.
+
 ### Kobold-odú [KIPRÓBÁLÁS ALATT]
 
 Alsókortyban mindenkinek saját odúja van (`source/den.c`): tizenhat bútorhely,
@@ -347,12 +387,13 @@ kassza a négy tét, a győztes viszi, holtversenyben osztoznak.
 ### Alsókorty és a küldetésadók [KIPRÓBÁLÁS ALATT]
 
 A főváros a kezdőhely (`content/places.def`). A lakók és a boltok:
-`source/town.c`, a küldetések: `source/journal.c`. Az új feladatot a
-küldetésadónál kell elvállalni, a jutalmat a naplóból is át lehet venni.
+`source/town.c`, a mellékszálak: `source/journal.c`. Az új feladatot a
+küldetésadónál kell elvállalni, a jutalmat a naplóból is át lehet venni. A főszálat
+(`content/story.def`) annál kell leadni, akihez a történet visz.
 
 | Ki | Hol | Mit ad |
 | --- | --- | --- |
-| Bögre Mama | Részeg Vakond | Főszál, a végén A Záróra |
+| Bögre Mama | Részeg Vakond | A főszál első fejezete, aztán Zöldhonból indít tovább |
 | Öreg Csikk | Trafik | Felfedezés, ital garasért |
 | Tiszta Vazul | Elöljáróság | Vadászat |
 | Magányos Dezső | Céhház | Csak társsal teljesíthető feladatok |
@@ -437,9 +478,10 @@ változtatja meg, nem csak a számokat (`content/powers.def`).
   ezért velük együtt költöznek. Közelebbről az út menti fogadók is látszanak. A szűrő a mentésben a `map_hidden`, a kerek térkép is ezt nézi.
 - **Névtáblák és hangok** (`content/folk.def`, `source/nameplate.c`, `source/voice.c`):
   minden lakónak egy sora van a nevével, a foglalkozásával és a hangjával. Új lakóhoz
-  új sor kell, a teszt szól, ha hiányzik. A társak fölött a nevük, kasztjuk és szintjük áll.
+  új sor kell, a teszt szól, ha hiányzik. **[ELDÖNTVE]** A lakók egyelőre némák, mert
+  sem a felolvasás, sem a halandzsa nem szólt jól. A kód megvan, a `VOICE_ON` kapcsolja be. A társak fölött a nevük, kasztjuk és szintjük áll.
 - A térképekre a Toll gombbal rajzolni lehet, három színnel (`source/ink.c`). A rajz
-  a karakterrel mentődik, a társak nem látják.
+  a karakterrel mentődik, és **[ELDÖNTVE]** a csapattársak is látják.
 - A Csapat fülön egy társhoz vagy haza lehet ugrani.
 
 ### Kasztküldetések [KIPRÓBÁLÁS ALATT]
@@ -457,6 +499,36 @@ Típusok: ölj meg, gyűjts, kísérj, beszélj, főellenség. A történet fő
 küldetésláncon halad, a mellékküldetések adják a farmolás célját. A csoport
 közös ölései mindenkinél számítanak.
 
+**A főszál [ELDÖNTVE]** (`content/story.def`) 55 feladat hat fejezetben. Egy fejezet egy
+földrész, saját stílussal, két dungeonnel és 8–10 szinttel. A következő földrészt a
+történet nyitja meg, visszafelé mindig szabad az út.
+
+| Fejezet | Hol | Szint | Stílus | Dungeonök |
+| --- | --- | --- | --- | --- |
+| 1. Másnap | Zöldhon | 1–9 | Másnapos nyomozás | Vámház, Behajtóiroda (előttük a bánya) |
+| 2. Akik nem alszanak | Éjerdő, Aranyerdő | 9–18 | Rémmese és szerelmi bú | Mélyharang, Holdtorony |
+| 3. Leállás | Hamuföld, Lángtorok | 18–27 | Sztrájk, a végén Vazul lebukik | Salakverem, Tűzkereszt |
+| 4. A nagy rablás | Szomjas-sivatag | 27–35 | Kincstárrablás | Visszhangakna, Sókatlan |
+| 5. Szent Vazul | Pöfetegdzsungel | 35–42 | Expedíció és szekta | Spórakert, Törött Égbolt |
+| 6. Az utolsó kör | Fagyperem, Feketejég | 42–50 | Az idő áll, utolsó buli | Dérkripta, Záróra |
+
+- **Döntés:** minden fejezet végén kettő közül kell választani. Más a jutalom, más jelenetek
+  jönnek, és a többség dönti el, mi lesz Vazullal. Két befejezés van.
+- **Kaszinó:** a rablóbandát a Piros Kaszinóban kell toborozni. Amíg a játékterem nem
+  készül el, egy jelenet és a tálcás játék áll a helyén.
+- **Tapasztalat:** nagyjából fele küldetés, fele harc. A `tests/journey_test.c` végigszámolja,
+  hogy a főszál elég-e az 50. szintig.
+- **Régi mentés:** a szint, a felszerelés és a mellékszálak maradnak, a főszál újraindul.
+- **Próbához:** az L+R+SELECT minden kaput kinyit.
+
+**Közös küldetés [ELDÖNTVE]** (`source/party_quest.c`, `source/quest_share.c`)
+
+- Ami az egyiknek sikerül (ölés, kisjáték, hely), az a közeli társának is, ha ugyanott tart.
+- Ha a társ elvállalt valamit, ami nekem is szabad, a szalagon egy bökéssel én is
+  elvállalom, nem kell visszamenni a megbízóhoz.
+- Aki már túl van egy feladaton, a segítségért jutalmat kap.
+- Aki egynél több szinttel le van maradva, 25%-kal több tapasztalatot kap, amíg utol nem ér.
+
 **Érintős kisjátékok [KIPRÓBÁLÁS ALATT]** (`source/quest_game.c`) Egyes küldetések
 végén a legyőzött ellenfél teteménél vagy egy helyszínen az alsó képernyőn kell
 dolgozni. **[ELDÖNTVE]** A kisjáték mindig a küldetés történetéhez illik, és ahol
@@ -472,6 +544,23 @@ lehet, a megoldás kulcsa a felső képernyőn látszik:
 | Sorompófestés | Kifesteni a sorompót | A minta |
 | Alvó vendég | Kicsenni a kulcsot | Kinyitja-e a szemét |
 
+A főszálé (`source/story_game.c`), minden fejezetben más mozdulatokkal:
+
+| Kisjáték | Mit kell csinálni | Fent |
+| --- | --- | --- |
+| Emlék | Kirakni a kilenc darabot | Az ép kép |
+| Lámpás | Sötétben fénnyel keresni | Mit keresünk |
+| Fantomkép | Szemet, szájat, sapkát választani | Három tanú rajza |
+| Dob | Ütemre ütni | A következő ütések |
+| Harmonika | Húzással behangolni | A két hullám |
+| Csövek | Elforgatni, míg összeér | A nyomás |
+| Tálca | Egyensúlyozni | A tálca dőlése |
+| Üst | Hozzávalókat húzni, aztán körbekeverni | A recept |
+| Széf | Tárcsát tekerni | A mutató, ha közel jársz |
+| Rúna | Egy vonallal lerajzolni | A rúna |
+| Csillagkép | Összekötni a csillagokat | A minta |
+| Aláírás | Vonalon maradva aláírni | Mit ne tegyél |
+
 A nyom követése (tollak) is küldetéstípus.
 
 Világeseményen részt venni is lehet küldetés, lásd az Élő világ részt.
@@ -482,9 +571,9 @@ Végső cél 3 kontinens. Egyik a másik után készül el, nem párhuzamosan.
 
 | Kontinens | Hangulat | Szint | Városok |
 | --- | --- | --- | --- |
-| Zöldhon | Erdő, falvak, bányák | 1–20 | 2 |
-| Hamuföld | Sivatag, vulkán, romok | 18–35 | 2 |
-| Fagyperem | Hó, jég, ősi erődök | 33–50 | 2 |
+| Zöldhon | Erdő, falvak, bányák, délen gombadzsungel | 1–18, a dzsungel 35–42 | 4 |
+| Hamuföld | Vulkán, romok, délen sivatag | 18–35 | 3 |
+| Fagyperem | Hó, jég, befagyott flotta | 42–50 | 3 |
 
 **Elrendezés [ELDÖNTVE]:** három kontinens, köztük tenger. Nyugaton Zöldhon, az Éjerdő,
 az Aranyerdő és a Pöfetegdzsungel, keleten Hamuföld, a Lángtorok és a Szomjas-sivatag,
@@ -522,10 +611,9 @@ ahol a világ összes csikkét elnyomták.
 visszafelé árad szét, képkockánként legfeljebb 700 mezőt. Új kaput magától megtalál.
 
 **[KIPRÓBÁLÁS ALATT]** A tájak és a kapuk a főszál állásával nyílnak
-(`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre.
-A próbák idejére minden nyitva van (`source/story.c`). Új
+(`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre. Új
 tartalomnál is ez az alapelv. A csapatból a legelőrébb járó számít, és visszafelé
-minden kapu nyitva van. A főszál tizennégy feladat.
+minden kapu nyitva van.
 
 Felépítés **[ELDÖNTVE]**: folyamatos világ, menet közben számolva, mindig csak a
 játékos környéke van kibontva. A kézzel rajzolt helyek (`content/pieces.def`,

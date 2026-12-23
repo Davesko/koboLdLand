@@ -19,6 +19,7 @@ static int soundPlaySample(const void *d, int f, uint32_t size, uint16_t hz, uin
 }
 static void soundKill(int id) { (void)id; killed++; }
 #define DC_FlushRange(at, size) ((void)(at), (void)(size))
+#define VOICE_ON 1
 #include "../source/voice.c"
 
 static int failures;
@@ -43,7 +44,7 @@ static double apart(const Voice *a, const Voice *b)
 {
     double pitch = fabs(log((double)a->pitch / b->pitch)) / 0.06;
     return pitch + abs(a->tract - b->tract) / 8.0 + abs(a->pace - b->pace) / 15.0
-           + abs(a->rasp - b->rasp) / 8.0 + abs(a->shake - b->shake) / 8.0;
+           + abs(a->rasp - b->rasp) / 8.0 + abs(a->shake - b->shake) / 8.0 + 2 * (a->tongue != b->tongue);
 }
 
 int main(int argc, char **argv)
@@ -91,6 +92,18 @@ int main(int argc, char **argv)
         if (argc > 1) wav(argv[1], i, npc->name);
     }
     CHECK(clipped < 400, "recseg");
+    // A halandzsa: minden nyelv más, ugyanaz a mondat mindig ugyanúgy szól, és kérdezni is tud.
+    char first[200], again[200];
+    int spoken[TONGUES] = { 0 };
+    for (int i = 0; i < folk_count; i++)
+    {
+        voice = folk_list[i].voice;
+        spoken[voice.tongue]++;
+        babble(folk_list[i].name, texts[1], first, sizeof(first));
+        babble(folk_list[i].name, texts[1], again, sizeof(again));
+        CHECK(!strcmp(first, again) && strchr(first, '?') && strcmp(first, texts[1]), folk_list[i].name);
+    }
+    for (int t = 0; t < TONGUES; t++) CHECK(spoken[t] >= 5, "minden nyelvnek van beszélője");
     voice_say("Bögre Mama", "Kaja nincs.");
     voice_say("Kampó", "Gá.");
     CHECK(played == 2 && killed == 1, "az új hang elhallgattatja az előzőt");

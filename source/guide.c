@@ -8,13 +8,15 @@
 #include "drop_table.h"
 #include "menu_style.h"
 #include "packs.h"
+#include "land.h"
 #include "panel.h"
+#include "plan.h"
 #include "regions.h"
 
 #define LIST_W  92
 #define LIST_Y  41
 #define ENTRY_H 18
-#define ENTRIES (PACK_KINDS + 1)
+#define ENTRIES (PACK_KINDS + 14)
 #define SHOWN   4 // Ennyi fér ki egyszerre
 #define LOOT_X  98
 #define ROW_H   10
@@ -52,6 +54,38 @@ bool guide_close(void)
     return was;
 }
 
+// Melyik vidéken van a résztáj. Egyszer nézi végig a térképet, az első megnyitáskor.
+#define ZONES 80
+static uint8_t zone_land[ZONES + 1];
+static void find_zones(void)
+{
+    static bool done;
+    if (done)
+        return;
+    done = true;
+    for (int cz = 0; cz < PLAN_DEPTH / 8; cz++)
+        for (int cx = 0; cx < PLAN_WIDTH / 8; cx++)
+        {
+            int zone = plan_zone(cx, cz), x, z;
+            if (!zone || zone > ZONES || zone_land[zone] || plan_block(cx, cz))
+                continue;
+            land_from_layout(cx * 8 + 4, cz * 8 + 4, &x, &z);
+            if (region_name(habitat(x, z)))
+                zone_land[zone] = habitat(x, z) + 1;
+        }
+}
+
+// Ahol ez a faj az úr. NULL: egész vidéken él.
+static const char *lair_of(int kind)
+{
+    int lord, low, high;
+    const char *name;
+    for (int zone = 1; (name = plan_zone_lord(zone, &lord, &low, &high)); zone++)
+        if (lord == kind && zone <= ZONES && zone_land[zone] == land + 1)
+            return name;
+    return NULL;
+}
+
 // Az oldal lakói egymás után, ismétlés nélkül. A darabszámot adja vissza.
 static int residents(uint8_t out[ENTRIES])
 {
@@ -73,6 +107,16 @@ static int residents(uint8_t out[ENTRIES])
         out[n++] = region_pack(land, i)->kind;
     if (region_rare(land))
         out[n++] = region_rare(land);
+    find_zones();
+    int lord, low, high;
+    for (int zone = 1; plan_zone_lord(zone, &lord, &low, &high) && n < ENTRIES; zone++)
+    {
+        int k = 0;
+        while (k < n && out[k] != lord)
+            k++;
+        if (k == n && zone <= ZONES && zone_land[zone] == land + 1)
+            out[n++] = lord;
+    }
     return n;
 }
 
@@ -188,6 +232,11 @@ static void draw_page(int kind)
         paragraph(LOOT_X + 6, 43, 143, PAPER, book_text(kind));
     else
         paragraph(LOOT_X + 6, 43, 143, MUTE, "Üres lap. Győzz le egyet, és kiderül, ki ő.");
+    if (!halls && lair_of(kind))
+    {
+        snprintf(text, sizeof(text), "Fészke: %s", lair_of(kind));
+        label(LOOT_X + 6, 84, ROSE, text);
+    }
     snprintf(text, sizeof(text), "Legyőzve: %d", kills);
     label(LOOT_X + 6, 96, MINT, text);
     if (stars < BOOK_STARS)

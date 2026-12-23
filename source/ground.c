@@ -12,6 +12,8 @@ static void ground_vertex(int32_t x, int32_t z, int32_t lift)
 
 void ground_ring(int32_t x, int32_t z, int32_t inner, int32_t outer, int32_t lift, rgb color)
 {
+    if (!gfx_level(world_height(x, z)))
+        return;
     gfx_color(color, 31);
     gfx_uv(TILE_PLAIN, 8, 8);
     glBegin(GL_QUAD_STRIP);
@@ -27,6 +29,8 @@ void ground_ring(int32_t x, int32_t z, int32_t inner, int32_t outer, int32_t lif
 
 void ground_strip(int x0, int x1, int y0, int y1, int32_t lift, rgb color)
 {
+    if (!gfx_level(world_height(x0 * 256, y0 * 256)))
+        return;
     gfx_color(color, 31);
     gfx_uv(TILE_PLAIN, 8, 8);
     glBegin(GL_QUAD_STRIP);

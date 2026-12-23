@@ -6,11 +6,14 @@
 
 #include <stdint.h>
 
+typedef enum { TONGUE_MAN, TONGUE_WOMAN, TONGUE_KOBOLD, TONGUE_ELDER, TONGUE_NOBLE, TONGUE_BRUTE, TONGUE_WHISPER, TONGUES } Tongue;
+
 typedef struct
 {
     const char *cry; // Mindig ezt mondja, vagy NULL
     uint16_t pitch;  // Hz
     uint8_t tract, pace, rasp, shake;
+    uint8_t tongue;  // Milyen halandzsán beszél
 } Voice;
 
 typedef struct

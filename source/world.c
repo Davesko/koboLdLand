@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "fx.h"
 #include "land.h"
 #include "load.h"
 #include "plan.h"
@@ -179,6 +180,9 @@ static void chunk_finish(Chunk *chunk)
             chunk->shade[z][x] = fx_clamp(25 + slope / 300 + (int)(plan_hash(x0 + x, z0 + z) % 4),
                                           12, 31);
         }
+    chunk->tall = false;
+    for (int i = 0; i < (CHUNK_CELLS + 1) * (CHUNK_CELLS + 1); i++)
+        chunk->tall |= chunk->height[i / (CHUNK_CELLS + 1)][i % (CHUNK_CELLS + 1)] - chunk->base >= FX(15.9);
     chunk->loaded = true;
 }
 
@@ -248,16 +252,80 @@ static bool time_left(int started, int rows)
 {
     if (rows < 2)
         return true; // Enélkül teli képkockáknál sosem érne a végére
-    return rows < 12 && load_since(started) < 34 - load_ease() * 3 / 4;
+    return rows < 24 && load_since(started) < 34 - load_ease() * 3 / 4;
+}
+
+static int32_t way_x, way_z; // Merre halad a játékos: az utóbbi képkockák lépései, simítva
+static void follow(int32_t x, int32_t z)
+{
+    static int32_t last_x, last_z;
+    int32_t step_x = x - last_x, step_z = z - last_z;
+    bool jumped = fx_beyond(step_x, step_z, FX(2));
+    way_x = jumped ? 0 : way_x + (step_x * 8 - way_x) / 8;
+    way_z = jumped ? 0 : way_z + (step_z * 8 - way_z) / 8;
+    last_x = x;
+    last_z = z;
+}
+
+// Menet közben képkockánként néhány sor készül el, időre. Előbb az, amelyik felé a
+// játékos halad: repülve a táj széle különben a szeme előtt bukkanna fel.
+static int stream_ahead(int32_t x, int32_t z, int reach, int started)
+{
+    int cx = x >> 15, cz = z >> 15, missing, rows = 0;
+    do
+    {
+        int best = 1 << 30, best_x = 0, best_z = 0;
+        missing = 0;
+        for (int dz = -reach; dz <= reach; dz++)
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                if (world_chunk(cx + dx, cz + dz))
+                    continue;
+                missing++;
+                int range = abs(dx) > abs(dz) ? abs(dx) : abs(dz);
+                int score = range * 4096 - (dx * way_x + dz * way_z) / 4;
+                if (range < 2)
+                    score = -(1 << 20) + range; // A lába alatt mindenképp kell
+                else if (job.row > 0 && job.cx == cx + dx && job.cz == cz + dz)
+                    score = -100000; // A megkezdettet csak közeli hiány miatt hagyja félbe
+                if (score < best)
+                {
+                    best = score;
+                    best_x = cx + dx;
+                    best_z = cz + dz;
+                }
+            }
+        if (!missing)
+            break;
+        if (job.row < 0 || job.cx != best_x || job.cz != best_z)
+        {
+            job.cx = best_x;
+            job.cz = best_z;
+            job.row = 0;
+        }
+        bool now = best < -200000;
+        for (; job.row < JOB_ROWS && (now || time_left(started, rows)); rows++)
+            job_row();
+        if (job.row < JOB_ROWS)
+            break;
+        chunk_finish(cache_slot(best_x, best_z));
+        missing--;
+    } while (missing && time_left(started, rows));
+    done_x = missing ? -1 : cx;
+    done_z = missing ? -1 : cz;
+    return missing;
 }
 
 int world_stream(int32_t x, int32_t z, int budget)
 {
+    follow(x, z);
     if (budget == 1 && done_x == (x >> 15) && done_z == (z >> 15))
         return 0;
     int started = load_line();
     int cx = (x >> 12) >> 3, cz = (z >> 12) >> 3;
     int missing = 0, reach = indoor(z >> 12) ? 2 : LOAD_RANGE; // Szobából nem látni tovább
+    if (budget == 1)
+        return stream_ahead(x, z, reach, started);
 
     for (int range = 0; range <= reach; range++)
     {
@@ -271,21 +339,15 @@ int world_stream(int32_t x, int32_t z, int budget)
                     continue;
                 if (budget > 0)
                 {
-                    // Menet közben (budget 1) képkockánként néhány sor készül el.
                     if (job.row < 0 || job.cx != cx + dx || job.cz != cz + dz)
                     {
-                        // A megkezdett darabot akkor hagyja félbe, ha közelebbi hiányzik.
                         job.cx = cx + dx;
                         job.cz = cz + dz;
                         job.row = 0;
                     }
-                    bool now = budget > 1 || range < 2;
-                    for (int rows = 0; job.row < JOB_ROWS && (now || time_left(started, rows)); rows++)
+                    while (job.row < JOB_ROWS)
                         job_row();
-                    if (job.row == JOB_ROWS)
-                        chunk_finish(cache_slot(cx + dx, cz + dz));
-                    else
-                        missing++;
+                    chunk_finish(cache_slot(cx + dx, cz + dz));
                     budget--;
                 }
                 else
@@ -317,6 +379,14 @@ int32_t world_height(int32_t x, int32_t z)
     return north + fx_mul(south - north, tz);
 }
 
+int32_t world_rough(int32_t x, int32_t z)
+{
+    int cell_x = x >> 12, cell_z = z >> 12;
+    if (world_chunk(cell_x >> 3, cell_z >> 3) || indoor(cell_z) || cell_x < 0 || cell_z < 0)
+        return world_height(x, z);
+    return land_height(cell_x, cell_z);
+}
+
 int32_t world_climb(int32_t x, int32_t z, int32_t dx, int32_t dz)
 {
     // Fél mezőre előre néz: ennél rövidebb zökkenő nem akadály.
@@ -336,49 +406,58 @@ int32_t world_downhill(int32_t x, int32_t z, int32_t *dx, int32_t *dz)
 }
 
 static const int16_t radii[PROP_COUNT] = {
-    [PROP_ELDER_TREE] = FX(0.55), [PROP_PINE] = FX(0.22), [PROP_BIRCH] = FX(0.16), [PROP_MANGROVE] = FX(0.3),
-    [PROP_BOULDER] = FX(0.62), [PROP_CRAG] = FX(0.5), [PROP_LOG] = FX(0.3), [PROP_STUMP] = FX(0.24),
+    [PROP_ELDER_TREE] = FX(0.55), [PROP_PINE] = FX(0.35), [PROP_BIRCH] = FX(0.16), [PROP_MANGROVE] = FX(0.4),
+    [PROP_BOULDER] = FX(0.62), [PROP_CRAG] = FX(0.5), [PROP_LOG] = FX(0.3), [PROP_STUMP] = FX(0.34),
     [PROP_WATERFALL] = FX(1.1), [PROP_SIGNPOST] = FX(0.12), [PROP_ROCK_ARCH] = FX(0.4),
-    [PROP_TREE] = FX(0.25), [PROP_BIG_MUSHROOM] = FX(0.35), [PROP_ROCK] = FX(0.5),
+    [PROP_TREE] = FX(0.3), [PROP_BIG_MUSHROOM] = FX(0.35), [PROP_ROCK] = FX(0.5),
     [PROP_HOUSE] = FX(1.4), [PROP_TENT] = FX(0.8), [PROP_CAMPFIRE] = FX(0.35),
     [PROP_DUMMY] = FX(0.3), [PROP_MINE] = FX(1.3), [PROP_BEACON] = FX(0.35),
     [PROP_TABLE] = FX(0.58), [PROP_SHELF] = FX(0.48), [PROP_HALL] = FX(2.1),
     [PROP_BOAT] = FX(1.4), [PROP_TOWER] = FX(0.75), [PROP_WALL] = FX(0.5),
     [PROP_LAMP] = FX(0.12), [PROP_STALL] = FX(0.6), [PROP_WELL] = FX(0.55),
-    [PROP_PILLAR] = FX(0.6), [PROP_BOARD] = FX(0.4), [PROP_BARREL] = FX(0.3),
+    [PROP_PILLAR] = FX(0.75), [PROP_BOARD] = FX(0.4), [PROP_BARREL] = FX(0.3),
     [PROP_FENCE] = FX(0.4), [PROP_GRAVE] = FX(0.3), [PROP_CRYSTAL] = FX(0.35),
     [PROP_PRIVY] = FX(0.5), [PROP_PIANO] = FX(0.6),
-    [PROP_SOLID] = FX(0.6), [PROP_CATHEDRAL] = FX(2.2), [PROP_STATUE] = FX(0.9),
+    [PROP_SOLID] = FX(0.6), [PROP_CATHEDRAL] = FX(2.2), [PROP_STATUE] = FX(0.95),
     [PROP_FOUNTAIN] = FX(1.3), [PROP_TALL_HOUSE] = FX(1.4), [PROP_BARREL_HOUSE] = FX(1.3),
     [PROP_BOOT_HOUSE] = FX(1.3), [PROP_AQUEDUCT] = FX(0.4), [PROP_SHIP] = FX(1.7),
     [PROP_WINDMILL] = FX(0.9), [PROP_CRANE] = FX(0.6), [PROP_DEAD_TREE] = FX(0.25),
-    [PROP_RIBS] = FX(0.3), [PROP_SPIRE] = FX(0.55), [PROP_VENT] = FX(0.45),
-    [PROP_LAVAFALL] = FX(0.6), [PROP_BUTT] = FX(0.5), [PROP_SMOKE_GATE] = FX(0.4),
+    [PROP_RIBS] = FX(0.3), [PROP_SPIRE] = FX(0.62), [PROP_VENT] = FX(0.6),
+    [PROP_LAVAFALL] = FX(0.6), [PROP_BUTT] = FX(0.6), [PROP_SMOKE_GATE] = FX(0.4),
     [PROP_CAVE_WALL] = FX(0.5), [PROP_PALM] = FX(0.2), [PROP_CACTUS] = FX(0.35), [PROP_GOLD_TREE] = FX(0.25),
-    [PROP_GIANT_TREE] = FX(1.9), [PROP_PYRAMID] = FX(1), [PROP_GLOW_SHROOM] = FX(0.25), [PROP_STALAGMITE] = FX(0.4),
+    [PROP_GIANT_TREE] = FX(1.9), [PROP_PYRAMID] = FX(1), [PROP_GLOW_SHROOM] = FX(0.4), [PROP_STALAGMITE] = FX(0.5),
     [PROP_CAVE_MOUTH] = FX(1), [PROP_TEMPLE] = FX(1), [PROP_PALACE] = FX(1), [PROP_MUD_HOUSE] = FX(1),
-    [PROP_MENHIR] = FX(0.4), [PROP_COLOSSUS] = FX(1), [PROP_TRAP_FLOWER] = FX(0.3), [PROP_CHEST] = FX(0.45),
+    [PROP_MENHIR] = FX(0.5), [PROP_COLOSSUS] = FX(1), [PROP_TRAP_FLOWER] = FX(0.3), [PROP_CHEST] = FX(0.45),
     [PROP_CORAL] = FX(0.25), [PROP_KELP] = FX(0.15),
     [PROP_EMBER_GATE] = FX(0.4), [PROP_BAR] = FX(0.5), [PROP_BOOKS] = FX(0.5),
     [PROP_HEARTH] = FX(0.7), [PROP_ALTAR] = FX(0.9), [PROP_PEW] = FX(0.4),
     [PROP_COLUMN] = FX(0.4), [PROP_ROULETTE] = FX(0.8), [PROP_SLOTS] = FX(0.45),
-    [PROP_CURTAIN] = FX(0.4), [PROP_STOOL] = FX(0.2), [PROP_PLANT] = FX(0.3),
+    [PROP_CURTAIN] = FX(0.4), [PROP_STOOL] = FX(0.25), [PROP_PLANT] = FX(0.4),
     [PROP_ANVIL] = FX(0.45), [PROP_TELESCOPE] = FX(1.0), [PROP_CART] = FX(0.55),
     [PROP_BED] = FX(0.6), [PROP_TUB] = FX(0.7),
+    // Apró növények: csak a tövük akaszt meg. A virág, a kavics és a szőnyeg lapos, azon át lehet lépni.
+    [PROP_MUSHROOM] = FX(0.2), [PROP_CROP] = FX(0.22), [PROP_EYE_FLOWER] = FX(0.24), [PROP_BUSH] = FX(0.42),
+    [PROP_FERN] = FX(0.14), [PROP_REEDS] = FX(0.16), [PROP_THORNS] = FX(0.22), [PROP_ICICLES] = FX(0.3),
 };
 
 // Aminek egyenes fala van: fél szélesség és fél mélység, tizenhatod mezőben.
 // A tall elemek a kamera elől is takarnak.
 static const struct { uint8_t w, d; bool tall; } walls[PROP_COUNT] = {
-    [PROP_HOUSE] = { 19, 17, true }, [PROP_HALL] = { 36, 32, true }, [PROP_BOAT] = { 21, 13, true },
-    [PROP_TALL_HOUSE] = { 20, 19, true }, [PROP_BARREL_HOUSE] = { 19, 19, true },
-    [PROP_BOOT_HOUSE] = { 16, 23, true }, [PROP_TOWER] = { 13, 13, true }, [PROP_WALL] = { 8, 8, true },
-    [PROP_MINE] = { 25, 21, true }, [PROP_SOLID] = { 9, 9, true }, [PROP_WINDMILL] = { 14, 14, true },
+    [PROP_HOUSE] = { 20, 18, true }, [PROP_HALL] = { 36, 32, true }, [PROP_BOAT] = { 24, 17, true },
+    [PROP_TALL_HOUSE] = { 21, 20, true }, [PROP_BARREL_HOUSE] = { 21, 21, true },
+    [PROP_BOOT_HOUSE] = { 20, 24, true }, [PROP_TOWER] = { 13, 13, true }, [PROP_WALL] = { 8, 8, true },
+    [PROP_MINE] = { 26, 21, true }, [PROP_SOLID] = { 9, 9, true }, [PROP_WINDMILL] = { 14, 14, true },
     [PROP_GIANT_TREE] = { 30, 30, true }, [PROP_CAVE_WALL] = { 8, 8, true },
-    [PROP_CAVE_MOUTH] = { 24, 14, true }, [PROP_TEMPLE] = { 36, 34, true },
-    [PROP_MUD_HOUSE] = { 19, 18, true }, [PROP_COLOSSUS] = { 22, 30, true },
+    [PROP_CAVE_MOUTH] = { 28, 15, true }, [PROP_TEMPLE] = { 37, 35, true },
+    [PROP_MUD_HOUSE] = { 20, 19, true }, [PROP_COLOSSUS] = { 22, 30, true },
     [PROP_BAR] = { 8, 6, false }, [PROP_BOOKS] = { 8, 6, true }, [PROP_CURTAIN] = { 8, 4, true },
-    [PROP_STALL] = { 10, 6, false }, [PROP_TENT] = { 12, 12, false },
+    [PROP_STALL] = { 10, 6, false }, [PROP_TENT] = { 13, 13, false },
+    [PROP_TABLE] = { 11, 6, false }, [PROP_SHELF] = { 7, 4, false }, [PROP_BOARD] = { 10, 3, false },
+    [PROP_FENCE] = { 8, 5, false }, [PROP_PIANO] = { 12, 7, false }, [PROP_SHIP] = { 49, 17, false },
+    [PROP_SMOKE_GATE] = { 25, 10, false }, [PROP_EMBER_GATE] = { 25, 10, false },
+    [PROP_HEARTH] = { 12, 8, false }, [PROP_ALTAR] = { 12, 10, false }, [PROP_PEW] = { 8, 4, false },
+    [PROP_SLOTS] = { 8, 5, false }, [PROP_ANVIL] = { 9, 5, false }, [PROP_BED] = { 8, 13, false },
+    [PROP_TUB] = { 13, 10, false }, [PROP_LAVAFALL] = { 13, 9, false },
 };
 
 // Kinti méret a rajzhoz képest, tizenhatodban: széltében és magasságban. Ami nincs
@@ -470,6 +549,13 @@ int world_prop_half(PropId prop)
     }
 }
 
+void world_prop_solid(PropId prop, int cell_z, int32_t *half_x, int32_t *half_z)
+{
+    int size = world_prop_width(prop, cell_z);
+    *half_x = !radii[prop] ? 0 : walls[prop].w ? walls[prop].w * 16 * size : radii[prop] * size / 16;
+    *half_z = !radii[prop] ? 0 : walls[prop].w ? walls[prop].d * 16 * size : radii[prop] * size / 16;
+}
+
 bool world_blocks(PropId prop, int dx, int dz)
 {
     if (!radii[prop])
@@ -491,49 +577,126 @@ void world_keep_in(int32_t *x, int32_t *z)
     *z = fx_clamp(*z, area.z * FX_ONE + edge, (area.z + area.h) * FX_ONE - edge);
 }
 
+// Egy tömör rész a hős közelében: kör vagy egyenes falú tömb.
+typedef struct { int32_t x, z, w, d; } Solid; // w 0: kör, a sugara d
+
+// 256 a teljes kör. Parabolával közelít, egy farönkhöz ez bőven elég.
+static int32_t rough_sin(int turn)
+{
+    int half = turn & 127;
+    int32_t value = half * (128 - half);
+    return turn & 128 ? -value : value;
+}
+
+// Aminek a közepe alatt át lehet menni, vagy hosszabb, mint széles: külön lábai vannak.
+static int add_solid(Solid *to, PropId prop, int cx, int cz)
+{
+    int size = world_prop_width(prop, cz), seed = (cx * 31 + cz * 17) & 255;
+    int32_t x = cx * FX_ONE + FX_ONE / 2, z = cz * FX_ONE + FX_ONE / 2;
+    switch (prop)
+    {
+        case PROP_ROCK_ARCH: // A boltív alatt szabad az út
+            for (int i = 0; i < 2; i++)
+                to[i] = (Solid){ x + (i ? 1 : -1) * 21 * 16 * size, z, 7 * 16 * size, 7 * 16 * size };
+            return 2;
+        case PROP_RIBS:
+            to[0] = (Solid){ x, z, 5 * 16 * size, 8 * 16 * size };
+            for (int i = 0; i < 2; i++)
+                to[1 + i] = (Solid){ x + (i ? 1 : -1) * 17 * 16 * size, z, 0, 3 * 16 * size };
+            return 3;
+        case PROP_LOG: // Úgy fordul, ahogy a flora_draw rajzolja
+            for (int i = 0; i < 3; i++)
+                to[i] = (Solid){ x + (i - 1) * rough_sin(seed + 64) * 3 / 4, z - (i - 1) * rough_sin(seed) * 3 / 4, 0, FX(0.42) };
+            return 3;
+        default:
+            break;
+    }
+    if (!radii[prop])
+        return 0;
+    to[0] = (Solid){ x, z, 0, radii[prop] * size / 16 };
+    if (walls[prop].w)
+        to[0] = (Solid){ x, z, walls[prop].w * 16 * size, walls[prop].d * 16 * size };
+    return 1;
+}
+
+static bool push_from(const Solid *s, int32_t *x, int32_t *z, int32_t radius)
+{
+    int32_t dx = *x - s->x, dz = *z - s->z;
+    if (s->w)
+    {
+        int32_t in_x = s->w + radius - (dx < 0 ? -dx : dx), in_z = s->d + radius - (dz < 0 ? -dz : dz);
+        if (in_x <= 0 || in_z <= 0)
+            return false;
+        if (in_x < in_z)
+            *x += dx < 0 ? -in_x : in_x;
+        else
+            *z += dz < 0 ? -in_z : in_z;
+        return true;
+    }
+    int32_t limit = s->d + radius;
+    if (dx >= limit || dx <= -limit || dz >= limit || dz <= -limit)
+        return false;
+    int32_t distance = fx_length(dx, dz);
+    if (distance >= limit)
+        return false;
+    if (!distance)
+        dz = distance = 1;
+    *x += dx * (limit - distance) / distance;
+    *z += dz * (limit - distance) / distance;
+    return true;
+}
+
 void world_push_out(int32_t *x, int32_t *z, int32_t radius)
 {
-    int cell_x = *x >> 12, cell_z = *z >> 12;
-    int far = indoor(cell_z) ? 2 : 5;
+    enum { MOST = 40, ROUNDS = 5 };
+    static Solid near[MOST + 3];
+    int cell_x = *x >> 12, cell_z = *z >> 12, count = 0;
+    // A hajó hosszabb minden másnál, de csak vízről lehet nekimenni.
+    int far = indoor(cell_z) ? 2 : world_ground(cell_x, cell_z) == GROUND_WATER ? 7 : 5;
     for (int cz = cell_z - far; cz <= cell_z + far; cz++)
-    {
         for (int cx = cell_x - far; cx <= cell_x + far; cx++)
         {
             PropId prop = world_prop(cx, cz);
-            int size = world_prop_width(prop, cz);
-            int32_t limit = radii[prop] * size / 16;
-            if (limit == 0)
+            if (!radii[prop] || count >= MOST)
                 continue;
-            limit += radius;
-
-            int32_t dx = *x - (cx * FX_ONE + FX_ONE / 2);
-            int32_t dz = *z - (cz * FX_ONE + FX_ONE / 2);
-            if (walls[prop].w)
+            int parts = add_solid(&near[count], prop, cx, cz), kept = 0;
+            for (int i = 0; i < parts; i++)
             {
-                int32_t in_x = walls[prop].w * 16 * size + radius - (dx < 0 ? -dx : dx);
-                int32_t in_z = walls[prop].d * 16 * size + radius - (dz < 0 ? -dz : dz);
-                if (in_x > 0 && in_z > 0)
-                {
-                    if (in_x < in_z)
-                        *x += dx < 0 ? -in_x : in_x;
-                    else
-                        *z += dz < 0 ? -in_z : in_z;
-                }
-                continue;
+                Solid s = near[count + i];
+                int32_t w = (s.w ? s.w : s.d) + radius + FX(1), d = s.d + radius + FX(1);
+                if (s.x - *x < w && *x - s.x < w && s.z - *z < d && *z - s.z < d)
+                    near[count + kept++] = s;
             }
-            int32_t distance = fx_length(dx, dz);
-            if (distance >= limit)
-                continue;
-            if (distance == 0)
-            {
-                *z += limit;
-                continue;
-            }
-            *x += dx * (limit - distance) / distance;
-            *z += dz * (limit - distance) / distance;
+            count += kept;
         }
+    // Két tárgy közt az egyikből a másikba tolna: addig ismétli, amíg mindegyikből kint van.
+    for (int round = 0; round < ROUNDS; round++)
+    {
+        bool moved = false;
+        for (int i = 0; i < count; i++)
+            moved |= push_from(&near[i], x, z, radius);
+        if (!moved)
+            break;
     }
     world_keep_in(x, z);
+}
+
+bool world_free(int32_t x, int32_t z, int32_t radius)
+{
+    int32_t to_x = x, to_z = z;
+    world_push_out(&to_x, &to_z, radius);
+    return !fx_beyond(to_x - x, to_z - z, FX(0.03)); // A kerekítés miatt pár egység még szabad
+}
+
+void world_walk(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t radius)
+{
+    world_push_out(x, z, radius);
+    // Szűk résben, ahonnan nincs hova kitolni, inkább marad, ahol volt.
+    if (!world_free(*x, *z, radius) && world_free(from_x, from_z, radius))
+    {
+        *x = from_x;
+        *z = from_z;
+    }
 }
 
 bool world_find_target(int32_t x, int32_t z, int32_t range, int32_t *tx, int32_t *tz)

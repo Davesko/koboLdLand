@@ -12,6 +12,7 @@
 #include "kobold.h"
 #include "land.h"
 #include "list.h"
+#include "mafia_ui.h"
 #include "market.h"
 #include "menu_style.h"
 #include "nameplate.h"
@@ -108,7 +109,7 @@ Npc npcs[] = {
 
     // A negyedek, a belső terek és a távoli települések lakói
     { "Révész Rezső", 90, 46, KOBOLD(SHAGGY, BEANIE, 3, 2, ITEM_LEATHER_BODY, 0), TOWNSFOLK,
-      { { "Hamuföldre csak akkor viszlek,", "ha a bányász már kiment vécére." },
+      { { "Hamuföldre csak akkor viszlek,", "ha délen lement a második hold." },
         { "Az iránytűm mindig rám mutat.", "Hízelgő, de nem segít." },
         { "Két hajóm van. Az egyik úszik.", "Találd ki, melyiken ülünk." } } },
     { "Kapitány Manci", IN_ROOM(SHIPBAR, 6, 1), KOBOLD(EARED, MOHAWK, 1, 3, ITEM_CLOTH_BODY, 0), TOWNSFOLK,
@@ -359,6 +360,28 @@ Npc npcs[] = {
       { { "Mind a hat kasztot kitanultam.", "Mind a hatból kirúgtak." },
         { "Hat oklevelem van. Az egyik", "még meg is van." },
         { "Kasztot nem választ az ember.", "Rajta marad, mint a szag." } } },
+
+    // Zsebváros, a három család közös városa.
+    { "Suttogó Szilárd", 86, 117, KOBOLD(HORNED, BEANIE, 0, 0, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_FAMILY + FAMILY_HAND, -1,
+      { { "Közelebb. Még. Most túl közel.", "A Csendes Kéz mindent hall." },
+        { "Mi nem fenyegetünk senkit.", "Csak hangosan aggódunk érte." },
+        { "Kézfogás van, nyugta nincs.", "A kezet néha visszaadjuk." } } },
+    { "Kanalas Keresztély", 84, 130, KOBOLD(SHAGGY, MOHAWK, 1, 2, ITEM_LEATHER_BODY, 0), -1, TRADE_FAMILY + FAMILY_SPOON, -1,
+      { { "Kóstold meg! A séf is ebben van.", "Mármint a keze munkája." },
+        { "Az Olajos Kanál mindenhova befér.", "Kérdezd a polgármestert. Már nem ül." },
+        { "Nagyanyám receptje szerint verünk:", "lassú tűzön, sokáig." } } },
+    { "Selyem Szidónia", 97, 117, KOBOLD(EARED, DREADS, 5, 3, ITEM_CLOTH_BODY, 0), -1, TRADE_FAMILY + FAMILY_SOCK, -1,
+      { { "Fél pár zoknit talált az ágyában?", "Az tőlünk volt. Az első levél." },
+        { "Négy férjem volt, mind elesett.", "Ugyanazon a lépcsőn." },
+        { "A Selyemzokni finom társaság.", "Nálunk a hullának is vasalt a gallérja." } } },
+    { "Ponyva Pongrác", 97, 130, KOBOLD(HORNED, DREADS, 3, 1, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), -1, TRADE_SHOP + SHOP_BLACK, -1,
+      { { "Ez? Leesett egy szekérről.", "A szekér is leesett. Eladó." },
+        { "Garancia van. Garantálom,", "hogy nem láttál itt." },
+        { "Ha a gazdája keresi, ne add oda.", "Még egyszer nem lopom el." } } },
+    { "Vaksi Tanú", 90, 121, KOBOLD(SHAGGY, BEANIE, 4, 2, ITEM_CLOTH_BODY, 0), TOWNSFOLK,
+      { { "Nem láttam semmit. Kétszer sem.", "Harmadszor is a kék kabátos volt." },
+        { "Itt mindenki zsebe közös.", "A te erszényed épp nálam van. Volt." },
+        { "Tizenhat perben tanúskodtam.", "Mindig a rossz oldalon ültem." } } },
 };
 const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 
@@ -374,6 +397,8 @@ enum { SECRETS = 8 };
 
 static bool master(int trade) { return trade > TRADE_MASTER && trade < TRADE_MASTER + PROF_COUNT; }
 static bool seller(int trade) { return trade == TRADE_PETS || trade == TRADE_PAINT || trade >= TRADE_SHOP; }
+
+static bool family_boss(int trade) { return trade >= TRADE_FAMILY && trade < TRADE_FAMILY + FAMILIES; }
 
 static const Npc *open;
 static uint8_t secrets;
@@ -654,6 +679,13 @@ int town_confirm(void)
                     : open->trade - TRADE_SHOP);
         return -1;
     }
+    if (family_boss(open->trade))
+    {
+        int family = open->trade - TRADE_FAMILY;
+        open = NULL;
+        mafia_ui_open(family, true);
+        return -1;
+    }
     if (open->trade == TRADE_CALLING && calling_talk())
         return -1;
     if (master(open->trade))
@@ -734,17 +766,17 @@ void town_panel(int local)
     {
         label(12, 66, GOLD, quest->title);
         label(12, 78, MUTE, quest->story);
-        label(12, 90, MINT, quest->goal);
+        // A fejezet döntése a cél helyén: két egyforma gomb, csak bökésre.
+        bool decide = ready && quest->options[0];
+        label(12, 90, decide ? ROSE : MINT, decide ? "Te döntesz. Bökj rá! Számítani fog." : quest->goal);
         if (taken)
             snprintf(text, sizeof(text), "%d / %d", r->journal.count[line], quest->count);
         else
             snprintf(text, sizeof(text), "+%d XP   +%d garas%s", quest->xp, quest->garas,
                      quest->gift == GIFT_UNIQUE ? "   egyedi fegyver" : quest->gift ? "   felszerelés" : "");
         label(12, 102, GOLD, text);
-        if (ready && quest->options[0])
+        if (decide)
         {
-            // A fejezet döntése: két egyforma gomb.
-            label(12, 90, ROSE, "Te döntesz. Bökj rá! Számítani fog.");
             for (int i = 0; i < 2; i++)
             {
                 card(7 + i * 123, 119, 119, 31, i ? DEEP : GOLD);
@@ -776,6 +808,15 @@ void town_panel(int local)
         label(12, 98, MINT, pets ? "A gyorsabb hátas drágább."
               : paint ? "Festeni a Táska lapon, a babára bökve." : "A szám a tárgy szintje, alatta az ára.");
         button = "A   Mutasd az árut";
+    }
+    else if (family_boss(open->trade))
+    {
+        int family = open->trade - TRADE_FAMILY, trust = ties_mine.trust[family];
+        label(12, 66, GOLD, family_name(family));
+        snprintf(text, sizeof(text), "Neked: %s, bizalom: %+d", family_rank(trust), trust);
+        label(12, 82, trust <= TRUST_FEUD ? ROSE : MINT, text);
+        label(12, 98, MUTE, trust <= TRUST_FEUD ? "Nála lehet békét venni." : "Munka, védelem, feketepiac.");
+        button = "A   Üzletről lenne szó";
     }
     else if (open->trade == TRADE_CALLING)
     {

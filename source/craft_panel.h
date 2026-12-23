@@ -19,6 +19,7 @@ bool craft_panel_whole(void);           // Az egész nézetet kitölti, fejléc 
 void craft_panel_touch(Hero *hero, int x, int y);
 void craft_panel_update(Hero *hero, const Input *input); // Képkockánként
 void craft_panel_draw(const Hero *hero);
+void craft_sack_icon(int x, int y);
 void craft_icon(int kind, int x, int y, bool big);       // Közös számozás, 16 vagy 32 képpont
 
 #endif

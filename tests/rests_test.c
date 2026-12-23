@@ -86,6 +86,12 @@ static void test_host(void)
     for (int i = 0; i < rest_count() && to < 0; i++)
         to = rest_linked(from, i) ? i : -1;
     assert(to >= 0 && !rest_linked(from, from) && !rest_linked(from, inn) && !rest_linked(from, 9999) && !rest_linked(-1, to));
+    // A fővárosból mindhárom földrészre megy madár.
+    int lands = 0;
+    for (int i = 0; i < rest_count(); i++)
+        if (rest_linked(from, i))
+            lands |= 1 << continent(rest_at(i)->x, rest_at(i)->z);
+    assert((lands & 14) == 14);
     int fare = rest_fare(from, to);
     assert(fare >= 10 && fare == rest_fare(to, from));
 

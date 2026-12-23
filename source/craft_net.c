@@ -1,4 +1,5 @@
 #include "craft_net.h"
+#include "fx.h"
 
 #include <string.h>
 
@@ -7,11 +8,9 @@
 #include "net_party.h"
 #include "pets.h"
 #include "shops.h"
+#include "wages.h"
 
-static int near2(int x, int y, int a, int b)
-{
-    return (x - a) * (x - a) + (y - b) * (y - b);
-}
+static int near2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 static void set_taken(NetParty *p, int node, int rest)
 {
@@ -199,7 +198,7 @@ static int nearest_mob(const NetParty *p, int x, int y, int range)
     {
         const ArenaMob *m = &p->view.mobs[j];
         int d = near2(x, y, m->x, m->y);
-        if (fighter_alive(&p->enemy[j]) && d < best)
+        if (fighter_alive(&p->enemy[j]) && d < best && !mafia_peace(&p->view.live.mafia, j))
         {
             best = d;
             found = j;
@@ -322,6 +321,12 @@ bool craft_act(NetParty *p, int i)
                 r->garas -= price;
             return true;
         }
+        case TIES:
+            mafia_ties(p, i, a->arg, a->arg2);
+            return true;
+        case ERRAND:
+            errand_pay(p, i, a->arg);
+            return true;
         case ADOPT:
         {
             // A szintet a vevő gépe nézi, mert az tudja, próbán vagyunk-e.

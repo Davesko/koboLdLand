@@ -13,8 +13,10 @@
 #include "menu_style.h"
 #include "paint.h"
 #include "paint_ui.h"
+#include "pocket.h"
 #include "quest_draw.h"
 #include "quest_game.h"
+#include "craft_work.h"
 #include "creature.h"
 #include "effects.h"
 #include "ground.h"
@@ -214,9 +216,25 @@ static void painting(void)
         item_make(&rng, 1 + i * 2, i % 5, 10, &hero.bag[i]);
     for (int i = 1; i < PAINT_COLORS; i++)
         paint_mine.stock[i] = i == 13 ? 0 : 90 * i;
+    craft_mine.mats[1] = 12, craft_mine.mats[5] = 3, craft_mine.mats[9] = 99, craft_mine.goods[1] = 4, craft_mine.goods[7] = 2;
+    pocket_mine[1] = 7, pocket_mine[14] = 2, pocket_mine[24] = 1;
     bag_open();
     bag_draw(&hero);
     sub("taska");
+    bag_touch(&hero, 127 + 12, 7 + 12);
+    bag_draw(&hero);
+    sub("taska_osszevet");
+    bag_touch(&hero, 127 + 25 * 4 + 12, 7 + 25 + 12);
+    bag_draw(&hero);
+    sub("taska_anyag");
+    hero.bag_size = 20;
+    market_open(SHOP_SMITHY);
+    market_draw(&hero);
+    sub("bolt");
+    market_touch(&hero, 5 + 41 * 4 + 5, 23 + 37 + 5);
+    market_draw(&hero);
+    sub("bolt_taska");
+    hero.bag_size = 40;
     market_open(MARKET_PAINT);
     market_draw(&hero);
     sub("festekbolt");

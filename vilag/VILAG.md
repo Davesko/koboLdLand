@@ -51,24 +51,33 @@ is lecsendesedik. Nem számolt vele, hogy a világ is.
 Ami ettől jó: **igaza is van egy kicsit.** A végén nem az a kérdés, legyőzzük-e,
 hanem az, hogy ki mossa ki végre azt a kurva harmonikát.
 
-### A nyomozás, ahogy a játékban van
+De honnan jött az ötlet? A végén derül ki: Vazul fülébe **a Záróra** súgta. Nem ő
+találta ki, ő csak kimondta.
 
-A jelenetek: [dialogs.def](../content/dialogs.def), 30–46. A fő nyomok Bögre
-Mamánál vannak, mert minden új feladatért hozzá kell menni. A többi ráadás.
+### A történet, ahogy a játékban van
 
-| Leadott feladat | Mamánál | Máshol |
-| --- | --- | --- |
-| 4. Bányarém | Emlék: makulátlan csizma, csésze tea | |
-| 5. Fővámos | Valaki önként vámot fizetett, és nyugtát kért | Iktató Olga, Kifújt Etus |
-| 7. Vad zongora | Emlék: egy udvarias hang italra küldi az őröket | Lángos Atya |
-| 9. Csillagda | Tizenegy negyvenkettő. Ezt Vazul is tudta | Madame Puszedli |
-| 10. Dérkántor | Egy vendég megkérdezte, ez volt-e az utolsó szám | |
-| 11. Holdfaló | Emlék: a felmosós csendet kér a Lángtól | Csikkszedő Géza |
-| 13. Csikkgólemek | Emlék: Vazul az, és elhangzik a szó | Vazul bevallja |
-| 14. A Záróra | Vége: a számla nőtt | Vazul, Öreg Csikk, Tábortűz |
+A feladatok: [story.def](../content/story.def), a jelenetek:
+[dialogs.def](../content/dialogs.def). Hat fejezet, mind más műfaj, de a vicc ugyanaz.
 
-**[JAVASLAT]** Vazult nem kell legyőzni. Kap egy szabadnapot, a szörny pedig a
-szó, amit kimondott: a Záróra.
+1. **Másnap (Zöldhon).** Nyomozás a saját másnaposságunk után. A szilánkok makulátlan
+   csizmát és egy csésze teát mutatnak. Valaki önként fizetett vámot, két példányban.
+   A végén a Gúnár könyve: elégetjük, vagy mindenki fizessen?
+2. **Akik nem alszanak (Éjerdő, Aranyerdő).** Rémmese, amiben mindenki csak fáradt. Az
+   Ősfa hatszáz éve vár egy válaszra, a Holdfaló pedig megette a levelet.
+3. **Leállás (Hamuföld, Lángtorok).** A kohó sztrájkol, **Sztrájkoló Sanyi** szervezi.
+   Lángos Atya lerajzoltatja a tettest, és a képen Vazul van. Mire megszólalnánk, elszökik
+   egy szilánkkal. Kocogva.
+4. **A nagy rablás (Szomjas-sivatag).** A szilánk a szultán kincstárában van. A csapat a
+   Piros Kaszinóból kerül ki: **Krupié Kornél**, **Alkudozó Ali**, **Szikkadt Szerafin**.
+5. **Szent Vazul (Pöfetegdzsungel).** A **Tisztaság Rendje** istenként imádja, mert
+   felmosott. **Hívő Huba** a leghívebb. Vazul rettenetesen szégyelli.
+6. **Az utolsó kör (Fagyperem, Feketejég).** Minden óra 11:42-n áll. Vazul előrement, hogy
+   egyedül hozza rendbe. Kiderül, ki súgta neki az ötletet, és jön a szörny, amit
+   kimondott: a Záróra.
+
+**A döntések.** Fejezetenként egy, elnéző vagy szigorú. A többség dönti el a véget: Vazul
+szabadnapot kap, vagy mától ő szervezi az összes bulit. A jelenetek a korábbi
+döntésekre is visszautalnak.
 
 ## Hangnem
 
@@ -214,6 +223,19 @@ közelben. Azóta van, és senki nem meri megkérdezni, miből.
 - **Csatorna** – a legőszintébb hely a városban. Minden ide folyik, amit fent
   letagadnak.
 
+### Zsebváros, a családok városa
+
+„Ahol minden zseb másé." Fallal körülvett kisváros Zöldhon nyugati felén. Három maffia
+tartja fenn közösen, mert egyik sem engedte meg a másik kettőnek. Verekedni benne tilos,
+kint a kapu előtt viszont kötelező. A tér közepén szobor áll: a Névtelen Tanú, aki nem látott semmit.
+
+- **A Csendes Kéz** – öltöny, fehér kesztyű. Nem fenyegetnek, csak hangosan aggódnak érted.
+- **Az Olajos Kanál** – konyhából nőtt ki. Nagyanyai recept szerint vernek: lassú tűzön.
+- **A Selyemzokni** – finom társaság. Zokniban járnak, hogy ne halld őket. A szagukat igen.
+
+A családok koboldok, és kitalált ügyekben utaznak. Valódi szervezetet, népet nem
+utánoznak, a szövegükben se legyen ilyen.
+
 ### Zöldhon többi része
 
 - **Füstös falu** – a füst a házakból jön, nem a cigikből, és ezt mindenki fájlalja.
@@ -351,12 +373,18 @@ A Nagy Buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki n
 | **Bögre Mama** | A Részeg Vakond kocsmárosa | Hogy egyszer valaki fizessen | Anyáskodva káromkodik, semmin nem lepődik meg |
 | **Madame Puszedli** | A Bársony Vakondtúrás szóvivője | Csendes estét és pontos könyvelést | Elegáns, udvarias, egy mondattal megöl |
 | **Tiszta Vazul** | Elöljáró, titokban a tettes | Rendet, és hogy ne kelljen félnie a haragtól | Kedves, teát kínál, **soha nem káromkodik** |
+| **Szent Vazul, Fáradt Vazul** | Ugyanő, szökésben: a dzsungelben isten, északon már csak fáradt | Hogy ne térdeljenek a frissen felmosott padlóra | Még mindig nem káromkodik. Egyszer majd |
+| **Sztrájkoló Sanyi** | A kohó főszervezője | Szünetet. Aztán még egyet | Rekedten kiabál, a suttogást is |
+| **Hívő Huba** | A Tisztaság Rendjének híve | Egyszer megérinteni a szent felmosót | Áhítattal suttog a takarításról |
 | **Pernye Bódog** | Bányamester, később a Bányarém | Hogy valaki aláírja a jelenléti ívét | Lelkiismeretes, összeszorított foggal és mással |
 | **Öreg Csikk** | Trafikos és pap | Még egyszer rágyújtani a Lángról | Prédikál, köhög, túl sokat árul el magáról |
 | **Kampó** | Behajtó liba | A pénzt | Gágog. Csak a játékos válaszából derül ki, mit mondott |
 | **A kecske** | Törzsvendég, a buliban ő volt a pap | Semmit. Mindent látott | Nem szól. Néz |
 | **Pacás Pista** | Festéket árul a mesterek sorában | Egyszer olyat festeni, ami meg is szárad | Szétszórt: közben is fest, többnyire téged |
 | **Nyihaha Ubul** | Hátasokat és kísérőket árul az Alsókorty főterén | Eladni a sárkányt, mielőtt az adja el őt | Kupec: mindent dicsér, a szagát is |
+| **Suttogó Szilárd** | A Csendes Kéz feje | Hogy közelebb hajolj | Halk, udvarias, minden mondata fenyegetés |
+| **Kanalas Keresztély** | Az Olajos Kanál feje | Hogy megkóstold | Szakácsnyelven beszél verésről |
+| **Selyem Szidónia** | A Selyemzokni feje | Az ötödik férjet | Úrinő, négy lépcsőbalesettel |
 | **Szomjas Szultán** | Szárazkút ura | Még egy kört | Fenséges, amíg ki nem száll belőle |
 
 A boltosok és kocsmárosok a `source/town.c`-ben vannak, mind egy szóból élő figura

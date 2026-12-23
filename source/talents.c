@@ -1,5 +1,6 @@
 #include "talents.h"
 
+#include "fx.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -163,7 +164,7 @@ static void life(Fighter *hero, int pct)
         fighter_heal(hero, hero->stats.value[STAT_HP] * pct / 100);
 }
 
-static int far(int x, int y, int a, int b) { return (x - a) * (x - a) + (y - b) * (y - b); }
+static int far(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 static bool near(const NetParty *p, int i, int k, int range)
 {
@@ -250,7 +251,7 @@ void talents_after(NetParty *p, int i, int j, const SkillDef *s, int power, bool
         for (int k = 0; bounce && k < MOB_COUNT; k++)
         {
             int d = far(m->x, m->y, p->view.mobs[k].x, p->view.mobs[k].y);
-            if (k != j && fighter_alive(&p->enemy[k]) && d < best)
+            if (k != j && fighter_alive(&p->enemy[k]) && !mafia_peace(&p->view.live.mafia, k) && d < best)
             {
                 best = d;
                 other = k;
@@ -340,7 +341,7 @@ void talents_dodge(NetParty *p, int i)
     life(&p->heroes[i], has(p, i, TALENT_DODGE_HEAL));
     p->talents.hero[i].vanish = has(p, i, TALENT_M_VANISH) * COMBAT_FPS;
     for (int j = 0; slow && j < MOB_COUNT; j++)
-        if (fighter_alive(&p->enemy[j]) && far(a->x, a->y, p->view.mobs[j].x, p->view.mobs[j].y) <= 56 * 56)
+        if (fighter_alive(&p->enemy[j]) && !mafia_peace(&p->view.live.mafia, j) && far(a->x, a->y, p->view.mobs[j].x, p->view.mobs[j].y) <= 56 * 56)
             lay(p, i, j, STATUS_SLOW, slow, 120);
 }
 

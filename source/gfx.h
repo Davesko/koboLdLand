@@ -40,6 +40,9 @@ extern int gfx_count; // Nagyjából ennyi látható lap ment ki ebben a képkoc
 #define VIEW_X(v) gfx_view(v, gfx_origin[0])
 #define VIEW_Y(v) gfx_view(v, gfx_origin[1])
 #define VIEW_Z(v) gfx_view(v, gfx_origin[2])
+// Elfér-e ilyen magasan egy csúcs. Repülve a talaj már messzebb van, mint amit a
+// számábrázolás bír: onnan az ég aljára fordulna át.
+static inline bool gfx_level(int32_t y) { return y - gfx_origin[1] < FX(15) && gfx_origin[1] - y < FX(15); }
 void gfx_translate(int32_t x, int32_t y, int32_t z); // Világkoordinátába tol
 
 // Látszhat-e, ami a hely körül margin sugarú körben van. A lista elemeit rajzolás
@@ -48,6 +51,7 @@ void gfx_translate(int32_t x, int32_t y, int32_t z); // Világkoordinátába tol
 extern int32_t gfx_sight; // Most eddig: zsúfolt helyen a köd közelebb jön, a world_draw állítja
 #define GFX_CLOSE FX(15) // Eddig pontosak a világ mezőin álló csúcsok (v16)
 void gfx_set_view(int32_t x, int32_t z, int16_t yaw);
+void gfx_set_drop(int32_t drop); // Ennyivel van a táj a kamera alatt: a magasból szélesebben látni
 bool gfx_visible(int32_t x, int32_t z, int32_t margin);
 int32_t gfx_depth(int32_t x, int32_t z); // Milyen messze van a kamera előtt
 

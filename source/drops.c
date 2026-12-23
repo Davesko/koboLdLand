@@ -5,7 +5,9 @@
 #include <string.h>
 
 #include "effects.h"
+#include "feed.h"
 #include "gfx.h"
+#include "packs.h"
 #include "paint.h"
 #include "panel.h"
 #include "regions.h"
@@ -63,6 +65,7 @@ static bool pocket(Hero *hero, const Item *item)
     snprintf(text, sizeof(text), "%s: %s", ui_name(content_rarity(item->rarity)->name),
              ui_name(content_item(item->base_id)->name));
     panel_notice(text);
+    feed_add(ui_name(content_item(item->base_id)->name), 1, OVER_RARITY + item->rarity);
     panel_changed();
     return true;
 }
@@ -89,6 +92,13 @@ void drops_item(Hero *hero, const Item *item)
         if (pocket(hero, item))
             return;
         panel_notice("Tele a táska, a földre esett");
+        feed_add("Nem fért el, a földre esett", 0, OVER_RED);
+    }
+    else
+    {
+        char text[44];
+        snprintf(text, sizeof(text), "Leesett: %s", ui_name(content_item(item->base_id)->name));
+        feed_add(text, 0, OVER_RARITY + item->rarity);
     }
     int slot = -1;
     for (int i = 0; i < LOOT_MAX && slot < 0; i++)
@@ -173,6 +183,8 @@ static void find_paint(const Hero *hero, const ArenaMob *mob)
     static char text[64];
     snprintf(text, sizeof(text), "Festék: %s, %d", paint_defs[color].name, amount);
     panel_notice(text);
+    snprintf(text, sizeof(text), "%s festék", paint_defs[color].name);
+    feed_add(text, amount, OVER_BLUE);
     effects_burst(mob->x * 256, world_height(mob->x * 256, mob->y * 256) + FX(0.5), mob->y * 256, paint_defs[color].color);
 }
 
@@ -195,6 +207,8 @@ void drops_update(Hero *hero, const HostPacket *view, int local, bool magpie)
             graves[slot].x = mob->x * 256;
             graves[slot].z = mob->y * 256;
             graves[slot].left = FRESH;
+            if (fx_length(graves[slot].x - hero->x, graves[slot].z - hero->z) < FX(14))
+                feed_from(ui_name(content_mob(mob->kind)->name));
             find_paint(hero, mob);
         }
         health[m] = mob->hp;
@@ -202,6 +216,7 @@ void drops_update(Hero *hero, const HostPacket *view, int local, bool magpie)
     int now = view->rewards[local].garas;
     if (purse >= 0 && now > purse)
     {
+        feed_add("garas", now - purse, OVER_GOLD);
         int grave = grave_near(hero);
         if (grave >= 0)
             throw_coins(graves[grave].x, graves[grave].z, fx_clamp((now - purse) / 3 + 1, 2, 8));

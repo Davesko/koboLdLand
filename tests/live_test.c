@@ -13,6 +13,7 @@
 #include "lug.h"
 #include "maps.h"
 #include "net_party.h"
+#include "packs.h"
 #include "pets.h"
 #include "regions.h"
 #include "world.h"
