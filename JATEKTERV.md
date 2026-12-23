@@ -63,6 +63,7 @@ terület vagy dungeon → jobb loot.**
 | Y | Gurulás (kitérés) |
 | X | Röviden: célpont rögzítése, majd váltás a következőre. Hosszan: elengedés |
 | Érintés | Négy képesség (a nagy varázslatnál utána a térképen a hely), ital, társállat, térkép és a fülek |
+| SELECT | Világtérkép, bárhonnan. L-lel együtt napszakváltás |
 | START | Nyitott fülből vissza a harchoz, különben menü |
 
 **[ELDÖNTVE]** Felül szinte csak a játékvilág látszik, minden kijelzés az alsó
@@ -168,6 +169,11 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 - Mindenkinek csak a saját kasztja által használható tárgy esik.
 - Esélyek ritkaság szerint: 60%, 27%, 10%, 2,7%, 0,3%. Főellenségnél
   legalább ritka tárgy esik.
+- **[KIPRÓBÁLÁS ALATT]** A tárgy a földre esik, fényoszloppal, és oda kell menni
+  érte (`source/drops.c`). Az ellenfelek 47–66%-ban dobnak tárgyat.
+- **[KIPRÓBÁLÁS ALATT]** Minden tárgy szinthez kötött. A boltok
+  (`content/shops.def`) egyszerűbb holmit árulnak, a jó loot az ellenfeleknél van.
+- Kezdő garas a próbához: 60 000 (`START_GARAS`). Az éles érték még nincs meg.
 
 ### Mesterségek [KIPRÓBÁLÁS ALATT]
 
@@ -202,7 +208,18 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
 Szabályok: `source/craft.c`, a gazda dolga: `source/craft_net.c`, lelőhelyek és
 műhelyek: `source/nodes.c`, adatok: `content/`.
 
-### Petek [JAVASLAT]
+### Hátasok és kísérők [KIPRÓBÁLÁS ALATT]
+
+Külön dolog a kettő, mindkettő Nyihaha Ubulnál vehető (`content/pets.def`):
+
+- **Hátas:** négy földi és három repülő (bagoly, viharmadár, sárkány). A repülők
+  drágák és magas szinthez kötöttek. Nyeregben és levegőben nincs harc, szobában
+  nincs nyereg. A repülés csak a domborzat fölött visz, másik világba nem.
+- **Kísérő:** melletted jön, és egyetlen képessége van. Egyszerre egy lehet kint.
+
+Későbbre: szelídítés a világban és a petek szintlépése.
+
+### Petek, a távolabbi terv [JAVASLAT]
 
 A világban szelídíthetők, követnek, szintet lépnek, és egy passzív meg egy
 aktív képességük van. Egyszerre egy lehet kint. A lovagolható társ harcon kívül hátasként is használható.
@@ -273,8 +290,16 @@ lényeik, településük és fényük van.
 Túlfüstbe visz, ahová minden kifújt füst felszáll. A Parázskapu a Hamutálba,
 ahol a világ összes csikkét elnyomták.
 
+**Dél, Alvilág, Tengerfenék [KIPRÓBÁLÁS ALATT]:** az Aranyerdő, a Szomjas-sivatag
+és a Pöfetegdzsungel a sötét tájaktól délre van. Az Alvilág minden földrész alatt
+összeér, a Tengerfenék tavi és tengeri örvényeken át nyílik.
+
+**[KIPRÓBÁLÁS ALATT]** A térkép a járható úton vezet (`source/route.c`): a céltól
+visszafelé árad szét, képkockánként 700 mezőt. Új kaput magától megtalál.
+
 **[KIPRÓBÁLÁS ALATT]** A tájak és a kapuk a főszál állásával nyílnak
-(`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre. Új
+(`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre.
+A próbák idejére minden nyitva van (`source/story.c`). Új
 tartalomnál is ez az alapelv. A csapatból a legelőrébb járó számít, és visszafelé
 minden kapu nyitva van. A főszál tizennégy feladat.
 
