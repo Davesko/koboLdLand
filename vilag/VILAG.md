@@ -174,7 +174,9 @@ fajtájuk van, és mindegyik biztos benne, hogy a másik kettő bűzlik:
 | **Hamuföld** (18–35) | A Láng munkakedve szállt mindenkibe, senki nem bír leállni | Lemegy a nap, de senki nem ismeri el. Aki ásít, azt hazaküldik szégyenében |
 | **Fagyperem** (33–50) | Az idő telik, csak a Nagy Buli nem ér véget | Mindenki ugyanazt a táncot járja, és könyörögnek, hogy hagyja abba a zenekar |
 
-A világ folyamatos, a kontinensek közt **révek** járnak. A jelenlegi próbában mindhárom
+A világ három nagy földrész, köztük tenger: nyugaton Zöldhon, az Éjerdő, az Aranyerdő és
+a Pöfetegdzsungel, keleten Hamuföld, a Lángtorok és a Szomjas-sivatag, északon Fagyperem
+és a Feketejég. A kontinensek közt **révek** járnak. A jelenlegi próbában mindhárom
 bejárható szinttől függetlenül. A szintek a végleges játékra szólnak.
 
 ### Koboldtábor, ahol a játék indul
@@ -252,6 +254,15 @@ közelben. Azóta van, és senki nem meri megkérdezni, miből.
   **Szárazkút** szultánja a legszomjasabb. Odébb a **Hordópiramis** áll.
 - **Pöfetegdzsungel** – ha rálépsz valamire, az visszasóhajt. **Pöfetegfalva**
   és az **Elfelejtett templom** van itt. Hogy kié volt, azt senki nem tudja.
+
+### Az utakon
+
+- **Útszéli fogadók** – ágy nincs, mert abból senki nem kelt fel. Tűz van, ital van, és
+  minden, ami a szekerekről lepottyant.
+- **Repülőjárat** – a reptetőmesterek a buli óta nem mernek a földön járni. A madár
+  tudja az utat, az utas dolga annyi, hogy ne nézzen le.
+- **Tűznél ébredés** – aki a vadonban kidől, azt reggelre valaki mindig a legközelebbi
+  tűzhöz görgeti. Hogy ki, azt senki nem vallja be.
 
 ### Lent
 

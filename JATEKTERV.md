@@ -122,7 +122,13 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
 
 **Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
 helyeken élnek és ott járőröznek. Ha elfutsz, hazamennek és meggyógyulnak. A
-legyőzöttek 2,5 perc múlva térnek vissza, de csak ha senki sem látja.
+legyőzöttek 2,5 perc múlva térnek vissza, de csak ha senki sem látja. A helyüket a
+`make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. A mobtanyákon
+vezér él, mellette láda.
+
+**[ELDÖNTVE]** Vidékenként nyolc-kilenc faj él, a fele valódi állat, a fele képtelenség.
+Vannak **békés állatok** is (nyúl, szarvas, birka, sirály, pingvin és társaik,
+`source/fauna.c`): elfutnak, sosem támadnak, bőrt és vadhúst adnak a szakácsnak.
 
 **[ELDÖNTVE]** Minden faj a maga módján él (`source/packs.c`): a farkas, a hiúz és
 a skorpió magányos vándor, a libák és a denevérek népes csapatban járnak, a nyálka
@@ -273,7 +279,7 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
 - Egyszerű dolog bárhol készülhet, komolyabb csak műhelynél. A hét mester
   műhelye Alsókortyban van. Közös műhely: Üstváros, Dértorony, Lidércfalva,
   Vulkánszáj, Utolsó Slukk, Csikkperem.
-- 240 lelőhely van. A sötét tájak és a portálvilágok a régi kontinensek anyagait
+- Nagyjából 3000 lelőhely van. A sötét tájak és a portálvilágok a régi kontinensek anyagait
   adják: Éjerdő 2., Lángtorok és Túlfüst 3., Feketejég és Hamutál 4. fok.
 - Recept jön mestertől, zsákmányból, elrejtett jegyzetből és kísérletezésből.
 - Mindenki mindent gyűjthet. A saját mesterség anyaga dupla, a ritka anyag csak
@@ -416,15 +422,17 @@ változtatja meg, nem csak a számokat (`content/powers.def`).
 - Közeli társsal több az XP, és a közös győzelmek a kötelék öt szintjét
   építik: szintenként +5% XP és +2% sebzés egymás mellett.
 - Az elterült társ mellé állva két másodperc alatt felsegíthető.
+- **[ELDÖNTVE]** Aki a vadonban társ nélkül esik el, a legközelebbi településen vagy
+  fogadóban tér magához (`rest_for`). Csarnokban és szobában marad a helyén.
 - Az elterült társ fekve látszik, fel is kapható, és arrébb vihető (`source/lug.c`).
   Aki viszi, lassabb, és nem tud ütni. Amíg viszik, a felsegítése áll, ezért
   biztonságos helyen le kell tenni.
 - **Nagy térkép** (`source/chart.c`): húzható, kétszeres lépésekben nagyítható, és
   nyolcféle jel külön kapcsolható rajta (küldetés, bolt, mester, lakó, átjáró, dungeon,
   csapat, esemény). A bent lévő lakók és társak a házuk ajtajánál látszanak, egy ház
-  egy jel. A nagyítás a hely méretéből számol, így nagyobb világon is jó. A tájak
-  nevét és közepét a `lands[]`, a világokat a `spots[]` adja: ha a világ nő, ezeket
-  kell átírni. A szűrő a mentésben a `map_hidden`, a kerek térkép is ezt nézi.
+  egy jel. Messziről a `data/world.bin` kész világképéből rajzol, közelről a valódi
+  mezőkből. A tájak közepét a `lands[]`, a világokat a `spots[]` adja a rajz mezőiben,
+  ezért velük együtt költöznek. Közelebbről az út menti fogadók is látszanak. A szűrő a mentésben a `map_hidden`, a kerek térkép is ezt nézi.
 - **Névtáblák és hangok** (`content/folk.def`, `source/nameplate.c`, `source/voice.c`):
   minden lakónak egy sora van a nevével, a foglalkozásával és a hangjával. Új lakóhoz
   új sor kell, a teszt szól, ha hiányzik. A társak fölött a nevük, kasztjuk és szintjük áll.
@@ -476,7 +484,27 @@ Végső cél 3 kontinens. Egyik a másik után készül el, nem párhuzamosan.
 | Hamuföld | Sivatag, vulkán, romok | 18–35 | 2 |
 | Fagyperem | Hó, jég, ősi erődök | 33–50 | 2 |
 
-**Sötét tájak [KIPRÓBÁLÁS ALATT]:** minden kontinens déli fele. Az Éjerdőben
+**Elrendezés [ELDÖNTVE]:** három kontinens, köztük tenger. Nyugaton Zöldhon, az Éjerdő,
+az Aranyerdő és a Pöfetegdzsungel, keleten Hamuföld, a Lángtorok és a Szomjas-sivatag,
+északon Fagyperem és a Feketejég. Alsókorty a nyílt tengerre néz. A tájak egymásba
+olvadnak, vagy hegylánc és folyó választja el őket. Túlfüst és a Hamutál külön világ.
+
+**Méret [ELDÖNTVE]:** a bejárható terület a korábbi hússzorosa. Egy vidéken átfutni
+másfél perc, bejárni 10–15. A fák 4–6 kobold magasak, néhány óriás a tízet is eléri, a
+házak kétszer akkorák. Vidékenként több névvel jelölt résztáj van, belépéskor felirat
+köszönt. A messzi hegyek párás sziluettként látszanak, vidékenként más az időjárás.
+
+**Utak [ELDÖNTVE]:** széles, lámpás főutak kötik össze a településeket, a
+kereszteződésekben nyíl mutatja a két legközelebbit. Keskeny ösvények visznek a romokhoz, a
+természeti csodákhoz és a mobtanyákhoz (`content/sites.def`). **Meredek hegyoldalra nem
+lehet felfutni** (`source/slope.c`): visszacsúszol, az ugrás sem segít, az út felvisz.
+
+**Fogadók és repülőjárat [ELDÖNTVE]:** az utak mentén 56 fogadó áll, tűzzel, itallal és a
+vidék szintjéhez illő bolttal. Minden településen reptetőmester vár: garasért elvisz egy
+madár a már felfedezett településekre, ha a történet odaenged. Másik világba nem megy
+(`source/rests.c` a szabály, `source/wayhouse.c` a játékos oldala).
+
+**Sötét tájak [KIPRÓBÁLÁS ALATT]:** Az Éjerdőben
 nincs nappal, a Lángtorok vulkán, a Feketejégen befagyott flotta áll. Saját
 lényeik, településük és fényük van.
 
@@ -485,7 +513,7 @@ Túlfüstbe visz, ahová minden kifújt füst felszáll. A Parázskapu a Hamutá
 ahol a világ összes csikkét elnyomták.
 
 **Dél, Alvilág, Tengerfenék [KIPRÓBÁLÁS ALATT]:** az Aranyerdő, a Szomjas-sivatag
-és a Pöfetegdzsungel a sötét tájaktól délre van. Az Alvilág minden földrész alatt
+és a Pöfetegdzsungel a kontinensek távolabbi felén van. Az Alvilág minden földrész alatt
 összeér, a Tengerfenék tavi és tengeri örvényeken át nyílik.
 
 **[KIPRÓBÁLÁS ALATT]** A térkép a járható úton vezet (`source/route.c`): a céltól
@@ -497,9 +525,9 @@ A próbák idejére minden nyitva van (`source/story.c`). Új
 tartalomnál is ez az alapelv. A csapatból a legelőrébb járó számít, és visszafelé
 minden kapu nyitva van. A főszál tizennégy feladat.
 
-Felépítés **[ELDÖNTVE]**: folyamatos világ, menet közben töltve. 8x8 mezős kész
-darabokból áll (`content/pieces.def`, `content/world.def`), és mindig csak a
-játékos környéke van kibontva. A dungeonök külön terek lehetnek.
+Felépítés **[ELDÖNTVE]**: folyamatos világ, menet közben számolva, mindig csak a
+játékos környéke van kibontva. A kézzel rajzolt helyek (`content/pieces.def`,
+`content/world.def`) a kontinenseken szétosztva állnak, köztük a vadont a gép növeszti. A dungeonök külön terek lehetnek.
 
 Dungeonök **[ELDÖNTVE]**: elhagyott koboldbánya, izzó gombabarlang, sötét
 kripta, lávás mélység.
@@ -659,8 +687,23 @@ A garantált fegyverfejlődés csak az aréna tesztbeállítása.
 
 ## Közös 3D világpróba [JAVASLAT]
 
-A világ egyetlen 480×384 mezős rács (`source/regions.h`): az otthoni három
-kontinens 304×320 mező, mellette a két 160×152-es portálvilág, a kültér alatt
-tizenöt szoba és kilenc csarnok. A helyek rajza a `content/places.def`, a tájaké a
+A világ egyetlen 4032×2304 mezős kültéri rács (`source/regions.h`), alatta a szobák és a
+csarnokok. Rétegei:
+
+| Modul | Feladata |
+| --- | --- |
+| `shape` | A földrészek és tájak alakja |
+| `drawing`, `plan` | A kézi rajzok, és hogy hová kerülnek |
+| `ways`, `roads` | Utak, ösvények, folyók |
+| `land` | Egy mező talaja, magassága, tárgya |
+| `baked` | Az előre kiszámolt `data/world.bin`: világkép, lelőhelyek, táborok, pihenőhelyek |
+
+Egy mező kiszámolása a konzolon drága, ezért induláskor vagy képkockánként semmi nem
+járhatja be a világot: ami az egészből kell, azt a `tools/bake.c` számolja ki. **Ha a
+táj, a rajzok, a fajok vagy a helyszínek változnak, futtasd: `make bake`**, és commitold
+a `data/world.bin`-t. A `make test` szól, ha elmaradt. A kódban a rajz mezőit a
+`land_from_plan` váltja a világ mezőire.
+
+A helyek rajza a `content/places.def`, a tájaké a
 `content/world.def` és a `content/pieces.def`. A történeti kapuk működnek,
 a főszál állása a karakterrel mentődik. A tartalmi terv marad a vilag/ alatt.

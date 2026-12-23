@@ -68,7 +68,7 @@ rádióval vagy a kóddal van-e a baj.
 | `tools/preview/` | Képernyőképek a saját gépen, BlocksDS nélkül |
 | `graphics/` | PNG képek és `.grit` beállításaik |
 | `audio/` | A háttérzene, a `tools/make_music.py` írja |
-| `data/` | Egyéb bináris adatok (`.bin`) |
+| `data/` | `world.bin`: az előre kiszámolt világ, a `make bake` készíti |
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
@@ -227,7 +227,20 @@ Szomjas-sivatag (7) és a Pöfetegdzsungel (9).
 Füstkapu áll az Adósnegyedben és Lidércfalván, Parázskapu a Vulkánszájban és az
 Utolsó Tükörnél. A csapatból a legelőrébb járó játékos állása számít.
 
-A táborból keletre indulva az első keresztút után Alsókorty jön. A központi
+A világ három kontinens. Nyugaton Zöldhon, az Éjerdő, az Aranyerdő és a
+Pöfetegdzsungel, keleten Hamuföld, a Lángtorok és a Szomjas-sivatag, északon
+Fagyperem és a Feketejég. Maradj a széles úton, ha nyugalmat akarsz: a szörnyek a
+vadonban laknak, a nyúl, a szarvas és a többi békés állat pedig elfut előled.
+
+- **Meredek hegyoldalon** visszacsúszol. Keresd az utat vagy a hágót.
+- **Útjelző** áll a kereszteződésekben: a nyilak a két legközelebbi településre mutatnak.
+- **Fogadó** az utak mentén: állj a fogadós mellé, és nyomd meg az A gombot. A pihenés
+  ingyenes és teljesen meggyógyít, van ital és bolt is.
+- **Repülőjárat**: a települések reptetőmesterénél (kék madár mellett) az A gomb nyitja a
+  listát. Csak oda visz, ahol már jártál, és garasba kerül.
+- **Ha egyedül esel el**, a legközelebbi településen vagy fogadóban térsz magadhoz.
+
+Alsókortyban, a főtér közelében indulsz. A központi
 ház előtt érintsd meg a helyszín nevét a kör alakú térkép alatt. A fogadó
 déli falánál ugyanezzel a mozdulattal jössz ki. Északra a régi bánya
 bejárata nyílik a Harmadik Műszakba.
@@ -238,8 +251,7 @@ A térképen arany kapu jelzi az ajtókat, kék hajó a réveket, piros keret a 
 A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
 vedd át a kész feladat jutalmát. A haladás magától mentődik.
 
-Délen három földrész van: az Aranyerdő, a Szomjas-sivatag és a Pöfetegdzsungel.
-Alattuk és minden más földrész alatt az Alvilág húzódik: a hét barlangszáj mind
+Minden földrész alatt az Alvilág húzódik: a hét barlangszáj mind
 ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öblök négy
 örvénye a Tengerfenékre visz. Elrejtett ládák mindenhol vannak.
 

@@ -7,7 +7,7 @@
 
 typedef enum { FINE, RAIN, SNOW, SAND, ASH, GALE } Kind;
 
-enum { SPELL = 60 * 75, DROPS = 26 }; // Ennyi képkockánként dönt újra
+enum { SPELL = 60 * 75, DROPS = 48 }; // Ennyi képkockánként dönt újra
 static Kind kind;
 static int strength, clock_left, frame; // strength: 0-31
 static bool wanted;
@@ -53,17 +53,17 @@ rgb weather_tint(rgb color)
 
 void weather_draw(void)
 {
-    static const struct { rgb color; int8_t side; int16_t fall, tall; int8_t wide; uint8_t alpha; } looks[] = {
+    static const struct { rgb color; int8_t side; int16_t fall, tall, wide; uint8_t alpha; } looks[] = {
         { 0 },
-        { RGB15(22, 26, 31), 14, 600, 1700, 26, 15 },
-        { RGB15(31, 31, 31), 60, 120, 190, 110, 28 },
-        { RGB15(31, 26, 15), 127, 40, 90, 700, 13 },
+        { RGB15(22, 26, 31), 14, 600, 1900, 44, 20 },
+        { RGB15(31, 31, 31), 60, 120, 220, 130, 31 },
+        { RGB15(31, 26, 15), 127, 40, 110, 900, 17 },
         { RGB15(17, 13, 13), 30, 70, 170, 100, 28 },
         { RGB15(31, 19, 4), 110, 90, 130, 130, 31 },
     };
     if (!strength || kind == FINE)
         return;
-    const int box = FX(7); // Ekkora kocka ismétlődik a kobold körül
+    const int box = FX(4.5); // Ekkora kocka ismétlődik a kobold körül
     int count = DROPS * strength / 31 * (40 - load_ease()) / 40;
     glPolyFmt(POLY_ALPHA(looks[kind].alpha) | POLY_CULL_NONE | POLY_ID(60));
     gfx_glow(true);

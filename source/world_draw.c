@@ -617,11 +617,13 @@ static void meadow(const Chunk *chunk,int lx,int lz)
     if(!in_view(view,px,pz,FX(0.4)) || depth>FX(9)) return;
     glPushMatrix();
     gfx_translate(px,world_height(px,pz),pz);
-    plain_box(0,-3,0,6,9+(seed%7),5,4,TILE_LEAVES,g==GROUND_SNOW?RGB15(20,27,31):RGB15(23,31,15));
+    bool snowy=g==GROUND_SNOW;
+    int tile=snowy?TILE_SNOW_LEAVES:TILE_LEAVES;
+    plain_box(0,-3,0,6,9+(seed%7),5,4,tile,snowy?WHITE:RGB15(23,31,15));
     if(depth<FX(6))
     {
-        plain_box(5,-2,2,4,9,4,0,TILE_LEAVES,WHITE);
-        if(seed&4) plain_box(0,8+seed%7,0,3,4,3,23,TILE_PLAIN,seed&8?RGB15(31,16,24):RGB15(31,27,8));
+        plain_box(5,-2,2,4,9,4,0,tile,WHITE);
+        if(seed&4 && !snowy) plain_box(0,8+seed%7,0,3,4,3,23,TILE_PLAIN,seed&8?RGB15(31,16,24):RGB15(31,27,8));
     }
     glPopMatrix(1);
 }
