@@ -12,7 +12,6 @@
 #define REACH  5    // Ennyi tervrajzmezőre ér el egy szakasz hatása
 #define BENDS  5    // Egy ív ennyi egyenes szakaszból áll
 #define WAY_MAX  9000
-#define SEEN_MAX 60000 // A first 16 bites
 
 typedef struct
 {
@@ -21,9 +20,10 @@ typedef struct
     uint8_t rise0, rise1; // 1/8 mező
 } Way;
 
-static Way list[WAY_MAX];
-static uint16_t first[GRID_D * GRID_W + 1]; // Darabonként a seen tömb része
-static uint16_t seen[SEEN_MAX];
+// A nagy táblák a DSi 16 MB-jában, a halomban vannak: a program saját 3,5 MB-jába nem férnek.
+static Way *list;
+static uint16_t *seen;
+static int first[GRID_D * GRID_W + 1]; // Darabonként a seen tömb része
 static int count;
 
 typedef struct { int u, v; } Point; // 1/256 mező
@@ -55,7 +55,8 @@ static int links(int cx, int cz, int kind)
 
 // Minden darabban egy csomópont: az út a szomszédos csomópontok felezőpontjain megy
 // át, köztük a csomópont felé hajlik. Így sehol nincs benne törés.
-static struct { int16_t u, v; } nodes[WAY_KINDS][GRID_D][GRID_W]; // 1/32 mező
+typedef struct { int16_t u, v; } Knot; // 1/32 mező
+static Knot (*nodes)[GRID_D][GRID_W]; // Csak az építés idejére
 
 // Ahol az út a kézi rajz k oldalán kilép, a darab külső szélén.
 static Point gate(int cx, int cz, int k, int kind, int in)
@@ -193,8 +194,21 @@ static void piece(int cx, int cz, int kind, void (*place)(int, int, int, int, in
 
 void ways_init(void (*place)(int, int, int, int, int *, int *))
 {
-    static uint16_t fill[GRID_D * GRID_W];
+    free(list);
+    free(seen);
+    seen = NULL;
     count = 0;
+    memset(first, 0, sizeof(first));
+    list = malloc(WAY_MAX * sizeof(*list));
+    nodes = calloc(WAY_KINDS, sizeof(*nodes));
+    uint16_t *fill = calloc(GRID_D * GRID_W, sizeof(*fill));
+    if (!list || !nodes || !fill)
+    {
+        // Kevés a memória (DS mód): út nélkül is járható a világ.
+        free(nodes);
+        free(fill);
+        return;
+    }
     place_nodes(WAY_ROAD);
     place_nodes(WAY_TRAIL);
     place_nodes(WAY_RIVER);
@@ -203,7 +217,6 @@ void ways_init(void (*place)(int, int, int, int, int *, int *))
             for (int kind = 0; kind < WAY_KINDS; kind++)
                 piece(cx, cz, kind, place);
     // Kétszer megy végig: előbb számol, aztán tölt.
-    memset(first, 0, sizeof(first));
     for (int pass = 0; pass < 2; pass++)
     {
         for (int i = 0; i < count; i++)
@@ -218,7 +231,7 @@ void ways_init(void (*place)(int, int, int, int, int *, int *))
                     int c = z * GRID_W + x;
                     if (!pass)
                         first[c + 1]++;
-                    else if (first[c] + fill[c] < SEEN_MAX)
+                    else
                         seen[first[c] + fill[c]++] = i;
                 }
         }
@@ -226,9 +239,18 @@ void ways_init(void (*place)(int, int, int, int, int *, int *))
         {
             for (int c = 0; c < GRID_D * GRID_W; c++)
                 first[c + 1] += first[c];
-            memset(fill, 0, sizeof(fill));
+            seen = malloc((first[GRID_D * GRID_W] + 1) * sizeof(*seen));
+            if (!seen)
+            {
+                memset(first, 0, sizeof(first));
+                break;
+            }
         }
     }
+    free(nodes);
+    free(fill);
+    Way *fit = realloc(list, (count + 1) * sizeof(*list));
+    list = fit ? fit : list;
 }
 
 void ways_near(int u, int v, WayNear *out)
@@ -244,7 +266,7 @@ void ways_near(int u, int v, WayNear *out)
         return;
     int x = u * FINE / 256, z = v * FINE / 256;
     int32_t best[WAY_KINDS] = { 1 << 30, 1 << 30, 1 << 30 };
-    for (int i = first[cz * GRID_W + cx]; i < SEEN_MAX && i < first[cz * GRID_W + cx + 1]; i++)
+    for (int i = first[cz * GRID_W + cx]; i < first[cz * GRID_W + cx + 1]; i++)
     {
         const Way *w = &list[seen[i]];
         int px = x - w->x, pz = z - w->z, dot = px * w->dx + pz * w->dz, len = w->dx * w->dx + w->dz * w->dz, t = 0;

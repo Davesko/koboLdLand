@@ -41,7 +41,7 @@ int main(void)
     int tried = 0, climbed = 0, walked = 0, stuck = 0;
     for (int k = 0; k < 40000; k++)
     {
-        int cx = 60 + k * 7919 % (REGION_WIDTH - 120), cz = 60 + k * 104729 % (OUTDOOR_DEPTH - 120);
+        int cx = 60 + k * 7919 % (REGION_WIDTH - 120), cz = 60 + (int)(k * 104729u % (OUTDOOR_DEPTH - 120));
         // Olyan fal lába, ami legalább öt mezőn át meredek.
         int32_t low = land_height(cx, cz), up = land_height(cx + 6, cz) - low;
         bool wall = up > FX(6);
@@ -62,7 +62,7 @@ int main(void)
     // Sík és lankás helyen nem akad el.
     for (int k = 0; k < 20000 && walked < 60; k++)
     {
-        int cx = 60 + k * 7919 % (REGION_WIDTH - 120), cz = 60 + k * 104729 % (OUTDOOR_DEPTH - 120);
+        int cx = 60 + k * 7919 % (REGION_WIDTH - 120), cz = 60 + (int)(k * 104729u % (OUTDOOR_DEPTH - 120));
         bool paved = true;
         for (int i = 0; i <= 6 && paved; i++)
             paved = land_road(cx + i, cz) <= 1;

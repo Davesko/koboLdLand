@@ -225,8 +225,8 @@ static void put(int ox, int oz, int w, int h, int at)
         for (int a = 0; a < w; a++)
         {
             int cell = at + b * GRID_W + a, from = (oz + b) * DRAWING_W + ox + a;
-            (&origin[0][0])[cell] = from;
-            (&region[0][0])[cell] = field_at(ox, oz); // Az egész rajz egy tájhoz tartozik
+            origin[cell / GRID_W][cell % GRID_W] = from;
+            region[cell / GRID_W][cell % GRID_W] = field_at(ox, oz); // Az egész rajz egy tájhoz tartozik
             moved[from] = cell;
         }
 }
@@ -270,13 +270,13 @@ static void settle_drawings(void)
             if (special || has_gate(ox, oz))
             {
                 put(ox, oz, 1, 1, at);
-                (&site_of[0][0])[at] = PLAN_SITE;
+                site_of[at / GRID_W][at % GRID_W] = PLAN_SITE;
                 used[land][(int)letter]++;
             }
             else
             {
                 moved[from] = at;
-                (&kinds[0][0])[at] |= KEPT;
+                kinds[at / GRID_W][at % GRID_W] |= KEPT;
             }
         }
 }
@@ -590,7 +590,7 @@ static void find_kin(void)
         }
     for (int from = 0; from < DRAWING_D * DRAWING_W; from++)
         if (moved[from] != NONE)
-            (&kin[0][0])[moved[from]] = from;
+            kin[moved[from] / GRID_W][moved[from] % GRID_W] = from;
     for (int cz = 0; cz < GRID_D; cz++)
         for (int cx = 0; cx < GRID_W; cx++)
         {
