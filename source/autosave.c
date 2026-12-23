@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "chart.h"
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "den_ui.h"
@@ -68,6 +69,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     dialog_remember(last.heard);
     town_remember(last.secrets);
     panel_track(last.tracked);
+    chart_hide(last.map_hidden);
     stable_init();
     stable_mine = (Stable){ last.mounts, last.pets, last.mount, last.pet };
     if (!last.world && last.x > 0)
@@ -114,6 +116,7 @@ static void snapshot(const Hero *h)
     now.bag_size = h->bag_size;
     now.secrets = town_memory();
     now.tracked = panel_tracked();
+    now.map_hidden = chart_hidden();
     now.heard = dialog_memory();
     now.craft = craft_mine;
     memcpy(now.junk, pocket_mine, sizeof(now.junk));

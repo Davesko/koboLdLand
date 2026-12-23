@@ -583,7 +583,7 @@ void creature_update(const HostPacket *view)
         {
             // Guggol, aztán egy ívben odaér. Végig oda néz.
             if (fx_length(dx, dz) > 200)
-                spots[i].yaw += (int16_t)(fx_heading(dx, dz) - spots[i].yaw) / 4;
+                spots[i].yaw += fx_turn(spots[i].yaw, fx_heading(dx, dz)) / 4;
             if (m->warning <= LEAP_FLIGHT)
             {
                 spots[i].x += dx / m->warning;
@@ -624,7 +624,7 @@ void creature_update(const HostPacket *view)
             wanted = 0; // Alszik, délnek fordulva
         else if (dx > 200 || dx < -200 || dz > 200 || dz < -200)
             wanted = fx_heading(dx, dz);
-        spots[i].yaw += (int16_t)(wanted - spots[i].yaw) / 8;
+        spots[i].yaw += fx_turn(spots[i].yaw, wanted) / 8;
     }
 }
 

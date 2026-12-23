@@ -184,7 +184,7 @@ DEPS		:= $(OBJS:.o=.d)
 # tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
 # könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
 # gyorsítótárban.
-ARM_MODULES	:= baked camera camps drawing effects fx gfx ground land minimap nodes panel plan roads route shape slope ui ways world world_draw
+ARM_MODULES	:= baked camera camps chart drawing effects fx gfx ground land minimap nodes panel plan roads route shape slope ui voice ways world world_draw
 
 $(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
 
@@ -288,7 +288,7 @@ test:
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
@@ -333,6 +333,33 @@ test-bestiary:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/bestiary_test tests/bestiary_test.c $(PARTY_C)
 	$(V)./build/bestiary_test
+
+test: test-camera
+.PHONY: test-camera
+test-camera:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+		-Itests/stub -Isource -Icontent \
+		-o build/camera_test tests/camera_test.c source/fx.c -lm
+	$(V)./build/camera_test
+
+test: test-folk
+.PHONY: test-folk
+test-folk:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+		-Itests/stub -Isource -Icontent \
+		-o build/folk_test tests/folk_test.c source/folk.c source/fx.c -lm
+	$(V)./build/folk_test
+
+test: test-chart
+.PHONY: test-chart
+test-chart:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
+		-o build/chart_test tests/chart_test.c source/town.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/talk.c $(PARTY_C)
+	$(V)./build/chart_test
 
 test: test-ink
 .PHONY: test-ink

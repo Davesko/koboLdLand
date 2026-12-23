@@ -10,6 +10,7 @@
 #include "gfx.h"
 #include "land.h"
 #include "market.h"
+#include "nameplate.h"
 #include "net.h"
 #include "net_party.h"
 #include "packs.h"
@@ -215,6 +216,8 @@ void wayhouse_draw(int32_t x, int32_t z, int frame)
                 .skin = at * 5 % 6, .coat = at % 4, .body = bodies[at % 4],
                 .head = r->town >= 0 ? ITEM_LEATHER_HEAD : 0, .line = -1, .trade = TRADE_SHOP, .secret = -1 };
     town_draw_one(&who, px, pz, x, z, frame);
+    nameplate_add(r->town < 0 ? "Fogadós" : "Reptetőmester", r->town < 0 ? "Pihenés, bolt" : "Repülőjárat", px,
+                  world_height(px, pz) + FX(1.65), pz, RGB15(31, 30, 25), RGB15(14, 27, 31), ICON_SHOP, rest_near(x >> 12, z >> 12, REST_REACH) == at);
     // A reptetőmester mellett ott vár a madár.
     if (r->town >= 0 && !flying)
         beast_draw(PET_BYTE(MOUNT_ROC, 0), px + FX(1.9), world_height(px + FX(1.9), pz - FX(0.8)), pz - FX(0.8), 2000, 0, 0, false, frame);

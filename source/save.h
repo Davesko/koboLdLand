@@ -41,7 +41,8 @@ typedef struct
     uint8_t mounts, pets;    // Hátasok és kísérők, bitenként egy azonosító
     uint8_t mount, pet;      // A kiválasztott, 0: nincs
     uint8_t style, world;    // LOOK_: a külsője eredete; melyik világ mezői a helyek, 0: a régi kicsi, 1: a három kontinens
-    uint8_t spare[2];
+    uint8_t spare;
+    uint8_t map_hidden; // A térkép szűrőjében kikapcsolt jelek bitjei, SEE_. 0: minden látszik
     KoboldLook look;
     PaintBox paint;          // Tégelyek és a festett holmik rajza
     uint8_t junk[JUNK_END];  // A limlomzseb

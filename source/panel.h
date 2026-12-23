@@ -6,7 +6,7 @@
 #include "hero.h"
 #include "town.h"
 
-void panel_zoom_drag(const Input *input);
+void panel_drag(const Input *input); // A nagy térkép húzása, képkockánként
 
 typedef enum
 {

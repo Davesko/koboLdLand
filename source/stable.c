@@ -124,7 +124,7 @@ void stable_follow(const Hero *hero, int slot, int pet)
     {
         walkers[slot].x += dx / 9;
         walkers[slot].z += dz / 9;
-        walkers[slot].yaw += (int16_t)(fx_heading(dx, dz) - walkers[slot].yaw) / 5;
+        walkers[slot].yaw += fx_turn(walkers[slot].yaw, fx_heading(dx, dz)) / 5;
         walkers[slot].stride += step * 6;
     }
     walkers[slot].moving = fx_clamp(walkers[slot].moving + (step ? 4 : -4), 0, 31);

@@ -419,6 +419,15 @@ változtatja meg, nem csak a számokat (`content/powers.def`).
 - Az elterült társ fekve látszik, fel is kapható, és arrébb vihető (`source/lug.c`).
   Aki viszi, lassabb, és nem tud ütni. Amíg viszik, a felsegítése áll, ezért
   biztonságos helyen le kell tenni.
+- **Nagy térkép** (`source/chart.c`): húzható, kétszeres lépésekben nagyítható, és
+  nyolcféle jel külön kapcsolható rajta (küldetés, bolt, mester, lakó, átjáró, dungeon,
+  csapat, esemény). A bent lévő lakók és társak a házuk ajtajánál látszanak, egy ház
+  egy jel. A nagyítás a hely méretéből számol, így nagyobb világon is jó. A tájak
+  nevét és közepét a `lands[]`, a világokat a `spots[]` adja: ha a világ nő, ezeket
+  kell átírni. A szűrő a mentésben a `map_hidden`, a kerek térkép is ezt nézi.
+- **Névtáblák és hangok** (`content/folk.def`, `source/nameplate.c`, `source/voice.c`):
+  minden lakónak egy sora van a nevével, a foglalkozásával és a hangjával. Új lakóhoz
+  új sor kell, a teszt szól, ha hiányzik. A társak fölött a nevük, kasztjuk és szintjük áll.
 - A térképekre a Toll gombbal rajzolni lehet, három színnel (`source/ink.c`). A rajz
   a karakterrel mentődik, a társak nem látják.
 - A Csapat fülön egy társhoz vagy haza lehet ugrani.
