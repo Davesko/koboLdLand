@@ -244,6 +244,20 @@ int ui_text(int x, int y, const char *text, int color, bool shadow)
     return x - start;
 }
 
+void ui_text_dots(const char *text, void (*dot)(int x, int y))
+{
+    int x = 0;
+    while (*text)
+    {
+        int glyph = next_glyph(&text);
+        for (int v = 0; v < GLYPH_H; v++)
+            for (int u = 0; u < glyph_width[glyph]; u++)
+                if (ui_sheet(glyph % 32 * GLYPH_W + u, SHEET_FONT + glyph / 32 * GLYPH_H + v) == GLYPH_INK)
+                    dot(x + u, v);
+        x += glyph_width[glyph] + 1;
+    }
+}
+
 int ui_text_width(const char *text)
 {
     int width = 0;

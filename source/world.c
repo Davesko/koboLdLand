@@ -314,7 +314,7 @@ int32_t world_downhill(int32_t x, int32_t z, int32_t *dx, int32_t *dz)
 static const int16_t radii[PROP_COUNT] = {
     [PROP_ELDER_TREE] = FX(0.55), [PROP_PINE] = FX(0.22), [PROP_BIRCH] = FX(0.16), [PROP_MANGROVE] = FX(0.3),
     [PROP_BOULDER] = FX(0.62), [PROP_CRAG] = FX(0.5), [PROP_LOG] = FX(0.3), [PROP_STUMP] = FX(0.24),
-    [PROP_WATERFALL] = FX(1.1), [PROP_ROCK_ARCH] = FX(0.4),
+    [PROP_WATERFALL] = FX(1.1), [PROP_SIGNPOST] = FX(0.12), [PROP_ROCK_ARCH] = FX(0.4),
     [PROP_TREE] = FX(0.25), [PROP_BIG_MUSHROOM] = FX(0.35), [PROP_ROCK] = FX(0.5),
     [PROP_HOUSE] = FX(1.4), [PROP_TENT] = FX(0.8), [PROP_CAMPFIRE] = FX(0.35),
     [PROP_DUMMY] = FX(0.3), [PROP_MINE] = FX(1.3), [PROP_BEACON] = FX(0.35),
@@ -376,7 +376,7 @@ static const struct { uint8_t w, h; } sizes[PROP_COUNT] = {
     [PROP_ICICLES] = { 22, 24 },
     // Ezek már eleve kinti méretben vannak megrajzolva.
     [PROP_ELDER_TREE] = { 32, 32 }, [PROP_PINE] = { 32, 34 }, [PROP_BIRCH] = { 32, 34 }, [PROP_MANGROVE] = { 32, 32 },
-    [PROP_BOULDER] = { 30, 30 }, [PROP_CRAG] = { 30, 34 }, [PROP_WATERFALL] = { 32, 32 }, [PROP_ROCK_ARCH] = { 32, 32 },
+    [PROP_BOULDER] = { 30, 30 }, [PROP_CRAG] = { 30, 34 }, [PROP_WATERFALL] = { 32, 32 }, [PROP_SIGNPOST] = { 26, 28 }, [PROP_ROCK_ARCH] = { 32, 32 },
 };
 
 int world_prop_width(PropId prop, int cell_z) { return indoor(cell_z) ? 16 : sizes[prop].w ? sizes[prop].w : 32; }

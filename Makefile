@@ -184,7 +184,7 @@ DEPS		:= $(OBJS:.o=.d)
 # tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
 # könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
 # gyorsítótárban.
-ARM_MODULES	:= baked camera camps drawing effects fx gfx ground land minimap nodes panel plan roads route shape ui ways world world_draw
+ARM_MODULES	:= baked camera camps drawing effects fx gfx ground land minimap nodes panel plan roads route shape slope ui ways world world_draw
 
 $(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
 
@@ -272,7 +272,7 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/live_test tests/live_test.c source/wire.c $(PARTY_C)
 	$(V)./build/live_test
-	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/wire.c $(PARTY_C)
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent -o build/flight_test tests/flight_test.c source/ride.c source/slope.c source/wire.c $(PARTY_C)
 	$(V)./build/flight_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
@@ -342,6 +342,15 @@ test-ink:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/ink_test tests/ink_test.c $(PARTY_C)
 	$(V)./build/ink_test
+
+test: test-slope
+.PHONY: test-slope
+test-slope:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/slope_test tests/slope_test.c source/slope.c source/regions.c $(WORLD_C) source/fx.c source/packs.c source/nodes.c $(RULES_C)
+	$(V)./build/slope_test
 
 # A repóban lévő data/world.bin a mostani tájhoz és fajokhoz készült-e.
 test: test-baked

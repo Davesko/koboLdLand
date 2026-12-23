@@ -11,6 +11,6 @@ bool landmark_draw(PropId prop, int x, int z, int seed, int frame, bool simple);
 
 // A Lánghajlék olyan nagy, hogy ennél messzebbről az égbolt modul rajzolja, a
 // látóhatárhoz kicsinyítve.
-#define CATHEDRAL_NEAR FX(20)
+#define CATHEDRAL_NEAR FX(27)
 
 #endif

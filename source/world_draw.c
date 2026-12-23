@@ -1,6 +1,7 @@
 #include "world_draw.h"
 
 #include "flora.h"
+#include "signs.h"
 #include "wilds.h"
 
 #include <nds.h>
@@ -457,7 +458,8 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
                         j?RGB15(12,27,24):RGB15(31,15,9));
             break;
         default:
-            if(!flora_draw(prop,seed,scenery,snowy,now,simple) && !wilds_draw(prop,x,z,seed,now,simple) && !landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
+            if(prop==PROP_SIGNPOST) signs_draw(x,z,simple);
+            else if(!flora_draw(prop,seed,scenery,snowy,now,simple) && !wilds_draw(prop,x,z,seed,now,simple) && !landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
             break;
     }
     glPopMatrix(1);

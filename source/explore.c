@@ -6,6 +6,7 @@
 #include "arena_creator.h"
 #include "beasts.h"
 #include "autosave.h"
+#include "banner.h"
 #include "boot.h"
 #include "calling.h"
 #include "campfire.h"
@@ -46,10 +47,13 @@
 #include "route.h"
 #include "stable.h"
 #include "tavern_ui.h"
+#include "signs.h"
 #include "sky.h"
 #include "world.h"
+#include "weather.h"
 #include "world_draw.h"
 #include "hero.h"
+#include "horizon.h"
 #include "music.h"
 #include "sfx.h"
 #include "spells.h"
@@ -875,6 +879,7 @@ static void draw(void)
     }
     world_draw_water(&shaken,frame);
     effects_draw();
+    weather_draw();
     if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); autosave_draw(); }
     glFlush(GL_WBUFFERING);
 }
@@ -1011,6 +1016,25 @@ static void draw_menu(const Input *input)
     ui_flush();
 }
 
+// Az útjelzőhöz érve az alsó képernyőre kiírja, merre mi van.
+static void read_sign(const Hero *h)
+{
+    static bool read;
+    if(frame%20 || indoor(h->z>>12)) return;
+    const char *text=signs_read(h->x,h->z);
+    if(text && !read) panel_notice(text);
+    read=text!=NULL;
+}
+
+// A láthatár és az időjárás a néző körül.
+static void scenery(void)
+{
+    const Hero *h=&heroes[local];
+    bool inside=indoor(h->z>>12);
+    weather_update(mood(h->x>>12,h->z>>12),inside);
+    if(!inside) horizon_update(h->x,h->y,h->z);
+}
+
 static void music(void)
 {
     static SongId place=SONG_NONE;
@@ -1070,8 +1094,12 @@ void explore_run(void)
             else if(quest_game_shown()) { quest_game_draw(); ui_flush(); }
             else panel_draw(heroes,NET_MAX_PLAYERS,local,camera.yaw);
             sky_update();
+            banner_place(heroes[local].x,heroes[local].z);
+            read_sign(&heroes[local]);
         }
-        else draw_menu(&input);
+        else { draw_menu(&input); banner_hide(); }
+        banner_update();
+        scenery();
         load_mark();
         effects_update(heroes[local].x,heroes[local].z,frame);
         draw();

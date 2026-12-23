@@ -119,38 +119,38 @@ static void emit_from_props(int32_t x, int32_t z, int frame)
             if (prop == PROP_CAMPFIRE)
             {
                 if (turn % 6 == 0)
-                    spawn((Particle){ px + spread(500), FX(0.3), pz + spread(500), 0, 45, 0,
+                    spawn((Particle){ px + spread(500), world_height(px, pz) + FX(0.35), pz + spread(500), 0, 45, 0,
                                       1500, -35, 28, 0, FLAME, WHITE });
                 if (turn % 14 == 0)
-                    smoke(px, FX(0.9), pz, RGB15(21, 26, 21), 900);
+                    smoke(px, world_height(px, pz) + FX(1), pz, RGB15(21, 26, 21), 900);
             }
             else if (prop == PROP_VENT && turn % 5 == 0)
             {
                 // Időnként kitör.
                 bool burst = (turn & 255) < 50;
-                spawn((Particle){ px + spread(400), FX(0.8), pz + spread(400), spread(20), burst ? 130 : 45,
+                spawn((Particle){ px + spread(400), world_height(px, pz) + FX(1.3), pz + spread(400), spread(20), burst ? 130 : 45,
                                   spread(20), burst ? 1500 : 800, 6, 40, 0, burst ? FLAME : SMOKE,
                                   burst ? WHITE : RGB15(20, 17, 17) });
             }
             else if (prop == PROP_HEARTH && turn % 9 == 0)
                 spawn((Particle){ px + spread(900), FX(0.35), pz + FX(0.3), 0, 40, 6, 900, -28, 26, 0, FLAME, WHITE });
             else if (prop == PROP_LAVAFALL && turn % 7 == 0)
-                spawn((Particle){ px + spread(1800), FX(0.3), pz + FX(0.4), spread(30), 90, 20, 240, -2, 40, 0,
+                spawn((Particle){ px + spread(1800), world_height(px, pz) + FX(0.3), pz + FX(0.4), spread(30), 90, 20, 240, -2, 40, 0,
                                   SPARK, RGB15(31, 17, 4) });
             else if (prop == PROP_BUTT && turn % 40 == 0)
-                smoke(px, world_height(px, pz) + FX(2.8), pz, RGB15(23, 22, 22), 700);
+                smoke(px, world_height(px, pz) + FX(5.6), pz, RGB15(23, 22, 22), 700);
             else if (prop == PROP_CATHEDRAL && turn % 18 == 0)
-                smoke(px + (frame & 16 ? FX(3.3) : -FX(3.3)), FX(8.5), pz + FX(2.8), RGB15(24, 22, 22), 1400);
+                smoke(px + (frame & 16 ? FX(6.6) : -FX(6.6)), world_height(px, pz) + FX(17), pz + FX(5.6), RGB15(24, 22, 22), 1800);
             else if (prop == PROP_TALL_HOUSE && turn % 32 == 0)
-                smoke(px + FX(0.7), FX(4), pz - FX(0.3), RGB15(22, 24, 25), 700);
+                smoke(px + FX(1.4), world_height(px, pz) + FX(8), pz - FX(0.6), RGB15(22, 24, 25), 700);
             else if ((prop == PROP_SMOKE_GATE || prop == PROP_EMBER_GATE) && turn % 6 == 0)
-                spawn((Particle){ px + spread(4000), world_height(px, pz) + FX(1.6) + spread(4000), pz, 0, 25, 30,
+                spawn((Particle){ px + spread(4000), world_height(px, pz) + FX(3.2) + spread(4000), pz, 0, 25, 30,
                                   260, -3, 60, 0, SPARK,
                                   prop == PROP_EMBER_GATE ? RGB15(31, 16, 4) : RGB15(22, 15, 31) });
             else if (prop == PROP_HOUSE && turn % 24 == 0)
-                smoke(px + FX(0.62), FX(2.4), pz - FX(0.37), RGB15(22, 24, 25), 700);
+                smoke(px + FX(1.24), world_height(px, pz) + FX(4.8), pz - FX(0.74), RGB15(22, 24, 25), 700);
             else if (prop == PROP_BIG_MUSHROOM && turn % 40 == 0)
-                spawn((Particle){ px + spread(3000), world_height(px, pz) + FX(1.2),
+                spawn((Particle){ px + spread(3000), world_height(px, pz) + FX(2.5),
                                   pz + spread(3000), spread(10), 10, spread(10), 300, 0, 80, 0,
                                   SPARK, RGB15(14, 31, 26) });
         }

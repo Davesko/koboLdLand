@@ -457,7 +457,10 @@ LandCell land_cell(int x, int z)
     int road = s.ways.far[WAY_ROAD];
     if (road >= 900 && road < 1156 && (x * 5 + z * 3) % 13 == 0 && plan_hash(x / 9, z / 9) % 4 == 0)
     {
-        out.prop = PROP_LAMP;
+        // Lámpás helyett néhol útjelző, kereszteződésben gyakran.
+        int ways = plan_roads(u >> 11, v >> 11);
+        bool cross = (ways & 1) + (ways >> 1 & 1) + (ways >> 2 & 1) + (ways >> 3 & 1) > 2;
+        out.prop = plan_hash(x / 9 + 5, z / 9) % (cross ? 2 : 7) == 0 ? PROP_SIGNPOST : PROP_LAMP;
         return out;
     }
     if (s.ways.far[WAY_TRAIL] < road)

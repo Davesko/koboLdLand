@@ -5,6 +5,7 @@
 #include "effects.h"
 #include "pets.h"
 #include "regions.h"
+#include "slope.h"
 #include "world.h"
 
 #define WALK    340         // A gyalogos futás, ehhez mér a hátas sebessége
@@ -124,6 +125,7 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
         hero->yaw += (int16_t)(camera->yaw + fx_heading(-right, forward) - hero->yaw) / 5;
 
     // Kis lépésekben, hogy gyorsan se menjen át a falon.
+    int32_t from_x = hero->x, from_z = hero->z;
     int steps = hero->gallop / 400 + 1;
     for (int i = 0; i < steps; i++)
     {
@@ -134,6 +136,8 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
         else
             world_push_out(&hero->x, &hero->z, BODY);
     }
+    if (!hero->aloft && hero->y > FLOATS + FX(0.1) && slope_hold(&hero->x, &hero->z, from_x, from_z, hero->y))
+        hero->gallop = hero->gallop * 7 / 8;
     pose->stride += hero->gallop * 3;
     pose->moving = fx_clamp(hero->gallop / 16, 0, 31);
 
