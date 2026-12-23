@@ -22,6 +22,8 @@ static int haze_amount;
 static int32_t right_x, right_z;
 static int32_t eye_x, eye_z, eye_sin, eye_cos;
 
+int32_t gfx_sight = GFX_FAR;
+
 bool gfx_init(void)
 {
     glInit();
@@ -103,7 +105,7 @@ bool gfx_visible(int32_t x, int32_t z, int32_t margin)
     if (side < 0)
         side = -side;
     // Vízszintesen kb. 71 fok látszik.
-    return depth > -margin && depth < GFX_FAR + margin && side < fx_mul(depth, FX(0.73)) + margin * 5 / 4;
+    return depth > -margin && depth < gfx_sight + margin && side < fx_mul(depth, FX(0.73)) + margin * 5 / 4;
 }
 
 // --- Feliratok ---------------------------------------------------------------

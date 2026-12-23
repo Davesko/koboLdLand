@@ -250,13 +250,16 @@ static void dead_tree(int x, int z, int seed, bool simple)
     }
 }
 
-static void eye_flower(int seed, int frame)
+static void eye_flower(int seed, int frame, bool simple)
 {
     // Néha pislog.
     bool shut = ((frame + seed * 23) & 255) < 9;
     part(0, 0, 0, 2, 22, 2, 28, TILE_STEM, RGB15(12, 24, 14));
-    part(0, 1, 0, 11, 4, 11, 10, TILE_LEAVES, RGB15(14, 24, 20));
+    if (!simple)
+        part(0, 1, 0, 11, 4, 11, 10, TILE_LEAVES, RGB15(14, 24, 20));
     part(0, 20, 0, 9, 11, 7, 26, TILE_CAP, seed & 1 ? RGB15(27, 12, 31) : RGB15(12, 22, 31));
+    if (simple)
+        return;
     lit(0, 22, 7, 6, shut ? 1 : 7, 1, 32, TILE_PLAIN, RGB15(31, 31, 24));
     if (!shut)
         lit(0, 23, 8, 2, 5, 1, 32, TILE_PLAIN, RGB15(4, 2, 6));
@@ -539,7 +542,7 @@ bool landmark_draw(PropId prop, int x, int z, int seed, int frame, bool simple)
         case PROP_WINDMILL: windmill(frame); break;
         case PROP_CRANE: crane(seed); break;
         case PROP_DEAD_TREE: dead_tree(x, z, seed, simple); break;
-        case PROP_EYE_FLOWER: eye_flower(seed, frame); break;
+        case PROP_EYE_FLOWER: eye_flower(seed, frame, simple); break;
         case PROP_RIBS: ribs(seed); break;
         case PROP_SPIRE: spire(seed, simple); break;
         case PROP_VENT:

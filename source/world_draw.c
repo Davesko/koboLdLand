@@ -16,24 +16,34 @@
 #include "world.h"
 #include "regions.h"
 
-#define COARSE     FX(11) // Innen 2x2 egyforma mező egyetlen lap
+#define COARSE     FX(12) // Innen 2x2 egyforma mező egyetlen lap
 #define MERGED     FX(18) // Innen a különbözők is
 #define BROAD      FX(27) // Innen 4x4 mező egyetlen lap
-#define SIMPLE     (FX(11) + rich * FX(0.4))   // Innen a tárgyak egyszerűbb alakja kell
-#define TINY       (FX(13) + rich * FX(0.6))   // Az apróság innen nem látszik
-#define TUFTS      (FX(8) + rich * FX(0.45))   // A fűcsomó innen
-#define BUSY       1500   // Ennyi lap után a távoli tárgyak kimaradnak
-#define BUSY_LEAST 800    // Ugyanez, ha a gép nem bírja a tempót
+// Ami kint van, az egészen a ködig teljes méretben látszik: semmi nem tűnhet fel
+// vagy el a szemünk előtt. Csak az alakja lesz messziről egyszerűbb. Ha így sem fér
+// el a kép, a köd húzódik lassan közelebb, lásd gfx_sight.
+#define SIMPLE     (FX(9) + rich * FX(0.5))    // Innen a tárgyak egyszerűbb alakja kell
+#define FLAT       (FX(13) + rich * FX(0.35))  // Innen egy darab apró növényei egyetlen lista
+#define SPILL      1750   // Ennyi lapnál tele a kép: a ködben állók közül kimarad pár
+#define SHORTEST   FX(26) // Ennél közelebb nem jön a köd
 #define RICH       31
 
+static const Camera *view;
 static int32_t view_sin,view_cos;
 static int32_t view_far;
-static int busy;    // A mostani határ a kettő között
-static int most = BUSY; // Ennyi lapot bír most a hardver: a fele képen kívül is lehet
 static int rich;    // 0-31: a szabad helytől függően messzebbről is részletes minden
 static int now;     // Képkocka, a mozgó tárgyakhoz
+static bool spilled; // Az előző képbe nem fért bele minden
 static bool simple; // Távoli tárgy: csak a nagy formák kellenek
 static int32_t depth; // A legutóbb vizsgált pont távolsága előrefelé
+
+// Távolság a kamerától, gyökvonás nélkül, pár százalék hibával. Forgáskor nem
+// változik, ezért ami egyszer látszik, az a kép szélén is ugyanolyan marad.
+static inline int32_t away_from(int32_t x, int32_t z)
+{
+    int32_t dx = abs(x - view->x), dz = abs(z - view->z);
+    return dx > dz ? dx + dz * 3 / 8 : dz + dx * 3 / 8;
+}
 
 // A pont a látótérben van-e, margin sugarú körrel. Világkoordináta.
 ITCM_CODE static bool in_view(const Camera *camera, int32_t x, int32_t z, int32_t margin)
@@ -54,6 +64,10 @@ static int ground_tile(GroundId ground, int x, int z)
     {
         case GROUND_GRASS:
         {
+            // Kétszer két mezőnként egyforma: messziről egyetlen lap lesz belőlük,
+            // és közeledve sem cserélődik ki a minta.
+            x >>= 1;
+            z >>= 1;
             int pick = (x * 7 + z * 13 + x * z) & 15;
             return pick == 3 ? TILE_FLOWERS : pick & 1 ? TILE_GRASS2 : TILE_GRASS;
         }
@@ -527,15 +541,20 @@ static bool lively(PropId prop)
     }
 }
 
+// Ezek messziről mozdulatlanok, ott nekik is elég a kész lista.
+static bool rests_afar(PropId prop)
+{
+    return prop == PROP_EYE_FLOWER || prop == PROP_TRAP_FLOWER || prop == PROP_GLOW_SHROOM || prop == PROP_KELP;
+}
+
 void world_draw_prop(PropId prop, int x, int z)
 {
     draw_prop(prop, x, z, world_height(x * FX_ONE + FX_ONE / 2, z * FX_ONE + FX_ONE / 2), false);
 }
 
 #define SOLID (POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(3) | POLY_FOG)
-#define FADED (POLY_ALPHA(9) | POLY_CULL_BACK | POLY_ID(8) | POLY_FOG)
-
-static const Camera *view;
+#define VEIL  22 // Ennyivel áttetszőbb, ami eltakarná a karaktert
+#define FADED(veil) (POLY_ALPHA(31 - (veil)) | POLY_CULL_BACK | POLY_ID(8) | POLY_FOG)
 
 // Igaz, ha a tárgy a kamera és a karakter (a gazdapont) közé esik.
 static bool blocks_view(PropId prop, int x, int z)
@@ -577,6 +596,9 @@ typedef struct
     uint8_t cell, prop, kind; // cell: z * 8 + x
     bool big;                 // A nagy épület zsúfolt képen is marad
     uint16_t wide;            // Sugár a kiszűréshez, 1/16 mező
+    uint8_t last;             // Melyik képben látszott utoljára
+    uint8_t veil;             // Mennyire áttetsző
+    bool rough;               // A távoli alakja van kint
     int32_t y;
     GfxList looks[2];         // Közeli, távoli
 } Item;
@@ -585,7 +607,10 @@ typedef struct
 {
     int16_t cx, cz;
     bool ready;
-    uint8_t count, large; // Az első large darab messziről is látszik, a többi apróság
+    uint8_t count, solid; // Az első solid darab magában áll, a többi apró növény
+    bool flat;            // Az apró növények most egyetlen közös listából látszanak
+    int16_t flat_yaw;     // Erre néznek benne
+    GfxList flats;
     GfxList near[4][2];   // Negyedenként: teljes, összevont
     GfxList far[2];       // Az egész darab
     Item *items;
@@ -693,12 +718,13 @@ static void ground_list(const Chunk *chunk, GfxList *list, int part, int coarse)
         ground_part(chunk, part, coarse);
 }
 
-static void ground_chunk(const Chunk *chunk, Sketch *sketch, int32_t away)
+static void ground_chunk(const Chunk *chunk, Sketch *sketch)
 {
-    int32_t x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
+    int32_t away, x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
     scenery = chunk->mood;
     glPushMatrix();
     gfx_translate(x0, chunk->base, z0);
+    away = away_from(x0 + FX(4), z0 + FX(4));
     if (away > MERGED + FX(4))
     {
         int coarse = away > BROAD + FX(4) ? BROAD_GROUND : MERGED_GROUND;
@@ -708,19 +734,19 @@ static void ground_chunk(const Chunk *chunk, Sketch *sketch, int32_t away)
         for (int i = 0; i < 4; i++)
             if (in_view(view, x0 + (i & 1 ? FX(6) : FX(2)), z0 + (i & 2 ? FX(6) : FX(2)), FX(2.9)))
             {
-                int coarse = depth > COARSE + FX(1) ? PLAIN_GROUND : NEAR_GROUND;
+                int coarse = away_from(x0 + (i & 1 ? FX(6) : FX(2)), z0 + (i & 2 ? FX(6) : FX(2))) > COARSE + FX(1) ? PLAIN_GROUND : NEAR_GROUND;
                 ground_list(chunk, sketch ? &sketch->near[i][coarse] : NULL, i, coarse);
             }
     glPopMatrix(1);
 }
 
-static bool tiny(PropId prop)
+// Apró növény: messziről egyetlen lap is elég belőle, lásd flora_flat.
+static bool plant(PropId prop)
 {
     switch (prop)
     {
-        case PROP_MUSHROOM: case PROP_EYE_FLOWER: case PROP_BARREL: case PROP_CROP: case PROP_FENCE:
-        case PROP_FERN: case PROP_FLOWERS: case PROP_REEDS: case PROP_PEBBLES: case PROP_THORNS: case PROP_STUMP:
-        case PROP_CORAL: case PROP_TRAP_FLOWER: case PROP_GRAVE: case PROP_STOOL: case PROP_BOARD: case PROP_DUMMY: case PROP_CAMPFIRE:
+        case PROP_MUSHROOM: case PROP_CROP: case PROP_FERN: case PROP_FLOWERS: case PROP_REEDS:
+        case PROP_PEBBLES: case PROP_THORNS: case PROP_STUMP: case PROP_BUSH:
             return true;
         default:
             return false;
@@ -745,7 +771,7 @@ static void deck_shape(void)
 static unsigned tuft_seed(int x, int z) { return (unsigned)x * 2654435761u ^ (unsigned)z * 2246822519u; }
 static bool tuft_here(int ground, int x, int z)
 {
-    return (ground == GROUND_GRASS || ground == GROUND_MOSS || ground == GROUND_SNOW) && tuft_seed(x, z) >> 28 <= 5;
+    return (ground == GROUND_GRASS || ground == GROUND_MOSS || ground == GROUND_SNOW) && tuft_seed(x, z) >> 28 <= 2;
 }
 
 static void tuft_place(int x, int z, int32_t *px, int32_t *pz)
@@ -761,7 +787,8 @@ static void tuft_shape(unsigned seed, bool snowy)
     plain_box(0, -3, 0, 6, 9 + (seed % 7), 5, 4, tile, snowy ? WHITE : RGB15(23, 31, 15));
     if (simple)
         return;
-    plain_box(5, -2, 2, 4, 9, 4, 0, tile, WHITE);
+    plain_box(6, -2, 2, 4, 10, 4, 0, tile, WHITE);
+    plain_box(-6, -2, -2, 4, 7 + (seed >> 5) % 5, 4, 2, tile, snowy ? WHITE : RGB15(27, 31, 20));
     if (seed & 4 && !snowy)
         plain_box(0, 8 + seed % 7, 0, 3, 4, 3, 23, TILE_PLAIN, seed & 8 ? RGB15(31, 16, 24) : RGB15(31, 27, 8));
 }
@@ -776,7 +803,7 @@ static void item_shape(const Item *item, int x, int z, int ground)
         prop_shape(item->prop, x, z, ground == GROUND_SNOW);
 }
 
-// Összeszedi, mi áll a darabon. Előre a nagyok: messzebb a többit végig sem nézi.
+// Összeszedi, mi áll a darabon. Előre a nagyobbak, a végére az apró növények.
 static void sketch_items(Sketch *sketch, const Chunk *chunk)
 {
     for (int turn = 0; turn < 2; turn++)
@@ -804,7 +831,7 @@ static void sketch_items(Sketch *sketch, const Chunk *chunk)
                 item.y = world_height(px, pz);
                 sketch->items[sketch->count++] = item;
             }
-            if (blank || prop == PROP_SOLID || prop == PROP_CAVE_WALL || prop == PROP_CHEST || tiny(prop) != (turn == 1))
+            if (blank || prop == PROP_SOLID || prop == PROP_CAVE_WALL || prop == PROP_CHEST || plant(prop) != (turn == 1))
                 continue;
             item.kind = lively(prop) ? ITEM_LIVELY : ITEM_PROP;
             item.big = world_prop_half(prop) >= 2;
@@ -813,7 +840,7 @@ static void sketch_items(Sketch *sketch, const Chunk *chunk)
             sketch->items[sketch->count++] = item;
         }
         if (!turn)
-            sketch->large = sketch->count;
+            sketch->solid = sketch->count;
     }
 }
 
@@ -825,22 +852,23 @@ static void draw_item(const Chunk *chunk, Item *item)
         tuft_place(x, z, &px, &pz);
     if (!in_view(view, px, pz, item->wide << 8))
         return;
-    bool crowded = gfx_count > busy;
-    if (item->kind == ITEM_TUFT)
+    if (item->prop == PROP_CATHEDRAL && fx_length(px - gfx_origin[0], pz - gfx_origin[2]) > CATHEDRAL_NEAR)
+        return;
+    int32_t away = away_from(px, pz);
+    bool new = !sketches || item->last != (uint8_t)(now - 1); // A kép szélén jön be, vagy most fordultunk felé
+    item->last = now;
+    if (gfx_count > SPILL && away > SHORTEST - FX(6) && !item->big)
     {
-        if (depth > TUFTS || gfx_count > busy - 80)
-            return;
-        simple = depth > FX(6);
+        spilled = true;
+        return;
     }
-    else if (item->kind != ITEM_DECK)
-    {
-        if ((depth > TINY && tiny(item->prop)) || (crowded && depth > FX(9) && !item->big)
-            || (item->prop == PROP_CATHEDRAL && fx_length(px - gfx_origin[0], pz - gfx_origin[2]) > CATHEDRAL_NEAR))
-            return;
-        simple = depth > SIMPLE || (crowded && depth > FX(5));
-    }
+    // A két alak közt széles a sáv, hogy a határon ne váltogasson.
+    int32_t swap = item->kind == ITEM_TUFT ? FX(8) + rich * FX(0.25) : SIMPLE;
+    if (new || away > swap + FX(1.5) || away < swap - FX(1.5))
+        item->rough = away > swap;
+    simple = item->kind != ITEM_DECK && item->rough;
     int ground = chunk->ground[lz][lx];
-    GfxList *list = item->kind == ITEM_LIVELY || !sketches ? NULL : &item->looks[simple];
+    GfxList *list = !sketches || (item->kind == ITEM_LIVELY && !(simple && rests_afar(item->prop))) ? NULL : &item->looks[simple];
     if (list && stale(list))
     {
         list_begin();
@@ -848,9 +876,10 @@ static void draw_item(const Chunk *chunk, Item *item)
         list_end(list);
     }
     // Ami eltakarná a karaktert, az áttetsző.
-    bool faded = item->kind <= ITEM_LIVELY && blocks_view(item->prop, x, z);
-    if (faded)
-        glPolyFmt(FADED);
+    int veil = item->kind <= ITEM_LIVELY && blocks_view(item->prop, x, z) ? VEIL : 0;
+    item->veil = new ? veil : fx_clamp(veil, item->veil - 2, item->veil + 2);
+    if (item->veil)
+        glPolyFmt(FADED(item->veil));
     glPushMatrix();
     gfx_translate(px, item->y, pz);
     if (list && list_ready(list))
@@ -858,8 +887,74 @@ static void draw_item(const Chunk *chunk, Item *item)
     else
         item_shape(item, x, z, ground);
     glPopMatrix(1);
-    if (faded)
+    if (item->veil)
         glPolyFmt(SOLID);
+}
+
+// Egy darab összes apró növénye messziről: mind egy-egy lap, a kamera felé fordulva.
+static void flat_shape(const Chunk *chunk, const Sketch *sketch, int16_t yaw)
+{
+    int32_t s = sinLerp(yaw), c = cosLerp(yaw);
+    glBegin(GL_QUADS);
+    for (int i = sketch->solid; i < sketch->count; i++)
+    {
+        const Item *item = &sketch->items[i];
+        int lx = item->cell & 7, lz = item->cell >> 3, x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
+        int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
+        bool snowy = chunk->ground[lz][lx] == GROUND_SNOW;
+        Flat f = { 7, 6, 4, TILE_LEAVES, false, RGB15(23, 31, 15) };
+        if (item->kind == ITEM_TUFT)
+        {
+            unsigned seed = tuft_seed(x, z);
+            tuft_place(x, z, &px, &pz);
+            f.h += seed % 7;
+            if (snowy)
+            {
+                f.tile = TILE_SNOW_LEAVES;
+                f.color = WHITE;
+            }
+        }
+        else
+            flora_flat(item->prop, (x * 31 + z * 17) & 255, scenery, snowy, &f);
+        int mx = (px - chunk->cx * FX(8)) >> 1, mz = (pz - chunk->cz * FX(8)) >> 1, y = (item->y - chunk->base) >> 1;
+        if (y > FX(7))
+            y = FX(7);
+        int wide = f.w * UNIT, top = wide * f.top / 32;
+        const int side[4] = { -wide, wide, top, -top };
+        gfx_glow(f.glow);
+        gfx_color(f.color, 26);
+        for (int k = 0; k < 4; k++)
+        {
+            gfx_uv(f.tile, k == 1 || k == 2 ? 16 : 0, k < 2 ? 16 : 0);
+            glVertex3v16(mx + fx_mul(side[k], c), k < 2 ? y - 2 * UNIT : y + f.h * UNIT, mz - fx_mul(side[k], s));
+        }
+        gfx_count++;
+    }
+    glEnd();
+    gfx_glow(false);
+}
+
+static void flat_plants(const Chunk *chunk, Sketch *sketch)
+{
+    int32_t x0 = chunk->cx * FX(8), z0 = chunk->cz * FX(8);
+    int16_t yaw = fx_heading(view->x - x0 - FX(4), view->z - z0 - FX(4));
+    // Pár fok eltérés nem látszik, annyiért nem készül új.
+    if (abs(fx_turn(sketch->flat_yaw, yaw)) > 1500)
+        sketch->flats.at = 0;
+    if (stale(&sketch->flats))
+    {
+        sketch->flat_yaw = yaw;
+        list_begin();
+        flat_shape(chunk, sketch, yaw);
+        list_end(&sketch->flats);
+    }
+    glPushMatrix();
+    gfx_translate(x0, chunk->base, z0);
+    if (list_ready(&sketch->flats))
+        list_draw(&sketch->flats);
+    else
+        flat_shape(chunk, sketch, yaw);
+    glPopMatrix(1);
 }
 
 static bool rocky(const Chunk *chunk)
@@ -871,7 +966,7 @@ static bool rocky(const Chunk *chunk)
     return false;
 }
 
-static void prop_chunk(const Chunk *chunk, Sketch *sketch, int32_t away)
+static void prop_chunk(const Chunk *chunk, Sketch *sketch)
 {
     scenery = chunk->mood;
     if (rocky(chunk))
@@ -885,9 +980,15 @@ static void prop_chunk(const Chunk *chunk, Sketch *sketch, int32_t away)
     Sketch now_only = { .items = spare };
     if (!sketch)
         sketch_items(sketch = &now_only, chunk);
-    int count = away > TINY + FX(6) ? sketch->large : sketch->count;
+    int32_t away = away_from(chunk->cx * FX(8) + FX(4), chunk->cz * FX(8) + FX(4));
+    if (away > FLAT + FX(1.5) || away < FLAT - FX(1.5))
+        sketch->flat = away > FLAT;
+    bool flat = sketch->flat && sketch->count > sketch->solid && !indoor(chunk->cz * 8);
+    int count = flat ? sketch->solid : sketch->count;
     for (int i = 0; i < count; i++)
         draw_item(chunk, &sketch->items[i]);
+    if (flat)
+        flat_plants(chunk, sketch);
 }
 
 static int water_shift;
@@ -1022,7 +1123,7 @@ static void draw_walls(const Camera *camera,bool hall)
             gfx_box(&(Box){0,-4,0,wide,high,2,32,tile,tile,TILE_PLANKS},tint);
             gfx_box(&(Box){2-wide,0,3,hall?7:4,high-5,hall?7:4,hall?26:32,beam,beam,TILE_LOG},hall?tint:WHITE);
             bool church=!hall && (k==ROOM_CATHEDRAL || k==ROOM_FIRE_TEMPLE || k==ROOM_ICE_TEMPLE || k==ROOM_SAND_TEMPLE || k==ROOM_LOST_TEMPLE || k==ROOM_PALACE);
-            if(!hall && gfx_count<busy && !(i==2 && (j==1 || j==-1)))
+            if(!hall && !(i==2 && (j==1 || j==-1)))
             {
                 plain_box(0,16,3,wide,4,2,32,beam,WHITE);
                 if(!church && ((i+j+k)&1))
@@ -1063,21 +1164,28 @@ void world_draw(const Camera *camera)
     room=area_at(at_x,at_z);
     find_doors(at_x,at_z);
     now++;
-    view_far=GFX_FAR - FX(12)*load_ease()/31;
-    // Lassan bővül, gyorsan szűkül. Köztük széles a sáv, hogy ne villogjon.
-    int full=gfx_fullness();
-    if(full>94) most-=most>BUSY_LEAST?30:0;
-    else if(full<86 && most<BUSY) most+=4;
-    if(full>88 || load_ease()>4) rich-=rich>0;
-    else if(full<76 && !load_ease() && now%6==0) rich+=rich<RICH;
-    busy=most-(most-BUSY_LEAST)*load_ease()/31;
+    // Ha tele a kép vagy nem bírja a gép, előbb az alakok egyszerűsödnek, aztán a köd
+    // jön közelebb. Lassan, és köztük széles a sáv, hogy ne ingadozzon.
+    int full=gfx_fullness(), least=inside?GFX_FAR:SHORTEST;
+    if(full>93 || spilled || load_ease()>4)
+    {
+        if(rich>0) rich--;
+        else if(gfx_sight>least) gfx_sight-=FX(0.15);
+    }
+    else if(full<84 && !load_ease())
+    {
+        if(gfx_sight<GFX_FAR) gfx_sight+=FX(0.05);
+        else if(full<76 && now%6==0) rich+=rich<RICH;
+    }
+    spilled=false;
+    view_far=gfx_sight;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
     refresh=12-load_ease()/4;
     find_seen();
-    for(int i=0;i<seen_count;i++) ground_chunk(seen[i].chunk,seen[i].sketch,seen[i].depth);
+    for(int i=0;i<seen_count;i++) ground_chunk(seen[i].chunk,seen[i].sketch);
 
     glPolyFmt(SOLID);
-    for(int i=0;i<seen_count;i++) prop_chunk(seen[i].chunk,seen[i].sketch,seen[i].depth);
+    for(int i=0;i<seen_count;i++) prop_chunk(seen[i].chunk,seen[i].sketch);
     if(!inside)
     {
         for(int i=0;i<SKY_COUNT;i++)

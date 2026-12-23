@@ -279,13 +279,18 @@ static void colossus(bool simple)
     part(0, 110, 32, 15, 10, 15, 40, TILE_PLATE, RGB15(31, 25, 7));
 }
 
-static void trap_flower(int seed, int frame)
+static void trap_flower(int seed, int frame, bool simple)
 {
     // Lassan tátog.
     int open = 1400 + sinLerp((frame * 180 + seed * 700) & 32767) * 900 / FX_ONE;
     rgb jaw = seed & 1 ? RGB15(28, 7, 14) : RGB15(27, 13, 4);
     glRotateYi(seed * 128);
     part(0, -3, 0, 4, 38, 4, 26, TILE_LEAVES, RGB15(17, 28, 12));
+    if (simple)
+    {
+        part(0, 32, 10, 15, 18, 15, 24, TILE_CAP, jaw);
+        return;
+    }
     part(11, -2, 4, 11, 4, 6, 12, TILE_LEAVES, RGB15(20, 31, 14));
     part(-11, -2, -4, 11, 4, 6, 12, TILE_LEAVES, RGB15(20, 31, 14));
     raise(38);
@@ -353,7 +358,7 @@ bool wilds_draw(PropId prop, int x, int z, int seed, int frame, bool simple)
         case PROP_MUD_HOUSE: mud_house(seed, simple); break;
         case PROP_MENHIR: menhir(seed, x, z); break;
         case PROP_COLOSSUS: colossus(simple); break;
-        case PROP_TRAP_FLOWER: trap_flower(seed, frame); break;
+        case PROP_TRAP_FLOWER: trap_flower(seed, frame, simple); break;
         case PROP_CORAL: coral(seed, simple); break;
         case PROP_KELP: kelp(seed, frame, simple); break;
         default: return false;

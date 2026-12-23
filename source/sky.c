@@ -52,7 +52,7 @@ static int day_time;
 static void fog(void)
 {
     glFogShift(9);
-    glFogOffset((GFX_FAR - FX(17) - FX(12) * load_ease() / 31) * 4 >> 12);
+    glFogOffset((gfx_sight - FX(17)) * 4 >> 12);
     for (int i = 0; i < 32; i++)
         glFogDensity(i, i * 4);
     glFogDensity(31, 127);
