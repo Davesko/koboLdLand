@@ -89,6 +89,13 @@ használjátok, ezek adják a deszkafalat, a bronzkeretet és az árnyékos bet�
 
 ### Harc [JAVASLAT]
 
+**[ELDÖNTVE]** A fegyvert rendesen fogják, és a töltés minden fegyvernél látszik: a
+kobold felhúzza az íjat, a válla mögé emeli a kardot, két kézre kapja a pörölyt. A
+fegyver közben felizzik, a felvillanáskor fehér. A csapattársak töltése is látszik.
+A testtartások táblázata: `source/grip.c`, a modellek: `source/weapons.c`. Új
+fegyverfajtához mindkettőbe kell egy bejegyzés. Az egyedi fegyvereknek saját
+formájuk van.
+
 Valós idejű, mert a közös játék is az. A képességeknek töltési ideje és
 manaköltsége van. A karakter sok képességet tanul, de egyszerre négyet visz
 magával: ettől egyszerű kezelni, és ettől lesz mély.

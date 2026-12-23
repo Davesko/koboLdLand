@@ -613,7 +613,7 @@ static void update(Input input)
     world_stream(h->x,h->z,1);
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
-    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
+    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->pose.charge>4?POSE_CHARGE:0)|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
     flock_update(h,v,local);
     den_update(h,v,local);
     net_pets(h->mount,stable_mine.pet);
@@ -683,6 +683,9 @@ static void update(Input input)
             other->pose.moving=a->pose&31;
             other->pose.stride+=other->pose.moving*(other->mount?90:40);
             if(other->pose.attack) other->pose.attack--;
+            // A töltését csak jelzi, a képkockákat itt számoljuk.
+            if(a->pose&POSE_CHARGE) other->pose.wound=other->pose.charge=fx_clamp(other->pose.charge+1,5,HOLD_FRAMES+PERFECT_FRAMES);
+            else other->pose.charge=other->pose.charge>4?other->pose.charge-4:0; // Az ütése kicsit később ér ide
         }
         other->trip=v->craft.seats[i].trip;
         stable_follow(other,i,walking(i));

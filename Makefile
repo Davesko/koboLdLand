@@ -249,6 +249,9 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/look_test tests/look_test.c source/gear.c $(RULES_C)
 	$(V)./build/look_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itools/preview -Isource -Icontent \
+		-o build/grip_test tests/grip_test.c source/grip.c source/fx.c -lm
+	$(V)./build/grip_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/net_party_test tests/net_party_test.c source/wire.c $(PARTY_C)

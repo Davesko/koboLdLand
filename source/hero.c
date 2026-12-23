@@ -140,6 +140,7 @@ void hero_dash(Hero *hero, int32_t x, int32_t z, int frames, bool leap)
     hero->dash = frames;
     hero->dash_x = x;
     hero->dash_z = z;
+    hero->pose.wound = hero->pose.charge;
     hero->pose.roll = hero->pose.charge = 0;
     if (leap)
     {
@@ -187,6 +188,7 @@ static int attack(Hero *hero, const Input *input)
             hero->queued = true;
         else
             action = pose->charge < HOLD_FRAMES + PERFECT_FRAMES ? PERFECT : HEAVY;
+        pose->wound = pose->charge; // Az ütés innen folytatódik
         pose->charge = 0;
     }
     if (action < 0 && hero->queued && !hero->recover)

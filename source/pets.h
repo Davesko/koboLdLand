@@ -46,6 +46,7 @@ const MountDef *mount_def(int id); // NULL, ha nincs ilyen
 const PetDef *pet_def(int id);
 
 #define PET_BYTE(mount, pet) ((mount) << 4 | (pet))
+#define POSE_CHARGE 32 // Tölti az ütését: a többiek képernyőjén is látszik
 #define POSE_ALOFT 64 // A PlayerPacket.pose bitje: repül, nem érik el
 #define POSE_GROUP 128 // Dungeonben a csapatos főellenséget választotta, lásd trial.h
 
