@@ -82,7 +82,7 @@ static void test_xp(void)
     CHECK(progress_add_xp(&p, 1) == 1 && p.level == 2 && p.xp == 0);
     CHECK(progress_add_xp(&p, xp_to_next(2) + xp_to_next(3) + 7) == 2 && p.level == 4 && p.xp == 7);
     progress_add_xp(&p, 0xFFFFFFFF);
-    CHECK(p.level == LEVEL_MAX && p.xp == 0 && progress_skill_points(&p) == 26);
+    CHECK(p.level == LEVEL_MAX && p.xp == 0 && progress_skill_points(&p) == LEVEL_MAX);
     CHECK(progress_add_xp(&p, 1000) == 0 && p.xp == 0);
 
     const MobDef *slime = content_mob(MOB_SLIME);
@@ -289,21 +289,19 @@ static void test_skills(void)
     SkillBar bar = { 0 };
     SkillBook book = { 0 };
 
-    // Képességfa: kell a pont, a szint és az ág előző foka
-    enum { FIRST = 0, SECOND = 1, OTHER = 3 };
+    // Képességfa: a részletes próbája a talents_test.c-ben van
+    enum { FIRST = SPOT_S1, SECOND = SPOT_S2, OTHER = TREE_SPOTS + SPOT_S1 };
     // 1. szinten egy pont jár, és a kezdő kobold ezzel egy képességet kap
     skill_defaults(&book, &bar, &p);
     CHECK(bar.id[0] && !bar.id[1] && skill_points_left(&p, &book) == 0);
     bar = (SkillBar){ 0 };
     book = (SkillBook){ 0 };
-    CHECK(!skill_learn(&book, &p, SECOND) && !skill_learn(&book, &p, -1) && !skill_learn(&book, &p, SKILL_NODES));
+    CHECK(!skill_learn(&book, &p, SECOND) && !skill_learn(&book, &p, -1) && !skill_learn(&book, &p, TREE_NODES));
     CHECK(skill_learn(&book, &p, FIRST) && skill_points_left(&p, &book) == 0);
     CHECK(!skill_learn(&book, &p, FIRST));
     p.level = 50;
-    for (int i = 0; i < 4; i++)
-        CHECK(skill_learn(&book, &p, FIRST));
-    CHECK(!skill_learn(&book, &p, FIRST));
-    CHECK(skill_rank(&book, skill_at(CLASS_WARRIOR, FIRST)) == 5 && skill_points_left(&p, &book) == 21);
+    CHECK(skill_learn(&book, &p, FIRST) && skill_learn(&book, &p, FIRST) && !skill_learn(&book, &p, FIRST));
+    CHECK(skill_rank(&book, skill_at(CLASS_WARRIOR, 0)) == 3 && skill_points_left(&p, &book) == 47);
 
     // Gombok
     int cls = CLASS_WARRIOR;
@@ -318,9 +316,9 @@ static void test_skills(void)
     p.level = 10;
     SkillBar start;
     skill_defaults(&book, &start, &p);
-    for (int i = 0; i < SKILL_SLOTS; i++)
+    for (int i = 0; i < SKILL_BRANCHES; i++)
         CHECK(start.id[i]);
-    CHECK(skill_points_left(&p, &book) == 2);
+    CHECK(skill_points_left(&p, &book) == 7);
 
     // Mana és töltési idő
     Fighter me, mob;
@@ -421,13 +419,14 @@ static int boss_fight(Rng *rng, int class_id, bool use_skills, int *hp_pct)
     {
         Fighter me, mob;
         Stats mob_stats;
-        Progress p = { class_id, 10, 0 };
         SkillBar bar = { 0 };
         make_fighter(rng, class_id, 10, RARITY_FINE, &me);
         stats_for_mob(content_mob(MOB_MINE_BRUTE), 10, &mob_stats);
         fighter_init(&mob, &mob_stats, 10);
-        SkillBook book;
-        skill_defaults(&book, &bar, &p);
+        // 10 pontból ennyi telik: a fő ág két képessége és a másik kettő eleje
+        static const uint8_t known[SKILL_SLOTS] = { 0, 1, 3, 6 };
+        for (int k = 0; k < SKILL_SLOTS; k++)
+            bar.id[k] = skill_at(class_id, known[k])->id;
 
         int t = 0;
         for (; fighter_alive(&me) && fighter_alive(&mob) && t < 60 * 300; t++)

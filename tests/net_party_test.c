@@ -370,6 +370,13 @@ static void test_combat(void)
     begin(21);
     join(0, CLASS_MAGE, ITEM_STAFF, 0, 0);
     int m = quiet_mob();
+    // A Tűz ág három képessége a gombokon
+    static const uint8_t fire[] = { SPOT_S1, SPOT_S2, SPOT_S3 };
+    for (int k = 0; k < 3; k++)
+    {
+        tree_set(&party.books[0], fire[k], 1);
+        party.bars[0].id[k] = tree_skill(CLASS_MAGE, fire[k])->id;
+    }
 
     // Az időzítés számít: gyenge, nagy, tökéletes.
     int sum[3] = {0};
@@ -461,26 +468,29 @@ static void test_study(void)
     join(0, CLASS_WARRIOR, ITEM_SWORD, 70*16, 47*16);
     tick(1);
     NetReward *r = &v->rewards[0];
-    assert(r->bar[0] && r->bar[3] && r->rank[0] == 1);
-    press(0, LEARN+4); // Roham: a Pajzs ág második foka
-    assert(r->rank[4] == 1);
-    press(0, LEARN+6);
-    assert(r->rank[6] == 1);
-    press(0, LEARN+7);
-    assert(!r->rank[7]); // Elfogyott a pont
-    press(0, EQUIP + 0*SKILL_NODES + 4);
-    assert(r->bar[0] == SKILL_CHARGE);
+    #define RANK(node) tree_rank(&party.books[0], node)
+    enum { BASH = TREE_SPOTS + SPOT_S1, CHARGE = TREE_SPOTS + SPOT_S2, SUNDER = 2 * TREE_SPOTS + SPOT_S1 };
+    // A három ág első képessége megvan, hét pont szabad.
+    assert(r->bar[0] && r->bar[2] && !r->bar[3] && RANK(BASH) == 1);
+    press(0, LEARN+CHARGE);
+    assert(!RANK(CHARGE)); // Kevés pont van az ágban
+    for (int k = 0; k < 4; k++)
+        press(0, LEARN+SUNDER);
+    assert(RANK(SUNDER) == 3); // Teljes rang
+    for (int k = 0; k < 9; k++)
+        press(0, LEARN+2*TREE_SPOTS + (k < 3 ? SPOT_P1 : SPOT_P2));
+    assert(RANK(2*TREE_SPOTS+SPOT_P1) == 3 && RANK(2*TREE_SPOTS+SPOT_P2) == 2); // Elfogyott a pont
+    press(0, EQUIP + 0*SKILL_NODES + 6);
+    assert(r->bar[0] == SKILL_SUNDER);
     press(0, RESPEC);
-    assert(!r->bar[0] && !r->rank[0]);
-    press(0, LEARN+1);
-    assert(!r->rank[1]);
-    press(0, LEARN+6);
-    assert(r->rank[6] == 1 && r->bar[0] == SKILL_SUNDER);
+    assert(!r->bar[0] && !RANK(BASH));
+    press(0, LEARN+SUNDER);
+    assert(RANK(SUNDER) == 1 && r->bar[0] == SKILL_SUNDER);
     // Harcban nem lehet.
-    visit(reference_camp(), 30);
+    visit(camp_count()/2, 30);
     tick(5);
     press(0, RESPEC);
-    assert(r->rank[6] == 1);
+    assert(RANK(SUNDER) == 1);
 }
 
 static void test_wire(void)
@@ -669,7 +679,7 @@ int main(void)
         assert(in[0].weapon);
         int m=quiet_mob();
         party.bars[0].id[0]=s->id;
-        party.books[0].rank[skill_node(s)]=1;
+        for(int k=0;k<TREE_NODES;k++) if(tree_skill(s->class_id,k)==s) tree_set(&party.books[0],k,1);
         in[0].aim_x=in[0].x; in[0].aim_y=in[0].y;
         party.heroes[0].hp=1;
         int hp=party.enemy[m].hp, mana=party.heroes[0].mana;

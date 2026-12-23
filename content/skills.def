@@ -2,8 +2,9 @@
 //       töltési idő, mana %, sebzés %, gyógyítás %,
 //       hatás, hatás értéke, hatás ideje, ráépülés, ráépülés %)
 //
-// - Ág és fok: hely a képességfán, mindkettő 0-2. Egy fok csak az előző után
-//   tanulható meg.
+// - Ág és fok: hely a képességfán, mindkettő 0-2. A passzív helyek a
+//   talents.def-ben vannak.
+// - Szint: a legkorábbi, amikor megtanulható (1, 6, 15): ennyi pont kell az ágba.
 // - Célzás: ENEMY egy ellenség; ENEMY_AREA a célpont és a körülötte lévők;
 //   AROUND ellenségek körülöttem; GROUND a térképen kijelölt hely; SELF magam;
 //   ALLY egy társ vagy magam; PARTY a csapat, velem együtt.
@@ -17,66 +18,66 @@
 
 // Harcos: Pusztítás, Pajzs, Hadikürt
 SKILL(1,  HEAVY_STRIKE, "Eros csapas",   CLASS_WARRIOR, 1, 0, 0, ENEMY,      26,  0,  40,  15, 180, 0,  NONE,      0,  0,  STUN,   70)
-SKILL(3,  WHIRLWIND,    "Porges",        CLASS_WARRIOR, 4, 0, 1, AROUND,     0,   36, 80,  25, 130, 0,  NONE,      0,  0,  NONE,   0)
-SKILL(25, SKYBREAKER,   "Világhasító",   CLASS_WARRIOR, 8, 0, 2, GROUND,     88,  48, 240, 40, 300, 0,  NONE,      0,  0,  MARK,   100)
+SKILL(3,  WHIRLWIND,    "Porges",        CLASS_WARRIOR, 6, 0, 1, AROUND,     0,   36, 80,  25, 130, 0,  NONE,      0,  0,  NONE,   0)
+SKILL(25, SKYBREAKER,   "Világhasító",   CLASS_WARRIOR, 15, 0, 2, GROUND,     88,  48, 240, 40, 300, 0,  NONE,      0,  0,  MARK,   100)
 SKILL(2,  SHIELD_BASH,  "Pajzslokes",    CLASS_WARRIOR, 1, 1, 0, ENEMY,      26,  0,  100, 20, 80,  0,  STUN,      0,  15, NONE,   0)
-SKILL(26, CHARGE,       "Roham",         CLASS_WARRIOR, 4, 1, 1, ENEMY,      104, 0,  110, 15, 110, 0,  STUN,      0,  8,  NONE,   0)
-SKILL(27, IRON_WALL,    "Vasfal",        CLASS_WARRIOR, 8, 1, 2, PARTY,      0,   96, 300, 30, 0,   0,  GUARD,     45, 60, NONE,   0)
+SKILL(26, CHARGE,       "Roham",         CLASS_WARRIOR, 6, 1, 1, ENEMY,      104, 0,  110, 15, 110, 0,  STUN,      0,  8,  NONE,   0)
+SKILL(27, IRON_WALL,    "Vasfal",        CLASS_WARRIOR, 15, 1, 2, PARTY,      0,   96, 300, 30, 0,   0,  GUARD,     45, 60, NONE,   0)
 SKILL(28, SUNDER,       "Páncéltörő",    CLASS_WARRIOR, 1, 2, 0, ENEMY,      26,  0,  100, 15, 90,  0,  MARK,      25, 60, NONE,   0)
-SKILL(4,  BATTLE_CRY,   "Csatakialtas",  CLASS_WARRIOR, 4, 2, 1, PARTY,      0,   96, 300, 30, 0,   0,  ATTACK_UP, 20, 100, NONE,  0)
-SKILL(29, BANNER,       "Hadizászló",    CLASS_WARRIOR, 8, 2, 2, PARTY,      0,   96, 320, 35, 0,   0,  REGEN,     40, 80, NONE,   0)
+SKILL(4,  BATTLE_CRY,   "Csatakialtas",  CLASS_WARRIOR, 6, 2, 1, PARTY,      0,   96, 300, 30, 0,   0,  ATTACK_UP, 20, 100, NONE,  0)
+SKILL(29, BANNER,       "Hadizászló",    CLASS_WARRIOR, 15, 2, 2, PARTY,      0,   96, 320, 35, 0,   0,  REGEN,     40, 80, NONE,   0)
 
 // Vadász: Íjászat, Csapdák, Vadászat
 SKILL(5,  AIMED_SHOT,   "Celzott loves", CLASS_HUNTER,  1, 0, 0, ENEMY,      128, 0,  50,  15, 180, 0,  NONE,      0,  0,  MARK,   90)
-SKILL(30, PIERCE,       "Átütő lövés",   CLASS_HUNTER,  4, 0, 1, ENEMY_AREA, 128, 30, 90,  20, 150, 0,  NONE,      0,  0,  SLOW,   60)
-SKILL(8,  ARROW_RAIN,   "Nyilzapor",     CLASS_HUNTER,  8, 0, 2, GROUND,     128, 52, 240, 40, 260, 0,  NONE,      0,  0,  SLOW,   80)
+SKILL(30, PIERCE,       "Átütő lövés",   CLASS_HUNTER,  6, 0, 1, ENEMY_AREA, 128, 30, 90,  20, 150, 0,  NONE,      0,  0,  SLOW,   60)
+SKILL(8,  ARROW_RAIN,   "Nyilzapor",     CLASS_HUNTER,  15, 0, 2, GROUND,     128, 52, 240, 40, 260, 0,  NONE,      0,  0,  SLOW,   80)
 SKILL(7,  SNARE_TRAP,   "Csapda",        CLASS_HUNTER,  1, 1, 0, ENEMY_AREA, 96,  32, 110, 15, 60,  0,  SLOW,      50, 40, NONE,   0)
-SKILL(6,  POISON_ARROW, "Mergezett nyil", CLASS_HUNTER, 4, 1, 1, ENEMY,      128, 0,  100, 20, 50,  0,  POISON,    30, 60, NONE,   0)
-SKILL(31, POWDER_KEG,   "Puskaporos hordó", CLASS_HUNTER, 8, 1, 2, GROUND,   112, 48, 220, 35, 260, 0,  NONE,      0,  0,  POISON, 110)
+SKILL(6,  POISON_ARROW, "Mergezett nyil", CLASS_HUNTER, 6, 1, 1, ENEMY,      128, 0,  100, 20, 50,  0,  POISON,    30, 60, NONE,   0)
+SKILL(31, POWDER_KEG,   "Puskaporos hordó", CLASS_HUNTER, 15, 1, 2, GROUND,   112, 48, 220, 35, 260, 0,  NONE,      0,  0,  POISON, 110)
 SKILL(32, HUNT_MARK,    "Vadászjel",     CLASS_HUNTER,  1, 2, 0, ENEMY,      128, 0,  140, 10, 30,  0,  MARK,      30, 80, NONE,   0)
-SKILL(33, BACKSTEP,     "Hátraszökkenés", CLASS_HUNTER, 4, 2, 1, ENEMY,      128, 0,  90,  15, 110, 0,  SLOW,      40, 20, NONE,   0)
-SKILL(34, PACK_CALL,    "Falkaösztön",   CLASS_HUNTER,  8, 2, 2, PARTY,      0,   96, 300, 30, 0,   0,  ATTACK_UP, 25, 90, NONE,   0)
+SKILL(33, BACKSTEP,     "Hátraszökkenés", CLASS_HUNTER, 6, 2, 1, ENEMY,      128, 0,  90,  15, 110, 0,  SLOW,      40, 20, NONE,   0)
+SKILL(34, PACK_CALL,    "Falkaösztön",   CLASS_HUNTER,  15, 2, 2, PARTY,      0,   96, 300, 30, 0,   0,  ATTACK_UP, 25, 90, NONE,   0)
 
 // Mágus: Tűz, Jég, Arkán
 SKILL(9,  FIREBALL,     "Tuzgolyo",      CLASS_MAGE,    1, 0, 0, ENEMY_AREA, 112, 20, 40,  15, 150, 0,  NONE,      0,  0,  MARK,   60)
-SKILL(35, FLAME_WAVE,   "Lánghullám",    CLASS_MAGE,    4, 0, 1, AROUND,     0,   44, 100, 20, 110, 0,  POISON,    30, 40, NONE,   0)
-SKILL(12, METEOR,       "Meteor",        CLASS_MAGE,    8, 0, 2, GROUND,     120, 52, 220, 40, 290, 0,  NONE,      0,  0,  SLOW,   100)
+SKILL(35, FLAME_WAVE,   "Lánghullám",    CLASS_MAGE,    6, 0, 1, AROUND,     0,   44, 100, 20, 110, 0,  POISON,    30, 40, NONE,   0)
+SKILL(12, METEOR,       "Meteor",        CLASS_MAGE,    15, 0, 2, GROUND,     120, 52, 220, 40, 290, 0,  NONE,      0,  0,  SLOW,   100)
 SKILL(36, ICE_LANCE,    "Jéglándzsa",    CLASS_MAGE,    1, 1, 0, ENEMY,      120, 0,  50,  15, 130, 0,  NONE,      0,  0,  SLOW,   120)
-SKILL(10, FROST_NOVA,   "Fagygyuru",     CLASS_MAGE,    4, 1, 1, AROUND,     0,   44, 120, 20, 60,  0,  SLOW,      60, 40, NONE,   0)
-SKILL(37, BLIZZARD,     "Hóvihar",       CLASS_MAGE,    8, 1, 2, GROUND,     112, 56, 240, 35, 200, 0,  SLOW,      70, 50, NONE,   0)
+SKILL(10, FROST_NOVA,   "Fagygyuru",     CLASS_MAGE,    6, 1, 1, AROUND,     0,   44, 120, 20, 60,  0,  SLOW,      60, 40, NONE,   0)
+SKILL(37, BLIZZARD,     "Hóvihar",       CLASS_MAGE,    15, 1, 2, GROUND,     112, 56, 240, 35, 200, 0,  SLOW,      70, 50, NONE,   0)
 SKILL(38, ARCANE_MARK,  "Arkán bélyeg",  CLASS_MAGE,    1, 2, 0, ENEMY,      112, 0,  120, 10, 50,  0,  MARK,      30, 60, NONE,   0)
-SKILL(11, ARCANE_SHIELD, "Varazspajzs",  CLASS_MAGE,    4, 2, 1, SELF,       0,   0,  200, 20, 0,   0,  GUARD,     40, 60, NONE,   0)
-SKILL(39, VORTEX,       "Örvény",        CLASS_MAGE,    8, 2, 2, GROUND,     112, 64, 240, 40, 220, 0,  NONE,      0,  0,  MARK,   100)
+SKILL(11, ARCANE_SHIELD, "Varazspajzs",  CLASS_MAGE,    6, 2, 1, SELF,       0,   0,  200, 20, 0,   0,  GUARD,     40, 60, NONE,   0)
+SKILL(39, VORTEX,       "Örvény",        CLASS_MAGE,    15, 2, 2, GROUND,     112, 64, 240, 40, 220, 0,  NONE,      0,  0,  MARK,   100)
 
 // Sámán: Vihar, Víz, Ősök
 SKILL(13, LIGHTNING,    "Villamcsapas",  CLASS_SHAMAN,  1, 0, 0, ENEMY,      112, 0,  40,  15, 170, 0,  NONE,      0,  0,  NONE,   0)
-SKILL(40, CHAIN_BOLT,   "Láncvillám",    CLASS_SHAMAN,  4, 0, 1, ENEMY_AREA, 112, 60, 90,  20, 130, 0,  NONE,      0,  0,  POISON, 80)
-SKILL(41, STORM,        "Égiháború",     CLASS_SHAMAN,  8, 0, 2, GROUND,     112, 56, 240, 40, 270, 0,  STUN,      0,  10, NONE,   0)
+SKILL(40, CHAIN_BOLT,   "Láncvillám",    CLASS_SHAMAN,  6, 0, 1, ENEMY_AREA, 112, 60, 90,  20, 130, 0,  NONE,      0,  0,  POISON, 80)
+SKILL(41, STORM,        "Égiháború",     CLASS_SHAMAN,  15, 0, 2, GROUND,     112, 56, 240, 40, 270, 0,  STUN,      0,  10, NONE,   0)
 SKILL(14, HEAL,         "Gyogyitas",     CLASS_SHAMAN,  1, 1, 0, ALLY,       112, 0,  60,  25, 0,   200, NONE,     0,  0,  NONE,   0)
-SKILL(42, TIDE,         "Árhullám",      CLASS_SHAMAN,  4, 1, 1, AROUND,     0,   48, 110, 20, 90,  0,  SLOW,      50, 40, NONE,   0)
-SKILL(16, HEALING_RAIN, "Gyogyito eso",  CLASS_SHAMAN,  8, 1, 2, PARTY,      0,   96, 300, 40, 0,   0,  REGEN,     40, 60, NONE,   0)
+SKILL(42, TIDE,         "Árhullám",      CLASS_SHAMAN,  6, 1, 1, AROUND,     0,   48, 110, 20, 90,  0,  SLOW,      50, 40, NONE,   0)
+SKILL(16, HEALING_RAIN, "Gyogyito eso",  CLASS_SHAMAN,  15, 1, 2, PARTY,      0,   96, 300, 40, 0,   0,  REGEN,     40, 60, NONE,   0)
 SKILL(43, FIRE_TOTEM,   "Lángtotem",     CLASS_SHAMAN,  1, 2, 0, ENEMY_AREA, 104, 36, 120, 15, 60,  0,  POISON,    30, 60, NONE,   0)
-SKILL(15, STONE_SKIN,   "Kobor",         CLASS_SHAMAN,  4, 2, 1, PARTY,      0,   96, 250, 25, 0,   0,  GUARD,     20, 80, NONE,   0)
-SKILL(44, ANCESTORS,    "Ősök haragja",  CLASS_SHAMAN,  8, 2, 2, PARTY,      0,   96, 300, 35, 0,   0,  ATTACK_UP, 30, 90, NONE,   0)
+SKILL(15, STONE_SKIN,   "Kobor",         CLASS_SHAMAN,  6, 2, 1, PARTY,      0,   96, 250, 25, 0,   0,  GUARD,     20, 80, NONE,   0)
+SKILL(44, ANCESTORS,    "Ősök haragja",  CLASS_SHAMAN,  15, 2, 2, PARTY,      0,   96, 300, 35, 0,   0,  ATTACK_UP, 30, 90, NONE,   0)
 
 // Árnyékpenge: Méreg, Árnyék, Pengék
 SKILL(17, VENOM_EDGE,   "Meregpenge",    CLASS_ROGUE,   1, 0, 0, ENEMY,      26,  0,  50,  15, 110, 0,  POISON,    25, 40, NONE,   0)
-SKILL(45, TOXIC_CLOUD,  "Méregfelhő",    CLASS_ROGUE,   4, 0, 1, ENEMY_AREA, 88,  40, 120, 20, 50,  0,  POISON,    35, 60, NONE,   0)
-SKILL(20, FINISH,       "Kivegzes",      CLASS_ROGUE,   8, 0, 2, ENEMY,      28,  0,  120, 25, 260, 0,  NONE,      0,  0,  POISON, 110)
+SKILL(45, TOXIC_CLOUD,  "Méregfelhő",    CLASS_ROGUE,   6, 0, 1, ENEMY_AREA, 88,  40, 120, 20, 50,  0,  POISON,    35, 60, NONE,   0)
+SKILL(20, FINISH,       "Kivegzes",      CLASS_ROGUE,   15, 0, 2, ENEMY,      28,  0,  120, 25, 260, 0,  NONE,      0,  0,  POISON, 110)
 SKILL(46, SHADOWSTEP,   "Árnyéklépés",   CLASS_ROGUE,   1, 1, 0, ENEMY,      104, 0,  90,  15, 100, 0,  MARK,      20, 50, NONE,   0)
-SKILL(47, SMOKE_BOMB,   "Füstbomba",     CLASS_ROGUE,   4, 1, 1, AROUND,     0,   48, 130, 15, 50,  0,  SLOW,      60, 40, NONE,   0)
-SKILL(48, MIDNIGHT,     "Éjfél",         CLASS_ROGUE,   8, 1, 2, GROUND,     104, 48, 240, 40, 280, 0,  NONE,      0,  0,  MARK,   110)
+SKILL(47, SMOKE_BOMB,   "Füstbomba",     CLASS_ROGUE,   6, 1, 1, AROUND,     0,   48, 130, 15, 50,  0,  SLOW,      60, 40, NONE,   0)
+SKILL(48, MIDNIGHT,     "Éjfél",         CLASS_ROGUE,   15, 1, 2, GROUND,     104, 48, 240, 40, 280, 0,  NONE,      0,  0,  MARK,   110)
 SKILL(18, SAP,          "Leutes",        CLASS_ROGUE,   1, 2, 0, ENEMY,      26,  0,  80,  15, 75,  0,  STUN,      0,  12, NONE,   0)
-SKILL(19, FAN,          "Pengetanc",     CLASS_ROGUE,   4, 2, 1, AROUND,     0,   40, 90,  20, 130, 0,  NONE,      0,  0,  STUN,   80)
-SKILL(49, BLOODLUST,    "Vérszomj",      CLASS_ROGUE,   8, 2, 2, SELF,       0,   0,  240, 25, 0,   0,  ATTACK_UP, 45, 80, NONE,   0)
+SKILL(19, FAN,          "Pengetanc",     CLASS_ROGUE,   6, 2, 1, AROUND,     0,   40, 90,  20, 130, 0,  NONE,      0,  0,  STUN,   80)
+SKILL(49, BLOODLUST,    "Vérszomj",      CLASS_ROGUE,   15, 2, 2, SELF,       0,   0,  240, 25, 0,   0,  ATTACK_UP, 45, 80, NONE,   0)
 
 // Rúnavár: Rúna, Bástya, Föld
 SKILL(21, RUNE_BLOW,    "Runautes",      CLASS_WARDEN,  1, 0, 0, ENEMY,      28,  0,  40,  15, 155, 0,  SLOW,      30, 20, NONE,   0)
-SKILL(50, RUNE_MARK,    "Rúnabélyeg",    CLASS_WARDEN,  4, 0, 1, ENEMY,      72,  0,  130, 15, 80,  0,  MARK,      30, 80, NONE,   0)
-SKILL(51, RUNE_BURST,   "Rúnarobbanás",  CLASS_WARDEN,  8, 0, 2, GROUND,     96,  52, 220, 40, 280, 0,  NONE,      0,  0,  MARK,   110)
+SKILL(50, RUNE_MARK,    "Rúnabélyeg",    CLASS_WARDEN,  6, 0, 1, ENEMY,      72,  0,  130, 15, 80,  0,  MARK,      30, 80, NONE,   0)
+SKILL(51, RUNE_BURST,   "Rúnarobbanás",  CLASS_WARDEN,  15, 0, 2, GROUND,     96,  52, 220, 40, 280, 0,  NONE,      0,  0,  MARK,   110)
 SKILL(22, BASTION,      "Bastya",        CLASS_WARDEN,  1, 1, 0, SELF,       0,   0,  150, 15, 0,   0,  GUARD,     55, 50, NONE,   0)
-SKILL(52, ANCHOR,       "Horgony",       CLASS_WARDEN,  4, 1, 1, AROUND,     0,   76, 140, 15, 60,  0,  SLOW,      50, 40, NONE,   0)
-SKILL(24, OATH,         "Oresku",        CLASS_WARDEN,  8, 1, 2, PARTY,      0,   96, 240, 30, 0,   100, GUARD,    20, 50, NONE,   0)
+SKILL(52, ANCHOR,       "Horgony",       CLASS_WARDEN,  6, 1, 1, AROUND,     0,   76, 140, 15, 60,  0,  SLOW,      50, 40, NONE,   0)
+SKILL(24, OATH,         "Oresku",        CLASS_WARDEN,  15, 1, 2, PARTY,      0,   96, 240, 30, 0,   100, GUARD,    20, 50, NONE,   0)
 SKILL(53, STONE_THROW,  "Kőhajítás",     CLASS_WARDEN,  1, 2, 0, ENEMY,      104, 0,  50,  15, 130, 0,  NONE,      0,  0,  SLOW,   80)
-SKILL(23, QUAKE,        "Foldrenges",    CLASS_WARDEN,  4, 2, 1, AROUND,     0,   42, 120, 25, 95,  0,  STUN,      0,  15, NONE,   0)
-SKILL(54, LANDSLIDE,    "Hegyomlás",     CLASS_WARDEN,  8, 2, 2, GROUND,     96,  56, 240, 40, 260, 0,  STUN,      0,  12, NONE,   0)
+SKILL(23, QUAKE,        "Foldrenges",    CLASS_WARDEN,  6, 2, 1, AROUND,     0,   42, 120, 25, 95,  0,  STUN,      0,  15, NONE,   0)
+SKILL(54, LANDSLIDE,    "Hegyomlás",     CLASS_WARDEN,  15, 2, 2, GROUND,     96,  56, 240, 40, 260, 0,  STUN,      0,  12, NONE,   0)

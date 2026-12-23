@@ -145,7 +145,11 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
 - A négy képesség a térkép mellett érinthető. A szám a költség, töltéskor a
   hátralévő idő is látszik. Arany keret: a célponton most nagyobbat üt. A nagy
   varázslatnál a gomb után a térképen bökj oda, ahová szánod.
-- A Tudás fülön a képességfa: tanulás, fejlesztés, gombra tétel, újraosztás.
+- A Tudás fülön a képességfa. Szintenként egy pontot kapsz, a fülön zöld pötty
+  jelzi, ha van elkölthető. Ágonként három képesség és tíz passzív hely van,
+  köztük két elágazás, ahol csak az egyiket veheted fel. A 15. ponttal jön a nagy
+  képesség, és ez kijelöli a fő ágadat: csak az tölthető fel 30 pontig, a végén
+  egy mesterfokkal. A másik kettőbe legfeljebb 15-15 pont mehet. Az újraosztás ingyenes.
 - Balra lent a gyorsgomb: röviden érintve használja a rátett italt vagy eszközt,
   hosszan nyomva a készletet nyitja. Jobbra a társ jelzője.
 - A lakók mellett A vagy a szalag érintése nyitja a beszélgetést. Akinek jelenete

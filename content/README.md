@@ -11,6 +11,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `rarities.def` | Ritkaságok és esélyeik |
 | `mobs.def` | Mobok |
 | `skills.def` | Képességek |
+| `talents.def` | A képességfa passzív helyei |
 | `materials.def` | Mesterségek anyagai |
 | `goods.def` | Készíthető italok, ételek, bombák, eszközök, rúnák, kövek |
 | `recipes.def` | Receptek mesterség és szint szerint |
