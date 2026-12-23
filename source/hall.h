@@ -25,6 +25,7 @@ typedef enum
     BLOW_HALF,  // Át a másik térfélre
     BLOW_MARKS, // Mindenki alatt egy kör
     BLOW_SOAK,  // Álljatok bele, különben mindenkit elüt
+    BLOW_BELT,  // Csak a köztes gyűrű veszélyes
 } BlowId;
 
 // Távolságok: 16 egység egy mező.
@@ -49,6 +50,8 @@ typedef struct
 
 struct NetParty;
 
+int hall_boss(int index);
+int hall_index(int kind);
 int hall_goal(int hall, int wave);            // hall: 0-tól
 void hall_point(int goal, int i, int *x, int *z); // Eltérés a középtől
 int hall_present(const struct NetParty *party);   // Hányan vannak a csarnokban

@@ -68,6 +68,9 @@ static const Quest quests[LINES][STAGES]={
         KILL("Csendes estét","A spóramanók az ablak alatt szerenádoznak.","Győzz le 4 Spóramanót.",SPORE,4,60,108,900,80,GIFT_GEAR),
         KILL("Pontos könyvelés","A Fővámos a szomorúságot is megvámolta.","Győzd le a Fővámost.",TOLLMAN,1,68,108,1800,180,0),
         KILL("Diszkréció","A Gúnár mindent látott, és mindent leírt.","Győzd le a Gúnárt.",GANDER,1,44,140,2800,250,GIFT_UNIQUE),
+        KILL("Csendrendelet","Rudi harangja az Alvilágban kong.","Győzd le Kongót a Visszhangaknában.",ECHO,1,350,390,4800,350,GIFT_GEAR),
+        KILL("Ezüstleves","Lili kanalát is megette a szakács.","Győzd le Sómarót a Sókatlanban.",BRINE,1,394,403,6200,500,GIFT_UNIQUE),
+        KILL("A lopott csillag","Pál lencséje a mélybe mutat.","Öld meg Szilánkurat a Törött Égbolton.",PRISM,1,442,416,8500,750,GIFT_UNIQUE),
     },
     [LINE_GOOSE]={
         VISIT("Gá.","Gá.","Gá? (Valami tó. Talán.)",44,116,300,1,0),

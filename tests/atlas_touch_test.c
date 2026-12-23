@@ -22,4 +22,17 @@ int main(void){
        if(pin.set) assert(abs(chart_x(pin.x)-x)<=1 && abs(chart_y(pin.z)-y)<=1);
     }
  }
+
+ atlas_open=ATLAS_LOCAL;
+ chart_of=(Area){40,32,64,64};
+ chart_scale=512;
+ for(int k=ROOM_BELLS;k<=ROOM_PRISMS;k++){
+    const Passage *door=&gates[inner_gate(ROOM_LEFT(k)+7,ROOM_NORTH(k)+3)];
+    pin.set=false;
+    atlas_pin(NULL,chart_x(door->x)+1,chart_y(door->z));
+    assert(pin.set && pin.x==door->x && pin.z==door->z);
+    assert(room_index(near_gate(pin.x,pin.z)->tx,near_gate(pin.x,pin.z)->tz)==k);
+    atlas_pin(NULL,chart_x(door->x),chart_y(door->z));
+    assert(!pin.set);
+ }
 }

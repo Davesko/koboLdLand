@@ -129,6 +129,9 @@ static void draw_blow(const HallView *h, int boss_x, int boss_z, int left)
             area(x > 0 ? 0 : -edge, z > 0 ? 0 : -edge, x < 0 ? 0 : edge, z < 0 ? 0 : edge, 80, DANGER);
             break;
         }
+        case BLOW_BELT:
+            ring(boss_x,boss_z,40,88,80,DANGER);
+            break;
         case BLOW_MARKS:
             for (int i = 0; i < 3; i++)
             {
@@ -188,6 +191,30 @@ static void shape(int kind, rgb c, bool warning, int frame)
     rgb eye = warning ? WHITE : RGB15(31, 27, 6);
     switch (kind)
     {
+        case MOB_ECHO:
+            part(0,8,0,30,46,30,14,TILE_RIBS,c);
+            part(0,4,0,33,7,33,32,TILE_PLATE,RGB15(31,22,6));
+            part(0,53,0,7,12,7,26,TILE_GEM,eye);
+            eyes(8,28,24,3,eye);
+            break;
+        case MOB_BRINE:
+            part(0,5,0,26,32,21,20,TILE_SCALES,c);
+            for(int i=-1;i<=1;i+=2)
+            {
+                part(i*27,12+sway,10,10,27,9,10,TILE_ORE,dark);
+                part(i*14,28,0,8,25,9,0,TILE_GEM,WHITE);
+            }
+            eyes(7,22,19,3,eye);
+            break;
+        case MOB_PRISM:
+            part(0,14+sway,0,17,45,17,10,TILE_GEM,c);
+            for(int i=-1;i<=1;i+=2)
+            {
+                part(i*22,20-sway,0,9,56,8,0,TILE_GEM,dark);
+                part(i*32,16+sway,0,6,36,6,0,TILE_GEM,c);
+            }
+            eyes(5,34+sway,13,3,eye);
+            break;
         case MOB_MOTHER: // Óriás gomba, a kalapja alól néz
             part(0, 0, 0, 13, 32, 13, 24, TILE_STEM, c);
             part(0, 28, 0, 34 + sway, 24, 34 + sway, 10, TILE_CAP, c);
@@ -281,23 +308,24 @@ static const struct { rgb color; int size; } looks[HALL_COUNT] = {
     { RGB15(27, 15, 29), 150 }, { RGB15(27, 21, 20), 160 }, { RGB15(15, 26, 31), 150 },
     { RGB15(10, 25, 28), 165 }, { RGB15(29, 14, 7), 165 },  { RGB15(22, 18, 31), 170 },
     { RGB15(15, 28, 9), 175 },  { RGB15(30, 30, 29), 175 }, { RGB15(25, 9, 13), 235 },
+    { RGB15(31,20,7),180 }, { RGB15(12,31,24),195 }, { RGB15(25,13,31),210 },
 };
 
 static void scale(int kind)
 {
-    int size = FX_ONE * looks[kind - MOB_MOTHER].size / 100;
+    int size = FX_ONE * looks[hall_index(kind)].size / 100;
     glScalef32(size, size, size);
 }
 
 int hall_boss_height(int kind)
 {
-    static const uint8_t tops[HALL_COUNT] = { 56, 50, 70, 52, 58, 58, 46, 76, 84 };
-    return tops[kind - MOB_MOTHER] * looks[kind - MOB_MOTHER].size / 100;
+    static const uint8_t tops[HALL_COUNT] = { 56, 50, 70, 52, 58, 58, 46, 76, 84, 65, 53, 76 };
+    return tops[hall_index(kind)] * looks[hall_index(kind)].size / 100;
 }
 
 void hall_boss_shape(const ArenaMob *m, int frame)
 {
-    rgb color = looks[m->kind - MOB_MOTHER].color;
+    rgb color = looks[hall_index(m->kind)].color;
     if (m->warning && (frame & 8))
         color = gfx_mix(color, DANGER, 14);
     scale(m->kind);

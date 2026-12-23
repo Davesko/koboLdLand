@@ -722,7 +722,7 @@ int main(void)
     for(int run=0;run<=HALL_COUNT;run++) {
         int d=run<HALL_COUNT?run:HALL_COUNT-1;
         bool pair=run==HALL_COUNT;
-        static const int top[]={18,23,28,21,25,30,20,24,50};
+        static const int top[]={18,23,28,21,25,30,20,24,50,38,44,50};
         int cx=(32*d+12)*16, cz=HALL_Z*16;
         assert(inner_gate(32*d+12,HALL_Z)==HALL_GATE+d*2);
         begin(111+d);
@@ -761,8 +761,8 @@ int main(void)
             }
             assert(v->wave==w+1);
         }
-        assert(v->mobs[0].kind==MOB_MOTHER+d && !v->mobs[1].hp);
-        assert(v->mobs[0].level>=content_mob(MOB_MOTHER+d)->min_level && v->mobs[0].level<=top[d]);
+        assert(v->mobs[0].kind==hall_boss(d) && !v->mobs[1].hp);
+        assert(v->mobs[0].level>=content_mob(hall_boss(d))->min_level && v->mobs[0].level<=top[d]);
         if(d==HALL_COUNT-1) {
             if(pair) assert(v->mobs[0].max_hp>lone_hp*2);
             else lone_hp=v->mobs[0].max_hp;
@@ -777,9 +777,12 @@ int main(void)
             for(int t=0;t<4;t++) party_tick(&party,solo);
             assert(!v->hall.shield);
         }
+        int coins_before=v->rewards[0].garas;
         party.enemy[0].hp=0;
         for(int t=0;t<120;t++) party_tick(&party,solo);
         assert(v->wave==3 && !v->respawn);
+        assert(v->rewards[0].garas>=coins_before+50*(d+1));
+        assert(v->rewards[0].last_drop.rarity>=(d>=5?RARITY_LEGENDARY:RARITY_HEROIC));
         int got=v->rewards[0].last_drop.base_id;
         // Az ékszerek után a mágus saját fegyvere jön, a végén egyedi.
         if(d<6) assert(got==(d<3?ITEM_ROOT+d:ITEM_ORB));
@@ -822,6 +825,9 @@ int main(void)
         if(w==ITEM_CHAKRAM) assert(party.enemy[e].statuses[STATUS_POISON].frames_left);
         if(w==ITEM_HAMMER) assert(party.heroes[0].statuses[STATUS_GUARD].frames_left);
     }
+    HallView belt={.blow=BLOW_BELT};
+    assert(!blow_hits(&belt,0,0,39,0) && blow_hits(&belt,0,0,40,0));
+    assert(blow_hits(&belt,0,0,0,88) && !blow_hits(&belt,0,0,0,89));
     // Minden csapásnál van biztos hely, és nem mindenhol az.
     for(int k=0;k<HALL_COUNT;k++) {
         begin(9+k);
@@ -833,7 +839,7 @@ int main(void)
         int seen=0;
         for(int t=0;t<24;t++) {
             v->wave=2;
-            v->mobs[0]=(ArenaMob){.hp=t<8?300:100,.max_hp=300,.x=cx,.y=cz-40,.kind=MOB_MOTHER+k};
+            v->mobs[0]=(ArenaMob){.hp=t<8?300:100,.max_hp=300,.x=cx,.y=cz-40,.kind=hall_boss(k)};
             assert(hall_windup(&party)>30);
             int safe=0,bad=0;
             for(int z=-170;z<=170;z+=10)

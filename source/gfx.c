@@ -288,14 +288,22 @@ ITCM_CODE void gfx_billboard(int32_t x, int32_t y, int32_t z, int32_t half, int 
     int h = half >> 1;
     int rx = fx_mul(right_x, h), rz = fx_mul(right_z, h);
 
+    int u=0,v=0,size=16;
+    if(tile>=ICON_OFFER && tile<=ICON_TALK)
+    {
+        u=((tile-ICON_OFFER)&1)*8;
+        v=((tile-ICON_OFFER)>>1)*8;
+        size=8;
+        tile=TILE_ROLES;
+    }
     glBegin(GL_QUADS);
-    gfx_uv(tile, 0, 16);
+    gfx_uv(tile, u, v+size);
     glVertex3v16(vx - rx, vy - h, vz - rz);
-    gfx_uv(tile, 16, 16);
+    gfx_uv(tile, u+size, v+size);
     glVertex3v16(vx + rx, vy - h, vz + rz);
-    gfx_uv(tile, 16, 0);
+    gfx_uv(tile, u+size, v);
     glVertex3v16(vx + rx, vy + h, vz + rz);
-    gfx_uv(tile, 0, 0);
+    gfx_uv(tile, u, v);
     glVertex3v16(vx - rx, vy + h, vz - rz);
     glEnd();
 }

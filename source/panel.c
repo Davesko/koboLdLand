@@ -1231,7 +1231,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     }
     else if(npc)
     {
-        snprintf(line,sizeof(line),"A: %s",npc->name);
+        snprintf(line,sizeof(line),"A: %s  %s",npc->name,town_role(npc,&net_party()->rewards[local].journal));
+        if(ui_text_width(line)>140) snprintf(line,sizeof(line),"A: %s",npc->name);
         text=line;
     }
     else if(((hint=drops_hint()) || (hint=craft_work_hint(hero))) && !notice_left) text=hint;
@@ -1614,8 +1615,22 @@ static void atlas_pin(const Hero *hero,int x,int y)
     (void)hero;
     if(x<CHART_X || y<CHART_Y || a>=chart_of.x+chart_of.w || b>=chart_of.z+chart_of.h) return;
     if(indoor(b)) return;
+    // A helyi térképen a bejárat jelére bökve az ajtóhoz igazítjuk a célt.
+    if(atlas_open==ATLAS_LOCAL)
+    {
+        int best=26;
+        for(int i=0;i<gate_count;i+=2)
+        {
+            const Passage *g=&gates[i];
+            if((unsigned)(g->x-chart_of.x)>=(unsigned)chart_of.w ||
+               (unsigned)(g->z-chart_of.z)>=(unsigned)chart_of.h) continue;
+            int dx=x-chart_x(g->x),dy=y-chart_y(g->z);
+            int d=dx*dx+dy*dy;
+            if(d<best) { best=d; a=g->x; b=g->z; }
+        }
+    }
     // A jelre bökve leveszi, máshova bökve átteszi.
-    int near=6*256/chart_scale+1;
+    int near=(atlas_open==ATLAS_LOCAL?2:6)*256/chart_scale+1;
     if(pin.set && abs(a-pin.x)<near && abs(b-pin.z)<near) pin.set=false;
     else { pin.x=a; pin.z=b; pin.set=true; }
 }
@@ -1682,7 +1697,10 @@ static void draw_atlas(const Hero *h,int local)
     if(near)
         for(int i=0;i<town_count;i++)
             if(npcs[i].shape!=LOOK_NONE && town_here(&npcs[i]) && SHOWN(npcs[i].x,npcs[i].z))
-                chart_dot(npcs[i].x,npcs[i].z,2,npcs[i].line>=0 && !journal_taken(journal,npcs[i].line)?PAPER:UI_SMOKE);
+            {
+                char role=town_role(&npcs[i],journal)[0];
+                chart_dot(npcs[i].x,npcs[i].z,2,role=='!'?GOLD:role=='?'?MINT:npcs[i].trade?BLUE:PAPER);
+            }
     // Az út a játékostól a célig. Másik világban onnantól látszik, ahol a kapu kitesz.
     int hx=h->x>>12,hz=h->z>>12,count=0;
     if(guide_goal(local,&a,&b))
@@ -1736,7 +1754,13 @@ static void draw_atlas(const Hero *h,int local)
         }
     else
     {
-        label(150,y,MUTE,near?"A közelben:":"Települések:");
+        const Passage *selected=near && pin.set && !indoor(hz) &&
+            (unsigned)(pin.x-full.x)<(unsigned)full.w &&
+            (unsigned)(pin.z-full.z)<(unsigned)full.h ? near_gate(pin.x,pin.z):NULL;
+        bool directory=selected && selected->kind==PASS_DOOR && indoor(selected->tz);
+        if(directory)
+            label(150,y,GOLD,ui_text_width(selected->label)<=102?selected->label:"Kijelölt ház");
+        else label(150,y,MUTE,near?"A közelben:":"Települések:");
         y+=12;
         int shown=0;
         if(near)
@@ -1748,15 +1772,20 @@ static void draw_atlas(const Hero *h,int local)
                 for(int i=0;i<town_count;i++)
                 {
                     int dx=npcs[i].x-(h->x>>12),dz=npcs[i].z-(h->z>>12),far=(dx*dx+dz*dz)*64+i;
-                    if(npcs[i].shape!=LOOK_NONE && npcs[i].name[0] && town_here(&npcs[i]) && far>last && far<best
-                       && (unsigned)(npcs[i].x-chart_of.x)<(unsigned)chart_of.w
-                       && (unsigned)(npcs[i].z-chart_of.z)<(unsigned)chart_of.h) { best=far; found=i; }
+                    bool match=directory ? room_index(npcs[i].x,npcs[i].z)==room_index(selected->tx,selected->tz)
+                        : (unsigned)(npcs[i].x-chart_of.x)<(unsigned)chart_of.w &&
+                          (unsigned)(npcs[i].z-chart_of.z)<(unsigned)chart_of.h;
+                    if(match && npcs[i].shape!=LOOK_NONE && npcs[i].name[0] &&
+                       town_here(&npcs[i]) && far>last && far<best) { best=far; found=i; }
                 }
                 if(found<0) break;
+                const char *role=town_role(&npcs[found],journal);
                 label(150,y,PAPER,npcs[found].name);
-                y+=11;
+                label(150,y+10,*role=='!'?GOLD:*role=='?'?MINT:npcs[found].trade?BLUE:MUTE,role);
+                y+=21;
                 last=best;
             }
+            if(directory && !shown) label(150,y,MUTE,"Üres épület");
         }
         else
             for(int i=0;i<settlement_count;i++)

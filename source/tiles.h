@@ -25,6 +25,9 @@ typedef enum
     TILE_MARK = TILE_MOUTH + 12,  // + arcdísz - 1
     TILE_CURLS = TILE_MARK + 13,
     TILE_STRANDS,
+    TILE_ROLES,
+    // Négy 8x8-as részlet a gfx_billboard számára.
+    ICON_OFFER, ICON_REWARD, ICON_SHOP, ICON_TALK,
 } TileId;
 
 #endif

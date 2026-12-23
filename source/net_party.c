@@ -26,7 +26,7 @@ int bond_level(int bond)
     return level;
 }
 
-bool boss_kind(int kind) { return kind>=MOB_MOTHER && kind<=MOB_CLOSING; }
+bool boss_kind(int kind) { return hall_index(kind)>=0; }
 bool giant_kind(int kind)
 {
     return kind==MOB_LAVA_GIANT || kind==MOB_WARDEN_ICE || kind==MOB_WILD_PIANO || kind==MOB_STUB;
@@ -145,7 +145,10 @@ static const uint8_t guards[HALL_COUNT][3]={
     {MOB_LYNX,MOB_WARDEN_ICE,MOB_LYNX},
     {MOB_SLIME,MOB_BONES,MOB_SLIME},
     {MOB_GOOSE,MOB_GOOSE,MOB_GOOSE},
-    {MOB_BONES,MOB_GOOSE,MOB_BONES}
+    {MOB_BONES,MOB_GOOSE,MOB_BONES},
+    {MOB_BAT,MOB_BONES,MOB_BAT},
+    {MOB_SCORPION,MOB_ANGLER,MOB_PUFFER},
+    {MOB_FROST,MOB_STUB,MOB_WISP}
 };
 
 // Kazamatában három hullám, a harmadik a főellenség.
@@ -158,12 +161,12 @@ static void spawn_wave(NetParty *p, int guide)
         party_remove_mob(p, m);
     v->respawn = 0;
     if (!p->open) return; // Nincs bent senki
-    // A Záróra csapatra van szabva: egyedül kisebb a szintje és az élete.
-    bool lone = depth==HALL_COUNT && hall_present(p)<2;
+    // A Záróra és az alvilági csarnokok csapatra vannak szabva: egyedül kisebb a szintje és az élete.
+    bool lone = depth>=9 && hall_present(p)<2;
     level += 2*(depth-1)+v->wave-(lone?10:0);
     if (v->wave == 2)
     {
-        party_add_mob(p,0,MOB_MOTHER+depth-1,level,cx,(HALL_Z-3)*16);
+        party_add_mob(p,0,hall_boss(depth-1),level,cx,(HALL_Z-3)*16);
         if (lone)
         {
             int hp = p->enemy[0].hp*2/3;
@@ -197,7 +200,7 @@ static void call_guards(NetParty *p)
     {
         ++p->calls;
         for(int k=1;k<WAVE_COUNT;k++)
-            party_add_mob(p,k,guards[m->kind-MOB_MOTHER][k],m->level,m->x+(k==1?-48:48),m->y);
+            party_add_mob(p,k,guards[hall_index(m->kind)][k],m->level,m->x+(k==1?-48:48),m->y);
     }
     v->hall.shield=v->mobs[1].hp || v->mobs[2].hp;
     if(v->hall.shield) p->enemy[0].statuses[STATUS_GUARD]=(StatusEffect){100,2};
@@ -397,13 +400,13 @@ static void reward_party(NetParty *p, int j)
         int friends=mates(p,i);
         together|=friends>0;
         // Az első három ékszert ad, a romvárak urai a kaszt saját fegyverét,
-        // az utolsó három egyedi fegyvert.
+        // a Vámháztól kezdve egyedi fegyvert.
         if(relic)
         {
             int base=kind<=MOB_CANTOR?ITEM_ROOT+kind-MOB_MOTHER:
                      kind<=MOB_MOON?ITEM_SPEAR+r->progress.class_id-CLASS_WARRIOR:
                      unique_for(p,r->progress.class_id);
-            item_make(&p->rng,base,kind<=MOB_CANTOR?RARITY_HEROIC:mob->min_rarity,level,&item);
+            item_make(&p->rng,base,kind>=MOB_MOON?RARITY_LEGENDARY:RARITY_HEROIC,level,&item);
         }
         if (relic || loot_roll(&p->rng, mob, level, r->progress.class_id, &item))
         {
@@ -427,7 +430,7 @@ static void reward_party(NetParty *p, int j)
         // Közös harcért több XP jár, a kötelékkel még több.
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0);
         gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             pets_coins(p->view.players[i].pet&15,mob->xp_pct/40+rng_range(&p->rng,0,level/4)));
+             pets_coins(p->view.players[i].pet&15,relic?50*(1+hall_index(kind)):mob->xp_pct/40+rng_range(&p->rng,0,level/4)));
         journal_update(&r->journal,0,0,kind,friends);
         craft_loot(p,i,kind);
         if (r->kills < 3)

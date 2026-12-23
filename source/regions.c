@@ -13,7 +13,7 @@
 #define BOAT(x,u,a,b,need) {x,44,u,44,b,PASS_FERRY,need},{u,44,x,44,a,PASS_FERRY,0}
 // Visszafelé mindig nyitva van, hogy senki ne ragadjon odaát.
 #define PORTAL(x,z,tx,tz,kind,there,need) {x,z,tx,tz,there,PASS_##kind,need},{tx,tz,x,z,"Portál haza",PASS_##kind,0}
-// A sorrend számít: 8-11 a révek, 12-től kilenc csarnok, utánuk a többi.
+// A sorrend számít: 8-11 a révek, 12-től tizenkét csarnok, utánuk a többi.
 const Passage gates[]={
     ROOM(76,43,TAVERN,"Részeg Vakond"),
     ROOM(148,43,FORGE,"Lángkohó"),
@@ -30,6 +30,9 @@ const Passage gates[]={
     HALL(68,108,6,"Vámház"),
     HALL(44,140,7,"Behajtóiroda"),
     HALL(60,62,8,"Záróra"),
+    HALL(350,390,9,"Visszhangakna"),
+    HALL(394,403,10,"Sókatlan"),
+    HALL(442,416,11,"Törött Égbolt"),
     ROOM(62,39,OFFICE,"Elöljáróság"),
     ROOM(82,37,VELVET,"Bársony Vakondtúrás"),
     ROOM(60,49,TOBACCO,"Trafik"),
@@ -84,6 +87,9 @@ const Passage gates[]={
     ROOM(354,231,EMBER_SHOP,"Hamubolt"),
     ROOM(DEEP(72,74),DEEP_INN,"Csepegő Csap"),
     ROOM(DEEP(91,74),DEEP_SMITH,"Kovács"),
+    ROOM(59,55,BELLS,"Harangöntöde"),
+    ROOM(72,56,SALTS,"Sópároló"),
+    ROOM(82,56,PRISMS,"Prizmaműhely"),
     // Barlangszájak: az Alvilágon át minden földrész össze van kötve
     CAVE(11,109,24,18,"Mohás torok"),
     CAVE(59,293,24,120,"Csontos torok"),

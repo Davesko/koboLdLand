@@ -327,6 +327,9 @@ const Npc npcs[] = {
       { { "Páfrány. A névtábláján: főelőadó.", "" },
         { "A levelén pecsét: BEÉRKEZETT.", "" },
         { "Mintha intett volna.", "Hivatalosan nem tehet ilyet." } } },
+    { "Réz Rudi", IN_ROOM(BELLS, 7, 3), KOBOLD(HORNED, MOHAWK, 3, 3, ITEM_PLATE_BODY, 0), TOWNSFOLK, ONLY_SCENES },
+    { "Sós Lili", IN_ROOM(SALTS, 7, 3), KOBOLD(EARED, DREADS, 2, 0, ITEM_CLOTH_BODY, 0), TOWNSFOLK, ONLY_SCENES },
+    { "Fényes Pál", IN_ROOM(PRISMS, 7, 3), KOBOLD(SHAGGY, BEANIE, 4, 2, ITEM_CLOTH_BODY, 0), TOWNSFOLK, ONLY_SCENES },
 };
 const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 
@@ -347,6 +350,26 @@ static const NetReward *reward(int local)
 static int main_stage(void)
 {
     return reward(net_local_slot())->journal.stage[LINE_MAIN];
+}
+
+const char *town_role(const Npc *npc,const Journal *journal)
+{
+    if(npc->line>=0 && journal_current(journal,npc->line))
+    {
+        if(journal_ready(journal,npc->line)) return "? Jutalom";
+        if(!journal_taken(journal,npc->line)) return "! Küldetés";
+    }
+    if(master(npc->trade)) return "Mester";
+    switch(npc->trade)
+    {
+        case TRADE_SMITH: return "Kovács";
+        case TRADE_PETS: return "Hátas";
+        case TRADE_DRINK: return "Ital";
+        case TRADE_CHEST: return "Raktár";
+        case TRADE_PAINT: return "Festék";
+        case TRADE_NONE: return "Beszéd";
+        default: return "Bolt";
+    }
 }
 
 bool town_here(const Npc *npc)
@@ -381,9 +404,9 @@ const Npc *town_giver(int line)
 bool town_goal(const Journal *journal, int line, int *x, int *z)
 {
     const Quest *quest = journal_current(journal, line);
-    if (!quest || journal_ready(journal, line))
+    if (!quest)
         return false;
-    bool taken = journal_taken(journal, line);
+    bool taken = journal_taken(journal, line) && !journal_ready(journal,line);
     *x = taken ? quest->x : town_giver(line)->x;
     *z = taken ? quest->z : town_giver(line)->z;
     return true;
@@ -521,6 +544,21 @@ void town_panel(int local)
     bool taken = journal_taken(&r->journal, open->line < 0 ? 0 : open->line);
     bool ready = open->line >= 0 && journal_ready(&r->journal, open->line);
     const char *const *talk = open->talk[(visits[open - npcs] + 2) % 3];
+    if (quest && open->line == LINE_VELVET && quest->mob >= MOB_ECHO && quest->mob <= MOB_PRISM)
+    {
+        static const char *const lines[3][3][2] = {
+            {{"A poharak maguktól csörögnek.","Kongó az. Elhallgattatod?"},
+             {"Rudi a harangöntödében vár.","Ő tudja, hol nem ér a hullám."},
+             {"Hallod? Én se. Végre csend!","Tessék, ez a te részed."}},
+            {{"Eltűnt az összes ezüstkanál.","Nyomozz a Sókatlanban!"},
+             {"Sós Lili a sópárolóban dolgozik.","Kérdezd a zöld kanálról."},
+             {"Visszajött a szakács köténye.","A kanál árát is kifizetem."}},
+            {{"Kialudt a legfényesebb csillag.","Visszahoznád a Törött Égboltról?"},
+             {"Pál a prizmaműhelyben vár.","Ő látta utoljára a tolvajt."},
+             {"Megint fény van a tetők fölött.","Ma este a ház vendége vagy."}}
+        };
+        talk=lines[quest->mob-MOB_ECHO][ready?2:taken?1:0];
+    }
     const char *button = "Na, szevasz";
     char text[64], first[64], second[64], offer[64];
 
@@ -737,16 +775,16 @@ void town_draw(int32_t x, int32_t z, int frame)
             continue;
         glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(6) | POLY_FOG);
         draw_npc(next, nx, nz, x, z, frame);
-        // Drágakő a feje fölött: új feladat vagy átvehető jutalom.
-        if (next->line >= 0 && journal_current(journal, next->line)
-            && (!journal_taken(journal, next->line) || journal_ready(journal, next->line)))
-        {
-            gfx_glow(true);
-            // Arany: új feladat, zöld: jutalom vár.
-            gfx_color(journal_ready(journal, next->line) ? RGB15(10, 31, 10) : RGB15(31, 25, 5), 31);
-            gfx_glow(false);
-            gfx_billboard(nx, floor_of(next, nx, nz) + FX(1.75) + sinLerp(frame * 240 & 32767) / 10, nz,
-                          FX(0.2), TILE_GEM);
-        }
+        if(!next->name[0]) continue;
+        char role=town_role(next,journal)[0];
+        int icon=role=='!'?ICON_OFFER:role=='?'?ICON_REWARD:
+                 next->trade!=TRADE_NONE?ICON_SHOP:ICON_TALK;
+        rgb tint=icon==ICON_OFFER?RGB15(31,25,5):icon==ICON_REWARD?RGB15(9,31,13):
+                 icon==ICON_SHOP?RGB15(10,26,31):WHITE;
+        gfx_glow(true);
+        gfx_color(tint,31);
+        gfx_billboard(nx,floor_of(next,nx,nz)+FX(1.85)+sinLerp(frame*240&32767)/12,
+                      nz,FX(0.23),icon);
+        gfx_glow(false);
     }
 }

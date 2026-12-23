@@ -665,8 +665,11 @@ static void water_chunk(const Chunk *chunk)
 static void draw_walls(const Camera *camera,bool hall)
 {
     static const rgb hall_tints[HALL_COUNT]={RGB15(16,26,14),RGB15(30,16,8),RGB15(16,24,31),
-        RGB15(8,24,25),RGB15(30,10,5),RGB15(19,15,31),RGB15(20,27,9),RGB15(27,25,20),RGB15(25,8,12)};
+        RGB15(8,24,25),RGB15(30,10,5),RGB15(19,15,31),RGB15(20,27,9),RGB15(27,25,20),RGB15(25,8,12),RGB15(31,19,6),RGB15(10,30,26),RGB15(23,12,31)};
     static const struct { rgb tint; uint8_t wall,beam,h; } looks[ROOM_COUNT]={
+        [ROOM_BELLS]={RGB15(29,18,8),TILE_ROCK,TILE_PLATE,152},
+        [ROOM_SALTS]={RGB15(15,28,29),TILE_WALL,TILE_LOG,114},
+        [ROOM_PRISMS]={RGB15(19,13,29),TILE_PLATE,TILE_ORE,162},
         [ROOM_TAVERN]={RGB15(31,21,13),TILE_WALL,TILE_LOG,112},
         [ROOM_FORGE]={RGB15(27,14,10),TILE_ROCK,TILE_ORE,140},
         [ROOM_OBSERVATORY]={RGB15(12,17,29),TILE_ROCK,TILE_PLATE,170},
@@ -740,6 +743,17 @@ static void draw_walls(const Camera *camera,bool hall)
             gfx_box(&(Box){0,-4,0,wide,high,2,32,tile,tile,TILE_PLANKS},tint);
             gfx_box(&(Box){2-wide,0,3,hall?7:4,high-5,hall?7:4,hall?26:32,beam,beam,TILE_LOG},hall?tint:WHITE);
             bool church=!hall && (k==ROOM_CATHEDRAL || k==ROOM_FIRE_TEMPLE || k==ROOM_ICE_TEMPLE || k==ROOM_SAND_TEMPLE || k==ROOM_LOST_TEMPLE || k==ROOM_PALACE);
+            if(!hall && gfx_count<busy && !(i==2 && (j==1 || j==-1)))
+            {
+                plain_box(0,16,3,wide,4,2,32,beam,WHITE);
+                if(!church && ((i+j+k)&1))
+                {
+                    plain_box(0,43,4,18,43,2,32,TILE_LOG,WHITE);
+                    lit(0,47,7,14,35,1,32,TILE_PLAIN,gfx_mix(tint,WHITE,9));
+                    plain_box(0,47,9,2,35,1,32,beam,WHITE);
+                    plain_box(0,64,9,14,2,1,32,beam,WHITE);
+                }
+            }
             if(hall || church)
             {
                 gfx_glow(true);
