@@ -182,6 +182,7 @@ void net_aim(int x, int y); // A nagy varázslat helye
 void net_lock(int mob);     // -1: nincs befogva
 void net_craft(int prof, int rank, int work);
 void net_craft_action(int action, int arg, int arg2);
+bool net_craft_busy(void); // Még úton van az előző művelet
 bool net_give(const Item *item, int to); // Hamis, ha az előző ajándék még úton van
 const HostPacket *net_party(void);
 

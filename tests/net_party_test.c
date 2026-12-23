@@ -87,7 +87,12 @@ static void test_crafts(void)
         for (int t = 0; t < TIERS; t++)
             assert(per[g][t] == 5);
     for (int k = 0; k < station_count; k++)
+    {
         assert(world_prop(stations[k].x, stations[k].z) == PROP_NONE);
+        // Műhelynél senki ne zavarja a munkát.
+        for (int c = 0; c < camp_count(); c++)
+            assert(far(stations[k].x, stations[k].z, camp_at(c)->x, camp_at(c)->z) >= 10*10);
+    }
 
     memset(in, 0, sizeof(in));
     party_init(&party, 21);
@@ -106,7 +111,9 @@ static void test_crafts(void)
     assert(craft_node_taken(&v->craft, 0));
     assert(collect(0, MAT_COPPER) == 4);
     assert(collect(1, MAT_COPPER) == -1);
-    tick(NODE_REST * 60);
+    assert(party.craft.node_rest[0] > NODE_REST - 10);
+    party.craft.node_rest[0] = 1;
+    tick(60);
     assert(!craft_node_taken(&v->craft, 0));
     // Távolról nem lehet.
     in[0].arg = 1;
@@ -122,7 +129,9 @@ static void test_crafts(void)
     assert(v->rewards[1].max_hp == hp + hp / 10 && v->craft.seats[2].meal == G_STEW);
     use_good(0, G_RAGE);
     assert(party.heroes[0].stats.value[STAT_ATTACK] == attack + attack * 12 / 100);
-    tick(181 * 60);
+    assert(party.craft.brew[0] > 179 * 60);
+    party.craft.brew[0] = 2;
+    tick(2);
     assert(party.heroes[0].stats.value[STAT_ATTACK] == attack && !v->craft.seats[0].brew);
     party.heroes[0].hp = 10;
     use_good(0, G_HEAL1);
@@ -147,15 +156,30 @@ static void test_crafts(void)
     tick(30);
     assert(party.enemy[0].statuses[STATUS_STUN].frames_left);
     party_add_mob(&party, 0, MOB_WOLF, 10, in[0].x + 90, in[0].y);
-    full = party.enemy[0].hp;
     use_good(0, G_TURRET);
-    tick(110);
-    assert(party.enemy[0].hp < full);
+    bool shot = false; // A legközelebbire lő, az egy odaérő tábor lakója is lehet
+    for (int f = 0; f < 160; f++)
+    {
+        tick(1);
+        for (int m = 0; m < BOSS; m++)
+            shot |= party.enemy[m].hp && party.enemy[m].hp < v->mobs[m].max_hp;
+    }
+    assert(shot);
     use_good(0, G_TRAP);
     party_add_mob(&party, 0, MOB_WOLF, 10, in[0].x + 5, in[0].y);
     tick(2);
     assert(party.enemy[0].statuses[STATUS_STUN].frames_left && !v->craft.seats[0].gadget);
     party_remove_mob(&party, 0);
+
+    // Zsákmány: a főellenség mindig ad szívet, a bőr a szabónak dupla.
+    in[1].craft = PROF_TAILOR;
+    tick(2);
+    collect(1, MAT_HIDE);
+    for (int k = 0; k < 6; k++) craft_loot(&party, 1, MOB_GOOSE);
+    int feathers = collect(1, MAT_FEATHER);
+    assert(feathers >= 4 && feathers % 2 == 0);
+    craft_loot(&party, 0, MOB_MINE_BRUTE);
+    assert(collect(0, MAT_BOSSHEART) == 1);
 
     // Ajándék és fizetés
     in[0].arg = MAT_IRON;

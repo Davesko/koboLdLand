@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "fx.h"
 #include "regions.h"
 #include "world.h"
 
@@ -9,10 +10,10 @@
 
 const Station stations[] = {
     // Alsókorty mesterei a déli utcán, lásd town.c
-    { 70, 58, PROF_SMITH }, { 74, 58, PROF_TINKER }, { 78, 58, PROF_JEWELER }, { 84, 58, PROF_TAILOR },
-    { 70, 55, PROF_ALCHEMIST }, { 79, 55, PROF_RUNECARVER }, { 61, 55, PROF_COOK },
+    { 70, 58, PROF_SMITH }, { 74, 58, PROF_TINKER }, { 78, 58, PROF_JEWELER }, { 60, 51, PROF_TAILOR },
+    { 70, 55, PROF_ALCHEMIST }, { 79, 55, PROF_RUNECARVER }, { 63, 54, PROF_COOK },
     // Vándorműhelyek a másik két vidék kikötőjénél és városánál
-    { 155, 46, PROF_NONE }, { 251, 46, PROF_NONE },
+    { 160, 48, PROF_NONE }, { 235, 47, PROF_NONE },
 };
 const int station_count = sizeof(stations) / sizeof(stations[0]);
 
@@ -56,6 +57,12 @@ static bool good_place(int x, int z, int spacing)
     {
         int dx = x - gates[i].x, dz = z - gates[i].z;
         if (dx * dx + dz * dz < 4 * 4)
+            return false;
+    }
+    for (int i = 0; i < station_count; i++)
+    {
+        int dx = x - stations[i].x, dz = z - stations[i].z;
+        if (dx * dx + dz * dz < 6 * 6)
             return false;
     }
     for (int i = 0; i < count; i++)
@@ -120,6 +127,23 @@ int station_near(int x, int y, int prof)
             && within(x, y, stations[i].x, stations[i].z, 44))
             return i;
     return -1;
+}
+
+void station_push(int32_t *x, int32_t *z)
+{
+    for (int i = 0; i < station_count; i++)
+    {
+        int32_t dx = *x - stations[i].x * FX_ONE - FX_ONE / 2, dz = *z - stations[i].z * FX_ONE - FX_ONE / 2;
+        if (dx > FX(1) || dx < -FX(1) || dz > FX(1) || dz < -FX(1))
+            continue;
+        int32_t distance = fx_length(dx, dz), limit = FX(0.7);
+        if (distance >= limit)
+            continue;
+        if (distance == 0)
+            dz = distance = 1;
+        *x += dx * (limit - distance) / distance;
+        *z += dz * (limit - distance) / distance;
+    }
 }
 
 bool fire_near(int x, int y)

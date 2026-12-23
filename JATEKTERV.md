@@ -156,7 +156,7 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 - Maximum szint 50, szintenként jellemzők, minden második szinten képességpont.
 - Szintlépéshez azonos szintű mobból az 1. szinten 10, a 49.-en 106 kell.
   A háromnál több szinttel gyengébb mob egyre kevesebb XP-t ad.
-- Később mesterségek: bányászat, gyógynövény, kovácsolás.
+- A mesterségek külön fejlődnek, lásd lent.
 
 ### Felszerelés és loot [JAVASLAT]
 
@@ -168,6 +168,36 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 - Mindenkinek csak a saját kasztja által használható tárgy esik.
 - Esélyek ritkaság szerint: 60%, 27%, 10%, 2,7%, 0,3%. Főellenségnél
   legalább ritka tárgy esik.
+
+### Mesterségek [KIPRÓBÁLÁS ALATT]
+
+Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról indul.
+
+| Mesterség | Mit készít | Kis játék |
+| --- | --- | --- |
+| Főzetkeverő | Italok, fegyverolajok | Kavarás |
+| Kovács | Nehéz páncél, fegyver, pajzs | Kalapálás |
+| Szabó és bőrös | Könnyű páncél, nagyobb táska | Varrás |
+| Rúnavéső | Rúnák viselt tárgyra, tárgyak zúzása | Jelrajzolás |
+| Ékszerész | Gyűrű, amulett, drágakő | Csiszolás |
+| Kotyvasztó szakács | Étel, a közeli csapatra is hat | Hozzávalók elkapása |
+| Bütykös | Bomba, ágyú, csapda, zsebtűzhely | Sorrend ismétlése |
+
+- Szint 1–300. A recept színe mutatja, mennyit tanít: narancs, sárga, zöld,
+  szürke. Végigvinni a becslés szerint 6–8 óra.
+- A jó kis játék jobb tárgyat ad. A készített holmi kicsit jobb a szokásos
+  zsákmánynál, de a legjobb tárgyak a főellenségektől jönnek.
+- Egyszerű dolog bárhol készülhet, komolyabb csak műhelynél. A hét mester
+  műhelye Alsókortyban van, közös műhely Hamuföldön és Fagyperemen.
+- Recept jön mestertől, zsákmányból, elrejtett jegyzetből és kísérletezésből.
+- Mindenki mindent gyűjthet. A saját mesterség anyaga dupla, a ritka anyag csak
+  a mesteré. A lelőhely azé, aki előbb ér oda.
+- Egyszerre egy ital és egy étel hat. A mókás italok hatását a társak is látják.
+- Az anyag külön zsákban van. Ajándékozni a Csapat fülön lehet.
+- Mentés még nincs: kikapcsoláskor a mesterség is elvész.
+
+Szabályok: `source/craft.c`, a gazda dolga: `source/craft_net.c`, lelőhelyek és
+műhelyek: `source/nodes.c`, adatok: `content/`.
 
 ### Petek [JAVASLAT]
 

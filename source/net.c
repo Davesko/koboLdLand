@@ -53,6 +53,7 @@ static int parts_seen; // Melyik részek érkeztek már meg
 static uint8_t next_turn;
 static Item weapon_hand;   // A saját fegyverem, amíg az ajándék foglalja a me.hand helyét
 static bool swap_waits;
+static int craft_wait;     // Addig semmi más művelet ne írja felül
 static int gift_frames;    // Addig küldöm, hogy biztosan odaérjen
 static NetParty party;
 static uint32_t displayed[NET_MAX_PLAYERS];
@@ -118,7 +119,10 @@ void net_craft_action(int action, int arg, int arg2)
     me.arg = arg;
     me.arg2 = arg2;
     ++me.attack;
+    craft_wait = 20;
 }
+
+bool net_craft_busy(void) { return gift_frames || craft_wait; }
 
 bool net_give(const Item *item, int to)
 {
@@ -141,7 +145,9 @@ void net_controls(int action, bool toggle_pet, bool change_zone)
             ++me.revision;
         swap_waits = false;
     }
-    if (action >= 0 && !gift_frames)
+    if (craft_wait)
+        craft_wait--;
+    if (action >= 0 && !gift_frames && craft_wait < 14)
     {
         me.action = action;
         ++me.attack;
@@ -202,7 +208,7 @@ static void reset_session(void)
     int old_ime = enterCriticalSection();
     memset(rx_players, 0, sizeof(rx_players));
     memset(rx_part_count, 0, sizeof(rx_part_count));
-    parts_seen = next_turn = gift_frames = 0;
+    parts_seen = next_turn = gift_frames = craft_wait = 0;
     memset(rx_count, 0, sizeof(rx_count));
     leaveCriticalSection(old_ime);
 

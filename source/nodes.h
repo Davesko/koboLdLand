@@ -29,6 +29,7 @@ int node_count(void);
 const Node *node_at(int index);
 int node_near(int x, int y);           // 1/16 mező. A legközelebbi, vagy -1.
 int station_near(int x, int y, int prof); // A mesterséghez jó műhely, vagy -1
+void station_push(int32_t *x, int32_t *z); // Fixpontos: nem lehet átsétálni rajta
 bool fire_near(int x, int y);          // Tábortűz vagy szakácsműhely
 
 #endif

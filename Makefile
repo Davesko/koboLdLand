@@ -243,12 +243,12 @@ test:
 		-o build/boss_test tests/boss_test.c source/net_party.c source/craft_net.c source/nodes.c source/camps.c source/hall.c source/boss.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/boss_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
-		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/craft_test tests/craft_test.c $(RULES_C)
+		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
+		-o build/craft_test tests/craft_test.c source/craft_game.c source/fx.c $(RULES_C)
 	$(V)./build/craft_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/craft_work.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 
 clean:

@@ -56,8 +56,10 @@ void craft_tick(struct NetParty *party);
 void craft_leave(struct NetParty *party, int i);
 void craft_loot(struct NetParty *party, int i, int kind);
 void craft_boost(const CraftSeat *seat, Stats *stats);
-bool craft_node_taken(const CraftView *view, int node);
+static inline bool craft_node_taken(const CraftView *view, int node)
+{
+    return view->taken[node >> 3] >> (node & 7) & 1;
+}
 int craft_blast_radius(int good);
-int craft_bomb_wait(int good); // Képkocka a következő készletig
 
 #endif

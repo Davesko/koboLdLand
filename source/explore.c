@@ -8,6 +8,9 @@
 #include "creature.h"
 #include "effects.h"
 #include "gfx.h"
+#include "craft_draw.h"
+#include "craft_panel.h"
+#include "craft_work.h"
 #include "hall_draw.h"
 #include "panel.h"
 #include "sky.h"
@@ -67,10 +70,11 @@ static void start(void)
     }
     Hero *h=&heroes[local];
     outfit(h,a,0);
+    craft_work_init();
     if(scene==PLAY)
     {
         hero_fill_bag(h,&rng);
-        for(int i=5;i<BAG_SIZE;i++) h->bag[i]=(Item){0};
+        for(int i=5;i<BAG_MAX;i++) h->bag[i]=(Item){0};
         net_gear(h->equipment,false);
     }
     camera_init(&camera,h->x,h->y,h->z,16384);
@@ -101,6 +105,32 @@ static int talk(Hero *h,Input *input)
         input->pressed&=~KEY_A;
     }
     return action;
+}
+
+// Mesterség: gyűjtés, műhely, kis játék, italgomb. Igaz, ha a gombok az övé.
+static void work(Hero *h,Input *input,int *action)
+{
+    if(craft_panel_busy())
+    {
+        if(input->pressed&(KEY_B|KEY_START)) craft_panel_leave(), panel_changed();
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+    }
+    craft_panel_update(h,input);
+    if(!town_talking() && !craft_work_input(h,input) && input->pressed&KEY_A && !h->pose.charge
+       && craft_bench_near(h) && !camera.locked)
+    {
+        panel_craft(PAGE_RECIPES);
+        input->held&=~KEY_A;
+        input->pressed&=~KEY_A;
+    }
+    if(panel_quick(input->touching))
+    {
+        if(craft_mine.quick) craft_use(h,craft_mine.quick);
+        else *action=DRINK;
+    }
+    net_craft(craft_mine.prof,craft_mine.rank,
+              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:WORK_NONE);
 }
 
 #define LOCK_FAR   FX(10)
@@ -220,6 +250,7 @@ static void update(Input input)
         panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
     int action=talk(h,&input);
+    work(h,&input,&action);
     bool pet=false;
     if(input.pressed&KEY_TOUCH)
     {
@@ -244,7 +275,6 @@ static void update(Input input)
                 h->pose.charge=0;
                 break;
             case PANEL_PET: pet=true; panel_changed(); break;
-            case PANEL_POTION: action=DRINK; break;
             case PANEL_LOOK: case PANEL_CLASS:
                 panel_close(); panel_notice("Külső a főmenüben"); break;
             default: break;
@@ -255,7 +285,7 @@ static void update(Input input)
     creature_update(v);
     lock_target(h,&input);
     int strike=hero_update(h,&input,&camera);
-    if(!h->pose.roll) town_push_out(&h->x,&h->z);
+    if(!h->pose.roll) { town_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
     if(h->pose.roll==ROLL_FRAMES-1) { action=EVADE; sfx_play(SFX_DODGE,0); }
@@ -291,9 +321,9 @@ static void update(Input input)
             if(r->drops!=last && r->drops)
             {
                 int k=0;
-                while(k<BAG_SIZE && h->bag[k].base_id) ++k;
-                if(k<BAG_SIZE) h->bag[k]=r->last_drop;
-                panel_notice(k<BAG_SIZE?"Új zsákmány":"Tele a táska");
+                while(k<h->bag_size && h->bag[k].base_id) ++k;
+                if(k<h->bag_size) h->bag[k]=r->last_drop;
+                panel_notice(k<h->bag_size?"Új zsákmány":"Tele a táska");
                 panel_changed();
             }
             last=r->drops;
@@ -326,8 +356,11 @@ static void update(Input input)
             other->pose.stride+=a->pose*40;
             if(other->pose.attack) other->pose.attack--;
         }
+        other->trip=v->craft.seats[i].trip;
+        craft_draw_trip(other,frame);
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
+    craft_work_update(h,local);
     spells_update(v,heroes,local);
 }
 
@@ -341,6 +374,12 @@ static void draw(void)
     shaken.y+=shake;
     shaken.x+=fx_mul(cosLerp(camera.yaw),shake);
     shaken.z-=fx_mul(sinLerp(camera.yaw),shake);
+    if(scene==PLAY && (h->trip==G_WOBBLE || h->trip==G_PALINKA))
+    {
+        // Imbolygó: a kép lassan ide-oda ring.
+        shaken.yaw+=sinLerp(frame*170&32767)/5;
+        shaken.y+=sinLerp(frame*240&32767)/12;
+    }
     camera_apply(&shaken,h->x,h->y,h->z);
     sky_draw(&camera);
     world_draw(&camera);
@@ -349,6 +388,12 @@ static void draw(void)
         Hero *other=&heroes[i];
         if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(11)) continue;
         hero_draw(other,frame);
+        if(scene==PLAY)
+        {
+            const PlayerPacket *a=&net_party()->players[i];
+            int own=craft_gather.node>=0 || craft_panel_busy();
+            craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
+        }
         if(scene==PLAY && net_party()->players[i].pet)
             { gfx_color(WHITE,31); gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM); }
     }
@@ -365,12 +410,13 @@ static void draw(void)
             if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(11)))
                 creature_draw(v,j,&camera,locked==j,frame);
         town_draw(h->x,h->z,frame);
+        craft_draw_world(h->x,h->z,&v->craft,frame);
         creature_ground(&v->boss,frame);
         hall_draw(v,frame);
     }
     world_draw_water(&camera,frame);
     effects_draw();
-    if(scene==PLAY) spells_draw(h,frame);
+    if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); }
     glFlush(0);
 }
 

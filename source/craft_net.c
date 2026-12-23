@@ -9,11 +9,6 @@ static int near2(int x, int y, int a, int b)
     return (x - a) * (x - a) + (y - b) * (y - b);
 }
 
-bool craft_node_taken(const CraftView *view, int node)
-{
-    return view->taken[node >> 3] >> (node & 7) & 1;
-}
-
 static void set_taken(NetParty *p, int node, bool taken)
 {
     uint8_t *byte = &p->view.craft.taken[node >> 3];
@@ -112,17 +107,6 @@ int craft_blast_radius(int good)
     return good == G_PETARD ? 36 : good == G_ROCKET ? 72 : 56;
 }
 
-int craft_bomb_wait(int good)
-{
-    switch (craft_good(good)->kind)
-    {
-        case GOOD_HEAL: case GOOD_SMOKE: return 600;
-        case GOOD_BOMB: return good == G_PETARD || good == G_GLUEBOMB ? 240 : 420;
-        case GOOD_GADGET: return 480;
-        default: return 60;
-    }
-}
-
 void craft_boost(const CraftSeat *seat, Stats *stats)
 {
     const uint8_t active[] = { seat->brew, seat->meal, seat->trip };
@@ -157,7 +141,7 @@ static void use(NetParty *p, int i, int good)
     CraftSeat *seat = &p->view.craft.seats[i];
     const PlayerPacket *a = &p->view.players[i];
     Fighter *hero = &p->heroes[i];
-    if (!g || g->kind >= GOOD_GEM || !fighter_can_act(hero) || r->potion_wait)
+    if (!g || g->kind >= GOOD_GEM || !fighter_alive(hero) || r->potion_wait)
         return;
     switch (g->kind)
     {

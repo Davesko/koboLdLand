@@ -1,0 +1,367 @@
+#include "craft_work.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "effects.h"
+#include "net_party.h"
+#include "panel.h"
+#include "sfx.h"
+#include "ui.h"
+#include "world.h"
+
+Craft craft_mine;
+Rng craft_rng;
+Gather craft_gather = { .node = -1 };
+
+static uint8_t seen_hauls;
+static bool synced, sure;
+static int use_wait, hurt_hp;
+static char message[64];
+
+void craft_work_init(void)
+{
+    craft_mine = (Craft){ 0 };
+    craft_gather = (Gather){ .node = -1 };
+    rng_init(&craft_rng, 4711);
+    synced = sure = false;
+    use_wait = hurt_hp = 0;
+}
+
+static void tell(const char *text)
+{
+    snprintf(message, sizeof(message), "%s", text);
+    panel_notice(message);
+}
+
+static int garas(void)
+{
+    return net_party()->rewards[net_local_slot()].garas;
+}
+
+int craft_free_slot(const Hero *h)
+{
+    for (int i = 0; i < h->bag_size; i++)
+        if (!h->bag[i].base_id)
+            return i;
+    return -1;
+}
+
+const char *craft_title(int prof, int rank)
+{
+    static const char *titles[PROF_COUNT][4] = {
+        { "", "", "", "" },
+        { "Kotyvasztó", "Főzőlegény", "Főzőmester", "Főbugyborék" },
+        { "Fújtató", "Vasverő", "Kovácsmester", "Vasfő" },
+        { "Cérnafűző", "Foltozó", "Szabómester", "Aranytű" },
+        { "Porfújó", "Jelvéső", "Rúnamester", "Rúnaőrző" },
+        { "Kavicsász", "Kőcsiszoló", "Ékszermester", "Gyémántkéz" },
+        { "Kukta", "Kondér", "Séf", "Nagy Fakanál" },
+        { "Csavarhúzó", "Drótkötő", "Gépmester", "Főrobbantó" },
+    };
+    return titles[prof < PROF_COUNT ? prof : 0][rank & 3];
+}
+
+// --- Gyűjtés -----------------------------------------------------------------
+
+void gather_window(int *from, int *to)
+{
+    const Node *node = node_at(craft_gather.node);
+    int half = node && craft_master_of(craft_mine.prof, node->group) ? 130 : 100;
+    *from = 720 - half;
+    *to = 720 + half;
+}
+
+bool gather_now(void)
+{
+    int from, to, at = craft_gather.length ? craft_gather.frame * 1000 / craft_gather.length : 0;
+    gather_window(&from, &to);
+    return craft_gather.node >= 0 && at >= from && at <= to;
+}
+
+static bool enemy_near(const Hero *h, int32_t range)
+{
+    const HostPacket *v = net_party();
+    for (int i = 0; i < MOB_COUNT; i++)
+        if (v->mobs[i].hp && fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z) < range)
+            return true;
+    return false;
+}
+
+static void next_round(bool hit)
+{
+    static const uint8_t lengths[GATHER_ROUNDS] = { 60, 50, 42 };
+    const Node *node = node_at(craft_gather.node);
+    int32_t x = node->x * FX_ONE + FX_ONE / 2, z = node->z * FX_ONE + FX_ONE / 2, y = world_height(x, z);
+    craft_gather.hits += hit;
+    craft_gather.good = hit;
+    craft_gather.flash = 14;
+    craft_gather.frame = 0;
+    sfx_play(hit ? SFX_CRIT : SFX_HIT, 0);
+    if (hit)
+        effects_burst(x, y + FX(0.5), z, RGB15(31, 26, 8));
+    else
+        effects_dust(x, y, z);
+    if (++craft_gather.round < GATHER_ROUNDS)
+    {
+        craft_gather.length = lengths[craft_gather.round];
+        return;
+    }
+    net_craft_action(GATHER, craft_gather.node, craft_gather.hits);
+    craft_gather.node = -1;
+}
+
+static int node_here(const Hero *h)
+{
+    int node = h->pose.roll || h->pose.airborne ? -1 : node_near(h->x >> 8, h->z >> 8);
+    return node >= 0 && !craft_node_taken(&net_party()->craft, node) ? node : -1;
+}
+
+bool craft_work_input(const Hero *h, Input *input)
+{
+    Gather *g = &craft_gather;
+    if (g->flash)
+        g->flash--;
+    if (g->node < 0)
+    {
+        if (!(input->pressed & KEY_A) || h->pose.charge || enemy_near(h, FX(3)))
+            return false;
+        int node = node_here(h);
+        if (node < 0)
+            return false;
+        *g = (Gather){ .node = node, .length = 60 };
+        hurt_hp = h->fighter.hp;
+        input->held &= ~KEY_A;
+        input->pressed &= ~KEY_A;
+        return true;
+    }
+    bool hurt = h->fighter.hp < hurt_hp;
+    if (hurt || (input->pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_B | KEY_Y)))
+    {
+        g->node = -1;
+        tell(hurt ? "Megzavartak" : "Abbahagytad");
+        return false;
+    }
+    hurt_hp = h->fighter.hp;
+    if (craft_node_taken(&net_party()->craft, g->node))
+    {
+        g->node = -1;
+        tell("Más elvitte előled");
+    }
+    else if (input->pressed & KEY_A)
+        next_round(gather_now());
+    else if (++g->frame > g->length)
+        next_round(false);
+    input->held &= KEY_TOUCH | KEY_L | KEY_R;
+    input->pressed &= KEY_TOUCH;
+    return true;
+}
+
+// --- Csomag ------------------------------------------------------------------
+
+static void receive(const CraftSeat *seat)
+{
+    if (!synced)
+    {
+        seen_hauls = seat->hauls;
+        synced = true;
+    }
+    if ((uint8_t)(seat->hauls - seen_hauls) > HAULS)
+        seen_hauls = seat->hauls - HAULS;
+    while (seen_hauls != seat->hauls)
+    {
+        Haul haul = seat->haul[seen_hauls++ % HAULS];
+        const char *name = craft_kind_name(haul.kind);
+        if (!haul.n)
+            snprintf(message, sizeof(message), "Más elvitte: %s", name);
+        else
+        {
+            int n = craft_add(&craft_mine, haul.kind, haul.n);
+            snprintf(message, sizeof(message), n ? "+%d %s" : "Tele van: %d %s", n ? n : STACK_MAX, name);
+            sfx_play(SFX_READY, 0);
+        }
+        panel_notice(message);
+        panel_changed();
+    }
+}
+
+void craft_work_update(Hero *h, int local)
+{
+    const HostPacket *v = net_party();
+    if (use_wait)
+        use_wait--;
+    rng_range(&craft_rng, 0, 1); // A játékos ütemétől függjön, mi jön ki
+    if (v->players[local].id)
+        receive(&v->craft.seats[local]);
+    if (!h->fighter.hp)
+        craft_gather.node = -1;
+}
+
+bool craft_bench_near(const Hero *h)
+{
+    return craft_mine.prof && station_near(h->x >> 8, h->z >> 8, craft_mine.prof) >= 0;
+}
+
+bool craft_place_ok(const Hero *h, const RecipeDef *r)
+{
+    return r->place == AT_ANYWHERE || craft_bench_near(h) || (r->place == AT_FIRE && fire_near(h->x >> 8, h->z >> 8));
+}
+
+const char *craft_place_name(const RecipeDef *r)
+{
+    return r->place == AT_ANYWHERE ? "Bárhol elkészül" : r->place == AT_FIRE ? "Tábortűznél készül" : "Műhelynél készül";
+}
+
+const char *craft_work_hint(const Hero *h)
+{
+    static char line[64];
+    if (craft_gather.node >= 0)
+        return gather_now() ? "A: MOST!" : "Várj...";
+    int node = node_here(h);
+    if (node >= 0)
+    {
+        const Node *n = node_at(node);
+        snprintf(line, sizeof(line), "A: %s",
+                 n->group == GROUP_NONE ? "Elrejtett jegyzet" : craft_kind_name(craft_gathered(n->group, n->tier)));
+        return line;
+    }
+    return craft_bench_near(h) ? "A: Műhely" : NULL;
+}
+
+// --- Készletek ---------------------------------------------------------------
+
+bool craft_use(const Hero *h, int good)
+{
+    const GoodDef *g = craft_good(good);
+    if (!g || g->kind >= GOOD_GEM || !h->fighter.hp)
+        return false;
+    if (h->potion_wait || use_wait || net_craft_busy())
+    {
+        tell("Még várni kell");
+        return false;
+    }
+    if (g->kind == GOOD_HEAL && h->fighter.hp >= h->fighter.stats.value[STAT_HP])
+    {
+        tell("Tele az életed");
+        return false;
+    }
+    if (!craft_take(&craft_mine, GOOD_BASE + good, 1))
+        return false;
+    net_craft_action(USE, good, 0);
+    use_wait = craft_bomb_wait(good);
+    if (use_wait > 60) // Amíg a gazda várakozása meg nem érkezik
+        use_wait = 60;
+    tell(g->name);
+    return true;
+}
+
+// --- Mesterek ----------------------------------------------------------------
+
+static int lesson(void) // A következő tanulható recept
+{
+    for (int i = 0; i < craft_recipe_count(craft_mine.prof); i++)
+        if (craft_teachable(&craft_mine, i))
+            return i;
+    return -1;
+}
+
+static const char *recipe_title(int index)
+{
+    return ui_name(craft_recipe_name(craft_recipe(craft_mine.prof, index)));
+}
+
+void craft_master_offer(int prof, char *first, char *second, char *button, int size)
+{
+    Craft *c = &craft_mine;
+    int index = c->prof == prof ? lesson() : -1, rank = craft_rank_price(c);
+    if (c->prof != prof)
+    {
+        snprintf(first, size, "Mesterség: %s", craft_prof_name(prof));
+        if (!c->prof)
+        {
+            snprintf(second, size, "Ingyen megtanítom az elsőt. Anyagot is adok.");
+            snprintf(button, size, "A   Beállok inasnak");
+        }
+        else
+        {
+            snprintf(second, size, "Csak egy mesterséged lehet. Elvész: %d. szint!", c->skill);
+            snprintf(button, size, sure ? "A   Biztos! Kezdem elölről" : "A   Váltok");
+        }
+    }
+    else if (rank)
+    {
+        snprintf(first, size, "Megértél rá: %s", craft_title(prof, c->rank + 1));
+        snprintf(second, size, "%d garas, és %d. szintig fejlődhetsz.", rank, (c->rank + 2) * RANK_STEP);
+        snprintf(button, size, garas() < rank ? "Nincs elég garas" : "A   Előlépek");
+    }
+    else if (index >= 0)
+    {
+        snprintf(first, size, "Új recept: %s", recipe_title(index));
+        snprintf(second, size, "Ára: %d garas", craft_price(craft_recipe(prof, index)));
+        snprintf(button, size, garas() < craft_price(craft_recipe(prof, index)) ? "Nincs elég garas" : "A   Megtanulom");
+    }
+    else
+    {
+        int next = SKILL_CAP + 1;
+        for (int i = 0; i < craft_recipe_count(prof); i++)
+        {
+            const RecipeDef *r = craft_recipe(prof, i);
+            if (r->source == FROM_TEACH && !craft_knows(c, i) && r->skill < next)
+                next = r->skill;
+        }
+        snprintf(first, size, "%s   %d / %d", craft_title(prof, c->rank), c->skill, SKILL_CAP);
+        if (next > SKILL_CAP)
+            snprintf(second, size, "Mindent megtanítottam. Ijesztő vagy.");
+        else
+            snprintf(second, size, "Gyere vissza a %d. szinten.", next);
+        snprintf(button, size, "A   Na, szevasz");
+    }
+}
+
+void craft_master_accept(int prof)
+{
+    Craft *c = &craft_mine;
+    if (c->prof != prof)
+    {
+        if (c->prof && !sure)
+        {
+            sure = true;
+            return;
+        }
+        bool first = !c->prof;
+        craft_choose(c, prof);
+        const RecipeDef *r = craft_recipe(prof, 0);
+        for (int k = 0; first && k < NEEDS; k++)
+            if (r->need[k].n)
+                craft_add(c, r->need[k].mat, r->need[k].n * 2);
+        sure = false;
+        sfx_play(SFX_BLESS, 0);
+        return;
+    }
+    if (net_craft_busy())
+        return;
+    int price = craft_rank_price(c), index = lesson();
+    bool rank = price;
+    if (!rank)
+    {
+        if (index < 0)
+        {
+            panel_close();
+            return;
+        }
+        price = craft_price(craft_recipe(prof, index));
+    }
+    if (garas() < price)
+        return;
+    net_craft_action(PAY, price & 255, price >> 8);
+    if (rank)
+        craft_rank_up(c);
+    else
+        craft_learn(c, index);
+    sfx_play(SFX_BLESS, 0);
+}
+
+void craft_master_leave(void)
+{
+    sure = false;
+}

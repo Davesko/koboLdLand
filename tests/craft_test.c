@@ -5,8 +5,57 @@
 #include <string.h>
 
 #include "craft.h"
+#include "craft_game.h"
+#include "fx.h"
+#include "menu_style.h"
 
 static Rng rng;
+
+// A rajzolás itt nem kell.
+static uint8_t row[UI_WIDTH];
+uint8_t *ui_row(int y) { (void)y; return row; }
+void ui_fill(int x, int y, int w, int h, int c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
+void ui_outline(int x, int y, int w, int h, int c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
+void ui_sprite_double(int a, int b, int w, int h, int x, int y, int r)
+{
+    (void)a; (void)b; (void)w; (void)h; (void)x; (void)y; (void)r;
+}
+void card(int x, int y, int w, int h, int c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
+void label(int x, int y, int c, const char *text) { (void)x; (void)y; (void)c; (void)text; }
+void wood(int y, int h) { (void)y; (void)h; }
+
+// Aki hozzá sem ér, annak rossz, és minden játék véget ér.
+static void test_games(void)
+{
+    for (int p = PROF_ALCHEMIST; p < PROF_COUNT; p++)
+        for (int hard = 0; hard < 4; hard++)
+            for (int seed = 1; seed < 40; seed++)
+            {
+                for (int mode = 0; mode < 2; mode++) // Semmit, illetve össze-vissza
+                {
+                    craft_game_start(p, seed, hard);
+                    int score = -1, frames = 0;
+                    for (; score < 0; frames++)
+                    {
+                        assert(craft_game_running() && frames < 900);
+                        bool press = mode && frames % 5 == 0;
+                        score = craft_game_update(press, press, rng_range(&rng, 0, 255), rng_range(&rng, 24, 150));
+                        craft_game_draw();
+                    }
+                    assert(!craft_game_running() && score <= 100);
+                    assert(score < SCORE_PERFECT || p == PROF_TINKER); // Négy kapcsolót vakon is el lehet találni
+                    assert(mode || score < SCORE_GOOD);
+                }
+            }
+    // A jó üstkeverő mestermunkát ad.
+    static const int8_t circle[8][2] = { { 0, 40 }, { 28, 28 }, { 40, 0 }, { 28, -28 }, { 0, -40 }, { -28, -28 },
+                                         { -40, 0 }, { -28, 28 } };
+    craft_game_start(PROF_ALCHEMIST, 1, 0);
+    int score = -1;
+    for (int f = 0; score < 0; f++)
+        score = craft_game_update(true, f == 0, 128 + circle[f / 6 % 8][0], 92 + circle[f / 6 % 8][1]);
+    assert(score >= SCORE_PERFECT);
+}
 
 static void test_tables(void)
 {
@@ -172,6 +221,7 @@ int main(void)
     rng_init(&rng, 5);
     test_tables();
     test_making();
+    test_games();
     test_levelling();
     puts("A mesterségek próbája sikerült.");
 }

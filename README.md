@@ -68,7 +68,7 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
-## Közös 3D próba, 10-es protokoll
+## Közös 3D próba, 12-es protokoll
 
 A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
 választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
@@ -83,7 +83,8 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
   hátralévő idő is látszik. Arany keret: a célponton most nagyobbat üt. A nagy
   varázslatnál a gomb után a térképen bökj oda, ahová szánod.
 - A Tudás fülön a képességfa: tanulás, fejlesztés, gombra tétel, újraosztás.
-- Balra lent ital, jobbra a társ jelzője.
+- Balra lent a gyorsgomb: röviden érintve használja a rátett italt vagy eszközt,
+  hosszan nyomva a készletet nyitja. Jobbra a társ jelzője.
 - A lakók mellett A vagy a szalag érintése nyitja a beszélgetést. Akinek jelenete
   van, azzal kezdi: A lép tovább, B átugorja, és utána jön a feladat vagy a bolt.
 - A térkép az atlaszt nyitja. A Napló fülön három küldetésszál van. Nyiss meg egyet,
@@ -95,10 +96,19 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
   A menet a 10. szintről indul. A próba nem ment, a gazda kiesésekor új helyi menet indul.
 
 A tömörített nyitány és a három szál a világterv próbaváltozata. A teljes történet
-a vilag/DEMO.md-ben található. A táska 20 férőhelyes. Minden legyőzött Bányarém
+a vilag/DEMO.md-ben található. A táska 20 férőhelyes, szabómunkával 40-ig nő. Minden legyőzött Bányarém
 egy fokozattal fejleszti a fegyvert. Az ellenfelek
 állandó táborokban élnek, egyszerre legfeljebb négy csapat ébren.
 A csoport együtt utazzon.
+
+## Mesterségek
+
+- Alsókortyban hét mester tanít, az első mesterség ingyenes. Egyszerre egy lehet.
+- Lelőhelynél A indítja a gyűjtést. Nyomd meg az A-t, amikor a jelölő a zöld
+  sávban jár, háromszor.
+- Tudás fül, Mesterség gomb: receptek, anyagok, készlet, kísérlet. A készítés
+  kis játék az alsó képernyőn, a jó munka jobb tárgyat ad.
+- Csapat fül: az Adok gombbal tárgyat, anyagot vagy készletet adhatsz egy társnak.
 
 ## Útikalauz
 

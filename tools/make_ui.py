@@ -18,7 +18,7 @@ P = [(1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)]
 INK = (24, 12, 8)
 GOLD = [(96, 56, 16), (160, 104, 32), (216, 160, 64), (255, 224, 136)]
 WOODS = [(40, 22, 12), (62, 36, 20), (80, 48, 26), (104, 64, 34)]
-HEIGHT = 920
+HEIGHT = 952
 
 # Négy árnyalatú színsorok, a sorrend a RAMP_ lista a ui.h-ban.
 RAMPS = [
@@ -844,6 +844,223 @@ MORE_SKILLS = [
 ]
 for i, paint in enumerate(MORE_SKILLS):
     sprite(i % 8 * 32, 792 + i // 8 * 32, (32, 32), paint)
+
+
+
+# --- Mesterségek: 16x16, a sorrend az ICON_ lista a source/craft.h-ban ------
+
+CORK, GLASS = (184, 128, 64), (216, 232, 240)
+
+
+def ore(d):
+    d.polygon([(1, 13), (3, 6), (8, 3), (13, 6), (14, 13)], fill=STONE[1])
+    d.polygon([(3, 6), (8, 3), (7, 8), (2, 11)], fill=STONE[2])
+    for x, y in ((5, 9), (10, 6), (10, 11)):
+        d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=P[2])
+        d.point((x - 1, y - 1), fill=P[3])
+
+
+def herb(d):
+    d.line((8, 14, 8, 5), fill=GREEN)
+    for x, y in ((4, 11), (12, 10)):
+        d.ellipse((x - 3, y - 2, x + 2, y + 1), fill=GREEN)
+    d.ellipse((4, 1, 12, 8), fill=P[2])
+    d.rectangle((6, 3, 8, 5), fill=P[3])
+
+
+def crystal(d):
+    d.polygon([(8, 1), (12, 6), (10, 14), (5, 14), (4, 6)], fill=P[2])
+    d.polygon([(8, 1), (7, 14), (5, 14), (4, 6)], fill=P[3])
+    d.polygon([(12, 6), (15, 10), (13, 14), (10, 14)], fill=P[1])
+
+
+def mushroom(d):
+    d.rectangle((6, 8, 9, 14), fill=(240, 216, 160))
+    d.pieslice((1, 1, 14, 15), 180, 360, fill=P[2])
+    d.line((3, 5, 6, 3), fill=P[3])
+    for x, y in ((6, 5), (10, 4), (12, 7)):
+        d.point((x, y), fill=WHITE)
+
+
+def root(d):
+    d.polygon([(3, 6), (12, 6), (11, 11), (8, 15), (5, 11)], fill=P[2])
+    d.line((5, 7, 6, 11), fill=P[3])
+    for x in (5, 8, 11):
+        d.line((8, 6, x, 1), fill=GREEN)
+
+
+def dust(d):
+    d.polygon([(1, 14), (8, 7), (15, 14)], fill=P[2])
+    d.polygon([(8, 7), (3, 13), (6, 13)], fill=P[3])
+    for x, y in ((3, 6), (8, 3), (12, 7)):
+        d.point((x, y), fill=P[3])
+
+
+def fiber(d):
+    d.ellipse((2, 3, 13, 14), fill=P[2])
+    for i in range(3):
+        d.arc((2 - i, 1 + i * 3, 15, 13 + i * 3), 200, 330, fill=P[3])
+        d.arc((2, 3 + i * 3, 13, 12 + i * 3), 20, 150, fill=P[1])
+
+
+def hide(d):
+    d.polygon([(1, 2), (5, 4), (10, 4), (14, 2), (12, 8), (14, 14), (10, 12), (5, 12), (1, 14), (3, 8)], fill=P[2])
+    d.polygon([(4, 5), (7, 5), (6, 11), (4, 11)], fill=P[3])
+
+
+def slime_drop(d):
+    d.ellipse((1, 5, 14, 14), fill=P[2])
+    d.ellipse((4, 2, 9, 8), fill=P[2])
+    d.rectangle((4, 6, 6, 7), fill=P[3])
+
+
+def bone(d):
+    d.line((4, 11, 11, 4), fill=P[2], width=3)
+    for x, y in ((3, 10), (5, 12), (10, 3), (12, 5)):
+        d.ellipse((x - 1, y - 1, x + 1, y + 1), fill=P[3])
+
+
+def feather(d):
+    d.polygon([(13, 1), (14, 5), (7, 12), (4, 12), (5, 8)], fill=P[2])
+    d.line((13, 2, 2, 14), fill=P[0])
+    d.line((12, 1, 6, 7), fill=P[3])
+
+
+def heart(d):
+    d.ellipse((1, 2, 8, 9), fill=P[2])
+    d.ellipse((7, 2, 14, 9), fill=P[2])
+    d.polygon([(1, 7), (14, 7), (8, 14)], fill=P[2])
+    d.rectangle((3, 4, 4, 5), fill=P[3])
+
+
+def small_scroll(d):
+    d.rectangle((3, 3, 12, 12), fill=P[3])
+    d.rectangle((1, 1, 14, 3), fill=P[1])
+    d.rectangle((1, 12, 14, 14), fill=P[1])
+    for y in (6, 8, 10):
+        d.line((5, y, 10, y), fill=P[0])
+
+
+def book(d):
+    d.rectangle((2, 2, 13, 14), fill=P[2])
+    d.rectangle((2, 2, 4, 14), fill=P[1])
+    d.rectangle((7, 5, 11, 8), fill=GOLD[2])
+
+
+def bottle(d):
+    d.rectangle((6, 1, 9, 2), fill=CORK)
+    d.rectangle((6, 3, 9, 5), fill=GLASS)
+    d.rectangle((4, 6, 11, 14), fill=P[2])
+    d.line((5, 7, 5, 12), fill=P[3])
+
+
+def flask(d):
+    d.rectangle((6, 0, 9, 1), fill=CORK)
+    d.rectangle((6, 2, 9, 6), fill=GLASS)
+    d.polygon([(6, 6), (9, 6), (14, 14), (1, 14)], fill=P[2])
+    d.line((6, 8, 3, 13), fill=P[3])
+
+
+def drop(d):
+    d.polygon([(8, 0), (12, 8), (3, 8)], fill=P[2])
+    d.ellipse((2, 5, 13, 14), fill=P[2])
+    d.line((5, 8, 5, 11), fill=P[3])
+
+
+def bowl(d):
+    d.ellipse((1, 4, 14, 9), fill=P[2])
+    d.line((4, 6, 8, 5), fill=P[3])
+    d.pieslice((1, 1, 14, 14), 0, 180, fill=CORK)
+    d.line((5, 1, 5, 2), fill=WHITE)
+    d.line((9, 0, 9, 2), fill=WHITE)
+
+
+def leg(d):
+    d.ellipse((5, 1, 14, 10), fill=P[2])
+    d.rectangle((8, 3, 9, 5), fill=P[3])
+    d.line((6, 9, 2, 13), fill=WHITE, width=2)
+
+
+def bomb(d):
+    d.ellipse((1, 4, 12, 15), fill=P[1])
+    d.rectangle((4, 6, 5, 8), fill=P[3])
+    d.rectangle((8, 3, 10, 5), fill=P[0])
+    d.line((10, 3, 13, 1), fill=CORK)
+    d.rectangle((13, 0, 14, 1), fill=ORANGE)
+
+
+def jaws(d):
+    d.arc((1, 3, 14, 14), 0, 360, fill=P[2], width=2)
+    for x in (4, 7, 10):
+        d.line((x, 4, x + 1, 7), fill=P[3])
+        d.line((x, 13, x + 1, 10), fill=P[3])
+
+
+def cannon(d):
+    d.line((4, 9, 13, 3), fill=P[2], width=5)
+    d.line((4, 7, 11, 2), fill=P[3])
+    d.ellipse((3, 8, 9, 14), fill=CORK)
+    d.point((6, 11), fill=GOLD[3])
+
+
+def cut(d):
+    gem(d, 8, 8, 7)
+
+
+def tablet(d):
+    d.rectangle((3, 1, 12, 14), fill=STONE[1])
+    d.line((3, 1, 3, 14), fill=STONE[2])
+    d.line((8, 3, 8, 12), fill=P[3])
+    d.line((8, 4, 11, 7), fill=P[2])
+    d.line((8, 8, 5, 11), fill=P[2])
+
+
+def anvil_icon(d):
+    d.polygon([(0, 4), (13, 4), (13, 7), (9, 8), (9, 11), (12, 14), (3, 14), (6, 11), (6, 8), (3, 7)], fill=STEEL[1])
+    d.line((1, 4, 13, 4), fill=STEEL[3])
+
+
+def needle(d):
+    d.line((3, 13, 12, 3), fill=STEEL[3], width=2)
+    d.arc((1, 0, 14, 12), 90, 260, fill=RED)
+
+
+def chisel(d):
+    tablet(d)
+    d.line((8, 8, 14, 1), fill=CORK, width=2)
+
+
+def ring_icon(d):
+    d.ellipse((3, 5, 12, 14), outline=GOLD[2], width=2)
+    d.polygon([(8, 0), (11, 3), (8, 6), (5, 3)], fill=CYAN)
+
+
+def pot(d):
+    d.pieslice((1, -1, 14, 14), 0, 180, fill=STEEL[0])
+    d.rectangle((1, 5, 14, 7), fill=STEEL[1])
+    d.line((8, 4, 12, 0), fill=CORK, width=2)
+
+
+def cog(d):
+    for i in range(8):
+        a = i * math.pi / 4
+        d.line((8, 8, 8 + 6 * math.cos(a), 8 + 6 * math.sin(a)), fill=GOLD[2], width=2)
+    d.ellipse((4, 4, 11, 11), fill=GOLD[2])
+    d.rectangle((7, 7, 8, 8), fill=GOLD[0])
+
+
+def purse(d):
+    d.ellipse((2, 4, 13, 14), fill=RAMPS[2][1])
+    d.rectangle((5, 1, 10, 4), fill=RAMPS[2][2])
+    d.rectangle((6, 7, 9, 10), fill=GOLD[2])
+
+
+CRAFT = [ore, herb, crystal, mushroom, root, dust, fiber, hide, slime_drop, bone, feather, heart, small_scroll, book,
+         bottle, flask, drop, bowl, leg, bomb, jaws, cannon, cut, tablet,
+         flask, anvil_icon, needle, chisel, ring_icon, pot, cog, purse]
+for i, paint in enumerate(CRAFT):
+    # A mesterség jele nem festhető át: a főzeté itt kap színt.
+    sprite(i % 16 * 16, 920 + i // 16 * 16, (16, 16), paint)
 
 
 # --- Paletta: 0 átlátszó, 1-4 festhető, 5 betű, 8-tól színsorok, 96-tól nevesített --

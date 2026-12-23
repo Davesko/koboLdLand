@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "content.h"
+#include "craft_work.h"
 #include "gfx.h"
 #include "kobold.h"
 #include "menu_style.h"
@@ -62,6 +63,36 @@ const Npc npcs[] = {
       { { "Friss gomba! Tegnap még beszélt.", "Ma már csak morog." },
         { "Kóstoló nincs. Aki kóstolt,", "az azóta a pult alatt lakik." },
         { "Ha venni nem akarsz, állj odébb.", "Eltakarod a legyeket." } } },
+
+    // A mesterek a műhelyük mellett, lásd nodes.c.
+    { "Süket Kázmér", 71, 58, KOBOLD(HORNED, MOHAWK, 1, 0, ITEM_LEATHER_BODY, 0), -1, TRADE_MASTER + PROF_SMITH, -1,
+      { { "MIT MONDASZ? KOVÁCS AKARSZ LENNI?", "NEKEM IS OLYAN VOLT, HOGY EZT MONDTAD!" },
+        { "HARMINC ÉVE ÜTÖM A VASAT!", "AZÓTA MINDENKI ILYEN HALKAN BESZÉL!" },
+        { "NE KIABÁLJ, NEM VAGYOK SÜKET!", "NA, MIT KÉRSZ? HÁROM SÖRT?" } } },
+    { "Nyolcujjú Edit", 75, 58, KOBOLD(EARED, MOHAWK, 4, 2, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), -1, TRADE_MASTER + PROF_TINKER, -1,
+      { { "Tíz ujjal kezdtem a szakmát.", "Szerintem ez nagyon jó arány." },
+        { "Ha sistereg, dobd el.", "Ha nem sistereg, akkor már késő." },
+        { "Láttad a bal cipőmet?", "Benne van a lábam is." } } },
+    { "Csillogó Barna", 79, 58, KOBOLD(SHAGGY, DREADS, 5, 1, ITEM_CLOTH_BODY, 0), -1, TRADE_MASTER + PROF_JEWELER, -1,
+      { { "Ezt a követ lenyeltem, hogy ellopjam.", "Most várunk. Üljél le." },
+        { "A gyűrű örök. A házasság tizenegy nap.", "Visszaváltani nem lehet." },
+        { "Ne lihegj az áruba!", "Jó, a zöldbe lehet. Az úgyis üveg." } } },
+    { "Öltés Rozi", 59, 51, KOBOLD(EARED, DREADS, 2, 3, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_MASTER + PROF_TAILOR, -1,
+      { { "Állj egyenesen, méretet veszek.", "Te jó ég. Te tényleg így nézel ki?" },
+        { "Ezt a nadrágot egy halott hordta.", "Még életében, nyugi. Mondjuk, abban halt meg." },
+        { "Összevarrom, ami szétment.", "Házasságot nem vállalok." } } },
+    { "Doktor Bugyborék", 69, 55, KOBOLD(HORNED, DREADS, 0, 3, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), -1, TRADE_MASTER + PROF_ALCHEMIST, -1,
+      { { "Ez gyógyital. Az meg vécétisztító.", "Vagy fordítva. Az egyiktől élsz." },
+        { "Nem vagyok igazi doktor.", "A bugyborék viszont igazi." },
+        { "Kóstold meg! Ha kék leszel,", "akkor sikerült a kék." } } },
+    { "Véső Ödön", 78, 55, KOBOLD(SHAGGY, BEANIE, 3, 0, ITEM_CLOTH_BODY, 0), -1, TRADE_MASTER + PROF_RUNECARVER, -1,
+      { { "Ez az ősi jel azt jelenti: HATALOM.", "Vagy azt, hogy FÜRDŐ. Kopott volt." },
+        { "Rossz helyre ne véss vonalat.", "A sógorom azóta tyúk." },
+        { "A rúna örök igazságot mond.", "Ezt a kocsmaajtóról másoltam." } } },
+    { "Zaftos Gizi", 62, 54, KOBOLD(SHAGGY, MOHAWK, 1, 2, ITEM_LEATHER_BODY, 0), -1, TRADE_MASTER + PROF_COOK, -1,
+      { { "Mi van benne? Hús.", "Ne kérdezd, kié volt." },
+        { "Aki az én főztömet túléli,", "azt már semmi nem öli meg." },
+        { "Kóstold meg, kell bele só?", "Köpd vissza, ha igen." } } },
 
     // Csak jelenetük van. Aki a történet mostani szakaszában nem beszél, az nincs is ott.
     { "Pernye Bódog", 25, 211, KOBOLD(SHAGGY, BEANIE, 5, 2, ITEM_LEATHER_BODY, 0), TOWNSFOLK, ONLY_SCENES },
@@ -192,6 +223,7 @@ bool town_close(void)
 {
     bool was = open;
     open = NULL;
+    craft_master_leave();
     talk_end();
     return was;
 }
@@ -227,6 +259,11 @@ int town_confirm(void)
     }
     if (open->trade == TRADE_SMITH)
         return UPGRADE;
+    if (open->trade > TRADE_MASTER)
+    {
+        craft_master_accept(open->trade - TRADE_MASTER);
+        return -1;
+    }
     open = NULL;
     return -1;
 }
@@ -262,7 +299,7 @@ void town_panel(int local)
     bool ready = open->line >= 0 && journal_ready(&r->journal, open->line);
     const char *const *talk = open->talk[(visits[open - npcs] + 2) % 3];
     const char *button = "Na, szevasz";
-    char text[64];
+    char text[64], first[64], second[64], offer[64];
 
     wood(0, 156);
     label(10, 10, GOLD, open->name);
@@ -297,6 +334,13 @@ void town_panel(int local)
             label(12, 96, r->garas >= UPGRADE_PRICE(r->rarity) ? MINT : ROSE, text);
             button = "A   Kalapáld";
         }
+    }
+    else if (open->trade > TRADE_MASTER)
+    {
+        craft_master_offer(open->trade - TRADE_MASTER, first, second, offer, sizeof(offer));
+        label(12, 70, GOLD, first);
+        label(12, 86, MINT, second);
+        button = offer;
     }
     else if (open->secret >= 0)
     {
@@ -369,6 +413,8 @@ static void draw_npc(const Npc *npc, int32_t x, int32_t z, int32_t face_x, int32
         worn[SLOT_HEAD].base_id = npc->head;
         if (npc->trade == TRADE_SMITH)
             worn[SLOT_WEAPON].base_id = ITEM_HAMMER;
+        if (npc->trade > TRADE_MASTER)
+            worn[SLOT_BODY].rarity = RARITY_RARE;
         kobold_draw(&look, worn, &(KoboldPose){ 0 }, x, y, z, yaw, frame + npc->x * 37);
         return;
     }

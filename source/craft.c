@@ -136,6 +136,19 @@ int craft_chance(RecipeHue hue)
     return chance[hue];
 }
 
+// --- Készletek ---------------------------------------------------------------
+
+int craft_bomb_wait(int good)
+{
+    switch (craft_good(good)->kind)
+    {
+        case GOOD_HEAL: case GOOD_SMOKE: return 600;
+        case GOOD_BOMB: return good == G_PETARD || good == G_GLUEBOMB ? 240 : 420;
+        case GOOD_GADGET: return 480;
+        default: return 60;
+    }
+}
+
 // --- Fejlődés ----------------------------------------------------------------
 
 void craft_choose(Craft *c, int prof)
@@ -255,7 +268,7 @@ static int crafted_rarity(const RecipeDef *r, int score)
     return rarity;
 }
 
-static int crafted_level(const RecipeDef *r, int level)
+int craft_item_level(const RecipeDef *r, int level)
 {
     int cap = 12 + r->skill / 8;
     level++;
@@ -282,7 +295,7 @@ bool craft_make(Rng *rng, Craft *c, int index, int score, int level, CraftResult
     else if (r->out == OUT_BAG)
         out->bag = r->id;
     else
-        item_make(rng, r->id, crafted_rarity(r, score), crafted_level(r, level), &out->item);
+        item_make(rng, r->id, crafted_rarity(r, score), craft_item_level(r, level), &out->item);
 
     int chance = craft_chance(craft_hue(c, r));
     if (score >= SCORE_PERFECT)

@@ -23,5 +23,12 @@ typedef int16_t v16;
 #define glPopMatrix(count) ((void)(count))
 #define glRotateYi(angle) ((void)(angle))
 #define sinLerp(angle) ((void)(angle), 0)
+#define cosLerp(angle) ((void)(angle), 0)
+
+enum
+{
+    KEY_A = 1, KEY_B = 2, KEY_SELECT = 4, KEY_START = 8, KEY_RIGHT = 16, KEY_LEFT = 32, KEY_UP = 64, KEY_DOWN = 128,
+    KEY_R = 256, KEY_L = 512, KEY_X = 1024, KEY_Y = 2048, KEY_TOUCH = 4096
+};
 
 #endif

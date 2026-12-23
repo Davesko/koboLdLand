@@ -17,7 +17,8 @@ typedef enum
     LOOK_HARMONICA,
 } NpcLook;
 
-typedef enum { TRADE_NONE, TRADE_DRINK, TRADE_SMITH } NpcTrade;
+typedef enum { TRADE_NONE, TRADE_DRINK, TRADE_SMITH,
+               TRADE_MASTER } NpcTrade; // + PROF_: mesterségek, lásd craft_work.h
 
 typedef struct
 {

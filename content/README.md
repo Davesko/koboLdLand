@@ -11,6 +11,9 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `rarities.def` | Ritkaságok és esélyeik |
 | `mobs.def` | Mobok |
 | `skills.def` | Képességek |
+| `materials.def` | Mesterségek anyagai |
+| `goods.def` | Készíthető italok, ételek, bombák, eszközök, rúnák, kövek |
+| `recipes.def` | Receptek mesterség és szint szerint |
 | `pieces.def` | A világ 8x8 mezős darabjai, betűkkel kirajzolva |
 | `world.def` | A világ térképe a darabokból |
 | `dialogs.def` | A lakók jelenetei, a lakó nevéhez kötve (a lakók: `source/town.c`) |

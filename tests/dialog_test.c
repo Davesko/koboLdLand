@@ -22,6 +22,15 @@ static char screen[4096]; // Minden kirajzolt szöveg
 
 const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
+void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
+bool net_craft_busy(void) { return false; }
+void panel_notice(const char *text) { (void)text; }
+void panel_changed(void) { }
+bool panel_close(void) { return town_close(); }
+void sfx_play(int sound, int32_t distance) { (void)sound; (void)distance; }
+void effects_burst(int32_t x, int32_t y, int32_t z, rgb c) { (void)x; (void)y; (void)z; (void)c; }
+void effects_dust(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
+const char *ui_name(const char *name) { return name; }
 void gfx_box(const Box *b, rgb c) { (void)b; (void)c; }
 void gfx_translate(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
 void gfx_glow(bool on) { (void)on; }

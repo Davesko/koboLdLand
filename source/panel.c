@@ -7,6 +7,8 @@
 #include <string.h>
 
 #include "bag.h"
+#include "craft_panel.h"
+#include "craft_work.h"
 #include "town.h"
 #include "sky.h"
 #include "ui.h"
@@ -48,6 +50,9 @@ static int aiming=-1;            // Erre a gombra várja a helyet a térképen
 static bool aimed;               // Most érintette meg
 static int aim_dx, aim_dy;       // Térképi képpont
 static int chosen;               // Kijelölt hely a képességfán
+static bool crafting;           // A Tudás fülön a mesterség látszik
+static bool gifting;            // A Csapat fülön az ajándék
+static int quick_hold;          // Mióta nyomja az italgombot
 static bool sure;                // Az újraosztás első nyomása megvolt
 static bool changed;
 static const char *notice, *signal_text;
@@ -117,8 +122,9 @@ bool panel_close(void)
     if (town_close()) { changed=true; return true; }
     if (atlas_open) { atlas_open=false; changed=true; return true; }
     if (active_tab<0) return false;
+    craft_panel_leave();
     active_tab=detail=-1;
-    bag_shown = false;
+    bag_shown = gifting = false;
     changed = true;
     return true;
 }
@@ -131,12 +137,38 @@ static PanelAction touch_tab(int tab)
     {
         active_tab=tab;
         detail=aiming=-1;
-        sure=false;
+        sure=gifting=false;
+        craft_panel_leave();
         bag_shown=tab==TAB_BAG;
         if(bag_shown) bag_open();
         changed=true;
     }
     return PANEL_NONE;
+}
+
+void panel_craft(int page)
+{
+    if(active_tab!=TAB_SKILLS) touch_tab(TAB_SKILLS);
+    crafting=true;
+    craft_panel_open(page);
+}
+
+#define QUICK_FRAMES 24
+
+bool panel_quick(bool touching)
+{
+    if(!quick_hold) return false;
+    if(!touching)
+    {
+        quick_hold=0;
+        return true;
+    }
+    if(++quick_hold>QUICK_FRAMES)
+    {
+        quick_hold=0;
+        panel_craft(PAGE_GOODS);
+    }
+    return false;
 }
 
 int panel_aim(const Hero *hero, int *x, int *y)
@@ -188,6 +220,13 @@ static PanelAction touch_tree(int x, int y, int *index)
     bool was_sure = sure;
     sure = false;
     changed = true;
+    if (y < 22 && x < 128)
+    {
+        crafting = x >= 66;
+        if (crafting)
+            craft_panel_open(PAGE_RECIPES);
+        return PANEL_NONE;
+    }
     if (y < 22 && x >= 170)
     {
         sure = !was_sure;
@@ -208,6 +247,8 @@ static PanelAction touch_tree(int x, int y, int *index)
 
 PanelAction panel_touch(Hero *hero, int x, int y, int *index)
 {
+    if (craft_panel_busy())
+        return PANEL_NONE;
     if (y >= TAB_Y)
     {
         town_close();
@@ -248,15 +289,33 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         {
             // Egy társ sora hozzá visz, az alsó gomb haza.
             int row=(y-26)/31;
+            if(gifting)
+            {
+                if(y<22) gifting=false;
+                else craft_panel_touch(hero,x,y);
+                changed=true;
+                return PANEL_NONE;
+            }
             if(y>=121 && x>=128) { panel_close(); return PANEL_HOME; }
             if(y>=26 && row<NET_MAX_PLAYERS && row!=net_local_slot() && net_party()->players[row].id)
             {
+                if(x>=160 && x<203)
+                {
+                    gifting=changed=true;
+                    craft_panel_gift(row);
+                    return PANEL_NONE;
+                }
                 *index=row;
                 panel_close();
                 return PANEL_JOIN;
             }
         }
-        else if(active_tab==TAB_SKILLS) return touch_tree(x,y,index);
+        else if(active_tab==TAB_SKILLS)
+        {
+            if(!crafting || y<22) return touch_tree(x,y,index);
+            craft_panel_touch(hero,x,y);
+            return PANEL_NONE;
+        }
         else panel_close();
         changed=true;
         return PANEL_NONE;
@@ -287,7 +346,10 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     if (y >= QUICK_Y)
     {
         if (left)
-            return PANEL_POTION;
+        {
+            quick_hold = 1; // Elengedéskor dől el, panel_quick()
+            return PANEL_NONE;
+        }
         return PANEL_PET;
     }
     *index = (y >= 56 ? 2 : 0) + !left;
@@ -408,14 +470,53 @@ static void draw_quick(const Hero *hero)
 {
     char text[8];
     ui_background(SHEET_PLAY,3,QUICK_Y,BUTTON_W,QUICK_H);
-    ui_sprite(0, SHEET_QUICK, 32, 32, 3 + 6, QUICK_Y + 3, RAMP_GOLD);
-    if (!hero->potions || hero->potion_wait)
+    int good = craft_mine.quick, have = good ? craft_have(&craft_mine, GOOD_BASE + good) : hero->potions;
+    if (good)
+        craft_icon(GOOD_BASE + good, 3 + 6, QUICK_Y + 3, true);
+    else
+        ui_sprite(0, SHEET_QUICK, 32, 32, 3 + 6, QUICK_Y + 3, RAMP_GOLD);
+    if (!have || hero->potion_wait)
         ui_darken(3 + 4, QUICK_Y + 4, BUTTON_W - 8, QUICK_H - 8);
-    if (hero->potion_wait && hero->potions)
+    if (hero->potion_wait && have)
         snprintf(text, sizeof(text), "%d", (hero->potion_wait + COMBAT_FPS - 1) / COMBAT_FPS);
     else
-        snprintf(text, sizeof(text), "x%d", hero->potions);
+        snprintf(text, sizeof(text), "x%d", have);
     ui_text(3 + 39, QUICK_Y + 22, text, UI_CREAM, true);
+}
+
+// Ami éppen hat: ital, étel, mellékhatás és fegyverolaj a térkép négy sarkánál.
+static void draw_boosts(int local)
+{
+    static const uint8_t at[4][2] = { { 60, 16 }, { 180, 16 }, { 60, 114 }, { 180, 114 } };
+    const CraftSeat *s = &net_party()->craft.seats[local];
+    const uint8_t goods[4] = { s->brew, s->meal, s->trip, s->oil };
+    const uint8_t left[4] = { s->brew_left, s->meal_left, s->trip_left, s->oil_left };
+    for (int i = 0; i < 4; i++)
+    {
+        int x = at[i][0], y = at[i][1];
+        ui_background(SHEET_PLAY, x, y, 16, 19);
+        const GoodDef *g = craft_good(goods[i]);
+        if (!g)
+            continue;
+        craft_icon(GOOD_BASE + goods[i], x, y, false);
+        int length = left[i] * 4 * 14 / g->seconds;
+        ui_fill(x, y + 16, 16, 3, UI_INK);
+        ui_fill(x + 1, y + 17, length > 14 ? 14 : length, 1, left[i] < 4 ? ROSE : MINT);
+    }
+}
+
+// A gyűjtés sávja a szalag helyén: a zöld részen kell megállítani.
+static void draw_gather(void)
+{
+    int from, to;
+    gather_window(&from, &to);
+    ui_background(SHEET_PLAY, 57, 134, 142, 22);
+    ui_fill(64, 140, 128, 11, UI_INK);
+    ui_fill(65, 141, 126, 9, UI_EMPTY);
+    ui_fill(65 + 126 * from / 1000, 141, 126 * (to - from) / 1000, 9, gather_now() ? UI_SMOKE : UI_SMOKE_DARK);
+    ui_fill(64 + 126 * craft_gather.frame / craft_gather.length, 138, 3, 15, UI_WHITE);
+    for (int i = 0; i < GATHER_ROUNDS; i++)
+        ui_fill(66 + i * 8, 136, 6, 3, i < craft_gather.hits ? GOLD : i < craft_gather.round ? ROSE : UI_INK);
 }
 
 static void draw_pet(void)
@@ -583,6 +684,16 @@ static void draw_map(const Hero heroes[], int count, int local)
                     if(a*a+b*b<=29 && a*a+b*b>10 && on_map(x+a,z+b)) ui_row(MAP_Y+z+b)[MAP_X+x+a]=UI_WHITE;
         draw_dot(x,z,v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
     }
+    // A saját mesterségem lelőhelyei a térképen.
+    for(int i=0;i<node_count();i++)
+    {
+        const Node *n=node_at(i);
+        int x=n->x*4+2-px,z=n->z*4+2-pz;
+        if(x*x+z*z>=47*47 || !craft_master_of(craft_mine.prof,n->group) || craft_node_taken(&v->craft,i)) continue;
+        for(int k=-2;k<=2;k++)
+            for(int j=-2+(k<0?-k:k);j<=2-(k<0?-k:k);j++)
+                ui_row(MAP_Y+z+k)[MAP_X+x+j]=k || j?BLUE:UI_WHITE;
+    }
     const Journal *journal=&v->rewards[local].journal;
     for(int i=0;i<town_count;i++)
     {
@@ -652,7 +763,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         drawn_skill[i] = state;
     }
 
-    int potion = hero->potions + (hero->potion_wait + COMBAT_FPS - 1) / COMBAT_FPS * 256;
+    int potion = (craft_mine.quick ? craft_have(&craft_mine, GOOD_BASE + craft_mine.quick) : hero->potions)
+                 + craft_mine.quick * 128 + (hero->potion_wait + COMBAT_FPS - 1) / COMBAT_FPS * 65536;
     if (all || potion != drawn_potion)
         draw_quick(hero);
     drawn_potion = potion;
@@ -674,6 +786,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
 
     if(all || clock_frames%10==0)
     {
+        draw_boosts(local);
         char status[16];
         ui_background(SHEET_PLAY,58,0,56,13);
         ui_background(SHEET_PLAY,143,0,56,13);
@@ -688,6 +801,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     if(!notice_left && ready) text="Napló: jutalom vár";
     const Passage *gate=near_gate(hero->x>>12,hero->z>>12);
     const Npc *npc=town_near(hero->x>>12,hero->z>>12);
+    const char *hint;
     static char line[64];
     const HostPacket *party=net_party();
     bool inside=dungeon(habitat(hero->x>>12,hero->z>>12));
@@ -719,8 +833,14 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         snprintf(line,sizeof(line),"A: %s",npc->name);
         text=line;
     }
+    else if((hint=craft_work_hint(hero)) && !notice_left) text=hint;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
-    if (all || strcmp(text,drawn_text))
+    if (craft_gather.node>=0)
+    {
+        draw_gather();
+        text = "";
+    }
+    else if (all || strcmp(text,drawn_text))
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
     snprintf(drawn_text,sizeof(drawn_text),"%s",text);
 
@@ -757,8 +877,7 @@ static void draw_tree(const NetReward *r)
     char buf[64];
 
     snprintf(buf, sizeof(buf), "%d pont", points);
-    if (!notice_left)
-        label(88, 8, points ? MINT : MUTE, buf);
+    label(134, 8, points ? MINT : MUTE, buf);
     card(170, 4, 82, 17, sure ? GOLD : SLATE);
     ui_text_center(211, 8, sure ? "Biztos?" : "Újraosztás", sure ? NIGHT : PAPER, false);
 
@@ -841,7 +960,7 @@ static void draw_tree(const NetReward *r)
     }
 }
 
-static void book(int local)
+static void book(const Hero *hero,int local)
 {
     const HostPacket *v=net_party();
     const NetReward *r=&v->rewards[local];
@@ -850,8 +969,24 @@ static void book(int local)
     static const char *heads[]={"Táska","Képességek","Küldetésnapló","Csapat","Irányítás"};
     char buf[64];
     wood(0,156);
-    bool told=active_tab==TAB_SKILLS && notice_left;
-    label(10,10,told?ROSE:GOLD,told?notice:heads[active_tab]);
+    if(active_tab==TAB_SKILLS || gifting)
+    {
+        // Két gomb vált a képességfa és a mesterség közt.
+        if(craft_panel_whole()) { craft_panel_draw(hero); return; }
+        if(notice_left) label(10,10,ROSE,notice);
+        else if(gifting)
+        {
+            snprintf(buf,sizeof(buf),"Ajándék: %s",class_name(v->rewards[craft_panel_friend()].progress.class_id));
+            label(10,10,GOLD,buf);
+        }
+        else
+            for(int i=0;i<2;i++)
+            {
+                card(4+i*62,3,60,19,i==crafting?DEEP:SLATE);
+                ui_text_center(34+i*62,8,i?"Mesterség":"Harc",i==crafting?MINT:PAPER,false);
+            }
+    }
+    else label(10,10,GOLD,heads[active_tab]);
     if(active_tab!=TAB_SKILLS) label(175,10,MUTE,"START  vissza");
     if(active_tab==TAB_QUESTS)
     {
@@ -906,8 +1041,24 @@ static void book(int local)
             ui_text_center(167,129,!q?"Bezárás":journal_ready(j,detail)?"Jutalom átvétele":"Követés",NIGHT,false);
         }
     }
-    if(active_tab==TAB_SKILLS)
+    if(gifting)
+    {
+        craft_panel_draw(hero);
+        return;
+    }
+    if(active_tab==TAB_SKILLS && !crafting)
         draw_tree(r);
+    else if(active_tab==TAB_SKILLS)
+    {
+        if(craft_mine.prof)
+        {
+            const char *name=craft_prof_name(craft_mine.prof);
+            label(248-ui_text_width(name),4,GOLD,name);
+            snprintf(buf,sizeof(buf),"%d / %d",craft_mine.skill,craft_skill_cap(&craft_mine));
+            label(248-ui_text_width(buf),14,craft_rank_price(&craft_mine)?ROSE:MINT,buf);
+        }
+        craft_panel_draw(hero);
+    }
     if(active_tab==TAB_PARTY)
     {
         for(int i=0;i<NET_MAX_PLAYERS;i++)
@@ -916,13 +1067,18 @@ static void book(int local)
             const NetReward *other=&v->rewards[i];
             card(7,y,242,29,i==local?DEEP:INK);
             if(!v->players[i].id) { label(15,y+9,MUTE,"Szabad hely"); continue; }
-            snprintf(buf,sizeof(buf),"%s   %d. szint",class_name(other->progress.class_id),other->progress.level);
+            snprintf(buf,sizeof(buf),"%s %d.",class_name(other->progress.class_id),other->progress.level);
             label(15,y+4,PAPER,buf);
+            int craft=i==local?craft_mine.prof|craft_mine.rank<<4:v->players[i].craft;
+            if(craft&15) label(21+ui_text_width(buf),y+4,GOLD,craft_title(craft&15,craft>>4));
             if(!other->hp) snprintf(buf,sizeof(buf),"Elterült! Felsegítés: %d%%",other->lift*100/LIFT_FRAMES);
             else snprintf(buf,sizeof(buf),"HP %d/%d    MP %d/%d",other->hp,other->max_hp,other->mana,other->max_mana);
             label(15,y+16,other->hp?MINT:ROSE,buf);
-            const char *who=i==local?"Te":"Hozzá >";
-            label(242-ui_text_width(who),y+9,i==local?MUTE:GOLD,who);
+            if(i==local) { label(228,y+9,MUTE,"Te"); continue; }
+            card(160,y+15,42,13,GOLD);
+            ui_text_center(181,y+16,"Adok",NIGHT,false);
+            card(205,y+15,41,13,SLATE);
+            ui_text_center(225,y+16,"Oda",PAPER,false);
         }
         card(7,121,117,31,INK);
         snprintf(buf,sizeof(buf),"Kötelék %d / %d",bond_level(v->bond),BOND_LEVELS);
@@ -940,7 +1096,7 @@ static void book(int local)
         label(12,59,PAPER,"X   Röviden: célváltás. Hosszan: elenged");
         label(12,73,PAPER,"L / R   Kamera       SELECT   Napszak");
         label(12,87,MINT,"Nagy varázslat: ikon, aztán a térkép");
-        label(12,101,MINT,"Arany keret: most üt nagyot");
+        label(12,101,MINT,"Lelőhely: A, majd a zöldben újra A");
         label(12,118,GOLD,"START a harctéren kilép.");
         label(12,135,MUTE,"A próba nem ment az SD-kártyára.");
     }
@@ -1040,7 +1196,7 @@ void panel_draw(const Hero heroes[], int count, int local)
         bag_draw(&heroes[local]);
     else if(active_tab>=0)
     {
-        if(all || clock_frames%10==0) book(local);
+        if(all || clock_frames%10==0 || (craft_panel_busy() && clock_frames&1)) book(&heroes[local],local);
     }
     else draw_play(heroes, count, local, all);
     ui_flush();

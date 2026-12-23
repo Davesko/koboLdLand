@@ -18,5 +18,7 @@ void bag_open(void);
 BagAction bag_touch(Hero *hero, int x, int y);
 void bag_draw(const Hero *hero); // A fülek feletti rész, csak ha változott valami
 void bag_changed(void);
+void bag_icon(const Item *item, int x, int y); // 24x24 képpont
+void bag_icon_small(const Item *item, int x, int y); // 16x16
 
 #endif

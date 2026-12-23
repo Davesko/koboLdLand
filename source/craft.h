@@ -93,6 +93,7 @@ typedef enum { HUE_LOCKED, HUE_GREY, HUE_GREEN, HUE_YELLOW, HUE_ORANGE } RecipeH
 
 const MaterialDef *craft_material(int id); // Ismeretlenre NULL
 const GoodDef *craft_good(int id);
+int craft_bomb_wait(int good); // Képkocka a következő készletig
 const char *craft_prof_name(int prof);
 const char *craft_rank_name(int rank);
 const char *craft_kind_name(int kind);     // Közös számozás
@@ -134,6 +135,8 @@ typedef struct
 bool craft_make(Rng *rng, Craft *craft, int index, int score, int level, CraftResult *out);
 #define SCORE_GOOD    45
 #define SCORE_PERFECT 85
+
+int craft_item_level(const RecipeDef *recipe, int level); // A készülő tárgy szintje
 
 // Kísérlet: három anyag egy-egy darabja vész el, ha nem jött össze.
 typedef enum { TRY_NOTHING, TRY_WARM, TRY_FOUND, TRY_EARLY } TryResult;

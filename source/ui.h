@@ -25,6 +25,7 @@ enum
     SHEET_WOOD = 744,    // 256x48-as, függőlegesen ismételhető deszkák
     WOOD_H = 48,
     SHEET_SKILLS_MORE = 792, // 32x32, a 25. azonosítótól
+    SHEET_CRAFT = 920,   // 16x16 anyagok és készletek, soronként 16
 };
 
 // Színsorok: a lap festhető (1-4.) színei helyére kerülnek.
