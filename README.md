@@ -74,7 +74,7 @@ A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
   hat karakter fér el. Bal/jobb választ, A játék, Y új, X törlés. Törölni csak a
   nevét visszaírva lehet.
 - Új kobold 1. szinten indul: egy fegyver, egy ing, egy nadrág, egy képesség,
-  három ital és 10 garas. A név legfeljebb 8 betű, a haverok is látják.
+  három ital és a próba idejére 60 000 garas. A név legfeljebb 8 betű, a haverok is látják.
 - Ugyanaz a karakter játszik egyedül és közösen. A szintkülönbség nem számít.
 - **Magától ment** pár másodperccel azután, hogy új tárgyad, szinted, garasod,
   küldetésed vagy anyagod lett: ilyenkor kis lemez villan a jobb felső sarokban.
@@ -91,8 +91,15 @@ A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombo
 választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
 A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal indulhatsz. A Haverokkal menüben X a gazda, Y a keresés.
 
-- D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT napszak.
-- Próbához: L + R + SELECT minden zárt kaput és tájat kinyit, még egyszer visszazárja.
+- D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT világtérkép, L + SELECT napszak.
+- A próba idejére minden kapu és táj nyitva van, a hátasokhoz nem kell szint, és
+  az új kobold 60 000 garassal indul. L + R + SELECT visszaadja a történet zárait és a
+  szinteket, még egyszer megint mindent kinyit.
+- Nyereg gomb: röviden érintve felülsz vagy leszállsz, hosszan nyomva a hátasok és
+  kísérők listája nyílik. Nyeregből A vagy Y is leszáll. Repülő hátassal B felszáll
+  és emelkedik, Y ereszkedik. Szobába nyeregben nem lehet bemenni.
+- A legyőzött ellenfél tárgya a földre esik, a fényoszlop színe a ritkasága. Menj
+  rá, és a tiéd. Tele táskánál ott marad.
 - A támadás: röviden gyenge. Tartsd nyomva, és a felvillanáskor engedd el: ez a
   legerősebb, és félbeszakítja az ellenfél ütését.
 - X röviden befog egy ellenfelet, újra röviden a következőre vált. Hosszan
@@ -106,8 +113,11 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
 - A lakók mellett A vagy a szalag érintése nyitja a beszélgetést. Akinek jelenete
   van, azzal kezdi: A lép tovább, B átugorja, és utána jön a feladat vagy a bolt.
 - Városban, szobában és csarnokban a kerek térkép a hely egész alaprajzát
-  mutatja, a vadonban követ. Megérintve naggyá nyílik, onnan a Világtérkép gomb
-  visz tovább. Portálvilágban annak a térképe látszik.
+  mutatja, a vadonban követ. Megérintve naggyá nyílik, fent az Itt és a Világ
+  gomb vált. SELECT bárhonnan, szobából is a világtérképet nyitja. A Világ gombot
+  újra megnyomva a többi világ térképe jön.
+- A világtérképre bökve saját jelet teszel le, a jelre bökve leveszed. A pontsor a
+  járható úton vezet oda, hidakon, réveken, barlangokon és portálokon át.
 - A Napló fülön három küldetésszál van. Nyiss meg egyet,
   jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
   a sárga pont nyugodt, a piros támadó ellenfél, a fehér gyűrű a befogott. A harc a napló és a táska böngészése alatt is folytatódik.
@@ -145,6 +155,9 @@ A város kapuin belül a kaput vagy ajtót a kerek térkép alatti szalag nevezi
 | Feketejég | 9 |
 | Parázskapu: a Hamutál | 11 |
 
+Ugyanígy nyílik az Alvilág és a Tengerfenék (3), az Aranyerdő (5), a
+Szomjas-sivatag (7) és a Pöfetegdzsungel (9).
+
 Füstkapu áll az Adósnegyedben és Lidércfalván, Parázskapu a Vulkánszájban és az
 Utolsó Tükörnél. A csapatból a legelőrébb járó játékos állása számít.
 
@@ -158,6 +171,20 @@ Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
 A térképen arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
 A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
 vedd át a kész feladat jutalmát. A haladás magától mentődik.
+
+Délen három földrész van: az Aranyerdő, a Szomjas-sivatag és a Pöfetegdzsungel.
+Alattuk és minden más földrész alatt az Alvilág húzódik: a hét barlangszáj mind
+ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öblök négy
+örvénye a Tengerfenékre visz. Elrejtett ládák mindenhol vannak.
+
+## Boltok, hátasok, kísérők
+
+- 24 bolt van, mindegyikben tíz tárgy. Minden tárgyhoz szint kell: alatta sem
+  megvenni, sem viselni nem lehet.
+- Nyihaha Ubul az Alsókorty főterén árulja a hét hátast és a hét kísérőt.
+  A bagoly, a viharmadár és a sárkány repül.
+- A kísérő melletted jön, és egy dolgot tud: gyógyít, harap, füstöt ad, pajzsot
+  tart, zsákmányt szed, ládát szimatol vagy lassít. Egyszerre egy lehet veled.
 
 ## Bányarém
 

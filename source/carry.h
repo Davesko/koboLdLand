@@ -21,7 +21,8 @@ typedef struct
 
 _Static_assert(sizeof(Carry) == 40, "A Carry mérete a mentés és a protokoll része");
 
-#define GARAS_MAX  9999
+#define GARAS_MAX  65000
+#define START_GARAS 60000 // Új koboldé. Próbaérték, hogy mindent ki lehessen próbálni
 #define BOND_MAX   999
 #define CARRY_POTIONS 9
 

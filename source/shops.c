@@ -1,0 +1,60 @@
+#include "shops.h"
+
+enum { WARE_SMITH, WARE_BOWS, WARE_CLOTH, WARE_MAGIC, WARE_JEWEL, WARE_TEMPLE, WARE_ALL };
+
+static const struct { const char *name; uint8_t ware, low, high; } shops[] = {
+#define SHOP(id, key, name, ware, low, high) { name, WARE_##ware, low, high },
+#include "shops.def"
+#undef SHOP
+};
+
+const char *shop_name(int shop) { return shops[shop].name; }
+
+static bool sells(int ware, const ItemDef *item)
+{
+    #define KINDS(...) (kinds & (__VA_ARGS__))
+    #define K(name) (1u << KIND_##name)
+    uint32_t kinds = 1u << item->kind;
+    bool jewel = item->slot == SLOT_RING || item->slot == SLOT_AMULET;
+    if (item->id > ITEM_HAMMER) // Az egyedi fegyverek nem eladók
+        return false;
+    switch (ware)
+    {
+        case WARE_SMITH: return KINDS(K(SWORD) | K(AXE) | K(MACE) | K(SPEAR) | K(HAMMER) | K(SHIELD) | K(PLATE) | K(MAIL));
+        case WARE_BOWS:  return KINDS(K(BOW) | K(CROSSBOW) | K(DAGGER) | K(CHAKRAM) | K(LEATHER));
+        case WARE_CLOTH: return KINDS(K(CLOTH) | K(LEATHER));
+        case WARE_MAGIC: return KINDS(K(STAFF) | K(WAND) | K(ORB) | K(TOTEM)) || item->id == ITEM_TALISMAN;
+        case WARE_JEWEL: return jewel || item->id == ITEM_TALISMAN;
+        case WARE_TEMPLE: return jewel || KINDS(K(MACE) | K(TOTEM) | K(CLOTH));
+        default: return true;
+    }
+    #undef K
+    #undef KINDS
+}
+
+Item shop_item(int shop, int slot)
+{
+    Item out = { 0 };
+    if (shop < 0 || shop >= SHOP_COUNT || slot < 0 || slot >= SHOP_SLOTS)
+        return out;
+    int level = shops[shop].low + (shops[shop].high - shops[shop].low) * slot / (SHOP_SLOTS - 1);
+    int fits[64], n = 0;
+    for (int i = 0; i < content_item_count && n < 64; i++)
+        if (sells(shops[shop].ware, &content_items[i]) && content_items[i].min_level <= level)
+            fits[n++] = content_items[i].id;
+    if (!n)
+        return out;
+    Rng rng;
+    rng_init(&rng, 7001 + shop * 131 + slot * 17);
+    // Hetes lépésekkel jár körbe, így egy boltban nem ismétlődik a kínálat.
+    int step = n % 7 ? 7 : 5;
+    item_make(&rng, fits[(shop * 3 + slot * step) % n], slot % 3 == 2 ? RARITY_FINE : RARITY_COMMON, level, &out);
+    return out;
+}
+
+int shop_price(const Item *item)
+{
+    const ItemDef *def = content_item(item->base_id);
+    int price = 12 + item->level * 7 + (def && def->slot == SLOT_WEAPON ? item->level * 5 : 0);
+    return price * (item->rarity == RARITY_COMMON ? 1 : 2);
+}

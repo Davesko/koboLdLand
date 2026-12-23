@@ -225,6 +225,22 @@ közelben. Azóta van, és senki nem meri megkérdezni, miből.
 - **Feketejég** – a nyáron elindult flotta télre ért ide. A legénység
   Jégkísértetként ma is szolgálatban van. Kikötője az **Utolsó Tükör**.
 
+### Dél
+
+- **Aranyerdő** – a fák aranyat hullatnak, ezért itt senki nem dolgozik, csak
+  seper. Városa **Aranyág**, ahol az **Ősfa** odvában Ezeréves Eugénia lakik.
+- **Szomjas-sivatag** – mindent kiittak, a tengert is, az csak visszajött.
+  **Szárazkút** szultánja a legszomjasabb. Odébb a **Hordópiramis** áll.
+- **Pöfetegdzsungel** – ha rálépsz valamire, az visszasóhajt. **Pöfetegfalva**
+  és az **Elfelejtett templom** van itt. Hogy kié volt, azt senki nem tudja.
+
+### Lent
+
+- **Alvilág** – minden földrész alatt ugyanaz a pince. **Cseppfalva** lakói szerint
+  odafent valaki nyitva hagyta a csapot.
+- **Tengerfenék** – örvényeken át vezet le az út. Itt van minden, amit a buliban a
+  vízbe dobtak, meg az is, aki utánaugrott.
+
 ### A két másik világ
 
 - **Túlfüst** – ide száll fel minden füst, amit valaha kifújtak, és vele minden,
@@ -309,6 +325,11 @@ A Nagy Buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki n
 | **Öreg Csikk** | Trafikos és pap | Még egyszer rágyújtani a Lángról | Prédikál, köhög, túl sokat árul el magáról |
 | **Kampó** | Behajtó liba | A pénzt | Gágog. Csak a játékos válaszából derül ki, mit mondott |
 | **A kecske** | Törzsvendég, a buliban ő volt a pap | Semmit. Mindent látott | Nem szól. Néz |
+| **Nyihaha Ubul** | Hátasokat és kísérőket árul az Alsókorty főterén | Eladni a sárkányt, mielőtt az adja el őt | Kupec: mindent dicsér, a szagát is |
+| **Szomjas Szultán** | Szárazkút ura | Még egy kört | Fenséges, amíg ki nem száll belőle |
+
+A boltosok és kocsmárosok a `source/town.c`-ben vannak, mind egy szóból élő figura
+(Rozsdás Rudi, Alkudozó Ali, Bibircsók Böske).
 
 **Miért libák a behajtók?** Mert a verőlegényeket le lehetett itatni. A liba
 józanul is ilyen.

@@ -3,7 +3,8 @@
 #include "net.h"
 #include "net_party.h"
 
-static bool everything;
+// A próbák idejére minden terület nyitva. L + R + SELECT visszaadja a történet zárait.
+static bool everything = true;
 
 int story_stage(void)
 {
@@ -18,6 +19,11 @@ bool story_open(const Passage *gate)
 bool story_may_enter(int x, int z)
 {
     return story_stage() >= story_need(x, z);
+}
+
+bool story_trial(void)
+{
+    return everything;
 }
 
 void story_unlock_all(void)

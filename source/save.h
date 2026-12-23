@@ -29,7 +29,8 @@ typedef struct
     Craft craft;
     Item equipment[SLOT_COUNT];
     Item bag[SAVE_BAG];
-    uint32_t spare;
+    uint8_t mounts, pets;    // Hátasok és kísérők, bitenként egy azonosító
+    uint8_t mount, pet;      // A kiválasztott, 0: nincs
 } SaveHero;
 
 _Static_assert(sizeof(Craft) == 104, "A Craft mérete a mentés része");

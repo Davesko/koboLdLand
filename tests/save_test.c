@@ -114,6 +114,10 @@ static void test_round(void)
     for (int i = 0; i < SAVE_BAG; i++)
         item_make(&rng, content_items[i].id, i % 5, 1 + i, &h.bag[i]);
     h.bag_size = 40;
+    h.mounts = 1 << 7 | 1 << 2; // Hátasok és kísérők
+    h.pets = 1 << 5;
+    h.mount = 7;
+    h.pet = 5;
     item_make(&rng, ITEM_STAFF, 2, 9, &h.equipment[SLOT_WEAPON]);
     assert(save_write(2, &h));
     item_make(&rng, ITEM_RING, 3, 9, &save_chest()[39]);

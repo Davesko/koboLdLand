@@ -35,9 +35,9 @@ static int tier_of(int x, int z)
     switch (habitat(x, z))
     {
         case GREEN: return 0;
-        case GROVE: case COAST: case SWAMP: case GRAVES: case GEESE: case DARKWOOD: return 1;
-        case FIRE: case LAVAFIELD: case DREAM: return 2;
-        case ICE: case BLACK_ICE: case ASHTRAY: return 3;
+        case GROVE: case COAST: case SWAMP: case GRAVES: case GEESE: case DARKWOOD: case GOLDWOOD: return 1;
+        case FIRE: case LAVAFIELD: case DREAM: case DESERT: case DEPTHS: return 2;
+        case ICE: case BLACK_ICE: case ASHTRAY: case JUNGLE: case ABYSS: return 3;
         default:    return -1;
     }
 }
@@ -95,14 +95,19 @@ static const Land north[TIERS] = {
     { 0, 0, 128, SOUTH, 0 }, { 0, 0, 224, SOUTH, 1 }, { 128, 0, 72, SOUTH, 2 }, { 224, 0, 80, SOUTH, 3 },
 };
 static const Land beyond[] = {
-    { 0, SOUTH, 112, OUTDOOR_DEPTH - SOUTH, 1 },
-    { 112, SOUTH, 104, OUTDOOR_DEPTH - SOUTH, 2 },
-    { 216, SOUTH, 88, OUTDOOR_DEPTH - SOUTH, 3 },
-    { 0, SOUTH, 112, OUTDOOR_DEPTH - SOUTH, 1 },
-    { REALM_X, 0, REGION_WIDTH - REALM_X, REALM_DEPTH, 2 },
-    { REALM_X, REALM_TWO, REGION_WIDTH - REALM_X, REALM_DEPTH, 3 },
+    { 0, SOUTH, 112, FAR_SOUTH - SOUTH, 1 },
+    { 112, SOUTH, 104, FAR_SOUTH - SOUTH, 2 },
+    { 216, SOUTH, 88, FAR_SOUTH - SOUTH, 3 },
+    { 0, SOUTH, 112, FAR_SOUTH - SOUTH, 1 },
+    { REALM_X, 0, REALM_WIDTH, REALM_DEPTH, 2 },
+    { REALM_X, REALM_TWO, REALM_WIDTH, REALM_DEPTH, 3 },
+    { 0, FAR_SOUTH, 104, OUTDOOR_DEPTH - FAR_SOUTH, 1 },
+    { 104, FAR_SOUTH, 118, OUTDOOR_DEPTH - FAR_SOUTH, 2 },
+    { 222, FAR_SOUTH, 98, OUTDOOR_DEPTH - FAR_SOUTH, 3 },
+    { REALM_X, REALM_THREE, REALM_WIDTH, DEEP_DEPTH, 2 },
+    { ABYSS_X, 0, ABYSS_WIDTH, ABYSS_DEPTH, 3 },
 };
-#define BEYOND 6
+#define BEYOND 11
 
 static void place(int group, const Land *land, int seed)
 {
@@ -131,6 +136,14 @@ int node_count(void)
                 place(group, &beyond[land], 2000 + group + 8 * land + 64 * k);
     for (int k = 0; k < NODE_CHESTS; k++)
         place(GROUP_NONE, k < 6 ? &north[k % TIERS] : &beyond[k - 6], 900 + k);
+    // A romok, a barlangok és a tengerfenék ládái
+    for (int z = 0; z < OUTDOOR_DEPTH; z++)
+        for (int x = 0; x < REGION_WIDTH && count < NODE_MAX; x++)
+            if (world_prop(x, z) == PROP_CHEST)
+            {
+                int tier = tier_of(x, z);
+                nodes[count++] = (Node){ x, z, GROUP_CHEST, tier < 0 ? 0 : tier };
+            }
     return count;
 }
 

@@ -53,7 +53,8 @@ static bool good_place(int x, int z)
         if (distance2(x, z, gates[i].x, gates[i].z) < 5 * 5)
             return false;
     for (int i = -2; i <= 2; i++)
-        if (!dry(x + i, z) || !dry(x, z + i))
+        if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL
+            || world_prop(x, z + i) == PROP_CAVE_WALL)
             return false;
     return true;
 }
@@ -97,7 +98,7 @@ const Camp *camp_at(int index)
 
 static bool playing(const NetParty *p, int i)
 {
-    return p->view.players[i].id && p->view.players[i].zone == p->view.zone;
+    return p->view.players[i].id && p->view.players[i].zone == p->view.zone && !party_aloft(p, i);
 }
 
 static int nearest_player(const NetParty *p, int x, int y, int *who)

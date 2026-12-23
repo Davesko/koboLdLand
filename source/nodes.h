@@ -6,13 +6,13 @@
 
 #include "craft.h"
 
-#define NODE_MAX    240
-#define NODE_CHESTS 12 // A végén: rejtett helyek régi jegyzettel
+#define NODE_MAX    480
+#define NODE_CHESTS 12 // Elásott helyek régi jegyzettel. Utánuk jönnek a romok ládái.
 
 typedef struct
 {
     int16_t x, z;  // Mező
-    uint8_t group; // GROUP_, rejtett helynél GROUP_NONE
+    uint8_t group; // GROUP_, rejtett helynél GROUP_NONE, ládánál GROUP_CHEST
     uint8_t tier;  // 0-3
 } Node;
 
@@ -21,6 +21,8 @@ typedef struct
     int16_t x, z;
     uint8_t prof; // PROF_NONE: vándorműhely, bármelyik mesterségnek jó
 } Station;
+
+#define GROUP_CHEST 15
 
 extern const Station stations[];
 extern const int station_count;

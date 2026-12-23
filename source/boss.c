@@ -44,7 +44,7 @@ int boss_cart_y(int cart)
 static bool fighting(const NetParty *p, int i)
 {
     const PlayerPacket *a = &p->view.players[i];
-    return a->id && a->zone == p->view.zone && fighter_alive(&p->heroes[i])
+    return a->id && a->zone == p->view.zone && fighter_alive(&p->heroes[i]) && !party_aloft(p, i)
            && distance2(a->x, a->y, BOSS_HOME_X, BOSS_HOME_Y) <= LEASH * LEASH;
 }
 

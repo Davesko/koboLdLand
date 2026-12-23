@@ -157,6 +157,14 @@ static bool clean_hero(SaveHero *h)
     if (!h->equipment[SLOT_WEAPON].base_id)
         give(&h->equipment[SLOT_WEAPON], starter(cls->id, SLOT_WEAPON), RARITY_COMMON);
 
+    // Az állatok azonosítója 1-7, a 0. bit nem él.
+    h->mounts &= 0xfe;
+    h->pets &= 0xfe;
+    if (h->mount > 7 || !(h->mounts >> h->mount & 1))
+        h->mount = 0;
+    if (h->pet > 7 || !(h->pets >> h->pet & 1))
+        h->pet = 0;
+
     Craft *c = &h->craft;
     if (c->prof >= PROF_COUNT)
         *c = (Craft){ 0 };
@@ -344,7 +352,7 @@ void save_new(SaveHero *h, const char name[NAME_MAX_LEN], int class_id, int weap
     h->bag_size = 20;
     h->carry = carry_new(class_id, 1);
     h->carry.potions = 3;
-    h->carry.garas = 10;
+    h->carry.garas = START_GARAS;
     give(&h->equipment[SLOT_WEAPON], weapon, RARITY_COMMON);
     give(&h->equipment[SLOT_BODY], starter(class_id, SLOT_BODY), RARITY_COMMON);
     give(&h->equipment[SLOT_LEGS], starter(class_id, SLOT_LEGS), RARITY_COMMON);

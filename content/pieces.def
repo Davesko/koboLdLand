@@ -193,3 +193,17 @@ PIECE('y', TRAY_CROSS, "Csikktaposó", ASH, 0,
       "L..pp..z", ".F.pp...", "...pp...", "pppppppp", "pppppppp", "...pp...", "z..pp.F.", "...pp..L")
 PIECE('z', EMBER_SEA, "Parázstenger", ASH, 0,
       "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL")
+
+// Rejtett romok: a ] jelnél láda van. Nem vezet hozzájuk út.
+PIECE('!', FALLEN_TOWER, "Ledőlt torony", GRASS, 0,
+      "...R....", ".W.WW...", ".W]..W..", ".W...W.T", "..W.....", "....R.W.", ".T......", "...m..R.")
+PIECE('/', NIGHT_RUIN, "Elfeledett sírbolt", MOSS, 0,
+      ".t...e..", "..WWW...", "..W]W.A.", "........", ".A.F.A..", "e.....t.", ".A...A..", "...t....")
+PIECE('%', ASH_RUIN, "Kiégett őrhely", ASH, 0,
+      "..R.....", ".WWWW...", "....].W.", ".W....W.", ".W..F...", "....WW..", ".y....R.", "........")
+PIECE(',', ICE_RUIN, "Befagyott menedék", SNOW, 0,
+      ".*......", "..WWWW..", "..W].J..", "..W.....", "......W.", ".T.W.W..", "......*.", "..t.....")
+PIECE('_', SMOKE_RUIN, "Elfelejtett szoba", MOSS, 0,
+      "d.....d.", "..###...", "..#]..&.", "..#.....", ".....#..", ".M./.#..", "......d.", ".d......")
+PIECE('\'', TRAY_RUIN, "Elszívott erőd", ASH, 0,
+      ".z...z..", "..y..y..", "...].z..", ".y...y..", "........", "z..R....", ".....y..", "..z.....")

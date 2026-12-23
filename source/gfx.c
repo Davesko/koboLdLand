@@ -3,6 +3,7 @@
 #include "atlas.h"
 
 int32_t gfx_origin[3];
+int gfx_count;
 
 static int texture;
 static int light_r = 31, light_g = 31, light_b = 31;
@@ -41,9 +42,10 @@ void gfx_exit(void)
 
 void gfx_begin_frame(void)
 {
+    gfx_count = 0;
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    gluPerspectivef32(degreesToAngle(52), 4 * FX_ONE / 3, FX(0.15), FX(12));
+    gluPerspectivef32(degreesToAngle(56), 4 * FX_ONE / 3, FX(0.15), FX(18));
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glBindTexture(0, texture);
@@ -115,6 +117,7 @@ void gfx_box(const Box *box, rgb tint)
     v16 cx[4] = { x - tw, x + tw, x + tw, x - tw };
     v16 cz[4] = { z + td, z + td, z - td, z - td };
     static const uint8_t shades[4] = { 28, 22, 25, 30 };
+    gfx_count += box->top ? 3 : 2; // A többi oldal háttal áll
 
     glBegin(GL_QUADS);
     for (int i = 0; i < 4; i++)

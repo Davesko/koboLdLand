@@ -29,6 +29,8 @@ enum
     ACCEPT = CLAIM + LINES,
     USE = ACCEPT + LINES, // Mesterségek: craft_net.c. Az arg és az arg2 mezővel együtt
     GATHER, PAY, GIFT, GIVE,
+    BUY,   // arg: bolt, arg2: hely a pulton
+    ADOPT, // arg: PET_BYTE, hátas vagy kísérő
     ACTION_END,
 };
 
@@ -62,7 +64,7 @@ typedef struct {
     int16_t x, y;
     char name[8];
     uint16_t attack, zone;
-    uint8_t class_id, pet;
+    uint8_t class_id, pet; // pet: PET_BYTE, lásd pets.h
     uint16_t sequence;
     uint8_t weapon, look, action, pose;
     int16_t yaw, height;
@@ -143,6 +145,7 @@ typedef struct NetParty {
     PieceBox boxes[NET_MAX_PLAYERS]; // Csatlakozó: ebből áll össze a carry
     Item gifts[NET_MAX_PLAYERS][4]; // Sorban, egyenként jutnak el a játékoshoz
     uint8_t gift_wait[NET_MAX_PLAYERS];
+    uint16_t pet_clock[NET_MAX_PLAYERS];
     CampState camps;
     CraftHost craft;
     MobBrain minds[MOB_COUNT];
@@ -182,7 +185,8 @@ void party_remove_mob(NetParty *party, int slot);
 void party_mana(NetParty *party, int i, int pct);
 void party_event(NetParty *party, int i, int event);
 void party_refresh(NetParty *party, int i); // Változott az erősítése
-void party_give(NetParty *party, int i, const Item *item);
+bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el, és ő sem üt
+bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
@@ -192,7 +196,8 @@ const Carry *net_carry(void);        // A saját állásom, az utolsó, amit a g
 const Item *net_worn(int slot);      // Egy társ viselt tárgyainak képe, SLOT_COUNT darab
 void net_gear(const Item *items, bool swapped);
 void net_pose(int16_t yaw, int16_t height, uint8_t pose);
-void net_controls(int action, bool toggle_pet, bool change_zone);
+void net_controls(int action, bool change_zone);
+void net_pets(int mount, int pet); // Amin ül, és aki kíséri
 void net_aim(int x, int y); // A nagy varázslat helye
 void net_lock(int mob);     // -1: nincs befogva
 void net_craft(int prof, int rank, int work);

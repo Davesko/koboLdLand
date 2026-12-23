@@ -2,9 +2,12 @@
 
 #include <string.h>
 
+#include "beasts.h"
 #include "effects.h"
 #include "gfx.h"
 #include "net_party.h"
+#include "pets.h"
+#include "ride.h"
 #include "world.h"
 
 #define RUN_SPEED  340
@@ -68,10 +71,16 @@ KoboldLook hero_look(int look)
     return (KoboldLook){ look / 72 % 3, look / 6 % 3, look % 6, look / 18 % 4 };
 }
 
+int hero_item_level(const Item *item)
+{
+    const ItemDef *def = content_item(item->base_id);
+    return def && def->min_level > item->level ? def->min_level : item->level;
+}
+
 bool hero_can_wear(const Hero *hero, const Item *item)
 {
     const ItemDef *def = content_item(item->base_id);
-    return def && def->min_level <= hero->progress.level
+    return def && hero_item_level(item) <= hero->progress.level
            && class_can_use(content_class(hero->progress.class_id), def);
 }
 
@@ -191,6 +200,11 @@ static int attack(Hero *hero, const Input *input)
 
 int hero_update(Hero *hero, const Input *input, const Camera *camera)
 {
+    if (hero->mount)
+    {
+        ride_update(hero, input, camera);
+        return -1;
+    }
     KoboldPose *pose = &hero->pose;
     int right = !!(input->held & KEY_RIGHT) - !!(input->held & KEY_LEFT);
     int forward = !!(input->held & KEY_UP) - !!(input->held & KEY_DOWN);
@@ -288,13 +302,24 @@ void hero_update_body(Hero *hero, int frame)
     }
 }
 
+static void draw_rider(const Hero *hero, int frame)
+{
+    int32_t y = hero->y + mount_def(hero->mount)->seat * FX_ONE / 32;
+    // Ügetve dobál, repülve lassan ring.
+    y += hero->aloft ? sinLerp(frame * 750 & 32767) / 24 : fx_mul(sinLerp(hero->pose.stride * 2), hero->pose.moving * 6);
+    beast_draw(PET_BYTE(hero->mount, 0), hero->x, y - mount_def(hero->mount)->seat * FX_ONE / 32, hero->z, hero->yaw,
+               hero->pose.stride, hero->pose.moving, hero->aloft, frame);
+    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
+    kobold_draw(&hero->look, hero->equipment, &hero->pose, hero->x, y - FX(0.2), hero->z, hero->yaw, frame);
+}
+
 void hero_draw(const Hero *hero, int frame)
 {
     // Árnyék a talajon, hogy ugrásnál látszódjon, hova érkezik.
     int32_t ground = world_height(hero->x, hero->z) + 80;
     if (!hero->pose.swimming)
     {
-        v16 x = VIEW_X(hero->x), y = VIEW_Y(ground), z = VIEW_Z(hero->z), s = FX(0.16);
+        v16 x = VIEW_X(hero->x), y = VIEW_Y(ground), z = VIEW_Z(hero->z), s = hero->mount ? FX(0.36) : FX(0.16);
         glPolyFmt(POLY_ALPHA(12) | POLY_CULL_NONE | POLY_ID(9) | POLY_FOG);
         glBegin(GL_QUADS);
         glColor(0);
@@ -309,6 +334,11 @@ void hero_draw(const Hero *hero, int frame)
         glEnd();
     }
 
+    if (hero->mount)
+    {
+        draw_rider(hero, frame);
+        return;
+    }
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
     if (hero->trip != G_GIANT)
     {

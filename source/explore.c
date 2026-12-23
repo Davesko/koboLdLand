@@ -1,6 +1,7 @@
 #include "explore.h"
 #include <nds.h>
 #include "arena_creator.h"
+#include "beasts.h"
 #include "autosave.h"
 #include "campfire.h"
 #include "disk.h"
@@ -13,10 +14,17 @@
 #include "effects.h"
 #include "gfx.h"
 #include "craft_draw.h"
+#include "doors.h"
+#include "drops.h"
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "hall_draw.h"
+#include "market.h"
 #include "panel.h"
+#include "pets.h"
+#include "ride.h"
+#include "route.h"
+#include "stable.h"
 #include "sky.h"
 #include "world.h"
 #include "world_draw.h"
@@ -67,6 +75,7 @@ static void reset(void)
     panel_changed();
     effects_init();
     spells_init();
+    drops_init();
 }
 
 // A címképernyő és a karakterkészítő színpada
@@ -75,7 +84,7 @@ static void stage(void)
     local=0;
     reset();
     sky_init();
-    world_stream(home_x,home_z,25);
+    world_stream(home_x,home_z,WORLD_ALL);
     Hero *h=&heroes[0];
     hero_init(h,home_x,home_z,0,selection().class_id,(KoboldLook){0});
     preview(h);
@@ -89,7 +98,7 @@ static void sit_down(int slot)
     campfire_open(slot);
     sky_set(3);
     int32_t x,y,z;
-    world_stream(FX(44),FX(48),25);
+    world_stream(FX(44),FX(48),WORLD_ALL);
     campfire_camera(&camera,&x,&y,&z);
     hero_init(&heroes[0],x,z,0,0,(KoboldLook){0});
 }
@@ -114,6 +123,16 @@ static int talk(Hero *h,Input *input)
     const HostPacket *v=net_party();
     const Npc *npc=town_near(h->x>>12,h->z>>12);
     int action=-1;
+    if(market_shown())
+    {
+        // A pultnál a nyilak válogatnak, a B visszalép a beszélgetéshez.
+        if(input->pressed&KEY_B) { market_close(); panel_changed(); }
+        else market_key(h,input);
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+        return -1;
+    }
+    if(h->aloft) return -1;
     if(panel_chest())
     {
         if(!npc || npc->trade!=TRADE_CHEST || input->pressed&KEY_B) panel_close();
@@ -150,7 +169,7 @@ static void work(Hero *h,Input *input,int *action)
         input->pressed&=KEY_TOUCH;
     }
     craft_panel_update(h,input);
-    if(!town_talking() && !craft_work_input(h,input) && input->pressed&KEY_A && !h->pose.charge
+    if(!h->mount && !town_talking() && !craft_work_input(h,input) && input->pressed&KEY_A && !h->pose.charge
        && craft_bench_near(h) && !camera.locked)
     {
         panel_craft(PAGE_RECIPES);
@@ -179,9 +198,10 @@ static void unlock(void)
 // Átlépés máshova: kapu, rév, társhoz vagy haza. Mezőben.
 static void jump(Hero *h,int x,int z)
 {
+    ride_leave(h);
     h->x=x*FX_ONE+FX_ONE/2;
     h->z=z*FX_ONE+FX_ONE/2;
-    world_stream(h->x,h->z,25);
+    world_stream(h->x,h->z,WORLD_ALL);
     world_push_out(&h->x,&h->z,FX(0.25));
     h->y=world_height(h->x,h->z);
     h->vy=0;
@@ -192,6 +212,22 @@ static void jump(Hero *h,int x,int z)
     effects_init();
     spells_init();
     panel_changed();
+}
+
+static bool pass(Hero *h,const Passage *gate)
+{
+    if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); return false; }
+    jump(h,gate->tx,gate->tz);
+    panel_notice(indoor(gate->z)?world_place_name(gate->tx,gate->tz):gate->label);
+    return true;
+}
+
+static bool enemy_near(const Hero *h)
+{
+    const HostPacket *v=net_party();
+    for(int i=0;i<MOB_COUNT;i++)
+        if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return true;
+    return false;
 }
 
 // Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
@@ -283,8 +319,13 @@ static void update(Input input)
         panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
     int action=talk(h,&input);
+    const Passage *gate=near_gate(h->x>>12,h->z>>12);
+    if(gate && !h->aloft && input.pressed&KEY_A && !town_talking() && !craft_panel_busy() && !enemy_near(h) && pass(h,gate))
+    {
+        input.held&=~KEY_A;
+        input.pressed&=~KEY_A;
+    }
     work(h,&input,&action);
-    bool pet=false;
     if(input.pressed&KEY_TOUCH)
     {
         int x=input.touch_x,y=input.touch_y;
@@ -295,10 +336,7 @@ static void update(Input input)
             case PANEL_PASSAGE:
             {
                 const Passage *gate=near_gate(h->x>>12,h->z>>12);
-                if(!gate) break;
-                if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); break; }
-                jump(h,gate->tx,gate->tz);
-                action=-1;
+                if(gate && pass(h,gate)) action=-1;
                 break;
             }
             case PANEL_ACTION: case PANEL_STUDY: action=index; break;
@@ -310,19 +348,21 @@ static void update(Input input)
                 action=X_SKILL+index;
                 h->pose.charge=0;
                 break;
-            case PANEL_PET: pet=true; panel_changed(); break;
             case PANEL_LOOK: case PANEL_CLASS:
                 panel_close(); panel_notice("Ezt a születésedkor eldöntötted"); break;
             default: break;
         }
         net_gear(h->equipment,memcmp(&before,&h->equipment[0],sizeof(Item))!=0);
     }
+    if(panel_mount(input.touching)) { stable_toggle(h); panel_changed(); }
     if(input.pressed&KEY_SELECT)
     {
         // L + R + SELECT: próbához kinyit minden kaput.
         if((input.held&(KEY_L|KEY_R))==(KEY_L|KEY_R)) { story_unlock_all(); panel_notice("Próba: a kapuk váltottak"); panel_changed(); }
-        else sky_skip();
+        else if(input.held&KEY_L) sky_skip();
+        else panel_world();
     }
+    panel_guide(h,local);
     creature_update(v);
     lock_target(h,&input);
     int32_t before_x=h->x,before_z=h->z;
@@ -334,9 +374,17 @@ static void update(Input input)
         h->x=before_x;
         h->z=before_z;
     }
-    if(!h->pose.roll) { town_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
+    gate=h->aloft?NULL:doors_walked(h->x,h->z);
+    if(gate && (h->pose.moving || h->pose.roll)) { if(pass(h,gate)) strike=-1; }
+    if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
+    // Nyeregből nem lehet harcolni: a földön leszáll, a levegőben nem üt.
+    if(h->mount && action>=0 && (action<=EVADE || action==USE))
+    {
+        if(h->aloft) { action=-1; panel_notice("A levegőben nem megy"); }
+        else ride_leave(h);
+    }
     if(h->pose.roll==ROLL_FRAMES-1) { action=EVADE; sfx_play(SFX_DODGE,0); }
     else if(action<DRINK && (h->pose.roll || h->pose.swimming)) action=-1;
     int aim_x=h->x>>8,aim_y=h->z>>8;
@@ -345,8 +393,9 @@ static void update(Input input)
     world_stream(h->x,h->z,1);
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
-    net_pose(h->yaw,h->y>>6,h->pose.moving);
-    net_controls(action,pet,false);
+    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0));
+    net_pets(h->mount,stable_mine.pet);
+    net_controls(action,false);
     mask=net_exchange(positions);
     const char *signal=creature_events(v,local);
     panel_signal(v->rewards[local].hp?signal:NULL);
@@ -363,6 +412,7 @@ static void update(Input input)
             static uint16_t last;
             static uint8_t casts,events;
             static bool known;
+            drops_update(h,v,local,stable_mine.pet==PET_MAGPIE);
             if(r->casts!=casts && known) own_cast(h,r);
             if(r->events!=events && known) tell_event(r);
             casts=r->casts;
@@ -370,11 +420,7 @@ static void update(Input input)
             known=true;
             if(r->drops!=last && r->drops)
             {
-                int k=0;
-                while(k<h->bag_size && h->bag[k].base_id) ++k;
-                if(k<h->bag_size) h->bag[k]=r->last_drop;
-                panel_notice(k<h->bag_size?"Új zsákmány":"Tele a táska");
-                panel_changed();
+                drops_item(h,&r->last_drop);
             }
             last=r->drops;
             Item *w=&h->equipment[0];
@@ -409,11 +455,15 @@ static void update(Input input)
             other->z=positions[i].y*256;
             other->y=a->height*64;
             other->yaw=a->yaw;
-            other->pose.moving=a->pose;
-            other->pose.stride+=a->pose*40;
+            other->mount=mount_def(a->pet>>4)?a->pet>>4:0;
+            other->aloft=other->mount && a->pose&POSE_ALOFT;
+            other->pose.riding=other->mount;
+            other->pose.moving=a->pose&31;
+            other->pose.stride+=other->pose.moving*(other->mount?90:40);
             if(other->pose.attack) other->pose.attack--;
         }
         other->trip=v->craft.seats[i].trip;
+        stable_follow(other,i,i==local?stable_mine.pet:a->pet&15);
         craft_draw_trip(other,frame);
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
@@ -445,38 +495,41 @@ static void draw(void)
     else for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         Hero *other=&heroes[i];
-        if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(11)) continue;
+        if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
         hero_draw(other,frame);
         if(scene==PLAY)
         {
             const PlayerPacket *a=&net_party()->players[i];
             int own=craft_gather.node>=0 || craft_panel_busy();
-            craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
+            if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work,frame);
         }
-        if(scene==PLAY && net_party()->players[i].pet)
-            { gfx_color(WHITE,31); gfx_billboard(other->x+FX(0.6),other->y+FX(0.8),other->z,FX(0.18),TILE_GEM); }
+        if(scene==PLAY) stable_draw(other,i,i==local?stable_mine.pet:net_party()->players[i].pet&15,frame);
     }
     if(scene==PLAY)
-        for(int i=HALL_GATE;i<HALL_GATE+2*HALL_COUNT;i+=2) {
-            int x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
-            if(fx_length(x-h->x,z-h->z)<FX(10))
-                { gfx_color(WHITE,31); gfx_billboard(x,world_height(x,z)+FX(1.8)+sinLerp(frame*240)/6,z,FX(0.35),TILE_GEM); }
-        }
+        doors_draw(h->x,h->z,frame);
+    if(scene==PLAY && market_preview())
+    {
+        // A kijelölt állat a vevő előtt forog, hogy látszódjon, mit vesz.
+        int32_t x=h->x+fx_mul(sinLerp(camera.yaw),FX(1.5)),z=h->z+fx_mul(cosLerp(camera.yaw),FX(1.5));
+        beast_draw(market_preview(),x+fx_mul(cosLerp(camera.yaw),FX(-1.1)),world_height(x,z),z+fx_mul(sinLerp(camera.yaw),FX(1.1)),
+                   frame*90,frame*500,16,frame&256,frame);
+    }
     if(scene==PLAY)
     {
         const HostPacket *v=net_party();
         for(int j=0;j<MOB_COUNT;j++)
-            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(11)))
+            if(fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(boss_kind(v->mobs[j].kind)?FX(18):FX(15)))
                 creature_draw(v,j,&camera,locked==j,frame);
         town_draw(h->x,h->z,frame);
         craft_draw_world(h->x,h->z,&v->craft,frame);
         creature_ground(&v->boss,frame);
         hall_draw(v,frame);
+        drops_draw(h,frame);
     }
     world_draw_water(&camera,frame);
     effects_draw();
     if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); autosave_draw(); }
-    glFlush(0);
+    glFlush(GL_WBUFFERING);
 }
 
 static void draw_intro(void)
@@ -603,6 +656,7 @@ void explore_run(void)
     disk_open();
     world_init();
     world_start(&home_x,&home_z);
+    route_init();
     stage();
     title_init();
     sfx_init();

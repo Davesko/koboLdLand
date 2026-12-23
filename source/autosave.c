@@ -9,6 +9,7 @@
 #include "net_party.h"
 #include "panel.h"
 #include "regions.h"
+#include "stable.h"
 #include "story.h"
 #include "town.h"
 #include "world.h"
@@ -37,7 +38,7 @@ static bool outside(const SaveHero *h)
     // Egy új játékváltozatban máshol lehet a víz vagy a fal.
     GroundId ground = world_ground(h->x, h->z);
     PropId prop = world_prop(h->x, h->z);
-    return ground != GROUND_WATER && ground != GROUND_LAVA && prop != PROP_SOLID && prop != PROP_WALL;
+    return ground != GROUND_WATER && ground != GROUND_LAVA && prop != PROP_SOLID && prop != PROP_WALL && prop != PROP_CAVE_WALL;
 }
 
 void autosave_begin(Hero *hero, int *x, int *z)
@@ -50,8 +51,10 @@ void autosave_begin(Hero *hero, int *x, int *z)
     dialog_remember(last.heard);
     town_remember(last.secrets);
     panel_track(last.tracked);
+    stable_init();
+    stable_mine = (Stable){ last.mounts, last.pets, last.mount, last.pet };
     // Ahová csak egy társsal jutott el, oda egyedül nem térhet vissza.
-    if (outside(&last) && story_need(last.x, last.z) <= last.carry.journal.stage[LINE_MAIN])
+    if (outside(&last) && (story_trial() || story_need(last.x, last.z) <= last.carry.journal.stage[LINE_MAIN]))
     {
         *x = last.x;
         *z = last.z;
@@ -72,7 +75,7 @@ static void find_safe(const Hero *h)
         safe_z = gate->z + 1;
         return;
     }
-    if (!h->fighter.hp || h->pose.swimming || h->pose.airborne || panel_fighting())
+    if (!h->fighter.hp || h->aloft || h->pose.swimming || h->pose.airborne || panel_fighting())
         return;
     safe_x = x;
     safe_z = z;
@@ -87,6 +90,10 @@ static void snapshot(const Hero *h)
     now.tracked = panel_tracked();
     now.heard = dialog_memory();
     now.craft = craft_mine;
+    now.mounts = stable_mine.mounts;
+    now.pets = stable_mine.pets;
+    now.mount = stable_mine.mount;
+    now.pet = stable_mine.pet;
     memcpy(now.equipment, h->equipment, sizeof(now.equipment));
     memcpy(now.bag, h->bag, sizeof(now.bag));
 }

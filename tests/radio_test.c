@@ -91,7 +91,7 @@ static void frame(NetPosition at[NET_MAX_PLAYERS])
         from_host(WIFI_MPTYPE_CMD, 0, size);
 }
 
-enum { JOINED_BY = 400, BUY = 500, QUIET = 700, BACK = 1000, GONE = 1300, END = 1800 };
+enum { JOINED_BY = 400, PURCHASE = 500, QUIET = 700, BACK = 1000, GONE = 1300, END = 1800 };
 
 static void host(void)
 {
@@ -149,8 +149,8 @@ static void client(void)
         on_air = f < QUIET || f >= BACK; // Közben hallgat, a gazda kiejti
         if (state == NET_SCANNING && net_host_count())
             net_join(0);
-        if (f == BUY || f == GONE + 400)
-            net_controls(BUY_DRINK, false, false);
+        if (f == PURCHASE || f == GONE + 400)
+            net_controls(BUY_DRINK, false);
         frame(state == NET_CONNECTED || state == NET_LOST ? at : NULL);
         if (f == JOINED_BY)
         {
@@ -159,7 +159,7 @@ static void client(void)
         }
         // A mentésbe kerülő állás soha, egyetlen képkockára sem romolhat el.
         const Carry *c = net_carry();
-        int bought = f >= GONE + 400 ? 2 : f > BUY + 60 ? 1 : 0;
+        int bought = f >= GONE + 400 ? 2 : f > PURCHASE + 60 ? 1 : 0;
         assert(c->level == 7 && c->xp == 123 && c->journal.stage[LINE_MAIN] == 2 && c->bond >= 44);
         assert(c->garas <= 345 && c->garas >= 295 && (f % 100 || c->garas == 345 - 25 * bought));
         lost |= state == NET_LOST;
