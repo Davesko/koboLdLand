@@ -65,6 +65,7 @@ rádióval vagy a kóddal van-e a baj.
 | `vilag/` | A világ és a demo története |
 | `content/` | Játékadatok: kasztok, tárgyak, mobok ([leírás](content/README.md)) |
 | `tests/` | A játékszabályok tesztje (`make test`) |
+| `tools/preview/` | Képernyőképek a saját gépen, BlocksDS nélkül |
 | `graphics/` | PNG képek és `.grit` beállításaik |
 | `audio/` | A háttérzene, a `tools/make_music.py` írja |
 | `data/` | Egyéb bináris adatok (`.bin`) |
@@ -102,10 +103,28 @@ mkdir -p build && cc -O2 -o build/xm tools/xm_render.c -lm && build/xm audio/zen
   Emulátorban kapcsold be az SD-kártya (DS módban a DLDI) kezelését. Kártya
   nélkül is lehet játszani, de semmi nem marad meg, és ezt a játék ki is írja.
 
+- A festés előtti mentések is működnek: a kobold a régi külseje alapján újat kap, és
+  a tábortűznél a SELECT gombbal egyszer ingyen átszabhatod.
+
+## Kinézet és festés
+
+- Minden tárgypéldány máshogy néz ki, és viselve látszik a koboldon.
+- **Festés:** Táska fül, a babán a Festés gomb. Fent a tárgyat, középen az oldalát,
+  jobbra a festéket választod, bal oldalt rajzolsz. A felső képernyőn rögtön látszik.
+- Gombokkal: fel/le oldal, bal/jobb szín, Y kiöntés vagy ecset, X visszavonás,
+  L/R forgat, A kész, B elveti. Harc közben a kobold elrakja az ecsetet.
+- Egy tégely 64 képpontra elég. A lekapart festék nem jár vissza. A sima színeket
+  Pacás Pista árulja Alsókortyban, a többi legyőzött ellenfelekből esik, a legjobbak
+  a csarnokok uraiból.
+- Egyszerre 12 festett tárgyad lehet, a közös ládában még 12. Elajándékozva a
+  tárgyról lekopik a festés.
+- Képernyőképek készítése: `python3 tools/preview/preview.py kepek`
+
 ## Közös 3D próba
 
 A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
-választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
+választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat,
+Y a következő lap, X véletlen koboldot dob.
 A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal indulhatsz. A Haverokkal menüben X a gazda, Y a keresés.
 
 - D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT világtérkép, L + SELECT napszak.

@@ -325,6 +325,7 @@ A Nagy Buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki n
 | **Öreg Csikk** | Trafikos és pap | Még egyszer rágyújtani a Lángról | Prédikál, köhög, túl sokat árul el magáról |
 | **Kampó** | Behajtó liba | A pénzt | Gágog. Csak a játékos válaszából derül ki, mit mondott |
 | **A kecske** | Törzsvendég, a buliban ő volt a pap | Semmit. Mindent látott | Nem szól. Néz |
+| **Pacás Pista** | Festéket árul a mesterek sorában | Egyszer olyat festeni, ami meg is szárad | Szétszórt: közben is fest, többnyire téged |
 | **Nyihaha Ubul** | Hátasokat és kísérőket árul az Alsókorty főterén | Eladni a sárkányt, mielőtt az adja el őt | Kupec: mindent dicsér, a szagát is |
 | **Szomjas Szultán** | Szárazkút ura | Még egy kört | Fenséges, amíg ki nem száll belőle |
 

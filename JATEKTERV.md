@@ -32,8 +32,17 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 - **[ELDÖNTVE]** A növény kitalált, de az utalás egyértelmű. A füstje a **mana
   helyett** van, és ideiglenes erősítést is ad. A kódban a neve marad `mana`.
 - **[JAVASLAT]** A növény neve **mohafű**, a manáé **füst**.
-- **[JAVASLAT]** Választható külső: szarvas, bozontos vagy nagyfülű kobold, hat
-  bőrszín, háromféle haj.
+- **[ELDÖNTVE]** A kobold minden része állítható: bőrszín és mintázat, alkat,
+  farok, frizura, hajszín, szakáll, szemforma, -méret és -szín, pupilla,
+  szemöldök, orrforma és -méret, száj, fül, szarv, arcdísz. Mindenből sok van.
+- **[ELDÖNTVE]** Az új kobold rongyos felsőben és nadrágban indul, sapka és köpeny
+  nélkül. Ami rajta van, azt mind szerezte, és látszik is rajta.
+- **[ELDÖNTVE]** Minden tárgypéldány egyedi: forma, vállvért, tüske, szegély, minta,
+  szín. Két azonos nevű sisak is lehet más. A ritkább díszesebb. A kinézet nem
+  változtat az értékeken.
+- **[ELDÖNTVE]** A páncél az alsó képernyőn festhető, oldalanként, képpontonként.
+  A festék **elfogy**: a közönséges tégely garasért kapható, a ritka szín csak
+  szörnyből esik. Bárhol lehet festeni, csak harcban nem.
 
 ### Harc és felfedezés [ELDÖNTVE]
 
