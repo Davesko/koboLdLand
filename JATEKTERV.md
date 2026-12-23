@@ -322,6 +322,17 @@ egyik vezetőjéhez vezetnek.
 Részletek: [vilag/VILAG.md](vilag/VILAG.md) (hangulat, helyek, szereplők,
 látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 
+## Zene
+
+- **[ELDÖNTVE]** Tiszta fantasy, visszafogott háttérzene, DS-es hangmintás modulokból
+  (Maxmod). Minden dallam saját.
+- **[ELDÖNTVE]** Mind a 13 tájnak, Alsókortynak, a kocsmáknak és a csarnokoknak külön,
+  egymástól független zenéje van, 2-3 perces körökkel. A táj és a zene párosítása a
+  `source/songs.c`-ben, a leírásuk a [vilag/VILAG.md](vilag/VILAG.md) „Hang” részében.
+- **[ELDÖNTVE]** Éjjel ugyanannak a zenének egy halkabb, ritkább változata szól. Az Alvilágon
+  és a Tengerfenéken nincs napszak, ott egy változat van.
+- **[ELDÖNTVE]** Rendes harcnál nem vált a zene, csak a főellenségnél.
+
 ## Karakterek és mentés
 
 - **[ELDÖNTVE]** Konzolonként hat karakter, a választó egy tábortűz: a koboldok

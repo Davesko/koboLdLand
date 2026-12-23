@@ -66,10 +66,22 @@ rádióval vagy a kóddal van-e a baj.
 | `content/` | Játékadatok: kasztok, tárgyak, mobok ([leírás](content/README.md)) |
 | `tests/` | A játékszabályok tesztje (`make test`) |
 | `graphics/` | PNG képek és `.grit` beállításaik |
-| `audio/` | Zene és hangeffektek |
+| `audio/` | A háttérzenék, a `tools/make_music.py` írja őket |
 | `data/` | Egyéb bináris adatok (`.bin`) |
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
+
+## Zene
+
+A kották a `tools/zenek.py`-ban vannak, a hangszereket és a kész `audio/*.xm` fájlokat a
+`python3 tools/make_music.py` készíti, csak alap Python kell hozzá. A gépeden így hallgatod meg:
+
+```bash
+mkdir -p build && cc -O2 -o build/xm tools/xm_render.c -lm && build/xm audio/varos.xm varos.wav
+```
+
+Új tájhoz írj egy kottát, vedd fel a `source/songs.h` listájára, és párosítsd a tájjal a
+`source/songs.c`-ben.
 
 ## Karakterek és mentés
 
@@ -199,7 +211,7 @@ A nehézség mérése: `./build/boss_test 0` … `8` (a csapatok a teszt végén
 
 ## A három mélység
 
-A főmenüben a Beállítások alatt a menüzene hangereje és a kamera forgásiránya állítható.
+A főmenüben a Beállítások alatt a zene hangereje és a kamera forgásiránya állítható.
 A naplóban érintsd meg a küldetést, majd a Követés gombot. Az arany pontsor a
 következő rév, bejárat, kijárat vagy közeli cél felé mutat. A tereptárgyakat
 kerüld meg. Az atlaszon a lila kapukhoz érve koppints a hely nevére.
