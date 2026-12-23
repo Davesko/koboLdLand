@@ -55,11 +55,12 @@ void quest_helpers(NetParty *p, int i, int stage)
     }
 }
 
+// Egy szint még nem lemaradás: közös ölésnél így mindenki egyformán kap.
 bool quest_behind(const NetParty *p, int i)
 {
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
         if (k != i && active(p, k) && active(p, i)
-            && p->view.rewards[k].progress.level > p->view.rewards[i].progress.level)
+            && p->view.rewards[k].progress.level > p->view.rewards[i].progress.level + 1)
             return true;
     return false;
 }

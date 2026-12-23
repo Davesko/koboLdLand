@@ -526,7 +526,7 @@ static void reward_party(NetParty *p, int j)
         // Közös harcért több XP jár, a kötelékkel még több.
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0);
         party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?50*(1+hall_index(kind)):(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
+             pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
         if (boss_kind(kind)) grades_reward(p,i,j);
         maps_loot(p,i,j);
         journal_update(&r->journal,0,0,mob_base(kind),friends);

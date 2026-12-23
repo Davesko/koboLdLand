@@ -390,16 +390,22 @@ const char *waypoint(int x,int z,int *tx,int *tz)
         if(from) return name;
     }
     if(realm(x,z)) return name;
-    // Kontinensek közt hajó visz: a legközelebbi, ami oda köt ki. A szigetekhez úszni kell.
+    // Kontinensek közt hajó visz, legfeljebb egy átszállással. A szigetekhez úszni kell.
     int from=continent(x,z),to=continent(*tx,*tz),best=1<<30,ship=-1;
     if(!from || !to || from==to) return name;
+    int allowed=story_need(*tx,*tz)>story_need(x,z)?story_need(*tx,*tz):story_need(x,z);
     for(int i=0;i<gate_count;i++) {
         const Passage *g=&gates[i];
-        if(g->kind!=PASS_FERRY || continent(g->x,g->z)!=from || continent(g->tx,g->tz)!=to) continue;
-        // Egy még zárt tájra hiába menne: kerülővel, de járható úton. Az a cél fejezetén múlik.
-        if(g->need>story_need(*tx,*tz) && g->need>story_need(x,z)) continue;
-        int dx=g->x-x,dz=g->z-z,far=fx_length(dx,dz);
-        if(far<best) { best=far; ship=i; }
+        if(g->kind!=PASS_FERRY || continent(g->x,g->z)!=from || g->need>allowed) continue;
+        int far=fx_length(g->x-x,g->z-z),rest=1<<29;
+        if(continent(g->tx,g->tz)==to) rest=fx_length(g->tx-*tx,g->tz-*tz);
+        else for(int k=0;k<gate_count;k++) {
+            const Passage *n=&gates[k];
+            if(n->kind!=PASS_FERRY || continent(n->x,n->z)!=continent(g->tx,g->tz) || continent(n->tx,n->tz)!=to || n->need>allowed) continue;
+            int way=fx_length(n->x-g->tx,n->z-g->tz)+fx_length(n->tx-*tx,n->tz-*tz);
+            if(way<rest) rest=way;
+        }
+        if(rest<1<<29 && far+rest<best) { best=far+rest; ship=i; }
     }
     if(ship<0) return name;
     *tx=gates[ship].x;

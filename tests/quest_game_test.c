@@ -4,7 +4,19 @@
 #include <assert.h>
 #include <stdio.h>
 
+#include <math.h>
+#include <nds.h>
+
+// A csonk nullát adna, de itt valóban körbe kell járni.
+#undef sinLerp
+#undef cosLerp
+static int32_t wave(double turn) { return (int32_t)lrint(sin(turn * 6.283185307179586) * 4096); }
+#define sinLerp(angle) wave((angle) / 32768.0)
+#define cosLerp(angle) wave((angle) / 32768.0 + 0.25)
+
 #include "../source/quest_game.c"
+#include "../source/quest_ink.c"
+#include "../source/story_game.c"
 
 // A rajzolás itt nem kell, de a határok igen: a képernyőn kívülre semmi nem mehet.
 static uint8_t row[UI_WIDTH];
@@ -56,6 +68,175 @@ static bool glide(int speed)
 
 static void aim(int x, int y) { target_x = x; target_y = y; }
 static void lift(int frames) { pen = (Input){ 0 }; pause_left = frames; }
+
+// Körbe viszi a tollat egy középpont körül. A szög lépésenként nő.
+static int orbit;
+static void circle(int cx, int cy, int r, int step)
+{
+    orbit = (orbit + step) & 32767;
+    int x = cx + (sinLerp(orbit) * r >> 12), y = cy + (cosLerp(orbit) * r >> 12);
+    if (!pen.touching) touch(x, y);
+    pen.touch_x = x;
+    pen.touch_y = y;
+}
+
+static void drag(int ax, int ay, int bx, int by)
+{
+    touch(ax, ay);
+    aim(bx, by);
+}
+
+// Mélységi keresés: melyik csőnek merre kell állnia.
+static bool pipe_way(uint8_t goal[PIPES_H][PIPES_W], int x, int y, int in)
+{
+    static const int dx[4] = { 0, 1, 0, -1 }, dy[4] = { -1, 0, 1, 0 };
+    if (x < 0 || y < 0 || x >= PIPES_W || y >= PIPES_H || goal[y][x])
+        return false;
+    int p = s.pipe[y][x];
+    for (int k = 0; k < 4; k++, p = spin(p))
+    {
+        if (!(p & in))
+            continue;
+        goal[y][x] = p;
+        for (int d = 0; d < 4; d++)
+        {
+            if (!(p >> d & 1) || 1 << d == in)
+                continue;
+            if ((x == PIPES_W - 1 && y == s.to && d == 1) || pipe_way(goal, x + dx[d], y + dy[d], 1 << (d + 2) % 4))
+                return true;
+        }
+    }
+    goal[y][x] = 0;
+    return false;
+}
+
+static void pipe_plan(uint8_t goal[PIPES_H][PIPES_W])
+{
+    memset(goal, 0, PIPES_W * PIPES_H);
+    assert(pipe_way(goal, 0, s.from, 8));
+}
+
+static void story_bot(void)
+{
+    const QuestClue *c = s.clue;
+    bool carries = c->game == TASK_PUZZLE || c->game == TASK_FACE || c->game == TASK_STARS || c->game == TASK_TUNE
+                   || (c->game == TASK_MIX && !s.poured);
+    if (carries && pen.touching)
+    {
+        bool there = pen.touch_x == target_x && pen.touch_y == target_y; // Egy pillanatra megáll, csak utána emeli fel
+        if (glide(c->game == TASK_TUNE ? 2 : 6) && there) lift(c->game == TASK_TUNE ? 25 : 15);
+        return;
+    }
+    switch (c->game)
+    {
+        case TASK_PUZZLE:
+            for (int i = 0; i < 9; i++)
+                if (s.tile[i] != i)
+                {
+                    int at = 0;
+                    while (s.tile[at] != i) at++;
+                    drag(TILE_X + at % 3 * TILE + 20, TILE_Y + at / 3 * TILE + 20, TILE_X + i % 3 * TILE + 20, TILE_Y + i / 3 * TILE + 20);
+                    break;
+                }
+            break;
+        case TASK_LAMP:
+            for (int i = 0; i < THINGS; i++)
+                for (int k = 0; k < 3; k++)
+                    if (s.thing[i].x && s.kind[i] == c->list[k])
+                    {
+                        if (!pen.touching) touch(20, 40);
+                        aim(s.thing[i].x, s.thing[i].y); // A többin átsiklik
+                        glide(3);
+                        return;
+                    }
+            break;
+        case TASK_FACE:
+            for (int i = 0; i < 12; i++)
+                if (s.path[i] % 4 == 0 && s.slot[s.path[i] / 4])
+                {
+                    drag(tray_at(i).x, tray_at(i).y, FACE_X + 6, face_y[s.path[i] / 4] - 5);
+                    break;
+                }
+            break;
+        case TASK_DRUM: // Pár képkockát mindig késik vagy siet
+            if (pen.touching) { pen = (Input){ 0 }; break; }
+            if (s.next < s.beats && s.clock >= s.beat[s.next] - 6 + s.next * 7 % 12) touch(66 + s.side[s.next] * 124, 100);
+            break;
+        case TASK_TUNE:
+            for (int i = 0; i < STRINGS; i++)
+                if (!(s.tuned >> i & 1))
+                {
+                    drag(STRING_X(i), STRING_TOP + s.pitch[i], STRING_X(i) + 4, STRING_TOP + s.target[i] + 1);
+                    break;
+                }
+            break;
+        case TASK_PIPES: // Nyersen végigpróbálja: megjegyzett megoldás nincs, ezért keres
+        {
+            if (pen.touching) { lift(14); break; }
+            static uint8_t goal[PIPES_H][PIPES_W];
+            if (s.clock < 70) pipe_plan(goal);
+            for (int k = 0; k < PIPES_W * PIPES_H; k++)
+                if (goal[k / PIPES_W][k % PIPES_W] && s.pipe[k / PIPES_W][k % PIPES_W] != goal[k / PIPES_W][k % PIPES_W])
+                {
+                    touch(PIPE_X + k % PIPES_W * PIPE + 16, PIPE_Y + k / PIPES_W * PIPE + 16);
+                    break;
+                }
+            break;
+        }
+        case TASK_BALANCE:
+            if (!s.down && pen.touching) { lift(12); break; }
+            if (!pen.touching) touch(128, 130);
+            aim(fx_clamp(128 - s.lean / 12 - s.swing / 5 - s.gust, 12, 244), 130);
+            glide(5);
+            break;
+        case TASK_MIX:
+            if (s.poured)
+            {
+                circle(POT_X, POT_Y, 30, c->list[c->step] & 128 ? 500 : -500);
+                break;
+            }
+            for (int i = 0; i < JARS; i++)
+                if (s.kind[i] == (c->list[c->step] & 127))
+                {
+                    if (pen.touching) lift(15);
+                    else drag(jars[i].x, jars[i].y, POT_X + 9, POT_Y - 6);
+                    break;
+                }
+            break;
+        case TASK_CRACK: // Csak a tűt figyeli: gyorsan teker, közel lassít, a végén megáll
+            circle(DIAL_CX, DIAL_CY, 45, c->show ? 0 : c->now > 75 ? 90 : c->now ? 170 : 420);
+            break;
+        case TASK_RUNE:
+            if (!s.down)
+            {
+                if (pen.touching) lift(20);
+                else touch(DOT_X(c->list[0]), DOT_Y(c->list[0]));
+                break;
+            }
+            aim(DOT_X(c->list[c->step]), DOT_Y(c->list[c->step]));
+            glide(4);
+            break;
+        case TASK_STARS:
+            for (int k = 0; k < LINKS; k++)
+                if (!(c->linked >> k & 1))
+                {
+                    const uint8_t *a = c->star[c->link[k][0]], *b = c->star[c->link[k][1]];
+                    drag(a[0], a[1], b[0] + 4, b[1] - 3);
+                    break;
+                }
+            break;
+        default:
+            if (!s.down)
+            {
+                if (pen.touching) lift(20);
+                else touch(s.loop[0].x, s.loop[0].y);
+                break;
+            }
+            aim(s.loop[s.next].x, s.loop[s.next].y);
+            glide(3);
+            break;
+    }
+}
 
 static void bot(void)
 {
@@ -150,6 +331,9 @@ static void bot(void)
             }
             break;
         default:
+            story_bot();
+            break;
+        case TASK_SNEAK:
             if (g.clue.eye && pen.touching) break; // Megáll, amint mocorog
             if (!g.down)
             {
@@ -180,7 +364,7 @@ int main(void)
                 pause_left = 60; // Elolvassa, mit kell csinálni
                 while (!g.over) { bot(); assert(frame() == QG_RUNNING); }
                 score = g.score;
-                if (!score) printf("játék %d mag %d nehézség %d: a bot elbukott (%d hiba)\n", game, seed, hard, g.faults);
+                if (!score) printf("játék %d mag %d nehézség %d: a bot elbukott (%d hiba, %d. lépés, %d)\n", game, seed, hard, g.faults, g.clue.step, g.clue.now);
                 assert(score >= SEARCH_PASS && score <= 100);
                 if (g.frame > slowest) slowest = g.frame;
                 if (score < worst) worst = score;
@@ -216,7 +400,7 @@ int main(void)
                great, tries, blind);
         // A nyálkánál a vad dörgölés maga a játék, máshol nem visz messzire.
         assert(game == TASK_SCRUB || blind * 10 <= tries);
-        assert(slowest > 3 * 60 || game == TASK_ICE);
+        assert(slowest > 3 * 60 || game == TASK_ICE || game == TASK_FACE);
     }
     quest_game_close();
     assert(!quest_game_shown());

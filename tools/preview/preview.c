@@ -284,8 +284,9 @@ static void stage(int32_t x, int32_t z, int32_t back, int32_t up)
 
 static void quest_props(void)
 {
-    static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs" };
-    static const uint8_t bodies[] = { 0, MOB_SLIME, MOB_WARDEN_ICE, MOB_BONES, MOB_REEF_CRAB, MOB_MAGMA, 0, 0 };
+    static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs",
+        "kirako", "lampas", "fantomkep", "dob", "huros", "csovek", "talca", "bogracs", "szef", "runa", "csillag", "alairas" };
+    static const uint8_t bodies[TASK_COUNT] = { 0, MOB_SLIME, MOB_WARDEN_ICE, MOB_BONES, MOB_REEF_CRAB, MOB_MAGMA, 0, 0 };
     int32_t x = FX(68.5), z = FX(132.5), y = world_height(x, z);
     char name[32];
     for (int game = 1; game < TASK_COUNT; game++)
@@ -298,7 +299,7 @@ static void quest_props(void)
             creature_corpse(bodies[game], false, x, z, 0);
         else if (game == TASK_PAINT)
             quest_draw_barrier(false, x, y, z);
-        else
+        else if (game == TASK_SNEAK)
             quest_draw_sleeper(x, y, z, 20000, 1);
         quest_draw_clue(quest_game_clue(), x, y, z, 0, 0);
         snprintf(name, sizeof(name), "fent_%s", names[game]);
@@ -329,8 +330,21 @@ static void quest_games(void)
         [TASK_PEEL] = { { 26, 48, 120, 48 } },
         [TASK_PAINT] = { { 16, 48, 80, 48 }, { 218, 82, 218, 82 }, { 40, 66, 120, 66 }, { 218, 116, 218, 116 }, { 60, 90, 120, 100 } },
         [TASK_SNEAK] = { { 22, 100, 22, 100 } },
+        [TASK_PUZZLE] = { { 80, 50, 170, 130 }, { 130, 50, 110, 100 } },
+        [TASK_LAMP] = { { 60, 60, 130, 92 } },
+        [TASK_FACE] = { { 162, 42, 74, 60 }, { 196, 76, 120, 110 } },
+        [TASK_DRUM] = { { 66, 100, 66, 100 }, { 190, 100, 190, 100 }, { 66, 100, 66, 100 } },
+        [TASK_TUNE] = { { 44, 60, 44, 100 }, { 100, 90, 100, 120 } },
+        [TASK_PIPES] = { { 60, 60, 60, 60 }, { 90, 90, 90, 90 }, { 130, 60, 130, 60 } },
+        [TASK_BALANCE] = { { 128, 130, 116, 130 } },
+        [TASK_MIX] = { { 26, 46, 80, 90 } },
+        [TASK_CRACK] = { { 128, 45, 175, 94 } },
+        [TASK_RUNE] = { { 76, 44, 100, 60 } },
+        [TASK_STARS] = { { 38, 44, 150, 90 } },
+        [TASK_SIGN] = { { 40, 92, 90, 92 } },
     };
-    static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs" };
+    static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs",
+        "kirako", "lampas", "fantomkep", "dob", "huros", "csovek", "talca", "bogracs", "szef", "runa", "csillag", "alairas" };
     for (int game = 1; game < TASK_COUNT; game++)
     {
         quest_game_open(game, 11 + game, 1, false);

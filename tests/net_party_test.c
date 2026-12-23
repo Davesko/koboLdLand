@@ -1419,20 +1419,19 @@ int main(void)
     team.rewards[1].journal.stage[LINE_MAIN]=9; // Nincs ott, nem számít
     team.rewards[2].journal.stage[LINE_MAIN]=5;
     assert(party_story(&team)==5);
-    static const int16_t needs[3][3]={{68,48,0},{148,43,4},{244,43,8}};
+    static const int16_t needs[3][3]={{68,48,0},{148,43,CH_ASH},{244,43,CH_ICE}};
     for(int i=0;i<3;i++) {
         int x,z;
         land_from_plan(needs[i][0],needs[i][1],&x,&z);
         assert(story_need(x,z)==needs[i][2]);
     }
-    assert(story_need(OBSERVATORY_X,OBSERVATORY_Z)==8 && story_need(TAVERN_X,TAVERN_Z)==0);
+    assert(story_need(OBSERVATORY_X,OBSERVATORY_Z)==CH_ICE && story_need(TAVERN_X,TAVERN_Z)==0);
     // Végigvisz minden csarnokot: feladat, őrség, főellenség, jutalom.
     // A Zárórát egyedül és ketten is: ott mások a kövek és a főellenség ereje.
     int lone_hp=0;
     for(int run=0;run<=HALL_COUNT;run++) {
         int d=run<HALL_COUNT?run:HALL_COUNT-1;
         bool pair=run==HALL_COUNT;
-        static const int top[]={18,23,28,21,25,30,20,24,50,38,44,50};
         int cx=(32*d+12)*16, cz=HALL_Z*16;
         assert(inner_gate(32*d+12,HALL_Z)==HALL_GATE+d*2);
         begin(111+d);
@@ -1475,7 +1474,7 @@ int main(void)
             assert(v->wave==w+1);
         }
         assert(v->mobs[0].kind==hall_boss(d) && !v->mobs[1].hp);
-        assert(v->mobs[0].level>=content_mob(hall_boss(d))->min_level && v->mobs[0].level<=top[d]);
+        assert(v->mobs[0].level>=content_mob(hall_boss(d))->min_level && v->mobs[0].level<=hall_level(d)+2);
         if(d==HALL_COUNT-1) {
             if(pair) assert(v->mobs[0].max_hp>lone_hp*3/2);
             else lone_hp=v->mobs[0].max_hp;
@@ -1494,7 +1493,7 @@ int main(void)
         party.enemy[0].hp=0;
         for(int t=0;t<120;t++) party_tick(&party,solo);
         assert(v->wave==3 && !v->respawn);
-        assert(v->rewards[0].garas>=coins_before+50*(d+1));
+        assert(v->rewards[0].garas>=coins_before+12*hall_level(d));
         assert(v->rewards[0].last_drop.rarity>=RARITY_FINE);
         int got=v->rewards[0].last_drop.base_id;
         // A történet főellensége sima tárgyat ad, nevesítettet nem.

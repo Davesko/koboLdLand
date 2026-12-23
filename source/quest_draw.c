@@ -1,9 +1,13 @@
 #include "quest_draw.h"
 
+#include <stdlib.h>
+
 #include "effects.h"
 #include "gear.h"
 #include "gfx.h"
 #include "kobold.h"
+#include "quest_ink.h"
+#include "story_game.h"
 
 #define SOLID (POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(7) | POLY_FOG)
 
@@ -127,10 +131,190 @@ static void draw_eyes(const QuestClue *c, int frame)
             plain(19 * s, 31, 2, 14, 4, 1, RGB15(3, 6, 2));
 }
 
+// --- A főszál játékainak táblái ------------------------------------------------------
+
+// Egy kis kép a táblán, két egységnyi pontokból.
+static void sketch(int kind, int x, int y, int z, rgb color)
+{
+    for (int row = 0; row < 8; row++)
+        for (int k = 0; k < 8; k++)
+        {
+            int run = 0;
+            while (k + run < 8 && quest_icons[kind][row] >> (7 - k - run) & 1)
+                run++;
+            if (run)
+                plain(x + (k * 2 + run) - 8, y + 14 - row * 2, z, run, 2, 1, color);
+            k += run;
+        }
+}
+
+static void draw_memory(const QuestClue *c)
+{
+    board(story_colors[8]);
+    for (int y = 0; y < PICTURE_SIDE; y++)
+        for (int x = 0; x < PICTURE_SIDE; x++)
+        {
+            int color = picture_at(c->list[0], x, y), wide = 1;
+            while (x + wide < PICTURE_SIDE && picture_at(c->list[0], x + wide, y) == color)
+                wide++;
+            plain(-36 + x * 6 + wide * 3, 38 - y * 3, 1, wide * 3, 3, 1, story_colors[color]);
+            x += wide - 1;
+        }
+    for (int k = 1; k < 3; k++) // A kilenc szilánk határa
+    {
+        plain(-36 + k * 24, 5, 2, 0, 36, 1, story_colors[7]);
+        plain(0, 5 + k * 12, 2, 36, 0, 1, story_colors[7]);
+    }
+}
+
+static void draw_wanted(const QuestClue *c)
+{
+    board(RGB15(30, 27, 21));
+    for (int k = 0; k < 3; k++) // Amit keres; a megtalált elhalványul
+        sketch(c->list[k], -26 + k * 26, 13, 2, c->linked >> k & 1 ? RGB15(24, 21, 16) : RGB15(9, 4, 3));
+}
+
+static void draw_suspect(const QuestClue *c)
+{
+    board(c->show ? RGB15(9, 12, 20) : RGB15(24, 25, 28));
+    if (!c->show) // Az Atya elé felhő úszik
+    {
+        for (int k = 0; k < 4; k++)
+            plain(-21 + k * 14, 13 + (k & 1) * 4, 1, 10, 13, 1, RGB15(30, 30, 31));
+        return;
+    }
+    plain(0, 6, 1, 14, 24, 1, RGB15(10, 22, 9));
+    for (int s = -1; s <= 1; s += 2)
+        plain(18 * s, 19, 1, 7, 4, 1, RGB15(9, 19, 8));
+    sketch(c->list[0], 0, 24, 2, RGB15(9, 17, 29));
+    sketch(c->list[1], 0, 13, 3, RGB15(3, 3, 4));
+    sketch(c->list[2], 0, 4, 2, RGB15(10, 6, 4));
+}
+
+static void draw_beat(const QuestClue *c, int frame)
+{
+    board(RGB15(4, 5, 11));
+    for (int s = 0; s < 2; s++)
+        plain(s ? 16 : -16, 2, 1, 12, 4 + (frame >> 3 & 1), 1, s ? RGB15(9, 17, 29) : RGB15(29, 7, 6));
+    for (int k = c->length - 1; k >= 0; k--) // Fentről hullik, alul kell ütni
+    {
+        int left = (c->list[k] & 127) * 3, y = 4 + left * 34 / 110;
+        if (y <= 37)
+            plain(c->list[k] >> 7 ? 16 : -16, y, 2, 7, 4, 1, k ? RGB15(31, 25, 6) : RGB15(31, 31, 24));
+    }
+}
+
+static void draw_waves(const QuestClue *c, int frame)
+{
+    board(RGB15(3, 5, 8));
+    for (int w = 0; w < 2; w++)
+    {
+        int pitch = w ? c->now : c->goal;
+        rgb color = c->show ? RGB15(12, 31, 12) : w ? RGB15(31, 25, 6) : RGB15(13, 27, 29);
+        for (int k = 0; k < 24; k++)
+        {
+            int a = (k * (500 + pitch * 40) + frame * 500) & 32767;
+            plain(-37 + k * 3 + w, 20 + (sinLerp(a) * 14 >> 12), 1 + w, 1, 3, 1, color);
+        }
+    }
+}
+
+static void draw_gauge(const QuestClue *c, int frame)
+{
+    board(RGB15(8, 8, 13));
+    int high = c->now * 34 / 100, shake = c->now > 60 ? frame & 1 : 0;
+    plain(shake, 3, 1, 10, 36, 1, RGB15(3, 3, 4));
+    plain(shake, 4, 2, 8, 1 + high, 1, c->now > 60 ? RGB15(31, 8, 4) : RGB15(31, 25, 6));
+    for (int k = 1; k < 4; k++)
+        plain(15 + shake, 3 + k * 9, 2, 4, 1, 1, RGB15(31, 31, 24));
+}
+
+static void draw_shove(const QuestClue *c, int frame)
+{
+    board(RGB15(10, 6, 4));
+    int side = c->goal < 0 ? -1 : 1, x = c->now * 24 / 100;
+    plain(0, 6, 1, 30, 2, 1, RGB15(15, 16, 21));
+    plain(x, 8, 2, 4, 8, 1, RGB15(31, 25, 6)); // Merre csúszik a tálca
+    if (!c->goal)
+        return;
+    int push = frame >> 3 & 3; // Aki mindjárt meglöki
+    plain(side * (push - 6), 24, 2, 12, 5, 1, RGB15(31, 13, 3));
+    for (int k = 0; k < 4; k++)
+        plain(side * (8 + k * 2 + push), 20 + k, 2, 1, 13 - k * 2, 1, RGB15(31, 13, 3));
+}
+
+static void draw_recipe(const QuestClue *c, int frame)
+{
+    board(RGB15(30, 27, 21));
+    if (c->step >= c->length)
+        return;
+    int step = c->list[c->step], turn = step >> 7 ? 1 : -1;
+    if (!c->show)
+        sketch(step & 127, 0, 14, 2, RGB15(9, 4, 3));
+    else
+        for (int k = 0; k < 6; k++) // Körbe futó nyíl
+        {
+            int a = (turn * (frame * 300 + k * 1500)) & 32767;
+            plain(sinLerp(a) * 14 >> 12, 19 - (cosLerp(a) * 12 >> 12), 2, 1 + k / 2, 2 + k / 2, 1, RGB15(29, 7, 6));
+        }
+    for (int k = 0; k < c->length; k++)
+        plain(-18 + k * 12, 3, 2, 4, 4, 1, k < c->step ? RGB15(10, 22, 9) : RGB15(20, 17, 13));
+}
+
+static void draw_listen(const QuestClue *c, int frame)
+{
+    board(RGB15(8, 8, 13));
+    for (int k = 0; k < 9; k++) // Skála
+        plain(-32 + k * 8, 34 - abs(k - 4), 1, 1, 4, 1, k == 8 ? RGB15(12, 31, 12) : RGB15(20, 20, 24));
+    int x = -32 + c->now * 64 / 100 + (c->now && !c->show ? (frame >> 1 & 1) : 0);
+    for (int k = 0; k < 6; k++)
+        plain(x * (k + 1) / 6, 6 + k * 5, 2, 1, 5, 1, c->show ? RGB15(12, 31, 12) : RGB15(31, 13, 3));
+    plain(0, 3, 2, 4, 5, 1, RGB15(15, 16, 21));
+}
+
+static void draw_steps(const QuestClue *c, int frame)
+{
+    board(RGB15(4, 5, 11));
+    #define PEG_X(i) (-22 + (i) % 3 * 22)
+    #define PEG_Y(i) (33 - (i) / 3 * 13)
+    int at = frame / 24 % (c->length + 2);
+    for (int i = 0; i < 9; i++)
+        plain(PEG_X(i), PEG_Y(i), 1, 2, 4, 1, RGB15(15, 16, 21));
+    for (int k = 0; k + 1 < c->length; k++)
+    {
+        int a = c->list[k], b = c->list[k + 1];
+        for (int n = 1; n < 6; n++)
+            plain(PEG_X(a) + (PEG_X(b) - PEG_X(a)) * n / 6, PEG_Y(a) + 1 + (PEG_Y(b) - PEG_Y(a)) * n / 6, 1, 1, 2, 1, RGB15(21, 10, 26));
+    }
+    plain(PEG_X(c->list[0]), PEG_Y(c->list[0]) - 1, 2, 4, 6, 1, RGB15(10, 22, 9)); // Innen indul
+    if (at < c->length)
+        plain(PEG_X(c->list[at]), PEG_Y(c->list[at]) - 1, 3, 3, 6, 1, RGB15(31, 25, 6));
+    #undef PEG_X
+    #undef PEG_Y
+}
+
+static void draw_heaven(const QuestClue *c)
+{
+    board(RGB15(4, 5, 11));
+    #define SKY_X(i) (-BOARD_W + c->star[i][0] * 2 * BOARD_W / 256)
+    #define SKY_Y(i) (BOARD_H - 2 - (c->star[i][1] - TOP) * (BOARD_H - 4) / (BOTTOM - TOP))
+    for (int k = 0; k < LINKS; k++)
+    {
+        int a = c->link[k][0], b = c->link[k][1];
+        rgb color = c->linked >> k & 1 ? RGB15(10, 22, 9) : RGB15(31, 25, 6);
+        for (int n = 1; n < 9; n++)
+            plain(SKY_X(a) + (SKY_X(b) - SKY_X(a)) * n / 9, SKY_Y(a) + (SKY_Y(b) - SKY_Y(a)) * n / 9, 1, 1, 1, 1, color);
+    }
+    for (int i = 0; i < STARS; i++)
+        plain(SKY_X(i), SKY_Y(i) - 1, 2, 2, 3, 1, RGB15(31, 31, 28));
+    #undef SKY_X
+    #undef SKY_Y
+}
+
 void quest_draw_clue(const QuestClue *c, int32_t x, int32_t y, int32_t z, int16_t yaw, int frame)
 {
-    if (c->game == TASK_PEEL)
-        return; // Itt a tempó számít, nincs mit megnézni
+    if (c->game == TASK_PEEL || c->game == TASK_SIGN)
+        return; // Itt a kéz számít, nincs mit megnézni
     glPolyFmt(SOLID);
     gfx_glow(true);
     glPushMatrix();
@@ -143,6 +327,17 @@ void quest_draw_clue(const QuestClue *c, int32_t x, int32_t y, int32_t z, int16_
         case TASK_BONES: draw_skeleton(c, frame); break;
         case TASK_LOCK:  draw_code(c); break;
         case TASK_PAINT: draw_pattern(c); break;
+        case TASK_PUZZLE: draw_memory(c); break;
+        case TASK_LAMP:  draw_wanted(c); break;
+        case TASK_FACE:  draw_suspect(c); break;
+        case TASK_DRUM:  draw_beat(c, frame); break;
+        case TASK_TUNE:  draw_waves(c, frame); break;
+        case TASK_PIPES: draw_gauge(c, frame); break;
+        case TASK_BALANCE: draw_shove(c, frame); break;
+        case TASK_MIX:   draw_recipe(c, frame); break;
+        case TASK_CRACK: draw_listen(c, frame); break;
+        case TASK_RUNE:  draw_steps(c, frame); break;
+        case TASK_STARS: draw_heaven(c); break;
         default:         draw_eyes(c, frame); break;
     }
     glPopMatrix(1);

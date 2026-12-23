@@ -7,11 +7,10 @@
 #include "fx.h"
 #include "menu_style.h"
 #include "rng.h"
+#include "quest_ink.h"
 #include "search.h"
 #include "sfx.h"
-
-#define TOP    24  // A játéktér a cím és a súgósor közt
-#define BOTTOM 162
+#include "story_game.h"
 
 #define GOO    8   // Egy nyálkamező képpontban
 #define GOO_W  32
@@ -73,8 +72,6 @@ bool quest_game_shown(void) { return g.shown; }
 void quest_game_close(void) { g.shown = false; }
 const QuestClue *quest_game_clue(void) { return &g.clue; }
 
-static bool within(int x, int y, int a, int b, int r) { return (x - a) * (x - a) + (y - b) * (y - b) <= r * r; }
-
 static void react(bool good)
 {
     g.good = good;
@@ -87,7 +84,8 @@ static void react(bool good)
 static void finish(bool won)
 {
     // Kényelmes időn belül csak a hiba számít. Ha sikerült, az mindig elég.
-    static const uint8_t easy[TASK_COUNT] = { 0, 15, 12, 20, 20, 18, 40, 25 };
+    static const uint8_t easy[TASK_COUNT] = { 0, 15, 12, 20, 20, 18, 40, 25,
+                                              45, 35, 25, 40, 40, 45, 45, 45, 45, 40, 35, 35 };
     int par = easy[g.clue.game] * 60, late = g.frame > par ? g.frame - par : 0;
     g.score = won ? fx_clamp(100 - g.faults * 10 - 50 * late / (g.limit - par), SEARCH_PASS, 100) : 0;
     g.over = true;
@@ -155,7 +153,8 @@ static Spot bone_home(int piece)
 
 void quest_game_open(int game, uint32_t seed, int hard, bool loot)
 {
-    static const uint8_t seconds[TASK_COUNT] = { 0, 45, 40, 60, 50, 50, 80, 60 };
+    static const uint8_t seconds[TASK_COUNT] = { 0, 45, 40, 60, 50, 50, 80, 60,
+                                                 110, 90, 80, 70, 90, 110, 80, 90, 100, 90, 90, 80 };
     memset(&g, 0, sizeof(g));
     rng_init(&g.rng, seed);
     g.clue.game = game;
@@ -208,6 +207,9 @@ void quest_game_open(int game, uint32_t seed, int hard, bool loot)
         case TASK_SNEAK:
             lay_path();
             g.eye_left = 120;
+            break;
+        default:
+            story_game_open(&g.clue, &g.rng, hard);
             break;
     }
 }
@@ -545,6 +547,17 @@ static void sneak(const Input *in, bool press)
             finish(true);
 }
 
+// A főszál játékai külön élnek, de a hibát és a végét itt is ugyanúgy mérjük.
+static void story(const Input *in, bool press)
+{
+    int event = story_game_update(in, press);
+    g.hint = story_game_hint();
+    if (event == STORY_GOOD || event == STORY_BAD)
+        react(event == STORY_GOOD);
+    else if (event == STORY_WON || event == STORY_LOST)
+        finish(event == STORY_WON);
+}
+
 int quest_game_update(const Input *in)
 {
     bool press = in->pressed & KEY_TOUCH;
@@ -582,15 +595,13 @@ int quest_game_update(const Input *in)
         case TASK_LOCK:  lock(in, press); break;
         case TASK_PEEL:  peel(in, press); break;
         case TASK_PAINT: paint(in, press); break;
-        default:         sneak(in, press); break;
+        case TASK_SNEAK: sneak(in, press); break;
+        default:         story(in, press); break;
     }
     return QG_RUNNING;
 }
 
 // --- Rajz ----------------------------------------------------------------------
-
-#define SHADE(ramp, shade) UI_RAMP(RAMP_##ramp, shade)
-#define INKS(i) UI_RAMP(RAMP_FREE, i)
 
 // A szabad színsor: nyálka, jég, festékek, cédulák. A felső képernyő ugyanezeket használja.
 static const uint16_t colors[16] = {
@@ -600,26 +611,6 @@ static const uint16_t colors[16] = {
     RGB15(31, 9, 9), RGB15(10, 18, 31), RGB15(12, 28, 8), RGB15(31, 26, 6), // Cédulák
 };
 enum { C_GOO, C_ICE = 4, C_HEART = 7, C_PAINT, C_DARK = 11, C_TAG };
-
-static void disc(int cx, int cy, int r, int color)
-{
-    for (int y = -r; y <= r; y++)
-    {
-        if (cy + y < TOP - 3 || cy + y >= BOTTOM)
-            continue;
-        uint8_t *row = ui_row(cy + y);
-        for (int x = -r; x <= r; x++)
-            if (x * x + y * y <= r * r + r / 2 && cx + x >= 0 && cx + x < UI_WIDTH)
-                row[cx + x] = color;
-    }
-}
-
-static void bar(int x0, int y0, int x1, int y1, int r, int color)
-{
-    int n = fx_length(x1 - x0, y1 - y0) / (r + 1) + 1;
-    for (int k = 0; k <= n; k++)
-        disc(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, color);
-}
 
 static void draw_purse(int x, int y)
 {
@@ -882,13 +873,15 @@ static void draw_end(void)
 void quest_game_draw(void)
 {
     static const char *const titles[2][TASK_COUNT] = {
-        { "", "Gatyahalászat", "Hideg szív", "Aláírásra kész", "Idegen poggyász", "Csúszós bőr", "Sorompófestés", "Alvó vendég" },
-        { "", "Mit evett meg?", "Fagyott zsebek", "Csontleltár", "Zárt láda", "Drága bőr", "", "" },
+        { "", "Gatyahalászat", "Hideg szív", "Aláírásra kész", "Idegen poggyász", "Csúszós bőr", "Sorompófestés", "Alvó vendég",
+          "Emlékszilánkok", "Sötét ügy", "Fantomkép", "Ütemes tüntetés", "Hamis hangok", "Nyomás alatt",
+          "Csak ki ne öntsd!", "Kotyvalék", "Számzáras széf", "Rúnavésés", "Csillagkép", "Hiteles másolat" },
+        { "", "Mit evett meg?", "Fagyott zsebek", "Csontleltár", "Zárt láda", "Drága bőr" },
     };
     for (int i = 0; i < 16; i++)
-        ui_color(INKS(i), colors[i]);
+        ui_color(INKS(i), g.clue.game > TASK_SNEAK ? story_colors[i] : colors[i]);
     wood(0, TOP - 3);
-    label(8, 7, GOLD, titles[g.loot][g.clue.game]);
+    label(8, 7, GOLD, titles[g.loot && g.clue.game < TASK_PAINT][g.clue.game]);
     card(198, 1, 56, 20, INK);
     ui_text_center(226, 5, "B Elég", PAPER, false);
     switch (g.clue.game)
@@ -899,7 +892,8 @@ void quest_game_draw(void)
         case TASK_LOCK:  draw_lock(); break;
         case TASK_PEEL:  draw_peel(); break;
         case TASK_PAINT: draw_paint(); break;
-        default:         draw_sneak(); break;
+        case TASK_SNEAK: draw_sneak(); break;
+        default:         story_game_draw(g.frame); break;
     }
     wood(BOTTOM, UI_HEIGHT - BOTTOM);
     label(8, BOTTOM + 5, g.flash ? g.good ? MINT : ROSE : PAPER, g.hint ? g.hint : "");
