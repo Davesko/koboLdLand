@@ -67,13 +67,16 @@ terület vagy dungeon → jobb loot.**
 | --- | --- |
 | Iránygombok | Futás a kamerához képest, vízben úszás |
 | L, R | Kamera forgatása |
-| A | Alaptámadás: röviden gyenge, tartva és a felvillanáskor elengedve hatalmas. Beszéd, felvétel, tetem nyúzása |
+| A | Alaptámadás: röviden gyenge, tartva és a felvillanáskor elengedve hatalmas. Beszéd, felvétel, tetem nyúzása, belépés ajtón és portálon |
 | B | Ugrás |
 | Y | Gurulás (kitérés) |
 | X | Röviden: célpont rögzítése, majd váltás a következőre. Hosszan: elengedés |
 | Érintés | Négy képesség (a nagy varázslatnál utána a térképen a hely), ital, társállat, térkép és a fülek |
 | SELECT | Világtérkép, bárhonnan. L-lel együtt napszakváltás |
 | START | Nyitott fülből vissza a harchoz, különben mentés és vissza a tábortűzhöz |
+
+**[ELDÖNTVE]** Ajtó, portál vagy rév magától nem visz át: az A gomb vagy a térkép
+alatti, aranykeretes szalag érintése kell hozzá (`source/doors.c`).
 
 **[ELDÖNTVE]** Felül szinte csak a játékvilág látszik, minden kijelzés az alsó
 képernyőre kerül. A képességek ezért nagy, hüvelykujjal elérhető gombok.
@@ -284,6 +287,12 @@ A vadonban néha ritka színű szörny bukkan fel (`content/tame.def`, 23 faj). 
 legyengül, elfárad és nem sebezhető: aki odalép és megnyomja az A gombot, magához
 szelídíti. A társ veled harcol, a közös győzelmekből fejlődik, a 10. és a 20.
 szinten megnő. A képessége a fajától függ. Nyihahánál válogathatsz közülük.
+
+**A társak élete** (`source/pals.c`, a bolti kísérőkre is igaz): **[ELDÖNTVE]** a
+társ elrakható és elővehető, és ha kint van, az alsó képernyőn látszik az élete.
+**[JAVASLAT]** A gazdája sebeinek egy része rá is jut, és akit megtámad, az
+visszaharap. Nyugalomban és elrakva gyógyul. Ha elfogy az élete, kidől, fél percig
+pihen, aztán fél élettel magától visszajön. Végleg nem vész el.
 
 Későbbre: a lovagolható társ hátasként is használható.
 

@@ -58,7 +58,7 @@ void pets_tick(NetParty *p)
         int id = a->pet & 15;
         const PetDef *pet = pet_def(id);
         Fighter *hero = &p->heroes[i];
-        if (!a->id || !pet || !pet->rest || !fighter_alive(hero))
+        if (!a->id || !pet || !pet->rest || !fighter_alive(hero) || !pal_up(p, i))
         {
             p->pet_clock[i] = 0;
             continue;
@@ -88,9 +88,11 @@ void pets_tick(NetParty *p)
                 fighter_add_status(hero, STATUS_GUARD, pet->value, 4 * COMBAT_FPS);
                 break;
             case PET_WOLF:
+                pal_bitten(p, i, target);
                 party_blast(p, i, p->view.mobs[target].x, p->view.mobs[target].y, 6, pet->value, STATUS_NONE, 0, 0);
                 break;
             case PET_GHOST:
+                pal_bitten(p, i, target);
                 party_blast(p, i, p->view.mobs[target].x, p->view.mobs[target].y, 6, 20, STATUS_SLOW, pet->value,
                             3 * COMBAT_FPS);
                 break;
