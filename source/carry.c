@@ -22,16 +22,7 @@ static bool book_ok(const Carry *c)
     Progress progress = { c->class_id, c->level, 0 };
     SkillBook book;
     memcpy(book.rank, c->rank, sizeof(book.rank));
-    for (int i = 0; i < SKILL_NODES; i++)
-    {
-        if (!c->rank[i])
-            continue;
-        const SkillDef *skill = skill_at(c->class_id, i);
-        if (!skill || c->rank[i] > SKILL_RANK_MAX || skill->level > c->level
-            || (skill->tier && !c->rank[i - 1]))
-            return false;
-    }
-    return skill_points_left(&progress, &book) >= 0;
+    return tree_valid(&book, &progress);
 }
 
 void carry_clean(Carry *c, int class_id)
@@ -46,10 +37,12 @@ void carry_clean(Carry *c, int class_id)
         memcpy(c->rank, fresh.rank, sizeof(c->rank));
         c->class_id = class_id;
     }
+    SkillBook book;
+    memcpy(book.rank, c->rank, sizeof(book.rank));
     for (int i = 0; i < SKILL_SLOTS; i++)
     {
         const SkillDef *skill = content_skill(c->bar[i]);
-        bool good = skill && skill->class_id == class_id && c->rank[skill_node(skill)];
+        bool good = skill && skill->class_id == class_id && skill_rank(&book, skill);
         for (int k = 0; k < i; k++)
             good = good && c->bar[k] != c->bar[i];
         if (!good)

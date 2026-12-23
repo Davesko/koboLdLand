@@ -12,12 +12,13 @@
 #include "live.h"
 #include "loot.h"
 #include "skills.h"
+#include "talents.h"
 
 #define BOSS       CAMP_SLOTS // A Bányarém helye a mobs tömbben
 #define MOB_COUNT  (BOSS + 1)
 
 // CLAIM + szál: küldetésjutalom. ACCEPT + szál: küldetés elvállalása. LEARN + hely: pont a képességfára.
-// EQUIP + gomb * SKILL_NODES + hely: képesség a gombra.
+// EQUIP + gomb * SKILL_NODES + képesség (skill_node): képesség a gombra.
 enum
 {
     BASIC, X_SKILL, Y_SKILL, L_SKILL, R_SKILL,
@@ -25,7 +26,7 @@ enum
     EVADE, DRINK, BUY_DRINK, UPGRADE,
     RESPEC = 15,
     LEARN = 16,
-    EQUIP = LEARN + SKILL_NODES,
+    EQUIP = LEARN + TREE_NODES,
     CLAIM = EQUIP + SKILL_SLOTS * SKILL_NODES,
     ACCEPT = CLAIM + LINES,
     USE = ACCEPT + LINES, // Mesterségek: craft_net.c. Az arg és az arg2 mezővel együtt
@@ -41,6 +42,7 @@ enum
     EVENT, // arg: az éjféli kereskedő árusora
     ACTION_END,
 };
+_Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
 
 #define DRINK_PRICE  25
 #define DRINK_MAX    9
@@ -180,6 +182,7 @@ typedef struct NetParty {
     MobBrain minds[MOB_COUNT];
     Shot shots[NET_MAX_PLAYERS][SHOTS];
     SkillBook books[NET_MAX_PLAYERS];
+    TalentHost talents; // A képességfa passzív helyei
     uint16_t since[NET_MAX_PLAYERS]; // Az utolsó támadás óta
     uint8_t owner[MOB_COUNT][STATUS_COUNT]; // Ki tette rá a hatást
     Fighter enemy[MOB_COUNT], heroes[NET_MAX_PLAYERS];

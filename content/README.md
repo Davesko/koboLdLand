@@ -13,6 +13,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `loot.def` | Melyik mob mit dob, hány százalékkal. A Guide is ebből dolgozik |
 | `junk.def` | Limlom és az ára, legfeljebb 31 féle |
 | `skills.def` | Képességek |
+| `talents.def` | A képességfa passzív helyei |
 | `materials.def` | Mesterségek anyagai |
 | `goods.def` | Készíthető italok, ételek, bombák, eszközök, rúnák, kövek |
 | `recipes.def` | Receptek mesterség és szint szerint |

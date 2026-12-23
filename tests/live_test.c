@@ -182,7 +182,10 @@ static void test_powers(void)
                 s = &content_skills[n];
         assert(s);
         party.bars[0].id[0] = s->id;
-        party.books[0].rank[skill_node(s)] = 1;
+        for (int k = 0; k < TREE_NODES; k++)
+            if (tree_skill(s->class_id, k) == s)
+                tree_set(&party.books[0], k, 1);
+        party.heroes[0].stats.value[STAT_CRIT] = 0;
         party.heroes[0].mana = 999;
         in[0].aim_x = in[0].x;
         in[0].aim_y = in[0].y;
@@ -192,6 +195,7 @@ static void test_powers(void)
         assert(first > 0 && zones(ZONE_ICE) == !twice);
         tick(40);
         assert(lost(m) > first);
+        assert(!twice || lost(m) - first < first * 4 / 5); // A második csapás gyengébb
         assert(twice || party.enemy[m].statuses[STATUS_SLOW].frames_left);
     }
 

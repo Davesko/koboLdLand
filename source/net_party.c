@@ -74,6 +74,7 @@ static void equip(NetParty *p, int i, bool reset)
         gear.value[k]=p->view.players[i].gear[k];
     item_add_stats(&p->weapons[i], &gear);
     stats_for_player(progress, &gear, &stats);
+    talents_stats(&p->books[i], progress->class_id, &stats);
     craft_boost(&p->view.craft.seats[i], &stats);
     if (!reset)
     {
@@ -358,6 +359,7 @@ static bool arrive(NetParty *p, int i, const PlayerPacket *a)
     for (int k = 0; k < SKILL_SLOTS; k++)
         p->bars[i].id[k] = c.bar[k];
     equip(p, i, true);
+    talents_reset(p, i);
     return true;
 }
 
@@ -371,6 +373,8 @@ void party_mana(NetParty *p, int i, int pct)
 
 void party_event(NetParty *p, int i, int event)
 {
+    if (event == EVENT_DODGE)
+        talents_dodge(p, i);
     p->view.rewards[i].event = event;
     ++p->view.rewards[i].events;
 }
@@ -630,7 +634,9 @@ static int use_combo(NetParty *p, int i, int j, const SkillDef *s, int power)
         return power;
     int friend = p->owner[j][s->combo];
     power = power * (100 + s->combo_pct) / 100;
-    if (s->combo == STATUS_STUN)
+    if (talents_keep(p, i))
+        ; // Másnak is marad
+    else if (s->combo == STATUS_STUN)
         p->combo[j] = 0;
     else
         enemy->statuses[s->combo] = (StatusEffect){0};
@@ -731,10 +737,13 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     bool third = !v->rewards[i].charge; // Minden harmadik ütés
     Hit hit;
     p->hitter[j] = i;
+    bond = bond * talents_before(p, i, j, s, power) / 100;
     if (s)
     {
         SkillDef cast = *s;
-        cast.damage_pct = use_combo(p, i, j, s, power) * bond / 100;
+        cast.damage_pct = power; // A második csapás gyengébb
+        talents_shape(p, i, &cast);
+        cast.damage_pct = use_combo(p, i, j, s, cast.damage_pct) * bond / 100;
         int rank = skill_rank(&p->books[i], s);
         hit = skill_apply(&p->rng, &cast, rank ? rank : 1, hero, enemy).hit;
         lay_status(p, i, j, s->status, s->status_time * 6);
@@ -751,6 +760,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         }
         if (mighty) powers_perfect(p, i, j);
     }
+    talents_after(p, i, j, s, power, third, hit.crit, party_blast);
     if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
     if (s && boss_kind(m->kind)) trial_struck(p, i);
     m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
@@ -996,13 +1006,16 @@ static void bless(NetParty *p, int i, int slot, const SkillDef *s)
         }
     if (skill_start(&p->bars[i], slot, hero) != SKILL_OK)
         return;
+    SkillDef shaped = *s;
+    talents_shape(p, i, &shaped);
+    talents_cast(p, i, slot, s);
     announce(p, i, s->id, 0, 255, v->players[ally].x, v->players[ally].y);
     for (int j = 0; j < NET_MAX_PLAYERS; ++j)
     {
         PlayerPacket *b = &v->players[j];
         if (active(v,j) && (s->target == TARGET_PARTY ?
             dist(a->x,a->y,b->x,b->y) <= s->radius*s->radius : j == ally))
-            skill_apply(&p->rng, s, skill_rank(&p->books[i], s), hero, &p->heroes[j]);
+            skill_apply(&p->rng, &shaped, skill_rank(&p->books[i], s), hero, &p->heroes[j]);
     }
     p->since[i] = 0;
     p->cooldown[i] = 12;
@@ -1057,6 +1070,7 @@ static void cast(NetParty *p, int i, int slot)
     }
     if (skill_start(&p->bars[i], slot, &p->heroes[i]) != SKILL_OK)
         return;
+    talents_cast(p, i, slot, s);
     p->since[i] = 0;
     p->cooldown[i] = 12;
     charge_up(p, i, x, y);
@@ -1083,18 +1097,22 @@ static void study(NetParty *p, int i, int action)
     {
         *book = (SkillBook){{0}};
         memset(bar->id, 0, sizeof(bar->id));
+        equip(p, i, false);
     }
     else if (action < EQUIP)
     {
         int node = action - LEARN;
-        if (!skill_learn(book, &r->progress, node) || book->rank[node] > 1)
+        const SkillDef *s = tree_skill(r->progress.class_id, node);
+        if (!skill_learn(book, &r->progress, node))
+            return;
+        equip(p, i, false);
+        if (!s || tree_rank(book, node) > 1)
             return;
         // Az új képesség az első üres gombra kerül.
         for (int k = 0; k < SKILL_SLOTS; k++)
             if (!bar->id[k])
             {
-                skillbar_equip(bar, book, r->progress.class_id, k,
-                               skill_at(r->progress.class_id, node)->id);
+                skillbar_equip(bar, book, r->progress.class_id, k, s->id);
                 break;
             }
     }
@@ -1360,6 +1378,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (j!=BOSS && fighter_alive(&p->enemy[j]) && !(chanting && j==0))
             mob_tick(p,j);
         m->hp = p->enemy[j].hp;
+        if (!m->hp) talents_kill(p,j,party_blast);
         show_state(p,j);
         if (!m->hp)
         {
@@ -1379,6 +1398,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     corpse_tick(p);
     pets_tick(p);
     tame_tick(p);
+    talents_tick(p,party_blast);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)
         {

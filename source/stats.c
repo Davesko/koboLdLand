@@ -51,7 +51,7 @@ int progress_add_xp(Progress *progress, uint32_t xp)
 
 int progress_skill_points(const Progress *progress)
 {
-    return 1 + progress->level / 2; // Az első rögtön jár, hogy legyen mivel kezdeni
+    return progress->level; // Szintenként egy: a 30. szinten lehet teljes egy ág
 }
 
 uint32_t xp_for_kill(const MobDef *mob, int mob_level, int player_level)

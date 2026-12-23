@@ -144,9 +144,10 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 | Árnyékpenge | Méreg, kivégzés, eltűnés | Tőr, kard | Bőr |
 | Rúnavár | Véd, összehúz, lefog | Buzogány, balta, pajzs | Lemez |
 
-**Képességfa [KIPRÓBÁLÁS ALATT]** Kasztonként három ág, ágonként három fok, az
-ág végén egy nagy képesség. Az ágak keverhetők. A pontos számok:
-`content/skills.def`.
+**Képességfa [ELDÖNTVE]** Kasztonként három ág, ágonként három képesség és tíz
+passzív hely. A képességek számai: `content/skills.def`, a passzívoké:
+`content/talents.def`, a szabályok: `source/skills.c`, a harci hatások:
+`source/talents.c`.
 
 | Kaszt | Ágak | A nagy képességek |
 | --- | --- | --- |
@@ -157,9 +158,17 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 | Árnyékpenge | Méreg, Árnyék, Pengék | Kivégzés, Éjfél, Vérszomj |
 | Rúnavár | Rúna, Bástya, Föld | Rúnarobbanás, Őreskü, Hegyomlás |
 
-- Egy fokhoz pont, elég szint (1, 4, 8) és az ág előző foka kell. További pontok
-  a rangját növelik 5-ig: rangonként +10% sebzés vagy gyógyítás, a többi
-  hatásnál +10% idő.
+- **[ELDÖNTVE]** Szintenként egy pont, összesen 50. Egy ág 30 pont, így a fő ág a
+  30. szinten lehet teljes, a maradék 20 a másik kettőé.
+- **[ELDÖNTVE]** A fő ágat a pontok döntik el: amelyikbe előbb kerül 15. A nagy
+  képesség a 15. pont. A mellékágak 15 pontnál megállnak.
+- **[ELDÖNTVE]** Ágonként két elágazás van (5 és 20 ponttól): a kettőből csak az
+  egyik vehető fel. A 30. pont a mesterfok, ágonként egy saját új szabály.
+- **[ELDÖNTVE]** Kasztonként egy ágban van olyan hely, ami a közeli társakra is hat.
+- A képességek 3 rangosak: rangonként +15% sebzés vagy gyógyítás, a többi
+  hatásnál +15% idő.
+- **[KIPRÓBÁLÁS ALATT]** Az összes passzív együtt kb. másfélszeres erőt ad. Ez
+  becslés a `tests/talents_test.c`-ben, nem végigjátszott érték.
 - Négy képesség van a gombokon. Cserélni és a pontokat ingyen újraosztani
   bármikor lehet, csak harc közben nem.
 - A manaköltség a teljes mana százaléka. Másodpercenként 2% töltődik vissza, a
@@ -169,7 +178,7 @@ Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harm
 
 ### Fejlődés [JAVASLAT]
 
-- Maximum szint 50, szintenként jellemzők, minden második szinten képességpont.
+- Maximum szint 50, szintenként jellemzők és egy képességpont.
 - Szintlépéshez azonos szintű mobból az 1. szinten 10, a 49.-en 106 kell.
   A háromnál több szinttel gyengébb mob egyre kevesebb XP-t ad.
 - A mesterségek külön fejlődnek, lásd lent.
@@ -418,7 +427,7 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - **[ELDÖNTVE]** Konzolonként hat karakter, a választó egy tábortűz: a koboldok
   körülötte ülnek, a kiválasztott feláll. Törölni a név visszaírásával lehet.
 - **[ELDÖNTVE]** Új karakter 1. szintről, alap cuccal és egy képességgel indul.
-  Képességpont: 1, majd minden második szinten még egy. A 8. szint alattiak
+  Képességpont szintenként egy jár. A 8. szint alattiak
   gyengébb ellenfelekkel harcolnak, a Bányarém a csapat legerősebbjéhez igazodik.
 - **[ELDÖNTVE]** Automatikus mentés 5 percenként, kis ikonnal, mert a kártyára írás
   megakasztja a játékot. Harcban legfeljebb 10 percig vár. A Menü fülön Mentés gomb
