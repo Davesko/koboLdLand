@@ -238,7 +238,8 @@ static int talk(Hero *h,Input *input)
         input->pressed&=~KEY_A;
         quiet=true;
     }
-    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && casino_offer(h))
+    // A küldetés helye előbb való: a rablás tálcája a rulett mellett vár.
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && casino_offer(h) && !quest_work_hint(h))
     {
         casino_open(h);
         input->pressed&=~KEY_A;
@@ -533,6 +534,7 @@ static void tell_event(const NetReward *r)
         case EVENT_SHELL: panel_notice("Kong a páncélja. Kerülj mögé!"); break;
         case EVENT_BEHIND: panel_notice("Hátba találtad!"); break;
         case EVENT_FREE:  panel_notice("Kiszabadítottak!"); break;
+        case EVENT_HELP:  panel_notice("Segítettél! Kaptál érte"); break;
     }
 }
 

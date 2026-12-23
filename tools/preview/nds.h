@@ -39,8 +39,8 @@ void preview_save(const char *path);
 void preview_save_sub(const char *path);
 
 #define glInit() ((void)0)
-#define GL_WBUFFERING 2
-#define GL_ZBUFFERING 0
+#define GL_WBUFFERING 0
+#define GL_ZBUFFERING 2
 #define glFlush(x) ((void)(x))
 #define glEnable(x) ((void)(x))
 #define glDisable(x) ((void)(x))

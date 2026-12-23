@@ -1,6 +1,7 @@
 #include "search.h"
 
 #include "packs.h"
+#include "party_quest.h"
 
 int search_game(int kind)
 {
@@ -78,14 +79,14 @@ bool search_act(NetParty *p, int i)
             return true;
         journal_spot(j, a->arg, &x, &z);
         if (near(a, x * 16 + 8, z * 16 + 8))
-            journal_solve(j, a->arg);
+            quest_solved(p, i, a->arg);
         return true;
     }
     if (!seat->body || !near(a, seat->body_x, seat->body_y))
         return true;
     int line = search_line(j, seat->body);
     if (line >= 0)
-        journal_solve(j, line);
+        quest_solved(p, i, line);
     if (seat->body_level & MOB_ELITE)
         plunder(p, i, seat->body_level & ~MOB_ELITE, a->arg2);
     seat->body = 0;

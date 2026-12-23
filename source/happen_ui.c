@@ -60,7 +60,7 @@ void happen_update(const HostPacket *v)
     if (!e->kind)
         return;
     if (fresh)
-        snprintf(text, sizeof(text), "%s a közelben! Lila pont a térképen", happen_name(e->kind));
+        snprintf(text, sizeof(text), "%s! Lila pont a térképen", happen_name(e->kind));
     else if (e->state == HAPPEN_WON)
         snprintf(text, sizeof(text), "%s: megoldottátok!", happen_name(e->kind));
     else if (e->state == HAPPEN_LOST)

@@ -103,6 +103,12 @@ FOLK(NOBLE,   "Selyem Szidónia",   "Selyemzokni-főnök",   NULL,        228,  
 FOLK(KOBOLD,  "Ponyva Pongrác",    "Feketepiacos",        NULL,        158, 122, 132, 20,  5)
 FOLK(ELDER,   "Vaksi Tanú",        "Nem látott semmit",   NULL,        186, 126,  84,  4, 27)
 
+// A főszál szereplői
+FOLK(BRUTE,   "Sztrájkoló Sanyi",  "Főszervező",          NULL,        126,  96, 130, 28,  0)
+FOLK(WHISPER, "Hívő Huba",         "A Tisztaság híve",    NULL,        192, 120,  84,  2, 14)
+FOLK(NOBLE,   "Szent Vazul",       "Kéretlen isten",      NULL,        158, 118,  70,  0, 12)
+FOLK(NOBLE,   "Fáradt Vazul",      "Szökevény",           NULL,        124, 108,  70,  9,  6)
+
 // Csak a jelenetekben szólalnak meg
 FOLK(KOBOLD,  "Te",                "Kobold",              NULL,        166, 116, 118,  9,  0)
 FOLK(BRUTE,   "Bányarém",          "Főellenség",          NULL,         72,  80,  72, 26,  0)

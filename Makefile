@@ -237,9 +237,9 @@ HOSTCC		?= cc
 WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/baked.c
 
 # A gazda szabályai: minden, amire a net_party.c épít.
-PARTY_C		= source/net_party.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+PARTY_C		= source/net_party.c source/party_quest.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 
-RULES_C		:= source/bestiary.c source/ink.c source/maps.c source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
+RULES_C		:= source/bestiary.c source/ink.c source/maps.c source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/hall_id.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
 
 # A táborok, a lelőhelyek és a nagytérkép kiszámolása. A tájat, a fajokat vagy a
@@ -268,6 +268,10 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/net_party_test tests/net_party_test.c source/wire.c $(PARTY_C)
 	$(V)./build/net_party_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/journey_test tests/journey_test.c source/wire.c $(PARTY_C)
+	$(V)./build/journey_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/live_test tests/live_test.c source/wire.c $(PARTY_C)

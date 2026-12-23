@@ -9,6 +9,7 @@
 //  PEEL   Lehúzni a bőrt egyenletes tempóban: gyorsan szakad, lassan leég.
 //  PAINT  Sorompófestés a fenti minta szerint.
 //  SNEAK  Kulcsot kicsenni egy alvótól. Ha fent kinyitja a szemét, ne mozdulj!
+// A többit, a főszál tizenkét játékát a story_game.h írja le.
 
 #ifndef QUEST_GAME_H
 #define QUEST_GAME_H
@@ -24,6 +25,8 @@
 #define ICE_W   12
 #define ICE_H   7
 #define LIMBS   4
+#define STARS   9
+#define LINKS   6
 
 typedef struct
 {
@@ -35,6 +38,11 @@ typedef struct
     uint8_t at_x, at_y;                // SCRUB, ICE: hol a keresett holmi közepe, a tábla 256-odában
     uint8_t tag[LIMBS], placed;        // BONES: a két kar és a két láb színe, a helyére tett darabok bitjei
     uint8_t eye;                       // SNEAK: 0 csukva, 1 rebben, 2 nyitva
+    // A főszál játékaié, lásd story_game.h.
+    uint8_t list[12], length, step;    // A sorra kerülő képek, rúnapontok vagy ütések
+    bool show;                         // FACE, CRACK: most mutat valamit
+    int16_t now, goal;                 // Hangmagasság, dőlés, nyomás, a tű állása
+    uint8_t star[STARS][2], link[LINKS][2], linked;
 } QuestClue;
 
 // hard: 0-3. loot: nem küldetés, hanem egy elit zsebei, másról szól a szöveg.

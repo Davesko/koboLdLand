@@ -109,7 +109,7 @@ Npc npcs[] = {
 
     // A negyedek, a belső terek és a távoli települések lakói
     { "Révész Rezső", 90, 46, KOBOLD(SHAGGY, BEANIE, 3, 2, ITEM_LEATHER_BODY, 0), TOWNSFOLK,
-      { { "Hamuföldre csak akkor viszlek,", "ha a bányász már kiment vécére." },
+      { { "Hamuföldre csak akkor viszlek,", "ha délen lement a második hold." },
         { "Az iránytűm mindig rám mutat.", "Hízelgő, de nem segít." },
         { "Két hajóm van. Az egyik úszik.", "Találd ki, melyiken ülünk." } } },
     { "Kapitány Manci", IN_ROOM(SHIPBAR, 6, 1), KOBOLD(EARED, MOHAWK, 1, 3, ITEM_CLOTH_BODY, 0), TOWNSFOLK,
@@ -300,6 +300,24 @@ Npc npcs[] = {
     { "Tábortűz", 52, 44, THING, TOWNSFOLK, ONLY_SCENES },
     { "Kiabálás", 68, 20, THING, TOWNSFOLK, ONLY_SCENES }, // A bánya felől, ahonnan még nem ébred fel
 
+    // A főszál szereplői. Vazul a harmadik fejezet után másutt él, lásd stays.
+    { "Sztrájkoló Sanyi", IN_ROOM(FORGE, 7, 5), KOBOLD(HORNED, MOHAWK, 1, 2, ITEM_LEATHER_BODY, ITEM_PLATE_HEAD), TOWNSFOLK,
+      { { "Amíg élek, itt senki nem dolgozik!", "Előtte se nagyon szoktunk." },
+        { "Három követelésünk van. A másodikat", "elfelejtettük. Azt különösen kérjük." },
+        { "A sztrájk lényege a pihenés.", "Halálra dolgozom magam vele." } } },
+    { "Hívő Huba", IN_ROOM(LOST_TEMPLE, 15, 14), KOBOLD(SHAGGY, BEANIE, 0, 0, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), TOWNSFOLK,
+      { { "Tisztaság veled, testvérem!", "Azért arra a szőnyegre ne lépj." },
+        { "Naponta hétszer söprünk kelet felé.", "A szél nyugatról fúj. Ez a hit." },
+        { "Az Írás szerint: Kérem a lábát.", "Kétezer oldalon át vitatjuk." } } },
+    { "Szent Vazul", IN_ROOM(LOST_TEMPLE, 12, 6), KOBOLD(HORNED, BEANIE, 0, 1, ITEM_LEATHER_BODY, 0), TOWNSFOLK,
+      { { "Kérem, ne térdeljen le.", "Most mostam fel ott." },
+        { "Nem vagyok isten. Mondtam nekik.", "Azóta ez a tizenegyedik parancsolat." },
+        { "Azért jöttem ide, hogy csend legyen.", "Kórust alapítottak nekem." } } },
+    { "Fáradt Vazul", IN_ROOM(ICE_TEMPLE, 12, 6), KOBOLD(HORNED, BEANIE, 0, 1, ITEM_LEATHER_BODY, ITEM_CLOTH_HEAD), TOWNSFOLK,
+      { { "Fagyott padlót nem lehet felmosni.", "Kipróbáltam. Négyszer." },
+        { "Itt végre csend van. Rájöttem,", "hogy utálom a csendet." },
+        { "Kér teát? Harapni kell, de tea.", "" } } },
+
     // A panel.c külön képernyőt nyit hozzá, lásd chest.h
     { "Közös láda", 64, 51, LOOK_CHEST, 0, 0, 0, 0, 0, 0, -1, TRADE_CHEST, -1,
       { { "Zárva. Belülről.", "" }, { "Zárva. Belülről.", "" }, { "Zárva. Belülről.", "" } } },
@@ -409,16 +427,35 @@ static const NetReward *reward(int local)
 
 static int main_stage(void)
 {
-    return reward(net_local_slot())->journal.stage[LINE_MAIN];
+    const Journal *j = &reward(net_local_slot())->journal;
+    dialog_choices(j->choice, journal_harsh(j));
+    return j->stage[LINE_MAIN];
+}
+
+int town_line(const Npc *npc, const Journal *journal)
+{
+    int best = -1, rank = 0;
+    if (npc->shape == LOOK_CHEST || !npc->name[0])
+        return -1;
+    for (int line = 0; line < LINES; line++)
+    {
+        // Akinek boltja is van, annál a folyamatban lévő feladat nem takarja el az árut.
+        int now = journal_ready(journal, line) ? 3 : journal_offered(journal, line) ? 2
+                  : journal_taken(journal, line) && (npc->trade == TRADE_NONE || npc->trade == TRADE_DRINK) ? 1 : 0;
+        if (now > rank && !strcmp(journal_host(journal, line), npc->name))
+        {
+            rank = now;
+            best = line;
+        }
+    }
+    return best;
 }
 
 const char *town_role(const Npc *npc,const Journal *journal)
 {
-    if(npc->line>=0 && journal_current(journal,npc->line))
-    {
-        if(journal_ready(journal,npc->line)) return "? Jutalom";
-        if(!journal_taken(journal,npc->line)) return "! Küldetés";
-    }
+    int line=town_line(npc,journal);
+    if(line>=0 && journal_ready(journal,line)) return "? Jutalom";
+    if(line>=0 && !journal_taken(journal,line)) return "! Küldetés";
     if(npc->trade==TRADE_CALLING)
     {
         const Progress *p=&reward(net_local_slot())->progress;
@@ -429,23 +466,42 @@ const char *town_role(const Npc *npc,const Journal *journal)
     return job?job:"Beszéd";
 }
 
+// Vazul négy helyen lakik a történetben, egyszerre csak az egyiken.
+static const struct { const char *name; uint8_t first, last; } stays[] = {
+    { "Tiszta Vazul", 0, CH_SAND - 1 }, { "Szent Vazul", CH_JUNGLE + 6, CH_ICE },
+    { "Fáradt Vazul", CH_ICE + 7, STAGES - 1 }, { "Tiszta Vazul", STAGES, 255 },
+};
+
+static bool stays_here(const Npc *npc, int stage)
+{
+    bool moves = false;
+    for (unsigned i = 0; i < sizeof(stays) / sizeof(stays[0]); i++)
+        if (!strcmp(npc->name, stays[i].name))
+        {
+            moves = true;
+            if (stage >= stays[i].first && stage <= stays[i].last)
+                return true;
+        }
+    return !moves;
+}
+
 bool town_here(const Npc *npc)
 {
-    if (npc->talk[0][0] || !npc->name[0])
+    if (!npc->name[0])
         return true;
     // Az összes jelenetet végignézni drága, és csak új szakasznál változik.
     static uint8_t known[sizeof(npcs) / sizeof(npcs[0])];
     static int stage = -1;
     int i = npc - npcs;
     if (npc < npcs || i >= town_count)
-        return dialog_present(npc->name, main_stage());
+        return true;
     if (stage != main_stage())
     {
         stage = main_stage();
         memset(known, 0, sizeof(known));
     }
     if (!known[i])
-        known[i] = 1 + dialog_present(npc->name, stage);
+        known[i] = 1 + (npc->talk[0][0] ? stays_here(npc, stage) : dialog_present(npc->name, stage));
     return known[i] == 2;
 }
 
@@ -465,10 +521,11 @@ const Npc *town_near(int x, int z)
     return best;
 }
 
-const Npc *town_giver(int line)
+const Npc *town_giver(const Journal *journal, int line)
 {
+    const char *host = journal_host(journal, line);
     for (int i = 0; i < town_count; i++)
-        if (npcs[i].line == line)
+        if (!strcmp(npcs[i].name, host))
             return &npcs[i];
     return &npcs[0];
 }
@@ -479,8 +536,9 @@ bool town_goal(const Journal *journal, int line, int *x, int *z)
     if (!quest)
         return false;
     bool taken = journal_taken(journal, line) && !journal_ready(journal,line);
-    *x = town_giver(line)->x;
-    *z = town_giver(line)->z;
+    const Npc *host = town_giver(journal, line);
+    *x = host->x;
+    *z = host->z;
     if (!taken)
         return true;
     journal_spot(journal, line, x, z);
@@ -620,10 +678,11 @@ int town_confirm(void)
         return -1;
     }
     const NetReward *r = reward(net_local_slot());
-    int line = open->line;
+    int line = town_line(open, &r->journal);
     if (line >= 0 && journal_ready(&r->journal, line))
-        return CLAIM + line; // A párbeszéd nyitva marad: jön a következő feladat
-    if (line >= 0 && journal_current(&r->journal, line) && !journal_taken(&r->journal, line))
+        // A párbeszéd nyitva marad: jön a következő feladat. Dönteni csak bökéssel lehet.
+        return journal_current(&r->journal, line)->options[0] ? -1 : CLAIM + line;
+    if (line >= 0 && !journal_taken(&r->journal, line))
     {
         open = NULL;
         return ACCEPT + line;
@@ -662,6 +721,14 @@ int town_touch(int x, int y)
         return -1;
     if (y < 119)
         return -1;
+    const Journal *j = &reward(net_local_slot())->journal;
+    int line = town_line(open, j);
+    if (line >= 0 && journal_ready(j, line) && journal_current(j, line)->options[0])
+    {
+        if (!net_craft_busy())
+            net_craft_action(CLAIM + line, x >= 128, 0);
+        return -1;
+    }
     if (x >= 85)
         return town_confirm();
     if (open->trade == TRADE_DRINK)
@@ -680,11 +747,12 @@ void town_panel(int local)
         return;
     }
     const NetReward *r = reward(local);
-    const Quest *quest = open->line < 0 ? NULL : journal_current(&r->journal, open->line);
-    bool taken = journal_taken(&r->journal, open->line < 0 ? 0 : open->line);
-    bool ready = open->line >= 0 && journal_ready(&r->journal, open->line);
+    int line = town_line(open, &r->journal);
+    const Quest *quest = line < 0 ? NULL : journal_current(&r->journal, line);
+    bool taken = journal_taken(&r->journal, line < 0 ? 0 : line);
+    bool ready = line >= 0 && journal_ready(&r->journal, line);
     const char *const *talk = open->talk[(visits[open - npcs] + 2) % 3];
-    if (quest && open->line == LINE_VELVET && quest->mob >= MOB_ECHO && quest->mob <= MOB_PRISM)
+    if (quest && line == LINE_VELVET && quest->mob >= MOB_ECHO && quest->mob <= MOB_PRISM)
     {
         static const char *const lines[3][3][2] = {
             {{"A poharak maguktól csörögnek.","Kongó az. Elhallgattatod?"},
@@ -714,13 +782,24 @@ void town_panel(int local)
     {
         label(12, 66, GOLD, quest->title);
         label(12, 78, MUTE, quest->story);
-        label(12, 90, MINT, quest->goal);
+        // A fejezet döntése a cél helyén: két egyforma gomb, csak bökésre.
+        bool decide = ready && quest->options[0];
+        label(12, 90, decide ? ROSE : MINT, decide ? "Te döntesz. Bökj rá! Számítani fog." : quest->goal);
         if (taken)
-            snprintf(text, sizeof(text), "%d / %d", r->journal.count[open->line], quest->count);
+            snprintf(text, sizeof(text), "%d / %d", r->journal.count[line], quest->count);
         else
             snprintf(text, sizeof(text), "+%d XP   +%d garas%s", quest->xp, quest->garas,
                      quest->gift == GIFT_UNIQUE ? "   egyedi fegyver" : quest->gift ? "   felszerelés" : "");
         label(12, 102, GOLD, text);
+        if (decide)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                card(7 + i * 123, 119, 119, 31, i ? DEEP : GOLD);
+                ui_text_center(66 + i * 123, 129, quest->options[i], i ? PAPER : NIGHT, false);
+            }
+            return;
+        }
         button = ready ? "A   Jutalom átvétele" : taken ? "A   Megyek már" : "A   Elvállalom";
     }
     else if (open->trade == TRADE_SMITH)
@@ -819,7 +898,8 @@ void town_panel(int local)
         label(12, 86, MINT, town_secrets() == SECRETS ? "Mind megvan. A kecske bólintott." : text);
     }
     else
-        label(12, 82, MUTE, open->line >= 0 ? "Nincs több feladat." : "Ennyit tudott mondani.");
+        label(12, 82, MUTE, open->line < 0 ? "Ennyit tudott mondani." : journal_current(&r->journal, open->line)
+              ? "Később lesz még dolgom neked." : "Nincs több feladat.");
 
     card(7, 119, 72, 31, SLATE);
     if (open->trade == TRADE_DRINK)
@@ -1010,7 +1090,7 @@ void town_draw(int32_t x, int32_t z, int frame)
         int icon = role == '!' ? ICON_OFFER : role == '?' ? ICON_REWARD : next->trade != TRADE_NONE ? ICON_SHOP : 0;
         int32_t head = next->shape == LOOK_CHEST ? FX(0.8) : next->shape == LOOK_HARMONICA ? FX(0.5) : FX(1.65);
         nameplate_add(next->name, folk_job(next->name), nx, floor_of(next, nx, nz) + head, nz, RGB15(31, 30, 25),
-                      next->line >= 0 ? RGB15(31, 22, 10) : next->trade != TRADE_NONE ? RGB15(14, 27, 31) : RGB15(22, 24, 22),
+                      next->line >= 0 || role == '!' || role == '?' ? RGB15(31, 22, 10) : next->trade != TRADE_NONE ? RGB15(14, 27, 31) : RGB15(22, 24, 22),
                       icon, next == talkable);
     }
 }

@@ -19,10 +19,10 @@ typedef struct
     uint8_t bar[SKILL_SLOTS], rank[SKILL_NODES];
     Journal journal;
     uint8_t grade;    // A legjobb teljesített csarnokfokozat, lásd grades.h
-    uint8_t spare[1];
+    uint8_t spare[4];
 } Carry;
 
-_Static_assert(sizeof(Carry) == 40, "A Carry mérete a mentés és a protokoll része");
+_Static_assert(sizeof(Carry) == 48, "A Carry mérete a mentés és a protokoll része");
 
 #define GARAS_MAX  65000
 #define START_GARAS 60000 // Új koboldé. Próbaérték, hogy mindent ki lehessen próbálni
@@ -46,7 +46,7 @@ typedef struct
 // csomagot kapja el.
 #define PIECE      4
 #define PIECES     31
-#define PIECE_WORN 12 // Innen a külseje, ezt a társak is olvassák
+#define PIECE_WORN 13 // Innen a külseje, ezt a társak is olvassák
 
 typedef struct
 {
@@ -54,7 +54,7 @@ typedef struct
     uint8_t data[PIECE * PIECES];
 } PieceBox;
 
-// A chips a kaszinó zsetonja: a Carry mérete a mentés miatt kötött.
+// A chips a kaszinó zsetonja, a Carry üres tartalékának helyén utazik.
 void carry_pack(const Carry *carry, uint32_t chips, const Outfit *outfit, uint8_t out[PIECE * PIECES]);
 void piece_add(PieceBox *box, int part, const uint8_t bytes[PIECE]);
 // Igaz, ha mind megjött és ép. Hibásnál elölről kezdi a gyűjtést.

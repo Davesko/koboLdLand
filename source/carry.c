@@ -1,5 +1,6 @@
 #include "carry.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #include "grades.h"
@@ -70,7 +71,10 @@ void carry_clean(Carry *c, int class_id)
         else if (c->journal.count[i] > quest->count)
             c->journal.count[i] = quest->count;
     }
+    for (int i = LINES; i < LINE_ROOM; i++)
+        c->journal.stage[i] = c->journal.count[i] = 0;
     c->journal.taken &= (1 << LINES) - 1;
+    c->journal.choice &= (1 << CHAPTERS) - 1;
     if (c->grade > GRADE_MAX || c->level < GRADE_LEVEL)
         c->grade = 0;
     memset(c->spare, 0, sizeof(c->spare));
@@ -78,7 +82,9 @@ void carry_clean(Carry *c, int class_id)
 
 // --- Darabok ---------------------------------------------------------------
 
-#define STATE_SIZE (sizeof(Carry) + 4) // Utána a zseton
+#define STATE_SIZE sizeof(Carry)
+#define CHIPS_AT offsetof(Carry, spare) // A tartalék mindig 0, a helyén a zseton utazik
+_Static_assert(sizeof(((Carry *)0)->spare) >= 4, "A zseton helye");
 #define WORN_AT (PIECE * PIECE_WORN)
 _Static_assert(STATE_SIZE + 2 <= WORN_AT, "A külső a PIECE_WORN. darabnál kezdődik");
 #define OUTFIT_SIZE (sizeof(KoboldLook) + 3 * (SLOT_COUNT - 1) + 1 + 4 + sizeof(DenLook))
@@ -101,7 +107,7 @@ void carry_pack(const Carry *carry, uint32_t chips, const Outfit *outfit, uint8_
     memset(out, 0, PIECE * PIECES);
     memcpy(out, carry, sizeof(*carry));
     for (int i = 0; i < 4; i++)
-        out[sizeof(*carry) + i] = chips >> i * 8;
+        out[CHIPS_AT + i] = chips >> i * 8;
     uint16_t crc = check(out, STATE_SIZE);
     out[STATE_SIZE] = crc;
     out[STATE_SIZE + 1] = crc >> 8;
@@ -147,7 +153,8 @@ bool piece_carry(PieceBox *box, Carry *out, uint32_t *chips)
     memcpy(out, box->data, sizeof(*out));
     *chips = 0;
     for (int i = 0; i < 4; i++)
-        *chips |= (uint32_t)box->data[sizeof(*out) + i] << i * 8;
+        *chips |= (uint32_t)box->data[CHIPS_AT + i] << i * 8;
+    memset(out->spare, 0, sizeof(out->spare));
     return true;
 }
 

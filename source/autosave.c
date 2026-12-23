@@ -73,7 +73,9 @@ void autosave_begin(Hero *hero, int *x, int *z)
     den_mine = last.den;
     casino_day = last.gift_day;
     rng_init(&craft_rng, 4711 + last.saves * 7919);
-    dialog_remember(last.heard);
+    dialog_remember(0, last.heard);
+    for (int i = 1; i < DIALOG_WORDS; i++)
+        dialog_remember(i, last.heard_more[i - 1]);
     town_remember(last.secrets);
     panel_track(last.tracked);
     chart_hide(last.map_hidden);
@@ -124,7 +126,9 @@ static void snapshot(const Hero *h)
     now.secrets = town_memory();
     now.tracked = panel_tracked();
     now.map_hidden = chart_hidden();
-    now.heard = dialog_memory();
+    now.heard = dialog_memory(0);
+    for (int i = 1; i < DIALOG_WORDS; i++)
+        now.heard_more[i - 1] = dialog_memory(i);
     now.craft = craft_mine;
     memcpy(now.junk, pocket_mine, sizeof(now.junk));
     now.duty = duty_mine;

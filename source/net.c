@@ -181,7 +181,7 @@ static void next_paint(void)
 // utána a festésem egy része. Amíg csatlakozom, a gazdának csak az állásom kell.
 // A gazda állására viszont senki sem kíváncsi, ő a külsejével kezdi.
 // Amíg friss vonal vár a térképen, addig a karakter darabjai ritkábban mennek.
-enum { HOST_ROUND = 47, GUEST_ROUND = 67, INK_ROUND = 199 };
+enum { HOST_ROUND = 79, GUEST_ROUND = 67, INK_ROUND = 199 };
 static void next_piece(void)
 {
     static uint8_t pieces[PIECE * PIECES];

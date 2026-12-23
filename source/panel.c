@@ -35,6 +35,7 @@
 #include "market.h"
 #include "minimap.h"
 #include "pets.h"
+#include "quest_share.h"
 #include "quest_work.h"
 #include "rests.h"
 #include "route.h"
@@ -518,7 +519,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
                     tracked=detail;
                     *index=CLAIM+detail;
                     panel_close();
-                    if(journal_ready(&net_party()->rewards[net_local_slot()].journal,tracked)) return PANEL_ACTION;
+                    // A főszálat annál kell leadni, akihez a történet visz.
+                    if(detail!=LINE_MAIN && journal_ready(&net_party()->rewards[net_local_slot()].journal,tracked)) return PANEL_ACTION;
                 }
             }
         }
@@ -586,6 +588,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         if(y>=132 && !hero->aloft && doors_here(hero->x,hero->z)) return PANEL_PASSAGE;
         const Npc *npc=town_near(hero->x>>12,hero->z>>12);
         if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
+        int shared=y>=132?quest_share_accept():-1;
+        if(shared>=0) { tracked=shared; panel_notice("Közösen csináljátok"); return PANEL_NONE; }
         if(y>=132) touch_tab(TAB_QUESTS);
         else
         {
@@ -832,7 +836,24 @@ static void draw_ring(int life, int smoke)
 
 static void draw_ribbon(const char *text, bool is_notice)
 {
+    enum { ROOM = 136 };
+    static char cut[64]; // Ami nem fér ki, nem lóghat rá a gombokra
     ui_background(SHEET_PLAY, 57, 134, 142, XP_Y - 134);
+    if (ui_text_width(text) > ROOM)
+    {
+        int n = snprintf(cut, sizeof(cut) - 2, "%s", text);
+        if (n > (int)sizeof(cut) - 3)
+            n = sizeof(cut) - 3;
+        do
+        {
+            while (n && (cut[n - 1] & 0xc0) == 0x80) // Egy betű több bájt is lehet
+                n--;
+            if (n)
+                n--;
+            memcpy(cut + n, "..", 3);
+        } while (n && ui_text_width(cut) > ROOM);
+        text = cut;
+    }
     ui_text_center(MAP_X, 139, text, is_notice ? UI_LIFE_DARK : UI_INK, false);
 }
 
@@ -1183,7 +1204,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         danger|=m->hp && fx_length(m->x*256-hero->x,m->y*256-hero->z)<FX(6);
     }
     const Npc *npc=town_near(hero->x>>12,hero->z>>12);
-    const char *hint;
+    const char *hint,*shared=NULL; // Amit a társam már elvállalt, az egy érintés
     static char line[64];
     const HostPacket *party=net_party();
     bool inside=dungeon(habitat(hero->x>>12,hero->z>>12));
@@ -1246,6 +1267,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         text=line;
     }
     else if((hint=quest_work_hint(hero)) && !notice_left) text=hint;
+    else if((hint=quest_share_hint()) && !notice_left) text=shared=hint;
     else if(((hint=drops_hint()) || (hint=craft_work_hint(hero))) && !notice_left) text=hint;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (craft_gather.node>=0)
@@ -1256,7 +1278,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     else if (all || strcmp(text,drawn_text))
     {
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
-        if(sing_offered() || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
+        if(sing_offered() || shared || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
         // Átjárónál a szalag gomb: aranykeret jelzi, hogy meg lehet érinteni.
         if(gate && text==line && story_open(gate)) ui_outline(58,135,140,20,GOLD);
     }
@@ -1410,6 +1432,12 @@ static void book(const Hero *hero,int local)
                 ui_text_center(34+i*62,8,i?"Mesterség":"Harc",i==crafting?MINT:PAPER,false);
             }
     }
+    else if(active_tab==TAB_QUESTS)
+    {
+        int k=chapter_of(j->stage[LINE_MAIN]);
+        snprintf(buf,sizeof(buf),"%d. fejezet: %s",k+1,chapters[k].title);
+        label(10,10,GOLD,j->stage[LINE_MAIN]>=STAGES?"A történet véget ért":buf);
+    }
     else label(10,10,GOLD,heads[active_tab]);
     if(active_tab!=TAB_SKILLS && active_tab!=TAB_MENU) label(175,10,MUTE,"START  vissza");
     if(active_tab==TAB_QUESTS)
@@ -1426,7 +1454,7 @@ static void book(const Hero *hero,int local)
                 label(68,y+3,taken?PAPER:MUTE,q?q->title:"Teljesítve");
                 if(!q) continue;
                 snprintf(buf,sizeof(buf),"%d/%d",j->count[i],q->count);
-                label(226,y+3,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:"új");
+                label(taken||journal_offered(j,i)?226:206,y+3,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:journal_offered(j,i)?"új":"később");
             }
             draw_calling_row(26+BOOK_ROW*ROW_CALLING);
             draw_jobs_row(26+BOOK_ROW*ROW_JOBS);
@@ -1458,8 +1486,13 @@ static void book(const Hero *hero,int local)
                     label(12,101,MINT,buf);
                     if(!journal_taken(j,detail))
                     {
-                        snprintf(buf,sizeof(buf),"Nála: %s",town_giver(detail)->name);
+                        snprintf(buf,sizeof(buf),"Nála: %s",town_giver(j,detail)->name);
                         label(244-ui_text_width(buf),33,GOLD,buf);
+                        if(!journal_offered(j,detail))
+                        {
+                            snprintf(buf,sizeof(buf),"Majd %d főküldetés után.",q->need);
+                            label(12,84,ROSE,buf);
+                        }
                     }
                 }
             }
@@ -1467,7 +1500,7 @@ static void book(const Hero *hero,int local)
             card(7,119,72,31,SLATE);
             label(21,131,PAPER,"Vissza");
             card(85,119,164,31,GOLD);
-            ui_text_center(167,129,!q?"Bezárás":journal_ready(j,detail)?"Jutalom átvétele":"Követés",NIGHT,false);
+            ui_text_center(167,129,!q?"Bezárás":detail!=LINE_MAIN && journal_ready(j,detail)?"Jutalom átvétele":"Követés",NIGHT,false);
         }
     }
     if(gifting)

@@ -146,8 +146,10 @@ const char *quest_work_hint(const Hero *h)
 {
     static const char *const names[2][TASK_COUNT] = {
         { "", "A: Gatyahalászat", "A: Szív kiolvasztása", "A: Csontok összerakása", "A: Bőrönd felnyitása",
-          "A: Megnyúzás", "A: Sorompó festése", "A: Kulcs kicsenése" },
-        { "", "A: Mit evett meg?", "A: Fagyott zsebek", "A: Csontleltár", "A: Ládája felnyitása", "A: Megnyúzás", "", "" },
+          "A: Megnyúzás", "A: Sorompó festése", "A: Kulcs kicsenése",
+          "A: Emlék kirakása", "A: Körbevilágítás", "A: Fantomkép", "A: Dobolás", "A: Hangolás", "A: Csövek bekötése",
+          "A: Tálca felvétele", "A: Főzés", "A: Széf feltörése", "A: Rúnavésés", "A: Csillagok kötése", "A: Hamisítás" },
+        { "", "A: Mit evett meg?", "A: Fagyott zsebek", "A: Csontleltár", "A: Ládája felnyitása", "A: Megnyúzás" },
     };
     SpotJob found;
     return !report.tries && job_here(h, &found) ? names[found.elite][found.game] : NULL;
