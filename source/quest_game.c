@@ -43,7 +43,7 @@ static struct
 {
     QuestClue clue;
     int hard, frame, limit, faults, score;
-    bool shown, over;
+    bool shown, over, loot;
     int flash;
     bool good;
     const char *hint;
@@ -153,13 +153,14 @@ static Spot bone_home(int piece)
     return (Spot){ 148 + at % 3 * 38, 48 + at / 3 * 42 };
 }
 
-void quest_game_open(int game, uint32_t seed, int hard)
+void quest_game_open(int game, uint32_t seed, int hard, bool loot)
 {
     static const uint8_t seconds[GAME_COUNT] = { 0, 45, 40, 60, 50, 50, 80, 60 };
     memset(&g, 0, sizeof(g));
     rng_init(&g.rng, seed);
     g.clue.game = game;
     g.hard = hard;
+    g.loot = loot;
     g.limit = seconds[game] * 60;
     g.shown = true;
     g.held = -1;
@@ -171,6 +172,8 @@ void quest_game_open(int game, uint32_t seed, int hard)
                 for (int x = 0; x < GOO_W; x++)
                     g.goo[y][x] = rng_range(&g.rng, 5, GOO_MAX - 2 + hard / 2);
             g.pants = (Spot){ rng_range(&g.rng, 3, GOO_W - PANTS_W - 3) * GOO, TOP + rng_range(&g.rng, 3, GOO_H - PANTS_H - 3) * GOO };
+            g.clue.at_x = g.pants.x + PANTS_W * GOO / 2;
+            g.clue.at_y = (g.pants.y - TOP + PANTS_H * GOO / 2) * 256 / (GOO_H * GOO);
             break;
         case GAME_ICE:
             for (int y = 0; y < ICE_H; y++)
@@ -178,6 +181,8 @@ void quest_game_open(int game, uint32_t seed, int hard)
                     g.ice[y][x] = rng_range(&g.rng, 2, 3);
             g.clue.heart_x = rng_range(&g.rng, 1, ICE_W - 3);
             g.clue.heart_y = rng_range(&g.rng, 1, ICE_H - 3);
+            g.clue.at_x = (g.clue.heart_x + 1) * 256 / ICE_W;
+            g.clue.at_y = (g.clue.heart_y + 1) * 256 / ICE_H;
             break;
         case GAME_BONES:
             shuffle_bones();
@@ -228,7 +233,7 @@ static void scrub(const Input *in, bool press)
 {
     if (g.loose)
     {
-        g.hint = "Megvan a gatya! Fogd meg, és rántsd ki!";
+        g.hint = g.loot ? "Ott az erszénye! Fogd meg, és rántsd ki!" : "Megvan a gatya! Fogd meg, és rántsd ki!";
         if (press)
             g.down = on_pants(in->touch_x, in->touch_y, 6);
         else if (in->touching && g.down)
@@ -246,7 +251,7 @@ static void scrub(const Input *in, bool press)
         }
         return;
     }
-    g.hint = "Dörgöld le a nyálkát, amíg vissza nem folyik!";
+    g.hint = "Dörgöld le! Fent látszik, hol van benne.";
     if (press)
     {
         g.pen_x = in->touch_x;
@@ -555,7 +560,7 @@ int quest_game_update(const Input *in)
             leave = !again;
         }
         if (again && !g.score)
-            quest_game_open(g.clue.game, rng_next(&g.rng), g.hard);
+            quest_game_open(g.clue.game, rng_next(&g.rng), g.hard, g.loot);
         else if (again || (leave && g.score))
             return g.score;
         else if (leave)
@@ -616,8 +621,22 @@ static void bar(int x0, int y0, int x1, int y1, int r, int color)
         disc(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, color);
 }
 
+static void draw_purse(int x, int y)
+{
+    disc(x + 24, y + 23, 16, UI_INK);
+    disc(x + 24, y + 23, 14, SHADE(LEATHER, 2));
+    ui_fill(x + 17, y + 3, 14, 6, SHADE(LEATHER, 3));
+    ui_fill(x + 13, y + 9, 22, 3, SHADE(GOLD, 3));
+    disc(x + 24, y + 24, 5, SHADE(GOLD, 2));
+}
+
 static void draw_pants(int x, int y)
 {
+    if (g.loot)
+    {
+        draw_purse(x, y);
+        return;
+    }
     int cloth = SHADE(CLOTH, 2), dark = SHADE(CLOTH, 0);
     ui_fill(x + 2, y + 1, 44, 18, dark);
     ui_fill(x + 3, y + 2, 42, 16, cloth);
@@ -655,15 +674,23 @@ static void draw_scrub(void)
         draw_pants(g.pants.x, g.pants.y);
 }
 
-static void draw_ice(void)
+static void draw_heart(int hx, int hy)
 {
-    ui_fill(0, TOP - 3, UI_WIDTH, BOTTOM - TOP + 3, INKS(C_DARK));
-    int hx = ICE_X + g.clue.heart_x * BLOCK + BLOCK, hy = ICE_Y + g.clue.heart_y * BLOCK + BLOCK;
     int beat = (g.frame & 31) < 7 ? 2 : 0;
     disc(hx - 7, hy - 5, 8 + beat, INKS(C_HEART));
     disc(hx + 7, hy - 5, 8 + beat, INKS(C_HEART));
     for (int k = 0; k < 16; k++)
         ui_fill(hx - 15 + k, hy - 2 + k, 31 - 2 * k, 1, INKS(C_HEART));
+}
+
+static void draw_ice(void)
+{
+    ui_fill(0, TOP - 3, UI_WIDTH, BOTTOM - TOP + 3, INKS(C_DARK));
+    int hx = ICE_X + g.clue.heart_x * BLOCK + BLOCK, hy = ICE_Y + g.clue.heart_y * BLOCK + BLOCK;
+    if (g.loot)
+        draw_purse(hx - 24, hy - 22);
+    else
+        draw_heart(hx, hy);
     for (int y = 0; y < ICE_H; y++)
         for (int x = 0; x < ICE_W; x++)
         {
@@ -854,13 +881,14 @@ static void draw_end(void)
 
 void quest_game_draw(void)
 {
-    static const char *const titles[GAME_COUNT] = {
-        "", "Gatyahalászat", "Hideg szív", "Aláírásra kész", "Idegen poggyász", "Csúszós bőr", "Sorompófestés", "Alvó vendég",
+    static const char *const titles[2][GAME_COUNT] = {
+        { "", "Gatyahalászat", "Hideg szív", "Aláírásra kész", "Idegen poggyász", "Csúszós bőr", "Sorompófestés", "Alvó vendég" },
+        { "", "Mit evett meg?", "Fagyott zsebek", "Csontleltár", "Zárt láda", "Drága bőr", "", "" },
     };
     for (int i = 0; i < 16; i++)
         ui_color(INKS(i), colors[i]);
     wood(0, TOP - 3);
-    label(8, 7, GOLD, titles[g.clue.game]);
+    label(8, 7, GOLD, titles[g.loot][g.clue.game]);
     card(198, 1, 56, 20, INK);
     ui_text_center(226, 5, "B Elég", PAPER, false);
     switch (g.clue.game)

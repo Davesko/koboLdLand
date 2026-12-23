@@ -2,7 +2,7 @@
 // történetéhez tartozik, és másfajta mozdulatot kér. Ahol a megoldás kulcsa a
 // felső képernyőn látszik, azt a quest_draw rajzolja ki a QuestClue alapján.
 //
-//  SCRUB  Kidörgölni a nyálkából a gatyát, mielőtt visszafolyik.
+//  SCRUB  Kidörgölni a nyálkából a gatyát, mielőtt visszafolyik. Fent átlátszik.
 //  ICE    Kikalapálni a szívet a jégből. Fent látszik, hol dereng.
 //  BONES  Összerakni a csontvázat. Fent látszik, melyik színű csont hova való.
 //  LOCK   Bőrönd számzára. A kód a felső képernyőn van.
@@ -32,11 +32,13 @@ typedef struct
     uint8_t want[GATE_H][GATE_W];    // PAINT: 1-3
     uint8_t have[GATE_H][GATE_W];
     uint8_t heart_x, heart_y;          // ICE: a 2x2-es szív bal felső mezője
+    uint8_t at_x, at_y;                // SCRUB, ICE: hol a keresett holmi közepe, a tábla 256-odában
     uint8_t tag[LIMBS], placed;        // BONES: a két kar és a két láb színe, a helyére tett darabok bitjei
     uint8_t eye;                       // SNEAK: 0 csukva, 1 rebben, 2 nyitva
 } QuestClue;
 
-void quest_game_open(int game, uint32_t seed, int hard); // hard: 0-3
+// hard: 0-3. loot: nem küldetés, hanem egy elit zsebei, másról szól a szöveg.
+void quest_game_open(int game, uint32_t seed, int hard, bool loot);
 void quest_game_close(void);
 bool quest_game_shown(void);
 const QuestClue *quest_game_clue(void);

@@ -15,6 +15,7 @@
 #include "drops.h"
 #include "market.h"
 #include "pets.h"
+#include "quest_work.h"
 #include "route.h"
 #include "stable.h"
 #include "story.h"
@@ -1085,6 +1086,18 @@ static void draw_map(const Hero heroes[], int count, int local)
             for(int j=-2+(k<0?-k:k);j<=2-(k<0?-k:k);j++)
                 ui_row(MAP_Y+z+k)[MAP_X+x+j]=k || j?chest?UI_RED:BLUE:UI_WHITE;
     }
+    // A világesemény villogva, messziről a korong szélén.
+    const EventView *event=&v->craft.event;
+    if(event->kind && event->phase<PHASE_WON)
+    {
+        Area here=area_at(at_x,at_z),there=area_at(event->x/16,event->y/16);
+        int x=view_x(event->x*256),z=view_z(event->y*256),far=fx_length(x,z);
+        if(here.x==there.x && here.z==there.z && (whole?far<44:fx_length(event->x-at_x*16,event->y-at_z*16)<40*16))
+        {
+            if(far>44) { x=x*44/far; z=z*44/far; }
+            draw_dot(x,z,clock_frames>>4&1?UI_WHITE:PLUM);
+        }
+    }
     const Journal *journal=&v->rewards[local].journal;
     for(int i=0;i<town_count;i++)
     {
@@ -1104,7 +1117,9 @@ static void draw_map(const Hero heroes[], int count, int local)
     {
         bool hunting=false;
         waypoint(at_x,at_z,&tx,&tz);
-        for(int i=0;i<MOB_COUNT && q && !pin.set;i++) {
+        // Ha már csak a tetemet kell átkutatni, oda vezet, nem egy újabb élőhöz.
+        const CraftSeat *mine=&v->craft.seats[local];
+        for(int i=0;i<MOB_COUNT && q && q->mob && mine->body!=q->mob && !pin.set;i++) {
             const ArenaMob *m=&v->mobs[i];
             if(m->hp && m->kind==q->mob && journal_taken(journal,tracked)
                && fx_length(m->x-(heroes[local].x>>8),m->y-(heroes[local].z>>8))<256) {
@@ -1234,6 +1249,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
             text=line;
         }
         else if(inside && party->wave==3) text="Megtisztítva";
+        const char *happens=quest_work_event(hero);
+        if(happens) text=happens;
     }
     if(aiming>=0) text="Hova? Bökj a térképre";
     else if(signal_text) text=signal_text;
@@ -1253,6 +1270,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         if(ui_text_width(line)>140) snprintf(line,sizeof(line),"A: %s",npc->name);
         text=line;
     }
+    else if((hint=quest_work_hint(hero)) && !notice_left) text=hint;
     else if(((hint=drops_hint()) || (hint=craft_work_hint(hero))) && !notice_left) text=hint;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (craft_gather.node>=0)

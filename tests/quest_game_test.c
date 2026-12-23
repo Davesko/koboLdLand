@@ -174,7 +174,7 @@ int main(void)
             for (int seed = 1; seed <= 60; seed++, tries++)
             {
                 int score;
-                quest_game_open(game, seed * 7919, hard);
+                quest_game_open(game, seed * 7919, hard, seed & 1);
                 assert(quest_game_shown() && quest_game_clue()->game == game);
                 pen = (Input){ 0 };
                 pause_left = 60; // Elolvassa, mit kell csinálni
@@ -190,7 +190,7 @@ int main(void)
                 assert(frame() == score);
 
                 // Tétlenül lejár, onnan újra lehet próbálni vagy ott lehet hagyni.
-                quest_game_open(game, seed, hard);
+                quest_game_open(game, seed, hard, seed & 1);
                 pen = (Input){ 0 };
                 while (!g.over) assert(frame() == QG_RUNNING);
                 assert(!g.score);
@@ -201,7 +201,7 @@ int main(void)
                 assert(frame() == QG_QUIT);
 
                 // Vaktában firkálva.
-                quest_game_open(game, seed, hard);
+                quest_game_open(game, seed, hard, seed & 1);
                 while (!g.over)
                 {
                     int x = rng_range(&rng, 0, 255), y = rng_range(&rng, 22, 191);

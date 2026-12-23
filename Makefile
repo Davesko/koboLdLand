@@ -262,6 +262,10 @@ test:
 	$(V)./build/craft_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
+		-o build/quest_game_test tests/quest_game_test.c source/fx.c source/rng.c
+	$(V)./build/quest_game_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
 		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/nodes.c source/dialog.c source/talk.c source/town.c source/journal.c source/regions.c source/world.c source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \

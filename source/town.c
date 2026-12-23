@@ -412,6 +412,13 @@ bool town_goal(const Journal *journal, int line, int *x, int *z)
     if (!taken)
         return true;
     journal_spot(journal, line, x, z);
+    // A tetem, amit még át kell kutatni.
+    const CraftSeat *seat = &net_party()->craft.seats[net_local_slot()];
+    if (quest->mob && seat->body == quest->mob && journal_game(journal, line))
+    {
+        *x = seat->body_x / 16;
+        *z = seat->body_y / 16;
+    }
     // A futó világesemény helye, ha arra vár.
     const EventView *event = &net_party()->craft.event;
     if (quest->mob == KILL_EVENT && event->kind)

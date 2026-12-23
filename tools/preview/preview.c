@@ -13,7 +13,13 @@
 #include "menu_style.h"
 #include "paint.h"
 #include "paint_ui.h"
+#include "quest_draw.h"
 #include "quest_game.h"
+#include "creature.h"
+#include "effects.h"
+#include "ground.h"
+#include "hall_draw.h"
+#include "spells.h"
 #include "stable.h"
 #include "world.h"
 
@@ -270,6 +276,71 @@ static void painting(void)
     gfx_paint_use(-1);
 }
 
+void effects_puff(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
+void effects_dust(int32_t x, int32_t y, int32_t z) { (void)x; (void)y; (void)z; }
+void ground_ring(int32_t x, int32_t z, int32_t inner, int32_t outer, int32_t lift, rgb color)
+{
+    (void)x; (void)z; (void)inner; (void)outer; (void)lift; (void)color;
+}
+void ground_strip(int x0, int x1, int y0, int y1, int32_t lift, rgb color) { (void)x0; (void)x1; (void)y0; (void)y1; (void)lift; (void)color; }
+void ground_warning(int32_t x, int32_t z, int32_t radius, int done, rgb color) { (void)x; (void)z; (void)radius; (void)done; (void)color; }
+int spells_flash(int mob) { (void)mob; return 0; }
+void hall_boss_shape(const ArenaMob *boss, int frame) { (void)boss; (void)frame; }
+int hall_boss_height(int kind) { (void)kind; return 0; }
+void hall_shield_draw(const ArenaMob *boss, int32_t x, int32_t y, int32_t z) { (void)boss; (void)x; (void)y; (void)z; }
+void effects_burst(int32_t x, int32_t y, int32_t z, rgb color) { (void)x; (void)y; (void)z; (void)color; }
+void effects_rise(int32_t x, int32_t y, int32_t z, int32_t area, int count, rgb color)
+{
+    (void)x; (void)y; (void)z; (void)area; (void)count; (void)color;
+}
+
+// Amit a felső képernyő mutat: a kamera ugyanott áll, ahol a játékban.
+static void stage(int32_t x, int32_t z, int32_t back, int32_t up)
+{
+    preview_clear(512, 384, 0x3c4a5c);
+    gfx_begin_frame();
+    gfx_set_origin(x, world_height(x, z), z);
+    gfx_set_light(31, 31, 31);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspectivef32(degreesToAngle(60), 256 * FX_ONE / 192, FX(0.1), FX(40));
+    glMatrixMode(GL_MODELVIEW);
+    camera_apply(&(Camera){ .x = x, .y = world_height(x, z) + up, .z = z - back }, x, world_height(x, z) + FX(0.5), z);
+}
+
+static void quest_props(void)
+{
+    static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs" };
+    static const uint8_t bodies[] = { 0, MOB_SLIME, MOB_WARDEN_ICE, MOB_BONES, MOB_REEF_CRAB, MOB_MAGMA, 0, 0 };
+    int32_t x = FX(68.5), z = FX(132.5), y = world_height(x, z);
+    char name[32];
+    for (int game = 1; game < GAME_COUNT; game++)
+    {
+        quest_game_open(game, 11 + game, 1, false);
+        for (int f = 0; game == GAME_SNEAK && f < 9000 && quest_game_clue()->eye != 2; f++)
+            quest_game_update(&(Input){ 0 });
+        stage(x, z, FX(3.4), FX(1.6));
+        if (bodies[game])
+            creature_corpse(bodies[game], false, x, z, 0);
+        else if (game == GAME_PAINT)
+            quest_draw_barrier(false, x, y, z);
+        else
+            quest_draw_sleeper(x, y, z, 20000, 1);
+        quest_draw_clue(quest_game_clue(), x, y, z, 0, 0);
+        snprintf(name, sizeof(name), "fent_%s", names[game]);
+        save(name);
+    }
+    quest_game_close();
+    stage(x, z, FX(4.5), FX(2.5));
+    quest_draw_cart(100, x, y, z, 6000, true, 40);
+    save("szeker");
+    stage(x, z, FX(5), FX(2));
+    quest_draw_barrier(true, x + FX(1.5), y, z);
+    creature_corpse(MOB_MOLE, false, x - FX(1.5), z, 0);
+    creature_corpse(MOB_WOLF, true, x, z - FX(1), 0);
+    save("sorompo_vakond");
+}
+
 // A küldetések kisjátékai, pár mozdulattal megkezdve.
 static void quest_games(void)
 {
@@ -285,7 +356,7 @@ static void quest_games(void)
     static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs" };
     for (int game = 1; game < GAME_COUNT; game++)
     {
-        quest_game_open(game, 11 + game, 1);
+        quest_game_open(game, 11 + game, 1, false);
         for (int k = 0; k < 5; k++)
         {
             const uint8_t *s = strokes[game][k];
@@ -320,6 +391,7 @@ int main(int count, char **args)
     creator();
     painting();
     quest_games();
+    quest_props();
     options("haj", LOOK_HAIR, 2600);
     options("haj_hatul", LOOK_HAIR, 13000);
     options("szem", LOOK_EYES, 0);
