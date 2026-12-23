@@ -116,6 +116,54 @@ static void test_pocket(void)
     assert(save_delete(4));
 }
 
+// Az első mentésváltozat átalakítása: a készletek és a holmik a helyükön maradnak.
+static uint32_t plain_crc(uint32_t crc, const uint8_t *p, int size)
+{
+    crc = ~crc;
+    while (size--)
+    {
+        crc ^= *p++;
+        for (int bit = 0; bit < 8; bit++)
+            crc = crc & 1 ? crc >> 1 ^ 0xedb88320u : crc >> 1;
+    }
+    return ~crc;
+}
+
+static void test_old_version(void)
+{
+    enum { HEAD = 16, OLD = sizeof(SaveHero) - 8 };
+    static uint8_t file[HEAD + sizeof(SaveHero)];
+    assert(save_open(folder));
+    SaveHero h = kobold("Regi", CLASS_MAGE, 9);
+    craft_choose(&h.craft, PROF_COOK);
+    h.craft.mats[MAT_NOTE] = 5;
+    h.craft.goods[1] = 7;
+    h.craft.goods[GOOD_END - 1] = 3;
+    h.craft.quick = 1;
+    h.junk[JUNK_BOOT] = 4;
+    assert(save_write(5, &h) && save_open(folder));
+    h = *save_hero(5);
+    FILE *f = fopen(path("kobold6a.sav"), "rb");
+    assert(f && fread(file, 1, sizeof(file), f) == sizeof(file));
+    fclose(f);
+    // Visszaalakítás: a hús helye és a tartalék kimarad.
+    uint8_t *body = file + HEAD, *craft = body + offsetof(SaveHero, craft);
+    int goods = offsetof(Craft, goods);
+    memmove(craft + goods - 1, craft + goods, GOOD_END + 1);
+    memmove(craft + 104, craft + sizeof(Craft), body + sizeof(SaveHero) - craft - sizeof(Craft));
+    uint16_t version = 1, size = OLD;
+    memcpy(file + 4, &version, 2);
+    memcpy(file + 6, &size, 2);
+    uint32_t crc = plain_crc(plain_crc(0, file, 12), body, OLD);
+    memcpy(file + 12, &crc, 4);
+    f = fopen(path("kobold6a.sav"), "wb");
+    assert(fwrite(file, 1, HEAD + OLD, f) == HEAD + OLD);
+    fclose(f);
+    assert(save_open(folder) && save_state(5) == SAVE_OK);
+    assert(!memcmp(save_hero(5), &h, sizeof(h)) && !save_hero(5)->craft.mats[MAT_MEAT]);
+    assert(save_delete(5));
+}
+
 static void test_round(void)
 {
     assert(save_open(folder) && save_ready() && !save_count() && save_free() == 0);
@@ -406,6 +454,7 @@ int main(void)
     assert(mkdtemp(folder));
     test_round();
     test_pocket();
+    test_old_version();
     test_power();
     test_broken();
     test_clean();

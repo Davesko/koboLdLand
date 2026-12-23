@@ -94,10 +94,11 @@ static int living(const NetParty *p)
 // A vidék fajai sorban.
 static int neighbour(int area, int k)
 {
-    int n = 0;
-    while (region_pack(area, n))
-        n++;
-    return n ? region_pack(area, k % n)->kind : 0;
+    int n = 0, found[PACK_KINDS];
+    for (int i = 0; i < PACK_KINDS && region_pack(area, i); i++)
+        if (!mob_peaceful(region_pack(area, i)->kind))
+            found[n++] = region_pack(area, i)->kind;
+    return n ? found[k % n] : 0;
 }
 
 static void spawn_wave(NetParty *p)

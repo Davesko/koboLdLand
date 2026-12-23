@@ -7,10 +7,10 @@
 
 static int near2(int x, int y, int a, int b) { return (x - a) * (x - a) + (y - b) * (y - b); }
 
-bool feat_leaps(int kind) { return mob_base(kind) == MOB_SLIME || mob_base(kind) == MOB_LYNX; }
-bool feat_howls(int kind) { return mob_base(kind) == MOB_WOLF || mob_base(kind) == MOB_RIMEWOLF; }
-bool feat_shelled(int kind) { return mob_base(kind) == MOB_SCARAB; }
-bool feat_flees(int kind) { return kind == MOB_MOLE; }
+bool feat_leaps(int kind) { return mob_habits(kind) == MOB_SLIME || mob_habits(kind) == MOB_LYNX; }
+bool feat_howls(int kind) { return mob_habits(kind) == MOB_WOLF || mob_habits(kind) == MOB_RIMEWOLF; }
+bool feat_shelled(int kind) { return mob_habits(kind) == MOB_SCARAB; }
+bool feat_flees(int kind) { return kind == MOB_MOLE || mob_peaceful(kind); }
 
 bool feat_howling(const ArenaMob *m)
 {
@@ -21,7 +21,7 @@ int feat_radius(const ArenaMob *m)
 {
     if (feat_leaps(m->kind) && m->span == LEAP_SPAN)
         return 25;
-    if (mob_base(m->kind) == MOB_PUFFER && m->span == FUSE_SPAN)
+    if (mob_habits(m->kind) == MOB_PUFFER && m->span == FUSE_SPAN)
         return 46;
     return mob_reach(m->kind);
 }
@@ -88,7 +88,7 @@ bool feat_hunt(NetParty *p, int j, int target, int distance)
         warn(m, HOWL_SPAN);
         return true;
     }
-    if (mob_base(m->kind) == MOB_SANDMAGE && !mind->rest && distance < 30 * 30 && blink(p, j, target))
+    if (mob_habits(m->kind) == MOB_SANDMAGE && !mind->rest && distance < 30 * 30 && blink(p, j, target))
     {
         mind->rest = BLINK_REST; // Közben utol lehet érni
         p->swing[j] = 50;
@@ -149,9 +149,9 @@ void feat_hit(NetParty *p, int j, int i)
     ArenaMob *m = &p->view.mobs[j];
     MobBrain *mind = &p->minds[j];
     NetReward *r = &p->view.rewards[i];
-    if (mob_base(m->kind) == MOB_SCORPION)
+    if (mob_habits(m->kind) == MOB_SCORPION)
         fighter_add_status(&p->heroes[i], STATUS_POISON, 1 + fighter_attack(&p->enemy[j]) / 8, 240);
-    if (mob_base(m->kind) != MOB_GOOSE)
+    if (mob_habits(m->kind) != MOB_GOOSE)
         return;
     // A behajtó liba szó szerint veszi a munkáját.
     int take = 2 + mob_level(m) / 3;
@@ -190,14 +190,14 @@ int feat_guard(NetParty *p, int i, int j)
 
 bool feat_lit(const NetParty *p, int j)
 {
-    return mob_base(p->view.mobs[j].kind) == MOB_PUFFER && p->minds[j].tricked;
+    return mob_habits(p->view.mobs[j].kind) == MOB_PUFFER && p->minds[j].tricked;
 }
 
 bool feat_cling(NetParty *p, int j)
 {
     ArenaMob *m = &p->view.mobs[j];
     Fighter *f = &p->enemy[j];
-    if (mob_base(m->kind) != MOB_PUFFER)
+    if (mob_habits(m->kind) != MOB_PUFFER)
         return false;
     if (!p->minds[j].tricked)
     {

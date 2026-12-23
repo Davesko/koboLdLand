@@ -42,7 +42,7 @@ enum
 #include "goods.def"
 #undef GOOD
     MAT_M_NONE = 0,
-    MAT_END = 39,
+    MAT_END = 40,
     GOOD_END = 58,
     GOOD_BASE = 64, // Közös számozásban az anyagok után a készletek
     STACK_MAX = 99
@@ -87,6 +87,7 @@ typedef struct
     uint8_t mats[MAT_END];
     uint8_t goods[GOOD_END];
     uint8_t quick;      // Az italgombon lévő készlet, 0: a sima ital
+    uint8_t spare[7];
 } Craft;
 
 typedef enum { HUE_LOCKED, HUE_GREY, HUE_GREEN, HUE_YELLOW, HUE_ORANGE } RecipeHue;

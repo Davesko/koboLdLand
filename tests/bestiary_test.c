@@ -34,8 +34,8 @@ int main(void)
     book_mine.kills[MOB_WOLF] = UINT16_MAX;
     assert(!book_note(MOB_WOLF) && book_kills(MOB_WOLF) == UINT16_MAX);
     assert(!book_note(0) && !book_note(BOOK_SPECIES) && !book_note(-1) && !book_kills(200));
-    book_mine.kills[0] = book_mine.kills[BOOK_SPECIES - 1] = 9;
+    book_mine.kills[0] = 9; // A többi hely már mind foglalt
     book_clean(&book_mine);
-    assert(!book_mine.kills[0] && !book_mine.kills[BOOK_SPECIES - 1] && book_kills(MOB_OLD_WOLF));
+    assert(!book_mine.kills[0] && book_kills(MOB_OLD_WOLF));
     puts("A Szörnykönyv próbája sikerült.");
 }

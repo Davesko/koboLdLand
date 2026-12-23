@@ -440,7 +440,7 @@ static void test_roads(void)
 static void test_camps(void)
 {
     assert(camp_count() > 1000);
-    int sizes[PACK_MAX+1] = {0}, kinds[64] = {0};
+    int sizes[PACK_MAX+1] = {0}, kinds[128] = {0};
     for (int c = 0; c < camp_count(); c++)
     {
         const Camp *a = camp_at(c);
@@ -695,7 +695,7 @@ static void test_loot(void)
     {
         int id = content_mobs[m].id, n, junk = 0, skin = 0;
         const Drop *d = drop_rows(id, &n);
-        assert(d && n >= 5 && n <= 12);
+        assert(d && n >= (mob_peaceful(id) ? 2 : 5) && n <= 12);
         for (int k = 0; k < n; k++)
         {
             char text[48];
@@ -724,7 +724,7 @@ static void test_loot(void)
                 if (item_unique(d[k].what)) uniques |= 1 << (d[k].what <= ITEM_STAMP ? d[k].what - ITEM_STOOL : 12 + d[k].what - ITEM_SUNEDGE);
             }
         }
-        assert(junk && (skin || boss_kind(id) || id == MOB_MINE_BRUTE));
+        assert((junk || mob_peaceful(id)) && (skin || boss_kind(id) || id == MOB_MINE_BRUTE));
         for (int o = m + 1; o < content_mob_count; o++) assert(content_mobs[o].id != id);
     }
     assert(set_pieces == 0xffff && uniques == 0xffffff); // Mindegyik megszerezhető

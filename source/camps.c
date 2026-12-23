@@ -363,7 +363,8 @@ static int hunters(const NetParty *p, int player)
 {
     int n = 0;
     for (int m = 0; m < CAMP_SLOTS; m++)
-        n += p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player;
+        n += p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player
+             && !mob_peaceful(p->view.mobs[m].kind);
     return n;
 }
 
@@ -391,7 +392,7 @@ void camps_alert(NetParty *p, int mob, int player)
     const ArenaMob *hit = &p->view.mobs[mob];
     bool wild = p->camps.camp[mob] >= 0, social = !wild || mob_social(hit->kind);
     int helpers = 0, room = CAMP_SLOTS;
-    if (wild && social)
+    if (wild && social && !mob_peaceful(hit->kind))
         room = pack_limit(p, player) - hunters(p, player) - (p->minds[mob].state != MOB_HUNT);
     for (int m = 0; m < CAMP_SLOTS; m++)
     {
@@ -417,7 +418,8 @@ bool party_in_fight(const NetParty *p, int player)
 {
     const PlayerPacket *a = &p->view.players[player];
     for (int m = 0; m < BOSS; m++)
-        if (p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player)
+        if (p->view.mobs[m].hp && p->minds[m].state == MOB_HUNT && p->target[m] == player
+            && !mob_peaceful(p->view.mobs[m].kind))
             return true;
     return boss_fighting(&p->view.boss)
            && distance2(a->x, a->y, BOSS_HOME_X, BOSS_HOME_Y) < 256 * 256;
@@ -495,14 +497,14 @@ static void patrol(NetParty *p, int j)
 
 static bool quick(int kind)
 {
-    kind = mob_base(kind);
+    kind = mob_habits(kind);
     return kind == MOB_HART || kind == MOB_RIMEWOLF || kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE
            || kind == MOB_SHADE;
 }
 
 int mob_reach(int kind)
 {
-    switch (mob_base(kind))
+    switch (mob_habits(kind))
     {
         case MOB_SANDMAGE: return 78;
         case MOB_LANTERN: case MOB_THUNDERBIRD: return 62;
@@ -665,7 +667,7 @@ void mob_tick(NetParty *p, int j)
     }
     if (mind->state == MOB_RETURN)
         m->state |= MOB_LEAVING;
-    if (mind->state == MOB_HUNT)
+    if (mind->state == MOB_HUNT && !mob_peaceful(m->kind))
         m->state |= MOB_ANGRY;
     if (!fighter_can_act(&p->enemy[j]))
     {
@@ -685,7 +687,7 @@ void mob_tick(NetParty *p, int j)
         if (who >= 0 && d <= range * range && p->camps.camp[j] >= 0)
         {
             // Aki már harcol, abba más tábor nem köt bele.
-            if (hunters(p, who))
+            if (hunters(p, who) && !mob_peaceful(m->kind))
                 range = -1;
             else if (range > ROAD_SEEN && on_road(&p->view.players[who]))
                 range = ROAD_SEEN;

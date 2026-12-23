@@ -89,6 +89,18 @@ static void path_of(char *out, int size, int file, int copy)
         snprintf(out, size, "%s/kobold%d%c.sav", folder, file + 1, 'a' + copy);
 }
 
+// Az első változatban eggyel kevesebb anyag volt, és a Craft 104 bájt.
+static void convert(SaveHero *h)
+{
+    enum { OLD_CRAFT = 104, OLD_MATS = 39 };
+    uint8_t *craft = (uint8_t *)&h->craft, *end = (uint8_t *)(h + 1);
+    int goods = offsetof(Craft, goods), tail = GOOD_END + 1;
+    memmove(craft + sizeof(Craft), craft + OLD_CRAFT, end - craft - sizeof(Craft));
+    memmove(craft + goods, craft + goods - (MAT_END - OLD_MATS), tail);
+    memset(h->craft.mats + OLD_MATS, 0, MAT_END - OLD_MATS);
+    memset(h->craft.spare, 0, sizeof(h->craft.spare));
+}
+
 static CopyState read_copy(int file, int copy)
 {
     char path[96];
@@ -108,6 +120,8 @@ static CopyState read_copy(int file, int copy)
         return COPY_BAD;
     // A rövidebb, régi mentés vége 0.
     memset(record.bytes + h->size, 0, sizeof(record) - sizeof(Header) - h->size);
+    if (h->version < 2 && file < SAVE_SLOTS)
+        convert(&record.hero);
     return COPY_OK;
 }
 

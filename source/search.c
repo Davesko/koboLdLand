@@ -4,7 +4,7 @@
 
 int search_game(int kind)
 {
-    switch (kind)
+    switch (mob_habits(kind))
     {
         case MOB_SLIME: case MOB_SPORE: case MOB_PUFFER:
             return TASK_SCRUB; // Ami benne van, azt ki kell halászni
