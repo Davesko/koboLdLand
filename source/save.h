@@ -1,0 +1,65 @@
+// Mentés az SD-kártyára: hat kobold és a közös láda. Mindegyiknek két példánya
+// van, felváltva íródnak, így egy félbeszakadt mentés után az előző megmarad.
+// Csak stdio-t használ, ezért a saját gépen is tesztelhető.
+//
+// Ha a SaveHero változik: új mező csak a végére kerüljön, a régi mentésben 0
+// lesz. Ha egy régi mező mérete vagy helye változna (például új anyag a
+// materials.def-ben), növeld a SAVE_VERSION értékét, és írd meg az átalakítást.
+
+#ifndef SAVE_H
+#define SAVE_H
+
+#include "carry.h"
+#include "craft.h"
+
+#define SAVE_VERSION 1
+#define SAVE_SLOTS   6
+#define CHEST_SIZE   40
+#define NAME_MAX_LEN 8
+#define SAVE_BAG     40
+
+typedef struct
+{
+    char name[NAME_MAX_LEN]; // Lásd names.h
+    uint8_t look, bag_size, secrets, tracked;
+    int16_t x, z;            // Mező, 0: a kezdőhely
+    uint64_t heard;          // Hallott jelenetek
+    uint32_t saves;          // Hányszor mentettük, a véletlen magja is
+    Carry carry;
+    Craft craft;
+    Item equipment[SLOT_COUNT];
+    Item bag[SAVE_BAG];
+    uint32_t spare;
+} SaveHero;
+
+_Static_assert(sizeof(Craft) == 104, "A Craft mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1136, "A SaveHero mérete a mentés része");
+
+typedef enum
+{
+    SAVE_EMPTY,
+    SAVE_OK,
+    SAVE_BROKEN, // Mindkét példány sérült
+    SAVE_NEWER,  // Újabb játékváltozat mentése, nem nyúlunk hozzá
+} SaveState;
+
+// Beolvas mindent a mappából. NULL vagy hibás mappa: csak a memóriában tart.
+bool save_open(const char *folder);
+bool save_ready(void); // Van hova menteni
+
+SaveState save_state(int slot);
+const SaveHero *save_hero(int slot); // Sérültnél csak a neve használható
+int save_count(void);                // Foglalt helyek
+int save_free(void);                 // Üres hely, vagy -1
+// Hamis, ha nem sikerült kiírni. A memóriában akkor is az új állapot van.
+bool save_write(int slot, const SaveHero *hero);
+bool save_delete(int slot);
+
+Item *save_chest(void); // CHEST_SIZE hely
+bool save_chest_ok(void); // Hamis: sérült vagy újabb, nem szabad használni
+bool save_chest_write(void);
+
+// Új, 1. szintű kobold: egy fegyver, egy felső, egy nadrág.
+void save_new(SaveHero *hero, const char name[NAME_MAX_LEN], int class_id, int weapon, int look);
+
+#endif
