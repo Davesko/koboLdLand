@@ -406,6 +406,5 @@ szól először tisztán.
 
 - Tetszik a csattanó, vagy legyen más a tettes?
 - Jó-e, hogy Vazullal a végén meg lehet egyezni? A játékban most így van.
-- Az utolsó feladathoz két játékos kell. Egyedül is befejezhető legyen a főszál?
 - Hol legyen a bordély, az elöljáróság és a trafik? Alsókortyban most csak a
   taverna járható be.

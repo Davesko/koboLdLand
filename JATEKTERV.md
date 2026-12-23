@@ -258,7 +258,11 @@ Kilenc dungeon, egyenként három szakasszal (`source/hall.c`). Az őrség
 legyőzése nem elég, a terem feladatát is meg kell oldani: rúnák sorrendben,
 kör megtartása, gyűjtés, két kő egyszerre. Az urak csapása a talajon látszik.
 Az utolsó három óriás, nem kábítható, és kétszer segítséget hív: addig
-sebezhetetlen. **A Záróra csak legalább két koboldnak indul el.**
+sebezhetetlen.
+
+**[ELDÖNTVE]** A Záróra egyedül is végigvihető, így a főszál is. Egyedül a két követ
+felváltva kell megérinteni, a főellenség pedig 10 szinttel gyengébb, és kétharmad
+élete van. Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbra is társ kell.
 
 ### Csapat [KIPRÓBÁLÁS ALATT]
 

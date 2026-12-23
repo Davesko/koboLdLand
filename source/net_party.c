@@ -157,9 +157,20 @@ static void spawn_wave(NetParty *p, int guide)
     for (int m = 0; m < WAVE_COUNT; ++m)
         party_remove_mob(p, m);
     v->respawn = 0;
-    if (!p->open) return; // A társra várnak
-    level += 2*(depth-1)+v->wave;
-    if (v->wave == 2) party_add_mob(p,0,MOB_MOTHER+depth-1,level,cx,(HALL_Z-3)*16);
+    if (!p->open) return; // Nincs bent senki
+    // A Záróra csapatra van szabva: egyedül kisebb a szintje és az élete.
+    bool lone = depth==HALL_COUNT && hall_present(p)<2;
+    level += 2*(depth-1)+v->wave-(lone?10:0);
+    if (v->wave == 2)
+    {
+        party_add_mob(p,0,MOB_MOTHER+depth-1,level,cx,(HALL_Z-3)*16);
+        if (lone)
+        {
+            int hp = p->enemy[0].hp*2/3;
+            p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
+            v->mobs[0].hp = v->mobs[0].max_hp = hp;
+        }
+    }
     else for (int m = 0; m < WAVE_COUNT; ++m)
         // A második hullám a csarnok rendes őrsége, az első gyengébb.
         party_add_mob(p,m,guards[depth-1][v->wave==0 && m==1?0:m],level,cx+64*(m-1),(HALL_Z-4)*16);
@@ -170,7 +181,7 @@ static void begin_wave(NetParty *p, int guide, int wave)
 {
     p->view.wave=wave;
     p->spawn_x=p->view.players[guide].x;
-    p->open=hall_present(p)>=hall_players(dungeon(p->area)-1);
+    p->open=hall_present(p)>0;
     p->blow=p->calls=0;
     p->wiped=false;
     hall_begin(p);
@@ -197,7 +208,7 @@ static void hall_run(NetParty *p, int guide)
 {
     HostPacket *v=&p->view;
     if(v->wave>=3) return;
-    bool open=hall_present(p)>=hall_players(dungeon(p->area)-1), wiped=true;
+    bool open=hall_present(p)>0, wiped=true;
     for(int i=0;i<NET_MAX_PLAYERS;i++)
         if(active(v,i) && in_hall(v->players[i].y/16) && fighter_alive(&p->heroes[i])) wiped=false;
     if(open!=p->open || (wiped && !p->wiped)) begin_wave(p,guide,0);
