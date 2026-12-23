@@ -81,6 +81,16 @@ static bool inside(int px, int py, int x, int y, int w, int h)
     return px >= x && py >= y && px < x + w && py < y + h;
 }
 
+static const char *refusal(const Hero *hero, const Item *item)
+{
+    static char text[40];
+    const ItemDef *def = content_item(item->base_id);
+    if (!class_can_use(content_class(hero->progress.class_id), def))
+        return "Ezt a kasztod nem viselheti.";
+    snprintf(text, sizeof(text), "Majd a %d. szinttől viselheted.", def->min_level);
+    return text;
+}
+
 static void use_selected(Hero *hero)
 {
     if (selected < BAG_MAX)
@@ -89,7 +99,7 @@ static void use_selected(Hero *hero)
         if (hero_wear(hero, selected))
             selected = BAG_MAX + slot; // Kövesse a tárgyat
         else
-            notice = "Ezt a kasztod nem viselheti.";
+            notice = refusal(hero, &hero->bag[selected]);
     }
     else if (selected == BAG_MAX + SLOT_WEAPON)
         notice = "Válassz másik fegyvert.";
@@ -357,7 +367,7 @@ static void draw_info(const Hero *hero)
     if (notice)
         ui_text(9, 124, notice, UI_LIFE_DARK, false);
     else if (item && !hero_can_wear(hero, item))
-        ui_text(9, 124, "Ezt a kasztod nem viselheti.", UI_LIFE_DARK, false);
+        ui_text(9, 124, refusal(hero, item), UI_LIFE_DARK, false);
     else if(item && item->base_id>=ITEM_ROOT && item->base_id<=ITEM_STAR)
     {
         static const char *effects[]={"Gyorsabb italozás","Hosszabb kitérés","Mana kitéréskor"};

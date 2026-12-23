@@ -15,9 +15,10 @@ typedef enum
     LOOK_GOOSE,
     LOOK_GOAT,
     LOOK_HARMONICA,
+    LOOK_CHEST,
 } NpcLook;
 
-typedef enum { TRADE_NONE, TRADE_DRINK, TRADE_SMITH,
+typedef enum { TRADE_NONE, TRADE_DRINK, TRADE_SMITH, TRADE_CHEST,
                TRADE_MASTER } NpcTrade; // + PROF_: mesterségek, lásd craft_work.h
 
 typedef struct
@@ -42,6 +43,8 @@ const Npc *town_giver(int line);        // A szál küldetésadója
 bool town_goal(const Journal *journal, int line, int *x, int *z);
 int town_secrets(void);                 // Megtalált titkok
 int town_secret_count(void);
+uint8_t town_memory(void);              // A titkok bitjei, a mentésbe
+void town_remember(uint8_t found);
 
 void town_open(const Npc *npc);
 bool town_talking(void);
