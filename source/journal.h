@@ -7,7 +7,7 @@
 #include <stdbool.h>
 
 enum { LINE_MAIN, LINE_ROADS, LINE_HUNT, LINE_SQUAD, LINE_VELVET, LINE_GOOSE, LINES };
-#define STAGES 10
+#define STAGES 14
 #define KILL_ANY 255
 
 // Jutalomtárgy: az alábbiak, vagy egy ITEM_ azonosító.

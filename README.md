@@ -68,13 +68,14 @@ rádióval vagy a kóddal van-e a baj.
 
 A `Makefile` és az `icon.gif` a BlocksDS CC0 licencű sablonjából származik.
 
-## Közös 3D próba, 12-es protokoll
+## Közös 3D próba
 
 A felső képernyőn a 3D karakter látható. Alul érintéssel vagy iránygombokkal
 választhatsz, L/R fegyvert vált, A továbblép. A külső beállításakor L/R forgat.
 A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal indulhatsz. A Multiplayer menüben X a gazda, Y a keresés.
 
 - D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT napszak.
+- Próbához: L + R + SELECT minden zárt kaput és tájat kinyit, még egyszer visszazárja.
 - A támadás: röviden gyenge. Tartsd nyomva, és a felvillanáskor engedd el: ez a
   legerősebb, és félbeszakítja az ellenfél ütését.
 - X röviden befog egy ellenfelet, újra röviden a következőre vált. Hosszan
@@ -87,7 +88,10 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Új kaland gombbal 
   hosszan nyomva a készletet nyitja. Jobbra a társ jelzője.
 - A lakók mellett A vagy a szalag érintése nyitja a beszélgetést. Akinek jelenete
   van, azzal kezdi: A lép tovább, B átugorja, és utána jön a feladat vagy a bolt.
-- A térkép az atlaszt nyitja. A Napló fülön három küldetésszál van. Nyiss meg egyet,
+- Városban, szobában és csarnokban a kerek térkép a hely egész alaprajzát
+  mutatja, a vadonban követ. Megérintve naggyá nyílik, onnan a Világtérkép gomb
+  visz tovább. Portálvilágban annak a térképe látszik.
+- A Napló fülön három küldetésszál van. Nyiss meg egyet,
   jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
   a sárga pont nyugodt, a piros támadó ellenfél, a fehér gyűrű a befogott. A harc a napló és a táska böngészése alatt is folytatódik.
 - A táskában koppints a tárgyra az összehasonlításhoz. Újabb koppintás megszünteti
@@ -112,6 +116,21 @@ A csoport együtt utazzon.
 
 ## Útikalauz
 
+A város kapuin belül a kaput vagy ajtót a kerek térkép alatti szalag nevezi meg:
+érintsd meg, és átlépsz. Ami zárva van, arra kiírja, hány főküldetés hiányzik.
+
+| Mi nyílik | Ennyi leadott főküldetés után |
+| --- | --- |
+| Hamuföld (rév) és az Éjerdő | 4 |
+| Füstkapu: Túlfüst | 5 |
+| Lángtorok | 7 |
+| Fagyperem (rév) | 8 |
+| Feketejég | 9 |
+| Parázskapu: a Hamutál | 11 |
+
+Füstkapu áll az Adósnegyedben és Lidércfalván, Parázskapu a Vulkánszájban és az
+Utolsó Tükörnél. A csapatból a legelőrébb járó játékos állása számít.
+
 A táborból keletre indulva az első keresztút után Alsókorty jön. A központi
 ház előtt érintsd meg a helyszín nevét a kör alakú térkép alatt. A fogadó
 déli falánál ugyanezzel a mozdulattal jössz ki. Északra a régi bánya
@@ -119,7 +138,7 @@ bejárata nyílik a Harmadik Műszakba.
 
 A keleti rév áthajóz Hamuföldre. Üstvárosban a Lángkohó, a második rév után
 Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
-Az atlaszon arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
+A térképen arany jelzi az ajtókat, kék a réveket, piros keret a követett célt.
 A szobákból az atlasz az épület külső helyét mutatja. Kilépés előtt a naplóban
 vedd át a kész feladat jutalmát. A próbaállapot a program bezárásával elvész.
 

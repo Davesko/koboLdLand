@@ -7,6 +7,8 @@ int32_t gfx_origin[3];
 static int texture;
 static int light_r = 31, light_g = 31, light_b = 31;
 static bool glowing;
+static rgb haze;
+static int haze_amount;
 static int32_t right_x, right_z;
 
 bool gfx_init(void)
@@ -56,7 +58,8 @@ void gfx_set_origin(int32_t x, int32_t y, int32_t z)
 
 void gfx_translate(int32_t x, int32_t y, int32_t z)
 {
-    glTranslatef32(VIEW_X(x), VIEW_Y(y), VIEW_Z(z));
+    // Teljes szélességgel: 16 mezőnél messzebb is helyes.
+    glTranslatef32((x - gfx_origin[0]) >> 1, (y - gfx_origin[1]) >> 1, (z - gfx_origin[2]) >> 1);
 }
 
 void gfx_set_light(int r, int g, int b)
@@ -64,6 +67,12 @@ void gfx_set_light(int r, int g, int b)
     light_r = r;
     light_g = g;
     light_b = b;
+}
+
+void gfx_haze(rgb color, int amount)
+{
+    haze = color;
+    haze_amount = amount;
 }
 
 void gfx_glow(bool on)
@@ -80,7 +89,7 @@ void gfx_color(rgb tint, int shade)
         g = g * light_g * shade / 961;
         b = b * light_b * shade / 961;
     }
-    glColor(RGB15(r, g, b));
+    glColor(haze_amount ? gfx_mix(RGB15(r, g, b), haze, haze_amount) : RGB15(r, g, b));
 }
 
 rgb gfx_mix(rgb a, rgb b, int t)

@@ -6,6 +6,13 @@
 
 static const char *const ui_names[][2] = {
     { "Vadasz", "Vadász" },
+    { "Banyarem", "Bányarém" },
+    { "Zatonyollo", "Zátonyolló" },
+    { "Parazsordog", "Parázsördög" },
+    { "Kohotitan", "Kohótitán" },
+    { "Derhiuz", "Dérhiúz" },
+    { "Jegor", "Jégőr" },
+    { "Sporamano", "Spóramanó" },
     { "Magus", "Mágus" },
     { "Saman", "Sámán" },
     { "Arnyekpenge", "Árnyékpenge" },

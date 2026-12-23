@@ -62,6 +62,9 @@ void craft_loot(NetParty *p, int i, int kind)
         { MOB_EMBER, MAT_EMBER_ORE, 40 }, { MOB_LAVA_GIANT, MAT_LAVAEYE, 100 }, { MOB_LAVA_GIANT, MAT_THICKHIDE, 80 },
         { MOB_LYNX, MAT_THICKHIDE, 70 }, { MOB_WARDEN_ICE, MAT_FROSTGLASS, 100 }, { MOB_GOOSE, MAT_FEATHER, 90 },
         { MOB_BONES, MAT_BONE, 90 }, { MOB_MINE_BRUTE, MAT_GOLDNUGGET, 100 },
+        { MOB_SHADE, MAT_DUST2, 60 }, { MOB_MAGMA, MAT_THICKHIDE, 60 }, { MOB_MAGMA, MAT_EMBER_ORE, 30 },
+        { MOB_FROST, MAT_FROSTGLASS, 45 }, { MOB_WISP, MAT_DUST3, 60 }, { MOB_WILD_PIANO, MAT_GOLDNUGGET, 40 },
+        { MOB_WILD_PIANO, MAT_BONE, 100 }, { MOB_STUB, MAT_DUST4, 100 }, { MOB_STUB, MAT_ASHBLOOM, 80 },
     };
     int prof = p->view.players[i].craft & 15;
     for (unsigned k = 0; k < sizeof(drops) / sizeof(drops[0]); k++)

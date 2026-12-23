@@ -19,6 +19,7 @@
 #include "hero.h"
 #include "sfx.h"
 #include "spells.h"
+#include "story.h"
 #include "regions.h"
 
 #include "title.h"
@@ -263,12 +264,15 @@ static void update(Input input)
             {
                 const Passage *gate=near_gate(h->x>>12,h->z>>12);
                 if(!gate) break;
+                if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); break; }
                 jump(h,gate->tx,gate->tz);
                 action=-1;
                 break;
             }
             case PANEL_ACTION: case PANEL_STUDY: action=index; break;
-            case PANEL_JOIN: jump(h,positions[index].x>>4,positions[index].y>>4); break;
+            case PANEL_JOIN:
+                // A társ állása is számít, ezért hozzá mindig oda lehet jutni.
+                jump(h,positions[index].x>>4,positions[index].y>>4); break;
             case PANEL_HOME: jump(h,home_x>>12,home_z>>12); break;
             case PANEL_SKILL:
                 action=X_SKILL+index;
@@ -281,10 +285,23 @@ static void update(Input input)
         }
         net_gear(h->equipment,memcmp(&before,&h->equipment[0],sizeof(Item))!=0);
     }
-    if(input.pressed&KEY_SELECT) sky_skip();
+    if(input.pressed&KEY_SELECT)
+    {
+        // L + R + SELECT: próbához kinyit minden kaput.
+        if((input.held&(KEY_L|KEY_R))==(KEY_L|KEY_R)) { story_unlock_all(); panel_notice("Próba: a kapuk váltottak"); panel_changed(); }
+        else sky_skip();
+    }
     creature_update(v);
     lock_target(h,&input);
+    int32_t before_x=h->x,before_z=h->z;
     int strike=hero_update(h,&input,&camera);
+    // Úszva sem lehet megelőzni a történetet.
+    if(!story_may_enter(h->x>>12,h->z>>12) && story_may_enter(before_x>>12,before_z>>12))
+    {
+        panel_locked(h->x>>12,h->z>>12,0);
+        h->x=before_x;
+        h->z=before_z;
+    }
     if(!h->pose.roll) { town_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;

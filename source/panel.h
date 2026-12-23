@@ -30,6 +30,7 @@ int panel_aim(const Hero *hero, int *x, int *y);
 void panel_changed(void); // Más a felszerelés vagy a kaszt
 void panel_signal(const char *text); // Harci jelzés, minden mást megelőz. NULL: nincs
 void panel_notice(const char *text); // Rövid üzenet a szalagon
+void panel_locked(int x, int z, int need); // Üzenet: mennyi főküldetés hiányzik ide
 void panel_draw(const Hero heroes[], int count, int local);
 
 #endif

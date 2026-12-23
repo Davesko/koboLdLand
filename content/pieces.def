@@ -5,7 +5,7 @@
 // .  alaptalaj    p  út          w  víz           b  híd
 // T  fa           m  kis gomba   M  óriásgomba    R  szikla
 // H  ház (3x3)    K  sátor       F  tábortűz      D  gyakorlóbábu
-// E  bányabejárat (3x3)          L  láva
+// E  bányabejárat (3x3)          L  láva          a többi jel a places.def elején
 
 PIECE('C', CAMP, "Koboldtábor", GRASS, 0,
       "K..pp..K", "...pp...", "...pp...", "pppppppp", "ppppFppp", "...pp..D", ".K.pp...", "...pp.m.")
@@ -63,14 +63,6 @@ PIECE('i', ICE, "Tükörjég", SNOW, 0,
       "..wpp..R", ".wwpp.O.", "..wpp...", "ppbppppp", "ppbppppp", ".wwpp..T", "..wpp...", "...pp.R.")
 PIECE('h', HOLLOWS, "Jégcsipke", SNOW, 2,
       "T.......", "...O...T", ".R......", ".....M..", "........", ".O....T.", "....R...", "........")
-PIECE('1', INN, "A Részeg Vakond", PATH, 0,
-      "........", ".F...S..", "........", "..U..U..", "........", ".U....S.", "........", "........")
-PIECE('2', FORGE, "Lángkohó", ROCK, 0,
-      "........", ".S.FF.S.", "........", ".U....U.", "........", "..R..R..", "........", "........")
-PIECE('3', LIBRARY, "Csillagvizsgáló", SNOW, 0,
-      "........", ".S.OO.S.", "........", ".M....M.", "........", ".S....S.", "........", "........")
-PIECE('4', GALLERY, "Harmadik Műszak", ROCK, 0,
-      "........", ".R..O.R.", "........", ".R....R.", "........", ".S....S.", "........", "........")
 
 PIECE('j', TIDAL_PATH, "Apályösvény", SAND, 0,
       "wwwwwwww", "w..wwwww", "..O.wwww", "ppppbbbb", "ppppbbbb", "..R.wwww", "w..wwwww", "wwwwwwww")
@@ -83,17 +75,6 @@ PIECE('G', CINDER_GATE, "Kormos bástya", ROCK, 0,
 PIECE('J', MOON_GATE, "Holdőrség", SNOW, 0,
       "T..pp..T", ".O.pp.O.", "..mppm..", "pppppppp", "pppppppp", ".R.pp.R.", ".O.pp.O.", "T..pp..T")
 
-// Alsókorty szobái
-PIECE('5', TOWN_HALL, "Elöljáróság", PATH, 0,
-      "........", ".S.SS.S.", "........", "........", "..U..U..", ".m....m.", "........", "........")
-PIECE('6', VELVET, "Bársony Vakondtúrás", PATH, 0,
-      "........", ".QS..SQ.", "........", ".U....U.", "........", ".U....U.", "........", "........")
-PIECE('7', TOBACCO, "Trafik és Kegytárgybolt", PATH, 0,
-      "........", ".SSUUSS.", "........", "........", ".S....S.", "......J.", ".J......", "........")
-PIECE('8', GUILD, "Céhház", PATH, 0,
-      "........", ".Q.N..Q.", "........", ".D....D.", "........", ".D....D.", "........", "........")
-PIECE('9', SMITHY, "Harapófogó kovácsműhely", ROCK, 0,
-      "........", ".S.FF.S.", "........", "........", ".U....U.", ".J....R.", "........", "........")
 
 // Zöldhon délen
 PIECE('c', FARM, "Szántó", GRASS, 0,
@@ -134,3 +115,81 @@ PIECE('M', FROZEN_LAKE, "Befagyott tó", SNOW, 0,
       "..wwww..", ".wwwwww.", "wwwwwwww", "wwwwwwww", "wwwwwwww", ".wwwwww.", "..wwww..", "T......T")
 PIECE('N', HAMLET, "Dérfalva", SNOW, 0,
       ".Q....Q.", ".H....H.", "........", "pppppppp", "pppppppp", "...pp...", ".H.pp.J.", "...pp..T")
+
+// Éjerdő: Zöldhontól délre, itt sosem lesz nappal
+PIECE('1', NIGHT_WOOD, "Éjerdő", MOSS, 2,
+      ".t....t.", "...t....", "e.....t.", "..t.....", ".....t..", ".t....e.", "....t...", "t.....t.")
+PIECE('2', NIGHT_DEEP, "Pislogó sűrű", MOSS, 1,
+      ".M..e.t.", "...t....", ".e....M.", "....m...", ".t....e.", "...M....", "e.....t.", "..t.e...")
+PIECE('3', NIGHT_NS, "Lidércút", MOSS, 0,
+      "t..pp.e.", "...pp...", ".e.pp..t", "...pp...", "...pp.t.", "t..pp...", "...pp..e", ".t.pp...")
+PIECE('4', NIGHT_EW, "Lidércút", MOSS, 0,
+      ".t...e..", "......t.", "..e.....", "pppppppp", "pppppppp", ".t...t..", "......e.", "..t.....")
+PIECE('5', NIGHT_CROSS, "Lidércút", MOSS, 0,
+      ".t.pp.t.", "...pp...", "..Qpp...", "pppppppp", "pppppppp", "...pp...", ".e.pp.t.", "...pp...")
+PIECE('6', BONES, "Bordacsarnok", ROCK, 1,
+      "..r.....", "......R.", "..r.....", "R.......", "..r...A.", "........", "..r....e", ".....R..")
+PIECE('7', WITCH, "Banyatanya", MOSS, 0,
+      ".t..t..e", "........", "e..h....", ".....F..", ".......t", ".G..A...", "t.....e.", "..t..t..")
+
+// Lángtorok: Hamuföldtől délre
+PIECE('8', LAVA_FIELD, "Lángtorok", ASH, 1,
+      "..LL....", ".LLLL..R", "..LL....", ".....y..", "R....LL.", "....LLLL", ".v...LL.", "........")
+PIECE('9', LAVA_NS, "Salakút", ASH, 0,
+      "LL.pp...", "LL.pp.R.", "...pp...", ".y.pp.LL", "...pp.LL", "...pp...", "R..pp.y.", "...pp...")
+PIECE('0', LAVA_EW, "Salakút", ASH, 0,
+      "..LL...R", "..LL....", "........", "pppppppp", "pppppppp", "........", ".y...LL.", ".....LL.")
+PIECE('@', LAVA_CROSS, "Salakút", ASH, 0,
+      "L..pp..L", ".y.pp...", "...pp.F.", "pppppppp", "pppppppp", ".F.pp...", "...pp.y.", "L..pp..L")
+PIECE('#', SPIRES, "Bazalterdő", ROCK, 2,
+      ".y....y.", "...y....", "y.....R.", "...y.y..", ".y......", ".....y..", "..y....y", "R....y..")
+PIECE('$', VENTS, "Gőzölgő repedés", ASH, 1,
+      ".v...R..", "...LL...", "...LL.v.", ".R......", "v....LL.", ".....LL.", "..v.....", ".....v..")
+
+// Feketejég: Fagyperemtől délre
+PIECE('&', BLACK_ICE, "Feketejég", SNOW, 2,
+      ".t....*.", "...R....", ".*....t.", "........", "..*..R..", "......*.", ".R......", "...t....")
+PIECE('*', SHIP_GRAVE, "Befagyott flotta", SNOW, 0,
+      ".wwwwww.", "wwwwwwww", "wwwswwww", "wwwwwwww", ".wwwwww.", "....J..*", ".*.....J", "..J..t..")
+PIECE('=', AURORA, "Sarkfény-mező", SNOW, 1,
+      "...d....", ".*....*.", "........", "....*...", ".d....d.", "........", "..*..*..", "........")
+PIECE('<', BLACK_NS, "Csontösvény", SNOW, 0,
+      "*..pp...", "...pp.t.", ".r.pp...", "...pp..*", "...pp...", "t..pp...", "...pp.*.", ".Q.pp...")
+PIECE('>', BLACK_EW, "Csontösvény", SNOW, 0,
+      ".*...t..", "......*.", "..r.....", "pppppppp", "pppppppp", ".Q......", "..t...*.", "........")
+PIECE('?', BLACK_CROSS, "Csontösvény", SNOW, 0,
+      "t..pp..*", ".*.pp...", "...pp.Q.", "pppppppp", "pppppppp", "...pp...", ".*.pp.t.", "...pp...")
+
+// Túlfüst: ide száll fel minden kifújt füst
+PIECE('(', SMOKE_FIELD, "Füstmező", MOSS, 3,
+      "...e....", "......d.", ".m......", "....m...", ".d....e.", "........", "...e..m.", ".m......")
+PIECE(')', DRIFTS, "Lebegő szirtek", MOSS, 2,
+      ".d...d..", "...M....", "......d.", ".d.e....", "....d..M", "..M.....", "d....e..", "...d..d.")
+PIECE('[', SMOKE_NS, "Füstösvény", MOSS, 0,
+      "...pp.e.", ".d.pp...", "...pp.d.", "e..pp...", "...pp..M", "...pp...", ".M.pp.d.", "...pp...")
+PIECE(']', SMOKE_EW, "Füstösvény", MOSS, 0,
+      ".d....e.", "...M....", "......d.", "pppppppp", "pppppppp", "..e.....", ".....d..", ".M......")
+PIECE('{', SMOKE_CROSS, "Füstösvény", MOSS, 0,
+      "...pp...", ".O.pp.d.", "...pp...", "pppppppp", "pppppppp", "...pp...", ".d.pp.O.", "...pp...")
+PIECE('}', BUTT_WOOD, "Csikkerdő", ASH, 1,
+      ".z...z..", "...z....", "......z.", ".z..e...", "....z..z", "..z.....", "z....z..", "...z....")
+PIECE(':', LOST_THINGS, "Elfelejtett bútorok", PATH, 0,
+      ".U,...&.", ".....d..", ".#....P.", "...:::..", ".d.:::,.", "...:::..", "./....#.", "....d...")
+PIECE(';', SMOKE_SEA, "Füsttenger", MOSS, 0,
+      "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww", "wwwwwwww")
+
+// A Hamutál: ide nyomták el a világ összes cigijét
+PIECE('H', ASH_PLAIN, "Hamusivatag", ASH, 3,
+      "...z....", "........", ".R....v.", "........", "....z...", ".......R", ".v......", ".....z..")
+PIECE('L', EMBER_NET, "Parázsháló", ASH, 0,
+      "LL....LL", ".LL..LL.", "..y..L..", "........", ".z....y.", "..LL....", ".LLLL..R", "LL..LL..")
+PIECE('R', EMBER_PEAKS, "Zsarátnokbérc", ROCK, 3,
+      "y....y..", "..R....y", ".....y..", ".y......", "...l..y.", ".LLL....", "y.......", "...y..R.")
+PIECE('T', TRAY_NS, "Csikktaposó", ASH, 0,
+      "z..pp...", "...pp.LL", ".y.pp.LL", "...pp...", "...pp..z", "LL.pp...", "LL.pp.y.", "...pp...")
+PIECE('p', TRAY_EW, "Csikktaposó", ASH, 0,
+      ".z...LL.", ".....LL.", "..y.....", "pppppppp", "pppppppp", ".LL...z.", ".LL.....", "......y.")
+PIECE('y', TRAY_CROSS, "Csikktaposó", ASH, 0,
+      "L..pp..z", ".F.pp...", "...pp...", "pppppppp", "pppppppp", "...pp...", "z..pp.F.", "...pp..L")
+PIECE('z', EMBER_SEA, "Parázstenger", ASH, 0,
+      "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL", "LLLLLLLL")

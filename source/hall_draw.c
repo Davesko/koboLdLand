@@ -151,7 +151,7 @@ void hall_draw(const HostPacket *v, int frame)
     if (!in_hall(z))
         return;
     const ArenaMob *boss = &v->mobs[0];
-    int cx = inner_x(x, z);
+    int cx = inner_x(x);
     // A feladat ahhoz a csarnokhoz tartozik, ahol a szörnyek vannak.
     if (boss->hp && (boss->x / 16 < cx - 12 || boss->x / 16 >= cx + 12))
         return;

@@ -417,8 +417,8 @@ static void draw_result(void)
 
 static const char *material_hint(int id)
 {
-    static const char *places[] = { "", "Zöldhonban terem", "Ligetben, parton, lápon", "Hamuföldön terem",
-                                    "Fagyperemen terem" };
+    static const char *places[] = { "", "Zöldhonban terem", "Liget, part, láp, Éjerdő", "Hamuföld, Lángtorok, Túlfüst",
+                                    "Fagyperem, Feketejég, Hamutál" };
     if (id == MAT_SCROLL || id == MAT_NOTE)
         return craft_mine.prof ? "Új receptet rejt" : "Mesterség kell hozzá";
     if (id == MAT_BOSSHEART)

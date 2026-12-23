@@ -58,6 +58,25 @@ typedef enum
     PROP_CRYSTAL,
     PROP_PRIVY,
     PROP_PIANO,
+    PROP_SOLID,     // Nagy épület lába: nem látszik, csak megállít
+    PROP_CATHEDRAL, // Lánghajlék, 9x9
+    PROP_ARCH,      // Kapuív a kétmezős út fölött, átjárható
+    PROP_STATUE,
+    PROP_FOUNTAIN,  // Söröskorsó, 3x3
+    PROP_TALL_HOUSE, PROP_BARREL_HOUSE, PROP_BOOT_HOUSE, // 3x3
+    PROP_AQUEDUCT,  // Egy pillér, az ív négy mezőre keletre ér
+    PROP_SHIP,      // Vízen áll
+    PROP_WINDMILL, PROP_CRANE,
+    PROP_DEAD_TREE, PROP_EYE_FLOWER, PROP_RIBS,
+    PROP_SPIRE,     // Bazaltoszlop izzó erekkel
+    PROP_VENT, PROP_LAVAFALL,
+    PROP_BUTT,      // Óriási csikk
+    PROP_DRIFT,     // Lebegő szikla, át lehet menni alatta
+    PROP_SMOKE_GATE, PROP_EMBER_GATE,
+    PROP_BAR, PROP_BOOKS, PROP_HEARTH, PROP_CHANDELIER, PROP_ALTAR, PROP_PEW,
+    PROP_COLUMN, PROP_ROULETTE, PROP_SLOTS, PROP_CURTAIN, PROP_STOOL, PROP_PLANT,
+    PROP_ANVIL, PROP_TELESCOPE, PROP_CART, PROP_BED, PROP_RUG, PROP_TUB,
+    PROP_COUNT
 } PropId;
 
 typedef struct
@@ -82,6 +101,7 @@ const Chunk *world_chunk(int cx, int cz); // NULL, ha nincs betöltve
 
 GroundId world_ground(int cell_x, int cell_z);
 PropId world_prop(int cell_x, int cell_z);
+int world_prop_half(PropId prop); // Ennyi mezőt foglal a közepétől minden irányban
 const char *world_place_name(int cell_x, int cell_z);
 
 int32_t world_height(int32_t x, int32_t z); // A járható felszín

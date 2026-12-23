@@ -50,6 +50,7 @@ void gfx_translate(int32_t x, int32_t y, int32_t z); // Világkoordinátába tol
 
 void gfx_set_light(int r, int g, int b); // 0-31
 void gfx_glow(bool on);                  // Igaz: a napszak nem sötétíti
+void gfx_haze(rgb color, int amount);    // Távoli tárgyak párája, 0: nincs
 void gfx_color(rgb tint, int shade);     // 0-31
 rgb gfx_mix(rgb a, rgb b, int t);        // t: 0-31
 

@@ -166,7 +166,8 @@ Sátrak, egy sértődött tábortűz és egy gyakorlóbábu, akit mindenki Ferin
 ### Alsókorty, az első város
 
 Zöldhon legnagyobb városa, mert a többi elköltözött mellőle. Görbe házak
-hordókból, csizmákból és egy felborult hajóból. Tenger nincs a közelben.
+hordókból, csizmákból és egy felborult hajóból. A buliig tenger sem volt a
+közelben. Azóta van, és senki nem meri megkérdezni, miből.
 
 - **A Részeg Vakond** – taverna, a város szíve. Itt lehet küldetést felvenni,
   enni, inni, zenélni, verekedni és számlát törleszteni. A padlója azért
@@ -181,6 +182,16 @@ hordókból, csizmákból és egy felborult hajóból. Tenger nincs a közelben.
 - **Trafik és Kegytárgybolt** – a kettő ugyanaz a pult.
 - **Főtér** – közepén a Lángoszlop, ahol régen mindenki rágyújtott. Most hideg.
   A városlakók reggelente még mindig odaállnak a cigijükkel, és várnak.
+- **Bögrekikötő** – három hajó, ebből egy úszik. A **Süllyedt Bögre** nevű kocsma
+  háromszor süllyedt el, kétszer a szárazon.
+- **Lánghajlék** – székesegyház a Láng tiszteletére, két gyárkéménnyel torony
+  helyett. Az oltár kilenc napja üres. Előtte sörkút és a Névtelen Vendég szobra.
+- **Adósságlevéltár** – itt minden tartozás megvan. A levéltárost a számlák
+  ébresztik.
+- **Adósnegyed** – csizma- és hordóházak azoknak, akiknek a másik csizmát már
+  elárverezték. A falában egy éjjel magától kinyílt a **Füstkapu**.
+- **Csatorna** – a legőszintébb hely a városban. Minden ide folyik, amit fent
+  letagadnak.
 
 ### Zöldhon többi része
 
@@ -200,6 +211,28 @@ hordókból, csizmákból és egy felborult hajóból. Tenger nincs a közelben.
   felteszik a pirosra. A pirosat a **Lángkohó** adja.
 - **Dértorony** – a **Csillagvizsgáló** tudósai a buli végét próbálják kiszámolni.
   Eddig annyi biztos, hogy nem ma.
+- **Piros Kaszinó** – a keréken nincs fekete. A ház mindig nyer, aztán az egészet
+  elissza.
+- **Dérfalva** – a **Táncteremben** a zenekar kilenc napja a ráadást játssza.
+
+### A sötét tájak
+
+- **Éjerdő** – itt nem lesz reggel, ezért másnap sem. A virágok pislognak, és ha
+  visszapislogsz, udvarolni kezdenek. Lakói az Éjlidércek: nem gonoszak, csak
+  kialvatlanok. Települése **Lidércfalva**.
+- **Lángtorok** – vulkán, amely a Lánghoz hasonlóan gyomorégéssel küzd. A
+  **Vulkánszáj** közepén áll a Parázskapu. Magmakígyók lakják.
+- **Feketejég** – a nyáron elindult flotta télre ért ide. A legénység
+  Jégkísértetként ma is szolgálatban van. Kikötője az **Utolsó Tükör**.
+
+### A két másik világ
+
+- **Túlfüst** – ide száll fel minden füst, amit valaha kifújtak, és vele minden,
+  amit elfelejtettek közben: bútorok, tervek, a harmadik zongora. Ez utóbbi
+  elvadult. Települései: **Utolsó Slukk**, **Szürke Rév**.
+- **A Hamutál** – ide nyomták el a világ összes cigijét, köztük olyat is, amit egy
+  isten szívott. A félig szívottakból Csikkgólem lett, és ezt nem bocsátották meg.
+  Települései: **Csikkperem**, **Kialudt Kapu**.
 
 ## Főellenségek
 

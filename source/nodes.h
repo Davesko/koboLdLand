@@ -6,8 +6,8 @@
 
 #include "craft.h"
 
-#define NODE_MAX    128
-#define NODE_CHESTS 8 // A végén: rejtett helyek régi jegyzettel
+#define NODE_MAX    240
+#define NODE_CHESTS 12 // A végén: rejtett helyek régi jegyzettel
 
 typedef struct
 {

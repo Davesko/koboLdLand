@@ -6,14 +6,17 @@
 #include "regions.h"
 #include "world.h"
 
-#define EACH 5 // Vidékenként és csoportonként ennyi lelőhely
+#define EACH        5 // Vidékenként és csoportonként ennyi lelőhely
+#define EACH_BEYOND 3 // Ugyanez a sötét tájakon és a portálvilágokban
 
 const Station stations[] = {
     // Alsókorty mesterei a déli utcán, lásd town.c
-    { 70, 58, PROF_SMITH }, { 74, 58, PROF_TINKER }, { 78, 58, PROF_JEWELER }, { 60, 51, PROF_TAILOR },
+    { 70, 58, PROF_SMITH }, { 74, 58, PROF_TINKER }, { 78, 58, PROF_JEWELER }, { 83, 58, PROF_TAILOR },
     { 70, 55, PROF_ALCHEMIST }, { 79, 55, PROF_RUNECARVER }, { 63, 54, PROF_COOK },
-    // Vándorműhelyek a másik két vidék kikötőjénél és városánál
-    { 160, 48, PROF_NONE }, { 235, 47, PROF_NONE },
+    // Vándorműhelyek a távoli településeken: Üstváros, Dértorony, Lidércfalva,
+    // Vulkánszáj, Utolsó Slukk, Csikkperem
+    { 158, 47, PROF_NONE }, { 235, 47, PROF_NONE }, { 57, 238, PROF_NONE },
+    { 170, 239, PROF_NONE }, { 354, 80, PROF_NONE }, { 354, 239, PROF_NONE },
 };
 const int station_count = sizeof(stations) / sizeof(stations[0]);
 
@@ -32,9 +35,9 @@ static int tier_of(int x, int z)
     switch (habitat(x, z))
     {
         case GREEN: return 0;
-        case GROVE: case COAST: case SWAMP: case GRAVES: case GEESE: return 1;
-        case FIRE:  return 2;
-        case ICE:   return 3;
+        case GROVE: case COAST: case SWAMP: case GRAVES: case GEESE: case DARKWOOD: return 1;
+        case FIRE: case LAVAFIELD: case DREAM: return 2;
+        case ICE: case BLACK_ICE: case ASHTRAY: return 3;
         default:    return -1;
     }
 }
@@ -44,6 +47,14 @@ static bool open_cell(int x, int z)
     GroundId g = world_ground(x, z);
     return world_prop(x, z) == PROP_NONE && g != GROUND_WATER && g != GROUND_LAVA && g != GROUND_BRIDGE
            && g != GROUND_PATH;
+}
+
+// Nagy épület és szikla szomszéd mezőre is kilóg.
+static bool stands_free(int x, int z)
+{
+    int32_t at_x = x * FX_ONE + FX_ONE / 2, at_z = z * FX_ONE + FX_ONE / 2, to_x = at_x, to_z = at_z;
+    world_push_out(&to_x, &to_z, FX(0.3));
+    return to_x == at_x && to_z == at_z;
 }
 
 static bool good_place(int x, int z, int spacing)
@@ -74,16 +85,34 @@ static bool good_place(int x, int z, int spacing)
     return true;
 }
 
-static void place(int group, int tier, int seed)
+// Az elsők a három régi kontinensen, a többi a sötét tájakon és a portálvilágokban.
+typedef struct
 {
-    static const int16_t left[TIERS] = { 0, 0, 128, 224 }, right[TIERS] = { 128, 224, 200, 288 };
+    int16_t x, z, w, h;
+    uint8_t tier;
+} Land;
+static const Land north[TIERS] = {
+    { 0, 0, 128, SOUTH, 0 }, { 0, 0, 224, SOUTH, 1 }, { 128, 0, 72, SOUTH, 2 }, { 224, 0, 80, SOUTH, 3 },
+};
+static const Land beyond[] = {
+    { 0, SOUTH, 112, OUTDOOR_DEPTH - SOUTH, 1 },
+    { 112, SOUTH, 104, OUTDOOR_DEPTH - SOUTH, 2 },
+    { 216, SOUTH, 88, OUTDOOR_DEPTH - SOUTH, 3 },
+    { 0, SOUTH, 112, OUTDOOR_DEPTH - SOUTH, 1 },
+    { REALM_X, 0, REGION_WIDTH - REALM_X, REALM_DEPTH, 2 },
+    { REALM_X, REALM_TWO, REGION_WIDTH - REALM_X, REALM_DEPTH, 3 },
+};
+#define BEYOND 6
+
+static void place(int group, const Land *land, int seed)
+{
     for (int i = 0; i < 1500; i++)
     {
         uint32_t r = scramble(seed * 65537u + i * 7919u + 11);
-        int x = left[tier] + r % (right[tier] - left[tier]), z = r / 512 % OUTDOOR_DEPTH;
-        if (!good_place(x, z, i < 900 ? 7 : 4) || tier_of(x, z) != tier)
+        int x = land->x + r % land->w, z = land->z + r / 512 % land->h;
+        if (!good_place(x, z, i < 900 ? 7 : 4) || tier_of(x, z) != land->tier || !stands_free(x, z))
             continue;
-        nodes[count++] = (Node){ x, z, group, tier };
+        nodes[count++] = (Node){ x, z, group, land->tier };
         return;
     }
 }
@@ -95,9 +124,13 @@ int node_count(void)
     for (int k = 0; k < EACH; k++)
         for (int tier = 0; tier < TIERS; tier++)
             for (int group = 0; group < GATHER_GROUPS; group++)
-                place(group, tier, 1 + group + 8 * tier + 64 * k);
+                place(group, &north[tier], 1 + group + 8 * tier + 64 * k);
+    for (int k = 0; k < EACH_BEYOND; k++)
+        for (int land = 0; land < BEYOND; land++)
+            for (int group = 0; group < GATHER_GROUPS; group++)
+                place(group, &beyond[land], 2000 + group + 8 * land + 64 * k);
     for (int k = 0; k < NODE_CHESTS; k++)
-        place(GROUP_NONE, k % TIERS, 900 + k);
+        place(GROUP_NONE, k < 6 ? &north[k % TIERS] : &beyond[k - 6], 900 + k);
     return count;
 }
 

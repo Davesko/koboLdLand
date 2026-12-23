@@ -25,6 +25,17 @@ int bond_level(int bond)
 }
 
 bool boss_kind(int kind) { return kind>=MOB_MOTHER && kind<=MOB_CLOSING; }
+bool giant_kind(int kind)
+{
+    return kind==MOB_LAVA_GIANT || kind==MOB_WARDEN_ICE || kind==MOB_WILD_PIANO || kind==MOB_STUB;
+}
+int party_story(const HostPacket *v)
+{
+    int best=0;
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
+        if(v->players[i].id && v->rewards[i].journal.stage[LINE_MAIN]>best) best=v->rewards[i].journal.stage[LINE_MAIN];
+    return best;
+}
 
 int party_smooth(int current, int target)
 {
@@ -82,8 +93,7 @@ void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
     if (level > def->max_level) level = def->max_level;
     stats_for_mob(def, level, &stats);
     // Hogy legyen idő jelezni, kitérni és egymásra építeni.
-    bool giant = kind == MOB_LAVA_GIANT || kind == MOB_WARDEN_ICE;
-    int tough = boss_kind(kind) ? TOUGH_PCT * 3/4 : giant ? TOUGH_PCT / 2 : TOUGH_PCT;
+    int tough = boss_kind(kind) ? TOUGH_PCT * 3/4 : giant_kind(kind) ? TOUGH_PCT / 2 : TOUGH_PCT;
     stats.value[STAT_HP] = stats.value[STAT_HP] * tough / 100;
     stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * (boss_kind(kind) ? 130 : MOB_ATTACK_PCT) / 100;
     if (count > 1)
@@ -135,7 +145,7 @@ static void spawn_wave(NetParty *p, int guide)
 {
     HostPacket *v = &p->view;
     int depth = dungeon(p->area), level = v->rewards[guide].progress.level;
-    int cx = inner_x(p->spawn_x/16,HALL_Z)*16;
+    int cx = inner_x(p->spawn_x/16)*16;
     for (int m = 0; m < WAVE_COUNT; ++m)
         party_remove_mob(p, m);
     v->respawn = 0;

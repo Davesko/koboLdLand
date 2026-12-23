@@ -188,7 +188,10 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
 - A jó kis játék jobb tárgyat ad. A készített holmi kicsit jobb a szokásos
   zsákmánynál, de a legjobb tárgyak a főellenségektől jönnek.
 - Egyszerű dolog bárhol készülhet, komolyabb csak műhelynél. A hét mester
-  műhelye Alsókortyban van, közös műhely Hamuföldön és Fagyperemen.
+  műhelye Alsókortyban van. Közös műhely: Üstváros, Dértorony, Lidércfalva,
+  Vulkánszáj, Utolsó Slukk, Csikkperem.
+- 240 lelőhely van. A sötét tájak és a portálvilágok a régi kontinensek anyagait
+  adják: Éjerdő 2., Lángtorok és Túlfüst 3., Feketejég és Hamutál 4. fok.
 - Recept jön mestertől, zsákmányból, elrejtett jegyzetből és kísérletezésből.
 - Mindenki mindent gyűjthet. A saját mesterség anyaga dupla, a ritka anyag csak
   a mesteré. A lelőhely azé, aki előbb ér oda.
@@ -219,6 +222,10 @@ küldetésadónál kell elvállalni, a jutalmat a naplóból is át lehet venni.
 | Madame Puszedli | Bársony Vakondtúrás | Mellékszál |
 | Kampó | Főtér | Gá |
 | Kormos Ilka | Kovács | Fegyver nemesítése garasért |
+
+A város öt negyedből áll, 64×64 mezőn: az óváros a főtérrel, a Bögrekikötő, a
+Lánghajlék tere a székesegyházzal, az Adósnegyed a Füstkapuval, és a kapun túli
+rét. Kilenc épületbe és a csatornába lehet bemenni.
 
 A városban és környékén nyolc titok van, a Csapat fül számolja őket.
 
@@ -257,6 +264,19 @@ Végső cél 3 kontinens. Egyik a másik után készül el, nem párhuzamosan.
 | Zöldhon | Erdő, falvak, bányák | 1–20 | 2 |
 | Hamuföld | Sivatag, vulkán, romok | 18–35 | 2 |
 | Fagyperem | Hó, jég, ősi erődök | 33–50 | 2 |
+
+**Sötét tájak [KIPRÓBÁLÁS ALATT]:** minden kontinens déli fele. Az Éjerdőben
+nincs nappal, a Lángtorok vulkán, a Feketejégen befagyott flotta áll. Saját
+lényeik, településük és fényük van.
+
+**Portálvilágok [KIPRÓBÁLÁS ALATT]:** kétféle kapu, két külön világ. A Füstkapu
+Túlfüstbe visz, ahová minden kifújt füst felszáll. A Parázskapu a Hamutálba,
+ahol a világ összes csikkét elnyomták.
+
+**[KIPRÓBÁLÁS ALATT]** A tájak és a kapuk a főszál állásával nyílnak
+(`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre. Új
+tartalomnál is ez az alapelv. A csapatból a legelőrébb járó számít, és visszafelé
+minden kapu nyitva van. A főszál tizennégy feladat.
 
 Felépítés **[ELDÖNTVE]**: folyamatos világ, menet közben töltve. 8x8 mezős kész
 darabokból áll (`content/pieces.def`, `content/world.def`), és mindig csak a
@@ -379,8 +399,8 @@ A 10-es kezdőszint és a garantált fegyverfejlődés csak az aréna tesztbeál
 
 ## Közös 3D világpróba [JAVASLAT]
 
-A három táj korai térképrészletei most a játékmenet próbájához együtt érhetők el.
-A 288×96 mező kültérhez négy külön belső tér, két révút és hat kisebb sziget
-kapcsolódik. A régi kezdőpont és a három szál első
-három célja után további három-három cél próbálható ki. A végleges kontinensek
-történeti kapui és a mentés még hátravannak. A tartalmi terv marad a vilag/ alatt.
+A világ egyetlen 480×384 mezős rács (`source/regions.h`): az otthoni három
+kontinens 304×320 mező, mellette a két 160×152-es portálvilág, a kültér alatt
+tizenöt szoba és kilenc csarnok. A helyek rajza a `content/places.def`, a tájaké a
+`content/world.def` és a `content/pieces.def`. A történeti kapuk működnek, a
+mentés még hátravan: kilépéskor a főszál állása is elvész. A tartalmi terv marad a vilag/ alatt.

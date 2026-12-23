@@ -16,6 +16,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `recipes.def` | Receptek mesterség és szint szerint |
 | `pieces.def` | A világ 8x8 mezős darabjai, betűkkel kirajzolva |
 | `world.def` | A világ térképe a darabokból |
+| `places.def` | Városok, szobák és csarnokok nagy rajzai, a jelkulccsal együtt |
 | `dialogs.def` | A lakók jelenetei, a lakó nevéhez kötve (a lakók: `source/town.c`) |
 
 ## Szabályok
