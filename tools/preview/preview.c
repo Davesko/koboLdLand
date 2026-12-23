@@ -13,6 +13,7 @@
 #include "menu_style.h"
 #include "paint.h"
 #include "paint_ui.h"
+#include "quest_game.h"
 #include "stable.h"
 #include "world.h"
 
@@ -269,6 +270,46 @@ static void painting(void)
     gfx_paint_use(-1);
 }
 
+// A küldetések kisjátékai, pár mozdulattal megkezdve.
+static void quest_games(void)
+{
+    static const uint8_t strokes[GAME_COUNT][5][4] = { // Honnan hova húz
+        [GAME_SCRUB] = { { 40, 60, 200, 60 }, { 200, 76, 40, 76 }, { 40, 92, 200, 92 }, { 200, 108, 40, 108 }, { 40, 124, 200, 124 } },
+        [GAME_ICE] = { { 60, 60, 60, 60 }, { 60, 60, 60, 60 }, { 60, 60, 60, 60 }, { 110, 90, 110, 90 }, { 130, 90, 130, 90 } },
+        [GAME_BONES] = { { 148, 48, 62, 44 }, { 186, 48, 62, 44 }, { 224, 48, 62, 44 }, { 148, 90, 62, 78 }, { 186, 90, 120, 120 } },
+        [GAME_LOCK] = { { 52, 90, 52, 130 }, { 128, 90, 128, 50 }, { 204, 90, 204, 110 } },
+        [GAME_PEEL] = { { 26, 48, 120, 48 } },
+        [GAME_PAINT] = { { 16, 48, 80, 48 }, { 218, 82, 218, 82 }, { 40, 66, 120, 66 }, { 218, 116, 218, 116 }, { 60, 90, 120, 100 } },
+        [GAME_SNEAK] = { { 22, 100, 22, 100 } },
+    };
+    static const char *const names[] = { "", "gatya", "jegsziv", "csontok", "borond", "bor", "sorompo", "kulcs" };
+    for (int game = 1; game < GAME_COUNT; game++)
+    {
+        quest_game_open(game, 11 + game, 1);
+        for (int k = 0; k < 5; k++)
+        {
+            const uint8_t *s = strokes[game][k];
+            if (!s[0])
+                break;
+            for (int f = 0; f <= 40; f++)
+                quest_game_update(&(Input){ .pressed = f ? 0 : KEY_TOUCH, .held = KEY_TOUCH, .touching = true,
+                                            .touch_x = s[0] + (s[2] - s[0]) * f / 40, .touch_y = s[1] + (s[3] - s[1]) * f / 40 });
+            if (k < 4 && strokes[game][k + 1][0])
+                quest_game_update(&(Input){ 0 });
+        }
+        quest_game_draw();
+        char name[32];
+        snprintf(name, sizeof(name), "kisjatek_%s", names[game]);
+        sub(name);
+    }
+    while (quest_game_clue()->eye != 9 && quest_game_update(&(Input){ 0 }) == QG_RUNNING && total++ < 9000)
+        ;
+    total = 0;
+    quest_game_draw();
+    sub("kisjatek_vege");
+    quest_game_close();
+}
+
 int main(int count, char **args)
 {
     folder = count > 1 ? args[1] : ".";
@@ -278,6 +319,7 @@ int main(int count, char **args)
     menu_colors();
     creator();
     painting();
+    quest_games();
     options("haj", LOOK_HAIR, 2600);
     options("haj_hatul", LOOK_HAIR, 13000);
     options("szem", LOOK_EYES, 0);
