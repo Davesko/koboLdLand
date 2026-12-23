@@ -6,6 +6,8 @@
 
 int main(void)
 {
+    // Végzetes hibánál kiírja az adatait, különben csak lefagyna a kép.
+    defaultExceptionHandler();
     lcdMainOnTop();
     videoSetMode(MODE_0_3D);
     panel_init();

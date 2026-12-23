@@ -66,16 +66,31 @@ void route_init(void)
     for (int z = 0; z < D; z++)
         for (int x = 0; x < W; x++)
             costs[z * W + x] = step_cost(x, z);
+    // Tárgyanként egyszer számolja ki, melyik szomszédos mezőket foglalja el.
+    static uint32_t taken[256];
+    memset(taken, 0, sizeof(taken));
     for (int z = 0; z < D; z++)
         for (int x = 0; x < W; x++)
         {
             PropId prop = world_prop(x, z);
             if (prop == PROP_NONE)
                 continue;
-            for (int dz = -2; dz <= 2; dz++)
-                for (int dx = -2; dx <= 2; dx++)
-                    if ((unsigned)(x + dx) < W && (unsigned)(z + dz) < D && world_blocks(prop, dx, dz))
-                        costs[(z + dz) * W + x + dx] = 0;
+            uint32_t bits = taken[prop];
+            if (!bits)
+            {
+                bits = 1u << 31; // Már kiszámolva
+                for (int i = 0; i < 25; i++)
+                    if (world_blocks(prop, i % 5 - 2, i / 5 - 2))
+                        bits |= 1u << i;
+                taken[prop] = bits;
+            }
+            bits &= 0x1ffffff;
+            for (int i = 0; bits; i++, bits >>= 1)
+            {
+                int a = x + i % 5 - 2, b = z + i / 5 - 2;
+                if (bits & 1 && (unsigned)a < W && (unsigned)b < D)
+                    costs[b * W + a] = 0;
+            }
         }
     link_count = 0;
     for (int i = 0; i < gate_count && link_count < LINKS; i++)

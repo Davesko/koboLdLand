@@ -100,7 +100,7 @@ static const Piece *piece_at(int cx, int cz)
     return by_letter[0]['l'];
 }
 
-static int floor_div(int a, int b)
+static inline __attribute__((always_inline)) int floor_div(int a, int b)
 {
     return a >= 0 ? a / b : -((-a + b - 1) / b);
 }
@@ -163,7 +163,7 @@ static char letter_at(int x, int z, const Piece **piece)
         *piece = &place->piece;
         return place->rows[z - place->z][x - place->x];
     }
-    int cx = floor_div(x, CHUNK_CELLS), cz = floor_div(z, CHUNK_CELLS);
+    int cx = x >> 3, cz = z >> 3;
     *piece = piece_at(cx, cz);
     return (*piece)->rows[z - cz * CHUNK_CELLS][x - cx * CHUNK_CELLS];
 }
@@ -180,7 +180,9 @@ static GroundId drawn_ground(int x, int z)
 {
     const Piece *piece;
     char letter = letter_at(x, z, &piece);
-    return letter_ground(letter, piece->ground, on_path(x, z));
+    // A szomszédokat csak annál a pár betűnél kell megnézni, amelyiknek számít.
+    GroundId off = letter_ground(letter, piece->ground, false);
+    return off == letter_ground(letter, piece->ground, true) || !on_path(x, z) ? off : GROUND_PATH;
 }
 
 // --- A kültér hajlítása ------------------------------------------------------
@@ -196,8 +198,9 @@ static uint8_t outdoor_ground[OUTDOOR_DEPTH][REGION_WIDTH];
 static uint8_t outdoor_prop[OUTDOOR_DEPTH][REGION_WIDTH];
 static bool still[OUTDOOR_DEPTH / CHUNK_CELLS][REGION_WIDTH / CHUNK_CELLS];
 
-// Sima zaj 0 és FX_ONE között, wave mező hosszú hullámokkal.
-static int32_t noise(int x, int z, int wave)
+// Sima zaj 0 és FX_ONE között, wave mező hosszú hullámokkal. Beépítve a fordító az
+// állandó wave osztásait szorzásra cseréli: a DS-en lassú az osztás.
+static inline __attribute__((always_inline)) int32_t noise(int x, int z, int wave)
 {
     int gx = floor_div(x, wave), gz = floor_div(z, wave);
     int32_t tx = (x - gx * wave) * FX_ONE / wave, tz = (z - gz * wave) * FX_ONE / wave;
@@ -209,6 +212,37 @@ static int32_t noise(int x, int z, int wave)
     int32_t top = a + fx_mul(b - a, tx);
     int32_t bottom = c + fx_mul(d - c, tx);
     return top + fx_mul(bottom - top, tz);
+}
+
+// A noise(x + shift, z, 5) egy egész sorra, osztások nélkül. Induláskor mezőnként
+// kettő kell belőle, egyenként számolva a DS-en másodpercekig tartana.
+#define FINE 5
+static void noise_row(int16_t out[REGION_WIDTH], int shift, int z)
+{
+    int32_t smooth[FINE];
+    for (int i = 0; i < FINE; i++)
+    {
+        int32_t t = i * FX_ONE / FINE;
+        smooth[i] = fx_mul(fx_mul(t, t), 3 * FX_ONE - 2 * t);
+    }
+    int gx = shift / FINE, gz = z / FINE, part = shift % FINE;
+    int32_t tz = smooth[z % FINE];
+    int32_t a = hash(gx, gz) & 4095, c = hash(gx, gz + 1) & 4095;
+    int32_t b = hash(gx + 1, gz) & 4095, d = hash(gx + 1, gz + 1) & 4095;
+    for (int x = 0; x < REGION_WIDTH; x++)
+    {
+        int32_t top = a + fx_mul(b - a, smooth[part]);
+        int32_t bottom = c + fx_mul(d - c, smooth[part]);
+        out[x] = top + fx_mul(bottom - top, tz);
+        if (++part < FINE)
+            continue;
+        part = 0;
+        gx++;
+        a = b;
+        c = d;
+        b = hash(gx + 1, gz) & 4095;
+        d = hash(gx + 1, gz + 1) & 4095;
+    }
 }
 
 static bool is_still(int cx, int cz)
@@ -258,6 +292,9 @@ static void make_bend(void)
             int slow = d < 7 ? d : 7, fast = d < 4 ? d : 4;
             for (int axis = 0; axis < 2; axis++)
             {
+                bend[j][i][axis] = 0;
+                if (!d)
+                    continue;
                 int32_t n = (noise(x + axis * 5003, z + 911, 40) - FX_ONE / 2) * 2 * 11 / 7 * slow;
                 n += (noise(x + axis * 3001, z + 211, 16) - FX_ONE / 2) * 2 * 3 / 4 * fast;
                 n += (noise(x + axis * 7001 + 77, z, 9) - FX_ONE / 2) * 2 / 6 * fast;
@@ -282,13 +319,23 @@ static void bent(int x, int z, int *from_x, int *from_z)
 // A tó és a szárazföld határa rojtos.
 static bool coast(int x, int z)
 {
-    int a = floor_div(x, 8), b = floor_div(z, 8);
-    if (!strchr(z < FAR_SOUTH ? "nsfrdagh.ceomxSOQKMFWXYZN1267893#$&*=<" : "nfgdhcopsSkrRCjJKtuvVW",
-                piece_at(a, b)->letter))
+    static int last_a = -99, last_b, lakes; // Melyik szomszédja tó: nyugat, kelet, észak, dél
+    int a = x >> 3, b = z >> 3;
+    if (a != last_a || b != last_b)
+    {
+        last_a = a;
+        last_b = b;
+        lakes = 0;
+        if (strchr(z < FAR_SOUTH ? "nsfrdagh.ceomxSOQKMFWXYZN1267893#$&*=<" : "nfgdhcopsSkrRCjJKtuvVW",
+                   piece_at(a, b)->letter))
+            lakes = (piece_at(a - 1, b)->letter == 'l') | (piece_at(a + 1, b)->letter == 'l') << 1
+                    | (piece_at(a, b - 1)->letter == 'l') << 2 | (piece_at(a, b + 1)->letter == 'l') << 3;
+    }
+    if (!lakes)
         return false;
-    int edge = 1 + hash(x / 3, z / 3) % 3, dx = x - a * 8, dz = z - b * 8;
-    return (dx < edge && piece_at(a - 1, b)->letter == 'l') || (7 - dx < edge && piece_at(a + 1, b)->letter == 'l')
-           || (dz < edge && piece_at(a, b - 1)->letter == 'l') || (7 - dz < edge && piece_at(a, b + 1)->letter == 'l');
+    int edge = 1 + hash(x / 3, z / 3) % 3, dx = x & 7, dz = z & 7;
+    return (dx < edge && lakes & 1) || (7 - dx < edge && lakes & 2)
+           || (dz < edge && lakes & 4) || (7 - dz < edge && lakes & 8);
 }
 
 static bool dry(GroundId ground)
@@ -324,11 +371,24 @@ static void move_prop(int px, int pz, char letter)
     outdoor_prop[z][x] = prop;
 }
 
+static void (*loading)(int percent);
+
+void world_loading(void (*show)(int percent))
+{
+    loading = show;
+}
+
 static void bake(void)
 {
+    static int16_t fine[2][REGION_WIDTH];
     make_bend();
     memset(outdoor_prop, PROP_NONE, sizeof(outdoor_prop));
     for (int z = 0; z < OUTDOOR_DEPTH; z++)
+    {
+        if (loading && z % 32 == 0)
+            loading(z * 100 / OUTDOOR_DEPTH);
+        noise_row(fine[0], 1301, z);
+        noise_row(fine[1], 0, z + 1709);
         for (int x = 0; x < REGION_WIDTH; x++)
         {
             const Piece *piece;
@@ -341,17 +401,19 @@ static void bake(void)
             int sx, sz;
             bent(x, z, &sx, &sz);
             GroundId ground = coast(sx, sz) ? GROUND_WATER : drawn_ground(sx, sz);
-            piece = piece_at(floor_div(sx, 8), floor_div(sz, 8));
+            piece = piece_at(sx >> 3, sz >> 3);
             if (ground == piece->ground && dry(ground))
             {
                 // A tájak közti határ foltos, nem egyenes.
-                int a = sx + ((noise(x + 1301, z, 5) - FX_ONE / 2) * 9 >> 12), b = sz + ((noise(x, z + 1709, 5) - FX_ONE / 2) * 9 >> 12);
-                const Piece *near = piece_at(floor_div(a, 8), floor_div(b, 8));
-                if (!is_still(floor_div(a, 8), floor_div(b, 8)) && dry(near->ground) && near->letter != 'l')
+                int a = (sx + ((fine[0][x] - FX_ONE / 2) * 9 >> 12)) >> 3;
+                int b = (sz + ((fine[1][x] - FX_ONE / 2) * 9 >> 12)) >> 3;
+                const Piece *near = piece_at(a, b);
+                if (!is_still(a, b) && dry(near->ground) && near->letter != 'l')
                     ground = near->ground;
             }
             outdoor_ground[z][x] = ground;
         }
+    }
     for (int cz = 0; cz < OUTDOOR_DEPTH / 8; cz++)
         for (int cx = 0; cx < REGION_WIDTH / 8; cx++)
         {
