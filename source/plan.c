@@ -1,9 +1,11 @@
 #include "plan.h"
 
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "regions.h"
+#include "roads.h"
 
 typedef struct
 {
@@ -100,7 +102,12 @@ static const Piece *wild[GRID_D][GRID_W]; // NULL: az eredeti térképé
 static uint8_t zone_of[GRID_D][GRID_W];   // 1-től, 0: nincs
 static uint8_t site_of[GRID_D][GRID_W];   // PLAN_
 static uint8_t trails[GRID_D][GRID_W];    // Merre megy ösvény: É, K, D, Ny bit
+static uint8_t roads[GRID_D][GRID_W];     // A főutak, ugyanígy
 static uint8_t soil[GRID_D][GRID_W];      // A darab alaptalaja
+static uint8_t pools[GRID_D][GRID_W];     // Folyékony mezői
+static uint8_t kinds[GRID_D][GRID_W];     // DRY, RIVER, BURNING bitek
+static uint8_t rough[GRID_D][GRID_W];     // Dombosság
+enum { DRY = 1, RIVER = 2, BURNING = 4 };
 
 static uint8_t place_grid[PLAN_END / CHUNK_CELLS][PLAN_WIDTH / CHUNK_CELLS];
 
@@ -253,28 +260,6 @@ static bool plan_wanted(int cx, int cz)
     return false;
 }
 
-// A tó és a szárazföld határa rojtos.
-bool plan_coast(int x, int z)
-{
-    static int last_a = -99, last_b, lakes; // Melyik szomszédja tó: nyugat, kelet, észak, dél
-    int a = x >> 3, b = z >> 3;
-    if (a != last_a || b != last_b)
-    {
-        last_a = a;
-        last_b = b;
-        lakes = 0;
-        if (strchr(z < PLAN_FAR_SOUTH ? "nsfrdagh.ceomxSOQKMFWXYZN1267893#$&*=<" : "nfgdhcopsSkrRCjJKtuvVW",
-                   piece_at(a, b)->letter))
-            lakes = (piece_at(a - 1, b)->letter == 'l') | (piece_at(a + 1, b)->letter == 'l') << 1
-                    | (piece_at(a, b - 1)->letter == 'l') << 2 | (piece_at(a, b + 1)->letter == 'l') << 3;
-    }
-    if (!lakes)
-        return false;
-    int edge = 1 + plan_hash(x / 3, z / 3) % 3, dx = x & 7, dz = z & 7;
-    return (dx < edge && lakes & 1) || (7 - dx < edge && lakes & 2)
-           || (dz < edge && lakes & 4) || (7 - dz < edge && lakes & 8);
-}
-
 // --- Benépesítés -------------------------------------------------------------
 
 // Melyik földrészé a darab. Egy résztáj nem nyúlik át a szomszéd földrészre.
@@ -301,9 +286,15 @@ static char map_letter(int cx, int cz)
     return cx >= 0 && cz >= 0 && cx < map_columns && cz < MAP_ROWS ? map_rows[cz][cx] : 'l';
 }
 
+static bool sea(int cx, int cz);
+
 // Szabad vadon, amit a résztáj átrajzolhat.
 static bool generic(int cx, int cz)
 {
+    if (wild[cz][cx] && !roads[cz][cx] && !sea(cx, cz) && wild[cz][cx]->letter != 'w')
+        return !site_of[cz][cx];
+    if (wild[cz][cx])
+        return false;
     return !place_grid[cz][cx] && !(cx >= 40 && cz >= 41) && cx < 60
            && strchr(cz < 40 ? ".fgrFasdhOK1268#$&=()}HLR" : "fgdsSkrRjJK", map_letter(cx, cz));
 }
@@ -318,11 +309,122 @@ static bool has_gate(int cx, int cz)
 
 static bool roadlike(int cx, int cz)
 {
-    if ((unsigned)cx >= GRID_W || (unsigned)cz >= GRID_D || place_grid[cz][cx])
-        return false;
-    const Piece *piece = piece_at(cx, cz);
-    // Az út a darab négy szélének közepén lép ki.
-    return piece->rows[3][0] == 'p' || piece->rows[0][3] == 'p' || piece->rows[7][3] == 'p' || piece->rows[3][7] == 'p';
+    return (unsigned)cx < GRID_W && (unsigned)cz < GRID_D && !place_grid[cz][cx] && roads[cz][cx];
+}
+
+static bool sea(int cx, int cz)
+{
+    if ((unsigned)cx >= GRID_W || (unsigned)cz >= GRID_D)
+        return true;
+    return !place_grid[cz][cx] && strchr("l;z", piece_at(cx, cz)->letter ? piece_at(cx, cz)->letter : '.');
+}
+
+static bool paved(int x, int z)
+{
+    GroundId g = plan_ground(x, z);
+    return g == GROUND_PATH || g == GROUND_BRIDGE;
+}
+
+// A résztáj egyik darabja kerül ide.
+static void grow_wild(int cx, int cz)
+{
+    int land = land_of(cx, cz);
+    const char *letters = zones[zone_of[cz][cx] - 1].letters;
+    char letter = letters[plan_hash(cx, cz) % strlen(letters)];
+    wild[cz][cx] = letter == '^' ? &peak : letter == '~' ? &glade : by_letter[cz >= 40][letter & 127];
+    soil[cz][cx] = letter == '^' || letter == '~' ? land_soil(land, letter) : wild[cz][cx]->ground;
+}
+
+// A rajz útjaiból csak az összeköttetés marad, az utak helyén vadon nő.
+static void lay_roads(void)
+{
+    static uint8_t cost[GRID_D][GRID_W];
+    static const int8_t way[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+    memset(roads, 0, sizeof(roads));
+    for (int cz = 0; cz < GRID_D; cz++)
+        for (int cx = 0; cx < GRID_W; cx++)
+        {
+            const PlanBlock *block = plan_block(cx, cz);
+            char letter = piece_at(cx, cz)->letter;
+            bool deep = plan_deep(cx, cz), river = letter && !place_grid[cz][cx] && strchr("wb", letter) && cz < 40;
+            for (int k = 0; k < 4 && !deep; k++)
+            {
+                int a = cx + way[k][0], b = cz + way[k][1];
+                if (a < 0 || b < 0 || a >= GRID_W || b >= GRID_D || plan_deep(a, b) || (block && block == plan_block(a, b)))
+                    continue;
+                for (int i = 0; i < 8; i++)
+                {
+                    int x = cx * 8 + (k == 1 ? 7 : k == 3 ? 0 : i), z = cz * 8 + (k == 2 ? 7 : k == 0 ? 0 : i);
+                    if (paved(x, z) && paved(x + way[k][0], z + way[k][1]))
+                        roads[cz][cx] |= 1 << k;
+                }
+            }
+            int wet = 0;
+            for (int i = 0; i < 64; i++)
+                wet += plan_ground(cx * 8 + (i & 7), cz * 8 + (i >> 3)) == GROUND_WATER;
+            cost[cz][cx] = deep || block || site_of[cz][cx] || place_grid[cz][cx] ? ROAD_FRAME
+                           : river ? ROAD_RIVER | 4 : sea(cx, cz) || wet > 40 ? (roads[cz][cx] ? 1 : 30)
+                           : plan_wanted(cx, cz) ? 6 : 1 + piece_at(cx, cz)->hills / 2;
+        }
+    static uint8_t old[GRID_D][GRID_W];
+    memcpy(old, roads, sizeof(old));
+    roads_build(roads, (const uint8_t (*)[GRID_W])cost);
+    for (int cz = 0; cz < GRID_D; cz++)
+        for (int cx = 0; cx < GRID_W; cx++)
+        {
+            if (!old[cz][cx] || cost[cz][cx] == ROAD_FRAME)
+                continue;
+            if (cost[cz][cx] & ROAD_RIVER)
+                wild[cz][cx] = by_letter[0]['w'];
+            else if (cost[cz][cx] == 1 && plan_ground(cx * 8, cz * 8) == GROUND_WATER)
+                wild[cz][cx] = by_letter[0]['l']; // Híd volt a tengeren
+            else
+                grow_wild(cx, cz);
+        }
+}
+
+// Öblök és félszigetek: a rajz egyenes partjait nagy léptékben is megbontja.
+static void carve(void)
+{
+    static uint8_t change[GRID_D][GRID_W];
+    memset(change, 0, sizeof(change));
+    for (int cz = 1; cz < GRID_D - 1; cz++)
+        for (int cx = 0; cx < GRID_W - 1; cx++)
+        {
+            if (plan_deep(cx, cz) || place_grid[cz][cx] || site_of[cz][cx] || plan_wanted(cx, cz) || roads[cz][cx])
+                continue;
+            bool wet = sea(cx, cz);
+            int land = land_of(cx, cz), coast = 9, foreign = 9, busy = 9;
+            for (int z = cz - 3; z <= cz + 3; z++)
+                for (int x = cx - 3; x <= cx + 3; x++)
+                {
+                    int d = abs(x - cx) > abs(z - cz) ? abs(x - cx) : abs(z - cz);
+                    bool inside = (unsigned)x < GRID_W && (unsigned)z < GRID_D;
+                    if (sea(x, z) != wet && d < coast)
+                        coast = d;
+                    if (inside && !sea(x, z) && land_of(x, z) != land && d < foreign)
+                        foreign = d;
+                    if (inside && (roads[z][x] || place_grid[z][x] || site_of[z][x] || plan_wanted(x, z)) && d < busy)
+                        busy = d;
+                }
+            // Hullámos zaj öt darabnyi foltokkal
+            int gx = cx / 4, gz = cz / 4, fx = cx % 4, fz = cz % 4;
+            #define SPOT(a, b) ((int)(plan_hash(gx + (a) + 60, gz + (b) + 160) % 100))
+            int n = (SPOT(0, 0) * (4 - fx) * (4 - fz) + SPOT(1, 0) * fx * (4 - fz) + SPOT(0, 1) * (4 - fx) * fz + SPOT(1, 1) * fx * fz) / 16;
+            #undef SPOT
+            if (!wet && generic(cx, cz) && coast <= 3 && busy >= 1 && n > 47 + coast * 6)
+                change[cz][cx] = 1;
+            if (wet && coast <= 2 && foreign > 2 && cx > 0 && cx != 39 && cx != 40 && cx != 59 && cz != 20 && cz != 40 && n < 50 - coast * 7)
+                change[cz][cx] = 2;
+        }
+    for (int cz = 0; cz < GRID_D; cz++)
+        for (int cx = 0; cx < GRID_W; cx++)
+        {
+            if (change[cz][cx] == 1)
+                wild[cz][cx] = by_letter[0][land_of(cx, cz) == 11 ? 'z' : land_of(cx, cz) == 10 ? ';' : 'l'];
+            if (change[cz][cx] == 2 && zone_of[cz][cx])
+                grow_wild(cx, cz);
+        }
 }
 
 static bool passable(int cx, int cz)
@@ -334,7 +436,7 @@ static bool passable(int cx, int cz)
 }
 
 // Ösvény a helyszíntől a legközelebbi útig vagy ösvényig.
-static void lay_trail(int cx, int cz)
+static bool lay_trail(int cx, int cz)
 {
     static const int8_t way[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
     static uint8_t from[GRID_D][GRID_W];
@@ -357,7 +459,7 @@ static void lay_trail(int cx, int cz)
                 z -= way[k][1];
                 trails[z][x] |= 1 << k;
             }
-            return;
+            return true;
         }
         for (int k = 0; k < 4 && tail < 1200; k++)
         {
@@ -368,6 +470,7 @@ static void lay_trail(int cx, int cz)
             queue[tail++] = b * GRID_W + a;
         }
     }
+    return false;
 }
 
 // A helyszínnek egy szabad darab kell a résztájban. beside: út mellett legyen.
@@ -404,6 +507,7 @@ static void populate(void)
     memset(zone_of, 0, sizeof(zone_of));
     memset(site_of, 0, sizeof(site_of));
     memset(trails, 0, sizeof(trails));
+    memset(roads, 0, sizeof(roads));
     for (int cz = 0; cz < GRID_D; cz++)
         for (int cx = 0; cx < GRID_W; cx++)
         {
@@ -426,15 +530,14 @@ static void populate(void)
             }
             if (generic(cx, cz) && zone_of[cz][cx] && !has_gate(cx, cz))
             {
-                const char *letters = zones[zone_of[cz][cx] - 1].letters;
-                char letter = letters[plan_hash(cx, cz) % strlen(letters)];
-                wild[cz][cx] = letter == '^' ? &peak : letter == '~' ? &glade : by_letter[cz >= 40][letter & 127];
-                soil[cz][cx] = letter == '^' || letter == '~' ? land_soil(land, letter) : wild[cz][cx]->ground;
+                grow_wild(cx, cz);
             }
             else if (has_gate(cx, cz)
-                     || strchr(cz < 40 ? "CVEtukDGJPSUoN7ABI!/%,_\'c*x+5@?{y:" : "hcoptOCvuV+Xx", map_letter(cx, cz)))
+                     || strchr(cz < 40 ? "CVEtukDGJPSUoN7ABI!/%,_\'c*xq5@?{y:" : "hcoptOCvuV+Xx", map_letter(cx, cz)))
                 site_of[cz][cx] = PLAN_SITE;
         }
+    lay_roads();
+    carve();
     // Résztájanként fogadó, mobtanya, rom és egy csoda. Ahol szűk a hely, az utolsók elmaradnak.
     for (int i = 0; i < ZONE_COUNT; i++)
     {
@@ -448,8 +551,50 @@ static void populate(void)
     }
     for (int cz = 0; cz < GRID_D; cz++)
         for (int cx = 0; cx < GRID_W; cx++)
-            if (wild[cz][cx] >= sites && wild[cz][cx] < sites + SITE_COUNT)
-                lay_trail(cx, cz);
+            if (wild[cz][cx] >= sites && wild[cz][cx] < sites + SITE_COUNT && !lay_trail(cx, cz))
+            {
+                // Ahová nem vezethet ösvény, ott vadon marad.
+                site_of[cz][cx] = 0;
+                grow_wild(cx, cz);
+            }
+}
+
+// Miből áll a darab, a rajza alapján. A partot és a tavakat a land modul húzza meg.
+static void examine(void)
+{
+    for (int cz = 0; cz < GRID_D; cz++)
+        for (int cx = 0; cx < GRID_W; cx++)
+        {
+            int wet = 0, lava = 0, x = cx * 8, z = cz * 8, land = land_of(cx, cz);
+            for (int k = 0; k < 64; k++)
+            {
+                GroundId g = plan_ground(x + (k & 7), z + (k >> 3));
+                wet += g == GROUND_WATER || g == GROUND_BRIDGE;
+                lava += g == GROUND_LAVA;
+            }
+            bool river = !place_grid[cz][cx] && wet >= 16 && wet <= 40
+                         && ((plan_ground(x + 3, z) == GROUND_WATER && plan_ground(x, z) != GROUND_WATER && plan_ground(x + 7, z) != GROUND_WATER
+                              && plan_ground(x + 3, z + 7) == GROUND_WATER && plan_ground(x, z + 7) != GROUND_WATER));
+            bool dry = wet + lava <= 40;
+            kinds[cz][cx] = (dry ? DRY : 0) | (river ? RIVER : 0) | (lava > wet || land == 11 ? BURNING : 0);
+            pools[cz][cx] = dry && !river ? wet + lava : 0;
+            rough[cz][cx] = piece_at(cx, cz)->hills;
+            // A homokpart csak keskeny sáv: a talaja a földrészé.
+            char letter = piece_at(cx, cz)->letter;
+            if (!place_grid[cz][cx] && (letter == 'n' || !dry))
+                soil[cz][cx] = land_soil(land, 'n');
+            // Két résztáj közt hol hegylánc, hol nyílt átjárás van.
+            static const int8_t way[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+            for (int k = 0; k < 4 && dry && land < 12 && !place_grid[cz][cx]; k++)
+            {
+                int a = cx + way[k][0], b = cz + way[k][1];
+                if ((unsigned)a >= GRID_W || (unsigned)b >= GRID_D || !zone_of[b][a] || !zone_of[cz][cx] || zone_of[b][a] == zone_of[cz][cx])
+                    continue;
+                int one = zone_of[b][a], two = zone_of[cz][cx];
+                if (plan_hash(one * two, one + two) % 100 < 65)
+                    rough[cz][cx] = 6;
+            }
+        }
 }
 
 char plan_piece(int cx, int cz) { return piece_at(cx, cz)->letter; }
@@ -459,8 +604,14 @@ bool plan_place(int cx, int cz)
 }
 static bool in_grid(int cx, int cz) { return (unsigned)cx < GRID_W && (unsigned)cz < GRID_D; }
 GroundId plan_base(int cx, int cz) { return in_grid(cx, cz) ? soil[cz][cx] : piece_at(cx, cz)->ground; }
-int plan_hills(int cx, int cz) { return piece_at(cx, cz)->hills; }
+int plan_hills(int cx, int cz) { return in_grid(cx, cz) ? rough[cz][cx] : 0; }
+bool plan_deep(int cx, int cz) { return cx >= 60 || (cx >= 40 && cz >= 41); }
+bool plan_dry(int cx, int cz) { return in_grid(cx, cz) && kinds[cz][cx] & DRY; }
+bool plan_river(int cx, int cz) { return in_grid(cx, cz) && kinds[cz][cx] & RIVER; }
+bool plan_burning(int cx, int cz) { return in_grid(cx, cz) && kinds[cz][cx] & BURNING; }
+int plan_pools(int cx, int cz) { return in_grid(cx, cz) ? pools[cz][cx] : 0; }
 int plan_site(int cx, int cz) { return in_grid(cx, cz) ? site_of[cz][cx] : 0; }
+int plan_roads(int cx, int cz) { return in_grid(cx, cz) ? roads[cz][cx] : 0; }
 int plan_trails(int cx, int cz) { return in_grid(cx, cz) ? trails[cz][cx] : 0; }
 
 int plan_rise(int cx, int cz)
@@ -481,7 +632,7 @@ const char *plan_name(int x, int z)
 {
     int cx = x >> 3, cz = z >> 3;
     // A szabad vadonnak és az utaknak a résztáj a neve, a helyszínnek a sajátja.
-    if (in_grid(cx, cz) && zone_of[cz][cx] && !site_of[cz][cx] && (generic(cx, cz) || roadlike(cx, cz)))
+    if (in_grid(cx, cz) && zone_of[cz][cx] && !site_of[cz][cx] && (wild[cz][cx] || generic(cx, cz) || roadlike(cx, cz)))
         return zones[zone_of[cz][cx] - 1].name;
     return piece_at(cx, cz)->name;
 }
@@ -502,4 +653,5 @@ void plan_init(void)
             for (int x = places[i].x; x < places[i].x + places[i].w; x += CHUNK_CELLS)
                 place_grid[z / CHUNK_CELLS][x / CHUNK_CELLS] = i + 1;
     populate();
+    examine();
 }

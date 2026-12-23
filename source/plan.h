@@ -22,12 +22,15 @@ GroundId plan_ground(int x, int z);
 char plan_letter(int x, int z);
 PropId plan_prop_of(char letter);
 const char *plan_name(int x, int z);
-bool plan_coast(int x, int z);    // A tó rojtos széle
 char plan_piece(int cx, int cz);  // A 8x8-as darab betűje
 GroundId plan_base(int cx, int cz);
-int plan_hills(int cx, int cz);
+int plan_hills(int cx, int cz);   // 0-6
+bool plan_deep(int cx, int cz);   // Alvilág és Tengerfenék: barlang, a rajza marad
+bool plan_dry(int cx, int cz);    // Szárazföld. A folyós és a tavacskás darab is az.
+bool plan_river(int cx, int cz);
+int plan_pools(int cx, int cz);   // Ennyi mezője víz vagy láva a 64-ből, ha szárazföld
+bool plan_burning(int cx, int cz); // A tenger és a tavai lávából vannak
 bool plan_place(int cx, int cz);  // Egyetlen rajzból való hely
-
 
 // Kézi rajz, ami egyben, kétszeres méretben áll a világban. NULL: nincs ott.
 typedef struct { int16_t x, z, w, h; } PlanBlock;
@@ -37,6 +40,7 @@ const PlanBlock *plan_block(int cx, int cz);
 enum { PLAN_WILD, PLAN_SITE, PLAN_INN, PLAN_STRONGHOLD };
 int plan_site(int cx, int cz);
 int plan_rise(int cx, int cz);   // Ennyi mezővel emelkedik a táj fölé
+int plan_roads(int cx, int cz);  // Főút iránya, ugyanígy
 int plan_trails(int cx, int cz); // Ösvény iránya: É 1, K 2, D 4, Ny 8
 int plan_zone(int cx, int cz);   // Résztáj, 1-től. 0: nincs
 

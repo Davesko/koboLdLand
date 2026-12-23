@@ -140,6 +140,7 @@ void regions_init(void)
     for(int i=0;i<gate_count;i++)
         plan_gates[i]=(PlanSpot){drawn_gates[i].x,drawn_gates[i].z};
     plan_init();
+    land_init();
     for(int i=0;i<gate_count;i++) {
         real_gates[i]=drawn_gates[i];
         LAND_FIX(real_gates[i]);

@@ -1,8 +1,9 @@
 // A bejárható nagy világ a tervrajzból (plan) számolva, mezőnként, menet közben.
 //
-// A települések és a helyszínek kétszeres méretben állnak, köztük a táj négy és
-// félszeresére nyúlik: a vadon ugyanott van, ahol a térképen, csak hússzor akkora.
-// Semmit nem tárol, ugyanarra a mezőre mindig ugyanazt adja, minden gépen.
+// A rajz csak azt mondja meg, melyik táj merre van. A partok, a hegyláncok és a
+// tájhatárok sima mezőkből jönnek, az utak és a folyók görbék (ways). A települések
+// és a helyszínek kétszeres méretben állnak bennük. Ugyanarra a mezőre mindig
+// ugyanazt adja, minden gépen.
 
 #ifndef LAND_H
 #define LAND_H
@@ -16,6 +17,7 @@ typedef struct
     uint8_t ground, prop;
 } LandCell;
 
+void land_init(void); // A plan_init után
 LandCell land_cell(int x, int z);          // Csak kültér
 GroundId land_ground(int x, int z);
 // Egy mezősarok magassága. A hosszú lejtők, a hegyek és az utak völgyei.
