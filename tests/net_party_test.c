@@ -2,6 +2,7 @@
 #include "journal.h"
 #include "nodes.h"
 #include "net_party.h"
+#include "party_quest.h"
 #include "drop_table.h"
 #include "calling.h"
 #include "duties.h"
@@ -1114,6 +1115,47 @@ static void test_search(void)
     assert(journal_ready(j, LINE_VELVET));
 }
 
+// Közös küldetés: ami az egyiké, az a közeli társé is, ha ő is elvállalta.
+static void test_together(void)
+{
+    enum { VIA = 5 }; // Két példányban: keresős jelenet a levéltárban
+    memset(in, 0, sizeof(in));
+    begin(12);
+    uint16_t x, y;
+    drawn(52, 44, &x, &y);
+    for (int i = 0; i < 4; i++) join(i, CLASS_WARRIOR, ITEM_SWORD, x + i * 20, y);
+    in[3].x = x + 4000; // Messze jár
+    tick(4);
+    Journal *j[4];
+    for (int i = 0; i < 4; i++)
+    {
+        j[i] = &v->rewards[i].journal;
+        j[i]->stage[LINE_MAIN] = i == 2 ? VIA + 3 : VIA;
+        if (i != 2) journal_take(j[i], LINE_MAIN);
+    }
+    quest_solved(&party, 0, LINE_MAIN);
+    assert(journal_ready(j[0], LINE_MAIN) && journal_ready(j[1], LINE_MAIN));
+    assert(!journal_ready(j[3], LINE_MAIN) && !j[2]->count[LINE_MAIN]);
+    // A leadásért az is kap, aki már túl van rajta, de csak ha ott van.
+    int before[4];
+    for (int i = 0; i < 4; i++) before[i] = v->rewards[i].garas;
+    in[0].arg = 0;
+    press(0, CLAIM + LINE_MAIN);
+    assert(j[0]->stage[LINE_MAIN] == VIA + 1);
+    assert(v->rewards[0].garas > before[0] && v->rewards[2].garas > before[2]);
+    assert(v->rewards[1].garas == before[1] && v->rewards[3].garas == before[3]);
+    // A lemaradó többet tanul, amíg utol nem éri a többieket.
+    v->rewards[2].progress.level = 40;
+    assert(quest_behind(&party, 0) && !quest_behind(&party, 2));
+    // A döntést a leadás viszi magával, és a naplóban marad.
+    j[0]->stage[LINE_MAIN] = CH_NIGHT - 1;
+    journal_take(j[0], LINE_MAIN);
+    j[0]->count[LINE_MAIN] = 1;
+    in[0].arg = 1;
+    press(0, CLAIM + LINE_MAIN);
+    assert(j[0]->stage[LINE_MAIN] == CH_NIGHT && j[0]->choice == 1);
+}
+
 static void test_study(void)
 {
     memset(in, 0, sizeof(in));
@@ -1308,6 +1350,7 @@ int main(void)
     test_feats();
     test_search();
     test_study();
+    test_together();
     test_wire();
     // Kintről, tábor mellől belépve is megvan a szoba első hulláma.
     memset(in, 0, sizeof(in));

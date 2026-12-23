@@ -31,6 +31,7 @@
 #include "market.h"
 #include "minimap.h"
 #include "pets.h"
+#include "quest_share.h"
 #include "quest_work.h"
 #include "route.h"
 #include "stable.h"
@@ -548,6 +549,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         if(y>=132 && !hero->aloft && doors_here(hero->x,hero->z)) return PANEL_PASSAGE;
         const Npc *npc=town_near(hero->x>>12,hero->z>>12);
         if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
+        int shared=y>=132?quest_share_accept():-1;
+        if(shared>=0) { tracked=shared; panel_notice("Közösen csináljátok"); return PANEL_NONE; }
         if(y>=132) touch_tab(TAB_QUESTS);
         else
         {
@@ -1126,7 +1129,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         danger|=m->hp && fx_length(m->x*256-hero->x,m->y*256-hero->z)<FX(6);
     }
     const Npc *npc=town_near(hero->x>>12,hero->z>>12);
-    const char *hint;
+    const char *hint,*shared=NULL; // Amit a társam már elvállalt, az egy érintés
     static char line[64];
     const HostPacket *party=net_party();
     bool inside=dungeon(habitat(hero->x>>12,hero->z>>12));
@@ -1187,6 +1190,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         text=line;
     }
     else if((hint=quest_work_hint(hero)) && !notice_left) text=hint;
+    else if((hint=quest_share_hint()) && !notice_left) text=shared=hint;
     else if(((hint=drops_hint()) || (hint=craft_work_hint(hero))) && !notice_left) text=hint;
     else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (craft_gather.node>=0)
@@ -1197,7 +1201,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     else if (all || strcmp(text,drawn_text))
     {
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
-        if(sing_offered() || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
+        if(sing_offered() || shared || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
         // Átjárónál a szalag gomb: aranykeret jelzi, hogy meg lehet érinteni.
         if(gate && text==line && story_open(gate)) ui_outline(58,135,140,20,GOLD);
     }
