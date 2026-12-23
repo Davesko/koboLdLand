@@ -18,7 +18,7 @@ OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else BUILD
 os.makedirs(BUILD, exist_ok=True)
 os.makedirs(OUT, exist_ok=True)
 
-for name in ("atlas", "uisheet"):  # Amit a játéknál a grit készít
+for name in ("atlas", "uisheet", "casino_cards", "casino_signs"):  # Amit a játéknál a grit készít
     image = Image.open(os.path.join(ROOT, "graphics", name + ".png"))
     colors = (image.getpalette() + [0] * 768)[:768]
     entries = [colors[i] >> 3 | colors[i + 1] >> 3 << 5 | colors[i + 2] >> 3 << 10 for i in range(0, 768, 3)]
@@ -28,7 +28,7 @@ for name in ("atlas", "uisheet"):  # Amit a játéknál a grit készít
         f.write(f"static const unsigned char {name}Bitmap[] = {{{','.join(map(str, image.getdata()))}}};\n")
 
 SOURCES = "gfx kobold kobold_head grip weapons look gear paint loot content stats rng craft skills combat fx ui menu_style".split()
-SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry den events feats talents search quest_game quest_draw grades powers tame tame_data tavern tricks craft_net hall_gate nodes camps packs trial corpses sets drop_table bestiary maps ink maps_host lug stack calling duties pals pocket hall boss journal regions world camera world_draw landmarks wilds creature ground floor_draw live_draw hall_draw choice den_ui tavern_ui happen_ui flock town effects guide sing sing_draw hero beasts ride panel chart craft_panel craft_work tree_panel minimap route chest craft_game folk nameplate baked fauna flora drawing land plan shape ways roads rests signs slope wayhouse".split()
+SCREENS = [] if os.environ.get("CSAK_KOBOLD") else "arena_creator paint_ui bag market shops pets net_party wire carry den events feats talents search quest_game quest_draw grades powers tame tame_data tavern tricks craft_net hall_gate nodes camps packs trial corpses sets drop_table bestiary maps ink maps_host lug stack calling duties pals pocket hall boss journal regions world camera world_draw landmarks wilds creature ground floor_draw live_draw hall_draw choice den_ui tavern_ui list glide names casino casino_ui casino_felt casino_draw roulette blackjack poker slots happen_ui flock town effects guide sing sing_draw hero beasts ride panel chart craft_panel craft_work tree_panel minimap route chest craft_game folk nameplate baked fauna flora drawing land plan shape ways roads rests signs slope wayhouse".split()
 have = SOURCES + SCREENS
 program = os.path.join(BUILD, "preview")
 built = subprocess.run(

@@ -156,6 +156,7 @@ static void client(void)
     h.carry.potions = 1;
     h.carry.bond = 44;
     h.carry.journal.stage[LINE_MAIN] = 2;
+    net_purse(4321);
     net_character(h.name, &h.look, &h.equipment[0], &h.carry, 5);
     net_gear(h.equipment, false);
     net_art(PAINT_BODY, drawing(7));
@@ -187,6 +188,7 @@ static void client(void)
     }
     // Ha szabályosan elvész minden n., a rajz csak percek alatt ér át.
     assert((painted || lost_every <= 3) && lost && net_carry()->potions == 3 && party.view.rewards[local_slot].rarity == RARITY_RARE);
+    assert(net_chips() == 4321); // A zseton is átjött, és semmi nem veszett el belőle
 }
 
 int main(void)

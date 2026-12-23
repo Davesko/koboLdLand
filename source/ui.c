@@ -258,6 +258,13 @@ void ui_text_dots(const char *text, void (*dot)(int x, int y))
     }
 }
 
+int ui_glyph(const char **text, int *width)
+{
+    int glyph = next_glyph(text);
+    *width = glyph_width[glyph];
+    return glyph;
+}
+
 int ui_text_width(const char *text)
 {
     int width = 0;

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "blackjack.h"
+#include "casino_felt.h"
 #include "journal.h"
 #include "land.h"
 #include "net_party.h"
@@ -255,6 +256,20 @@ static void test_slots(void)
     assert(!c->slots[1].watch && !c->slots[2].machine && !c->chips[2]);
 }
 
+static void test_felt(void)
+{
+    // Minden tét a saját közepére bökve elérhető, és a képernyő gombjai fölött van.
+    for (int spot = 0; spot < SPOTS; spot++)
+    {
+        int x, y;
+        felt_place(spot, &x, &y);
+        assert(felt_at(x, y) == spot && x >= 0 && x < 256 && y > 18 && y < 112 && *felt_name(spot));
+    }
+    for (int y = 0; y < 192; y++)
+        for (int x = 0; x < 256; x++)
+            assert(felt_at(x, y) >= -1 && felt_at(x, y) < SPOTS);
+}
+
 static void test_wire(void)
 {
     start(2, 5);
@@ -283,6 +298,7 @@ int main(void)
     journal_init();
     test_bank();
     test_spots();
+    test_felt();
     test_roulette();
     test_blackjack();
     test_poker();

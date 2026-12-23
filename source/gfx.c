@@ -176,6 +176,7 @@ void gfx_screen_quad(int px, int py, int w, int h, int32_t depth, int u, int v, 
 }
 
 static int fullness;
+static bool staged;
 int gfx_fullness(void) { return fullness; }
 
 void gfx_end_frame(void)
@@ -189,7 +190,26 @@ void gfx_end_frame(void)
     corners = corners * 100 / 6144;
     sides = sides * 100 / 2048;
     fullness = corners > sides ? corners : sides;
-    glFlush(GL_WBUFFERING);
+    // A síkban minden egyforma messze van: ott a z dönt.
+    glFlush(staged ? GL_ZBUFFERING : GL_WBUFFERING);
+    staged = false;
+}
+
+void gfx_stage(void)
+{
+    staged = true;
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrthof32(0, FX(4), 0, FX(3), FX(-8), FX(8));
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    gfx_set_origin(0, 0, 0);
+    // Az origóból nézünk: közel van minden, egy doboz sem marad ki.
+    gfx_set_view(0, 0, 16384);
+    gfx_set_billboard(16384);
+    gfx_detail_all();
+    gfx_haze(0, 0);
+    gfx_set_light(31, 31, 31);
 }
 
 void gfx_atlas(void) { glBindTexture(0, texture); }

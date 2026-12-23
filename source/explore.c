@@ -48,6 +48,8 @@
 #include "route.h"
 #include "stable.h"
 #include "tavern_ui.h"
+#include "casino_draw.h"
+#include "casino_ui.h"
 #include "rests.h"
 #include "wayhouse.h"
 #include "signs.h"
@@ -200,6 +202,14 @@ static int talk(Hero *h,Input *input)
         input->pressed&=KEY_TOUCH;
         return -1;
     }
+    if(casino_shown())
+    {
+        casino_key(input);
+        quiet=true;
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+        return -1;
+    }
     if(choice_shown())
     {
         if(input->pressed&KEY_B) { choice_close(); panel_changed(); }
@@ -220,6 +230,12 @@ static int talk(Hero *h,Input *input)
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && tavern_offer(h))
     {
         tavern_open();
+        input->pressed&=~KEY_A;
+        quiet=true;
+    }
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && casino_offer(h))
+    {
+        casino_open(h);
         input->pressed&=~KEY_A;
         quiet=true;
     }
@@ -677,6 +693,7 @@ static void update(Input input)
     live_update(v);
     happen_update(v);
     tavern_update(h,v,local);
+    casino_update(v,local);
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;
     if(in_hall(h->z>>12)) maps_see(&v->live.grade);
@@ -872,6 +889,12 @@ static void draw(void)
 {
     Hero *h=&heroes[local];
     gfx_begin_frame();
+    if(scene==PLAY && casino_stage())
+    {
+        casino_draw_stage(heroes,net_party(),local,frame);
+        gfx_end_frame();
+        return;
+    }
     gfx_set_origin(h->x,h->y,h->z);
     Camera shaken=camera;
     bool painting=scene==PLAY && paint_ui_shown();
@@ -1158,6 +1181,7 @@ void explore_run(void)
     boot_step("A világ felépítése");
     world_init();
     world_draw_init();
+    casino_draw_init();
     nodes_init();
     journal_init();
     town_init();

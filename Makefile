@@ -304,7 +304,7 @@ test:
 	$(V)./build/slots_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/casino_test tests/casino_test.c source/wire.c $(PARTY_C)
+		-o build/casino_test tests/casino_test.c source/casino_felt.c source/wire.c $(PARTY_C)
 	$(V)./build/casino_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \

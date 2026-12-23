@@ -260,13 +260,11 @@ static void olympus_look(SlotGame *g)
 
 // --- Csatornabanda ---------------------------------------------------------------
 
-#define FUEL 6
-
 static void part(SlotGame *g, int what)
 {
     static const uint16_t coins[] = { 100, 100, 200, 200, 300, 500, 1000, 2500 };
     g->power = what;
-    if (g->meter < FUEL)
+    if (g->meter < SLOT_FUEL)
         g->meter++;
     switch (what)
     {
@@ -352,7 +350,7 @@ static void rats_look(SlotGame *g)
     {
         if (stones)
             gain(g, stones * pays[g->level[g->color - 1]] * g->mult);
-        if (stones >= 5 && g->meter < FUEL)
+        if (stones >= 5 && g->meter < SLOT_FUEL)
             g->meter++;
         for (int c = 0; c < SLOT_CELLS; c++)
             if (g->mark[c] == 2)

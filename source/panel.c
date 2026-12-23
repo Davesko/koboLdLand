@@ -34,6 +34,7 @@
 #include "quest_work.h"
 #include "route.h"
 #include "stable.h"
+#include "casino_ui.h"
 #include "tavern_ui.h"
 #include "wayhouse.h"
 #include "story.h"
@@ -177,7 +178,7 @@ void panel_locked(int x,int z,int need)
 
 void panel_world(void)
 {
-    if(craft_panel_busy() || town_talking() || market_shown() || choice_shown() || tavern_shown() || chest_shown) return;
+    if(craft_panel_busy() || town_talking() || market_shown() || choice_shown() || tavern_shown() || casino_shown() || chest_shown) return;
     if(active_tab>=0) panel_close();
     if(!chart_world()) panel_close();
     changed=true;
@@ -206,7 +207,7 @@ bool panel_talk(const Npc *npc)
 bool panel_close(void)
 {
     if (sing_close()) { changed=true; return true; }
-    if (tavern_close() || choice_close() || hall_gate_close() || guide_close() || market_close()) { changed=true; return true; }
+    if (tavern_close() || casino_close() || choice_close() || hall_gate_close() || guide_close() || market_close()) { changed=true; return true; }
     if (chest_shown) { chest_shown=false; changed=true; return true; }
     if (town_close()) { changed=true; return true; }
     if (chart_close()) { changed=true; return true; }
@@ -400,6 +401,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     {
         sing_close();
         tavern_close();
+        casino_close();
         choice_close();
         market_close();
         hall_gate_close();
@@ -416,6 +418,11 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     if (tavern_shown())
     {
         tavern_touch(x, y);
+        return PANEL_NONE;
+    }
+    if (casino_shown())
+    {
+        casino_touch(x, y);
         return PANEL_NONE;
     }
     if (choice_shown())
@@ -1147,6 +1154,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
         else if(tavern_hint(hero)) text=tavern_hint(hero);
+        else if(casino_hint(hero)) text=casino_hint(hero);
         else if(wayhouse_hint(hero)) text=wayhouse_hint(hero);
         else if(den_hint(hero)) text=den_hint(hero);
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
@@ -1505,6 +1513,10 @@ void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw)
     else if(tavern_shown())
     {
         if(all || clock_frames&1) tavern_draw();
+    }
+    else if(casino_shown())
+    {
+        if(all || clock_frames%3==0) casino_draw();
     }
     else if(choice_shown())
     {

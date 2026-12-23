@@ -11,7 +11,7 @@
 
 extern uint16_t casino_day; // Melyik napon kaptam ingyenzsetont
 
-void casino_update(const Hero *hero, const HostPacket *view, int local); // Képkockánként
+void casino_update(const HostPacket *view, int local); // Képkockánként
 bool casino_offer(const Hero *hero); // Asztal, gép vagy pénztár mellett állok
 void casino_open(const Hero *hero);
 bool casino_shown(void);
@@ -24,6 +24,7 @@ void casino_draw(void);
 // A felső képernyőnek: mit mutasson.
 enum { STAGE_NONE, STAGE_WHEEL, STAGE_BLACKJACK, STAGE_POKER, STAGE_SLOT };
 int casino_stage(void);
+int casino_age(void); // Mióta tart az asztal mostani szakasza, képkockában
 const SlotGame *casino_slot(int *t, int *frames, int *owner); // A nézett gép állása: a lépés ideje és hossza
 uint32_t casino_slot_win(void); // Eddig ennyi zsetont hozott nekem ez a kör
 

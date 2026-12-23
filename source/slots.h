@@ -33,6 +33,7 @@ enum
     SYM_PART = 7,  // + PART_
     SYM_HIGH = 2,  // Csikkonomikon: négy drága, utána négy olcsó
 };
+#define SLOT_FUEL 6   // Csatornabanda: ennyi benzin fér bele
 #define BOOK_FULL 60 // Csikkonomikon: ennyi töltés nyitja a bónuszt
 enum { GOD_STORM, GOD_BEER, GOD_BUTT, GODS };
 enum { PART_BLOB, PART_SILO, PART_CAR, PART_COIN, PART_MULT, PART_BOOST, PART_BONUS, PARTS };
