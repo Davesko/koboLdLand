@@ -91,7 +91,7 @@ static void snapshot(const Hero *h)
     memcpy(now.bag, h->bag, sizeof(now.bag));
 }
 
-static void write(void)
+static void write_out(void)
 {
     now.x = safe_x;
     now.z = safe_z;
@@ -126,7 +126,7 @@ void autosave_tick(const Hero *h)
     waiting = memcmp(&now, &last, sizeof(now)) ? waiting + 1 : 0;
     if ((waiting > 1 && since >= REST)
         || ((safe_x != last.x || safe_z != last.z) && since >= WALK_REST))
-        write();
+        write_out();
 }
 
 void autosave_now(const Hero *h)
@@ -135,7 +135,7 @@ void autosave_now(const Hero *h)
         return;
     find_safe(h);
     snapshot(h);
-    write();
+    write_out();
 }
 
 void autosave_draw(void)
