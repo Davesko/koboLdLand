@@ -6,9 +6,11 @@
 #include "bestiary.h"
 #include "calling.h"
 #include "effects.h"
+#include "feed.h"
 #include "maps.h"
 #include "net_party.h"
 #include "packs.h"
+#include "jobs_ui.h"
 #include "panel.h"
 #include "pocket.h"
 #include "regions.h"
@@ -91,7 +93,7 @@ static bool enemy_near(const Hero *h, int32_t range)
 {
     const HostPacket *v = net_party();
     for (int i = 0; i < MOB_COUNT; i++)
-        if (v->mobs[i].hp && fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z) < range)
+        if (v->mobs[i].hp && !mafia_peace(&v->live.mafia, i) && fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z) < range)
             return true;
     return false;
 }
@@ -118,6 +120,7 @@ static void next_round(bool hit)
         net_craft_action(SKIN, craft_gather.node - GATHER_CORPSE, craft_gather.hits * 3 | craft_gather.serial << 2);
     else
         net_craft_action(GATHER, craft_gather.node & 255, craft_gather.hits | craft_gather.node >> 8 << 2);
+    feed_from(craft_gather.node >= GATHER_CORPSE ? "Nyúzás" : "Gyűjtés");
     craft_gather.node = -1;
 }
 
@@ -162,7 +165,7 @@ bool craft_work_input(const Hero *h, Input *input)
             input->pressed &= ~KEY_A;
             return true;
         }
-        if (node < 0)
+        if (node < 0 || net_craft_busy()) // Az előző kérés még úton van: az ürítheti ki épp ezt
             return false;
         if (node_at(node)->group == GROUP_CHEST)
         {
@@ -172,6 +175,7 @@ bool craft_work_input(const Hero *h, Input *input)
             effects_burst(x, world_height(x, z) + FX(0.6), z, RGB15(31, 25, 6));
             sfx_play(SFX_READY, 0);
             tell("Kincs! Nézd meg a táskád");
+            feed_from("Láda");
             input->held &= ~KEY_A;
             input->pressed &= ~KEY_A;
             return true;
@@ -213,7 +217,9 @@ static void take_map(int n)
 {
     if (n & MAP_DONE)
         maps_done();
-    if (maps_add(n & (MAP_DONE - 1), rng_next(&craft_rng) >> 8, hall_open))
+    bool fits = maps_add(n & (MAP_DONE - 1), rng_next(&craft_rng) >> 8, hall_open);
+    feed_add(fits ? "Kincses térkép" : "Tele a térképtok", fits, fits ? OVER_GOLD : OVER_RED);
+    if (fits)
         snprintf(message, sizeof(message), "Kincses térkép, %d. szint. Menü: Térképek", n & (MAP_DONE - 1));
     else
         snprintf(message, sizeof(message), "Tele a térképtok, ez nem kellett");
@@ -255,6 +261,7 @@ static void receive(const CraftSeat *seat)
             duty_note(&craft_mine, DUTY_KILL, mob_base(haul.n), 1);
             calling_note(my_class(), CALLING_KILL, mob_base(haul.n));
             write_book(haul.n);
+            jobs_ui_kill(haul.n);
             panel_changed();
             continue;
         }
@@ -264,7 +271,11 @@ static void receive(const CraftSeat *seat)
             continue;
         }
         if (junk)
-            snprintf(message, sizeof(message), pocket_add(haul.kind - JUNK_BASE, haul.n) ? "+ %s" : "Tele a zseb: %s", name);
+        {
+            int n = pocket_add(haul.kind - JUNK_BASE, haul.n);
+            snprintf(message, sizeof(message), n ? "+ %s" : "Tele a zseb: %s", name);
+            n ? feed_add(name, n, OVER_PAPER) : feed_full(name);
+        }
         else if (haul.kind >= HAUL_NOTHING)
             snprintf(message, sizeof(message), haul.kind == HAUL_GONE ? "Más elvitte előled" : "Nem értesz hozzá, elrontottad");
         else if (!haul.n)
@@ -274,6 +285,7 @@ static void receive(const CraftSeat *seat)
             int n = craft_add(&craft_mine, haul.kind, haul.n);
             duty_note(&craft_mine, DUTY_GATHER, haul.kind, haul.n);
             snprintf(message, sizeof(message), n ? "+%d %s" : "Tele van: %d %s", n ? n : STACK_MAX, name);
+            n ? feed_add(name, n, OVER_GREEN) : feed_full(name);
             sfx_play(SFX_READY, 0);
         }
         panel_notice(message);

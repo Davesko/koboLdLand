@@ -7,7 +7,9 @@
 #include "choice.h"
 #include "craft.h"
 #include "effects.h"
+#include "errands.h"
 #include "gfx.h"
+#include "jobs_ui.h"
 #include "land.h"
 #include "market.h"
 #include "nameplate.h"
@@ -28,7 +30,7 @@
 #define SPEED  FX(0.38) // Képkockánként. A gyalogos ötszöröse, a táj még épp betöltődik.
 #define CRUISE FX(9)
 
-enum { ROW_REST = 1, ROW_DRINK, ROW_SHOP, ROW_FLY };
+enum { ROW_REST = 1, ROW_DRINK, ROW_SHOP, ROW_WORK, ROW_FLY };
 
 static bool flying;
 static int goal, pace;
@@ -69,6 +71,11 @@ static void pick(Hero *hero, int id)
     {
         choice_close();
         market_open(shop_of(rest_at(at), at));
+        return;
+    }
+    if (id == ROW_WORK)
+    {
+        jobs_ui_offer(hero);
         return;
     }
     if (net_craft_busy())
@@ -114,22 +121,31 @@ void wayhouse_open(Hero *hero)
     snprintf(side, sizeof(side), "%d garas", DRINK_PRICE);
     choice_row(ROW_DRINK, "Gyógyital", side, "Legfeljebb kilenc fér a zsebedbe.",
                me->garas >= DRINK_PRICE && me->potions < DRINK_MAX);
+    choice_row(ROW_WORK, errand_mine.theme ? "A megbízásom" : "Kinek mi baja?", "megbízás",
+               errand_mine.theme ? errand_title(&errand_mine) : "Mindig sír itt valaki. Fizet is.", true);
     if (r->town < 0)
     {
         choice_row(ROW_SHOP, "Mutasd az árut", "bolt", "Ami az úton lepottyant a szekerekről.", true);
         return;
     }
-    for (int i = 0; i < rest_count(); i++)
+    // Előbb a saját földrész, utána a tengeren túliak.
+    static const char *const lands[4] = { "A szigetek", "Nyugat", "Kelet", "Észak" };
+    int home = continent(r->x, r->z);
+    for (int k = 0; k < 2 * rest_count(); k++)
     {
+        int i = k % rest_count();
         const Rest *to = rest_at(i);
-        if (!rest_linked(at, i))
+        int land = continent(to->x, to->z);
+        if (!rest_linked(at, i) || (land != home) != (k >= rest_count()))
             continue;
         const Settlement *s = &settlements[to->town];
         bool found = rest_found >> to->town & 1, free = story_may_enter(to->x, to->z), rich = me->garas >= rest_fare(at, i);
         snprintf(side, sizeof(side), "%d garas", rest_fare(at, i));
+        char hint[72];
+        snprintf(hint, sizeof(hint), land == home ? "Felszállás most. A madár tudja az utat." : "%s, a tengeren túl. Hosszú út lesz.", lands[land & 3]);
         choice_row(ROW_FLY + i, found ? s->name : "Ismeretlen hely", found ? side : "",
                    !found ? "Előbb jussál el oda a saját lábadon." : !free ? "Oda még nem enged a történet."
-                   : rich ? "Felszállás most. A madár tudja az utat." : "Ennyi garasod nincs.",
+                   : rich ? hint : "Ennyi garasod nincs.",
                    found && free && rich);
     }
 }
@@ -156,7 +172,7 @@ int wayhouse_fly(Hero *hero)
         return goal;
     }
     int16_t yaw = fx_heading(dx, dz);
-    hero->yaw += (int16_t)(yaw - hero->yaw) / 12;
+    hero->yaw += fx_turn(hero->yaw, yaw) / 12;
     hero->x += fx_mul(sinLerp(yaw), pace);
     hero->z += fx_mul(cosLerp(yaw), pace);
     // A hegyeket idejében látja, és föléjük emelkedik.
@@ -170,9 +186,9 @@ int wayhouse_fly(Hero *hero)
     int32_t height = far < FX(30) ? CRUISE * (far >> 8) / (FX(30) >> 8) + FX(1) : CRUISE;
     int32_t step = (top + height - hero->y) / 40;
     hero->y += fx_clamp(step, -FX(0.16), FX(0.2));
-    int32_t low = world_height(hero->x, hero->z) + FX(1);
+    int32_t low = world_rough(hero->x, hero->z) + FX(1);
     if (hero->y < low)
-        hero->y = low;
+        hero->y += (low - hero->y + 5) / 6;
     hero->vy = 0;
     hero->gallop = pace;
     hero->pose.riding = true;

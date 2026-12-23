@@ -9,6 +9,7 @@
 #include "baked.h"
 #include "craft.h"
 #include "land.h"
+#include "mafia.h"
 #include "packs.h"
 #include "shape.h"
 #include "world.h"
@@ -226,6 +227,18 @@ static void settle(int x, int z, uint32_t r, bool calm)
 {
     Camp c = { .x = x, .z = z, .area = habitat(x, z) };
     int total = 0, slot = 0;
+    int px, pz, lord, few, most;
+    land_to_layout(x, z, &px, &pz);
+    // A résztáj ura: a veszélyes táborok nagyobb fele az övé.
+    if (!calm && !indoor(z) && !plan_block(px >> 3, pz >> 3) && scramble(r + 7) % 100 < 58
+        && plan_zone_lord(plan_zone(px >> 3, pz >> 3), &lord, &few, &most))
+    {
+        c.kind = lord;
+        c.count = few + (r >> 12) % (most - few + 1);
+        c.level = region_level(c.area, x, z);
+        add_camp(c);
+        return;
+    }
     #define FITS(p) (mob_peaceful((p)->kind) == calm)
     for (int i = 0; region_pack(c.area, i); i++)
         total += FITS(region_pack(c.area, i)) ? region_pack(c.area, i)->weight : 0;
@@ -372,6 +385,176 @@ static void find_camps(void)
         }
 }
 
+// --- A maffiák útjai ----------------------------------------------------------
+
+#define LANE 2 // A keresés rácsa mezőben
+enum { LANES_W = REGION_WIDTH / LANE, LANES_D = OUTDOOR_DEPTH / LANE, ROUTE_POINTS = 6000, FAR = 1 << 30 };
+static GangRoute routes[GANGS];
+static GangPoint route_points[ROUTE_POINTS];
+static int route_total, point_total;
+// 0: még nem tudjuk, 1: út, 2: járható, -1: nem. Tömbönként számoljuk ki: a táj darabjai
+// kis tárban várnak, és az útkeresés összevissza kérdez.
+static int8_t footing[OUTDOOR_DEPTH][REGION_WIDTH];
+static int lane_cost[LANES_D][LANES_W];
+static int8_t lane_from[LANES_D][LANES_W];
+static const int8_t ways[8][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } };
+
+// Mint a steepness, de a már kiszámolt darabokból.
+static bool gentle(int x, int z)
+{
+    int32_t wx = x * FX_ONE, wz = z * FX_ONE, h = world_rough(wx, wz);
+    return fx_length(h - world_rough(wx + FX(2), wz), h - world_rough(wx, wz + FX(2))) / 2 < FX(0.9);
+}
+
+static int tread(int x, int z)
+{
+    enum { TILE = 32, AROUND = 5, SIDE = TILE + 2 * AROUND };
+    static LandCell cells[SIDE][SIDE];
+    if (x < 8 || z < 8 || x >= REGION_WIDTH - 8 || z >= OUTDOOR_DEPTH - 8)
+        return -1;
+    if (footing[z][x])
+        return footing[z][x];
+    int left = x / TILE * TILE, top = z / TILE * TILE;
+    for (int b = 0; b < SIDE; b++)
+        for (int a = 0; a < SIDE; a++)
+            cells[b][a] = land_cell(fx_clamp(left + a - AROUND, 0, REGION_WIDTH - 1), fx_clamp(top + b - AROUND, 0, OUTDOOR_DEPTH - 1));
+    for (int b = 0; b < TILE; b++)
+        for (int a = 0; a < TILE; a++)
+        {
+            GroundId g = cells[b + AROUND][a + AROUND].ground;
+            bool paved = g == GROUND_PATH || g == GROUND_BRIDGE, good = g != GROUND_WATER && g != GROUND_LAVA;
+            for (int k = 0; k < (2 * AROUND + 1) * (2 * AROUND + 1) && good; k++)
+            {
+                int i = k % (2 * AROUND + 1), j = k / (2 * AROUND + 1);
+                good = !world_blocks(cells[b + j][a + i].prop, AROUND - i, AROUND - j);
+            }
+            good = good && (paved || gentle(left + a, top + b));
+            footing[top + b][left + a] = !good ? -1 : paved ? 1 : 2;
+        }
+    return footing[z][x];
+}
+
+static bool walkable(int x, int z) { return tread(x, z) > 0; }
+static int lane(int a, int b) { return tread(a * LANE, b * LANE); }
+
+// Egyenesen át lehet-e menni rajta. A két lépés közti sarkokat is nézi.
+static bool clear_line(GangPoint a, GangPoint b)
+{
+    int dx = b.x - a.x, dz = b.z - a.z, n = abs(dx) > abs(dz) ? abs(dx) : abs(dz), px = a.x, pz = a.z;
+    for (int i = 1; i <= n; i++)
+    {
+        int x = a.x + dx * i / n, z = a.z + dz * i / n;
+        if (!walkable(x, z) || !walkable(x, pz) || !walkable(px, z))
+            return false;
+        px = x;
+        pz = z;
+    }
+    return n < 60;
+}
+
+// A legolcsóbb út két település közt, az utakat kedvelve. A távolságok kicsik, ezért
+// elég a körbeforgó vödörsor.
+static void add_route(int family, int from, int to)
+{
+    enum { BUCKETS = 32, ROOM = 1 << 20 };
+    static int pile[BUCKETS][ROOM], size[BUCKETS];
+    static GangPoint raw[LANES_W * 4];
+    const Rest *a = NULL, *b = NULL;
+    for (int i = 0; i < rest_total; i++)
+    {
+        a = rests[i].town == from ? &rests[i] : a;
+        b = rests[i].town == to ? &rests[i] : b;
+    }
+    memset(size, 0, sizeof(size));
+    for (int z = 0; z < LANES_D; z++)
+        for (int x = 0; x < LANES_W; x++)
+            lane_cost[z][x] = FAR;
+    // A fogadós mellől indulnak, nem a hátán át.
+    int sx = a->x / LANE, sz = a->z / LANE + 2, ex = b->x / LANE, ez = b->z / LANE + 2, left = 1;
+    // Nagy kerülőre nem mennek: a keresés a két végpont közti oválisban marad.
+    int span = fx_length(ex - sx, ez - sz) * 5 / 4 + 50;
+    lane_cost[sz][sx] = 0;
+    pile[0][size[0]++] = sz * LANES_W + sx;
+    for (int cost = 0; left && lane_cost[ez][ex] == FAR; cost++)
+    {
+        int k = cost % BUCKETS;
+        for (int i = 0; i < size[k]; i++)
+        {
+            int z = pile[k][i] / LANES_W, x = pile[k][i] % LANES_W;
+            left--;
+            if (lane_cost[z][x] != cost)
+                continue;
+            for (int w = 0; w < 8; w++)
+            {
+                int nx = x + ways[w][0], nz = z + ways[w][1], kind = lane(nx, nz);
+                if (kind < 0 || fx_length(nx - sx, nz - sz) + fx_length(nx - ex, nz - ez) > span || !clear_line((GangPoint){ x * LANE, z * LANE }, (GangPoint){ nx * LANE, nz * LANE }))
+                    continue;
+                int next = cost + (kind == 1 ? 2 : 5) * (w < 4 ? 2 : 3);
+                if (next >= lane_cost[nz][nx])
+                    continue;
+                lane_cost[nz][nx] = next;
+                lane_from[nz][nx] = w;
+                if (size[next % BUCKETS] == ROOM)
+                {
+                    fprintf(stderr, "Kicsi a vödör az útkereséshez\n");
+                    exit(1);
+                }
+                pile[next % BUCKETS][size[next % BUCKETS]++] = nz * LANES_W + nx;
+                left++;
+            }
+        }
+        size[k] = 0;
+    }
+    if (lane_cost[ez][ex] == FAR)
+    {
+        fprintf(stderr, "Nincs út a bandának: %s - %s\n", settlements[from].name, settlements[to].name);
+        exit(1);
+    }
+    int n = 0;
+    for (int x = ex, z = ez;;)
+    {
+        raw[n++] = (GangPoint){ x * LANE, z * LANE };
+        if ((x == sx && z == sz) || n == LANES_W * 4)
+            break;
+        int w = lane_from[z][x];
+        x -= ways[w][0];
+        z -= ways[w][1];
+    }
+    // Csak a fordulók maradnak: ameddig egyenesen el lehet látni, addig egy szakasz.
+    GangRoute *r = &routes[route_total++];
+    *r = (GangRoute){ .first = point_total, .family = family };
+    int length = 0;
+    for (int i = 0; i < n;)
+    {
+        if (point_total == ROUTE_POINTS)
+        {
+            fprintf(stderr, "Betelt az útpontok tömbje\n");
+            exit(1);
+        }
+        route_points[point_total++] = raw[i];
+        int k = i + 1;
+        while (k + 1 < n && clear_line(raw[i], raw[k + 1]))
+            k++;
+        if (k < n)
+            length += fx_length((raw[k].x - raw[i].x) * 4, (raw[k].z - raw[i].z) * 4);
+        i = k;
+    }
+    r->count = point_total - r->first;
+    r->length = length;
+}
+
+static void find_routes(void)
+{
+    // Család és a két végpont, a regions.c településeinek sorszámával.
+    static const uint8_t ends[GANGS][3] = {
+        { FAMILY_HAND, 15, 0 }, { FAMILY_HAND, 1, 5 }, { FAMILY_HAND, 2, 3 }, { FAMILY_HAND, 7, 8 },
+        { FAMILY_SPOON, 15, 4 }, { FAMILY_SPOON, 5, 12 }, { FAMILY_SPOON, 3, 6 }, { FAMILY_SPOON, 9, 10 },
+        { FAMILY_SOCK, 15, 11 }, { FAMILY_SOCK, 1, 12 }, { FAMILY_SOCK, 8, 7 }, { FAMILY_SOCK, 0, 4 },
+    };
+    for (int i = 0; i < GANGS; i++)
+        add_route(ends[i][0], ends[i][1], ends[i][2]);
+}
+
 // --- Lelőhelyek --------------------------------------------------------------
 
 static int tier_of(int x, int z)
@@ -508,12 +691,14 @@ int main(int argc, char **argv)
     find_camps();
     find_nodes();
     draw_globe();
+    find_routes();
     qsort(nodes, node_total, sizeof(Node), by_node);
     qsort(camps, camp_total, sizeof(Camp), by_camp);
     out.magic = BAKED_MAGIC;
     out.node_count = node_total;
     out.camp_count = camp_total;
     out.rest_count = rest_total;
+    out.route_count = route_total;
     for (int b = 0, n = 0, c = 0; b <= BLOCKS; b++)
     {
         out.node_first[b] = n;
@@ -532,7 +717,9 @@ int main(int argc, char **argv)
     fwrite(nodes, sizeof(Node), (node_total + 1) & ~1, f);
     fwrite(camps, sizeof(Camp), camp_total, f);
     fwrite(rests, sizeof(Rest), rest_total, f);
+    fwrite(routes, sizeof(GangRoute), route_total, f);
+    fwrite(route_points, sizeof(GangPoint), point_total, f);
     fclose(f);
-    printf("%d lelőhely, %d tábor, %d pihenőhely\n", node_total, camp_total, rest_total);
+    printf("%d lelőhely, %d tábor, %d pihenőhely, %d útpont\n", node_total, camp_total, rest_total, point_total);
     return 0;
 }

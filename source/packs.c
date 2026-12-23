@@ -87,7 +87,7 @@ static const struct
     [ABYSS] = { "Tengerfenék", 18, 26, MOB_VAKSI, 568, 88, 90,
                 { { MOB_ANGLER, 1, 1, 4 }, { MOB_REEF_CRAB, 2, 3, 3 }, { MOB_SHARK, 1, 1, 3 },
                   { MOB_SNAKE, 1, 2, 2 }, { MOB_TEAPOT, 1, 2, 1 }, { MOB_MIMIC, 1, 1, 1 },
-                  { MOB_FISH, 4, 5, 5 }, { MOB_TURTLE, 1, 2, 2 } } },
+                  { MOB_FISH, 4, 5, 5 }, { MOB_TURTLE, 1, 2, 2 }, { MOB_JELLY, 2, 3, 3 } } },
     [HARTWOOD] = { "Szarvasliget", 10, 14, MOB_AGOSTON, 104, 162, 24,
                 { { MOB_HART, 1, 2, 4 }, { MOB_LANTERN, 2, 3, 3 }, { MOB_BEAR, 1, 1, 2 },
                   { MOB_OWL, 1, 2, 2 }, { MOB_SPIDER, 1, 2, 2 }, { MOB_GNOME, 2, 3, 1 },
@@ -174,6 +174,24 @@ int mob_habits(int kind)
         case MOB_SNOWMAN: return MOB_FROST;
         case MOB_CACTUS: return MOB_SCARAB;
         case MOB_GNOME: case MOB_MUMMY: return MOB_BONES;
+        case MOB_BADGER: case MOB_OTTER: case MOB_SQUIRREL: case MOB_LIGHTER: return MOB_GOOSE;
+        case MOB_FROG: case MOB_LEECH: return MOB_SLIME;
+        case MOB_IBEX: case MOB_MOOSE: case MOB_YAK: case MOB_RHINO: return MOB_HART;
+        case MOB_SCRAP: case MOB_HEDGEHOG: case MOB_GARGOYLE: case MOB_SHARD: return MOB_SCARAB;
+        case MOB_SCARECROW: case MOB_KEG: return MOB_STUMP;
+        case MOB_SOOT: case MOB_CANDLE: case MOB_SKULL: return MOB_WISP;
+        case MOB_PHOENIX: return MOB_THUNDERBIRD;
+        case MOB_SALAMANDER: return MOB_EMBER;
+        case MOB_WALRUS: return MOB_REEF_CRAB;
+        case MOB_EYE: case MOB_MIRROR: return MOB_SANDMAGE;
+        case MOB_MUG: case MOB_JELLY: return MOB_PUFFER;
+        case MOB_DRAGONET: return MOB_LYNX;
+        case MOB_ANT: return MOB_SCORPION;
+        case MOB_TRAP: return MOB_SPORE;
+        case MOB_DREAMSHEEP: return MOB_FROST;
+        case MOB_HAND: return MOB_SHADE;
+        case MOB_SPOON: return MOB_BONES;
+        case MOB_SOCK: return MOB_LYNX;
         default: return mob_base(kind);
     }
 }
@@ -201,6 +219,9 @@ int mob_notice(int kind)
         case MOB_MIMIC: return 34; // Ládának adja ki magát
         case MOB_CROCODILE: case MOB_CACTUS: return 48;
         case MOB_BEAR: return 60;
+        case MOB_HAND: case MOB_SPOON: case MOB_SOCK: return -1; // Csak ha haragszanak, lásd mafia.c
+        case MOB_TRAP: return 40; // Virágnak adja ki magát
+        case MOB_IBEX: case MOB_RHINO: case MOB_MOOSE: return 60;
         default: break;
     }
     switch (mob_habits(kind))
@@ -216,7 +237,7 @@ int mob_notice(int kind)
 
 int mob_roam(int kind)
 {
-    if (kind == MOB_MIMIC)
+    if (kind == MOB_MIMIC || kind == MOB_TRAP)
         return 1;
     switch (mob_habits(kind))
     {
@@ -224,4 +245,10 @@ int mob_roam(int kind)
         case MOB_SLIME: case MOB_BONES: return 26;
         default: return 40;
     }
+}
+
+bool giant_kind(int kind)
+{
+    kind=mob_base(kind);
+    return kind==MOB_LAVA_GIANT || kind==MOB_WARDEN_ICE || kind==MOB_WILD_PIANO || kind==MOB_STUB;
 }

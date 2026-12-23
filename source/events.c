@@ -21,10 +21,7 @@
 #define ROAD_MAX 16
 static const uint16_t lengths[HAPPENS] = { 0, 150, 170, 240, 180, 150, 180 };
 
-static int distance2(int x, int y, int a, int b)
-{
-    return (x - a) * (x - a) + (y - b) * (y - b);
-}
+static int distance2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 static bool outside(const NetParty *p, int i)
 {

@@ -43,6 +43,7 @@ void preview_save_sub(const char *path);
 #define glDisable(x) ((void)(x))
 #define glClearPolyID(x) ((void)0)
 #define glClearDepth(x) ((void)0)
+#define glFlush(x) ((void)0)
 #define glClearFogEnable(x) ((void)0)
 #define glViewport(a, b, c, d) ((void)0)
 #define vramSetBankA(x) ((void)0)

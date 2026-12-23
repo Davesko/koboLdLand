@@ -237,7 +237,7 @@ HOSTCC		?= cc
 WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/baked.c
 
 # A gazda szabályai: minden, amire a net_party.c épít.
-PARTY_C		= source/net_party.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+PARTY_C		= source/net_party.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 
 RULES_C		:= source/bestiary.c source/ink.c source/maps.c source/calling.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
@@ -288,11 +288,11 @@ test:
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/mafia_ties.c source/jobs.c source/errands.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/talk.c source/folk.c source/town.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/save_test tests/save_test.c source/save.c source/names.c source/carry.c source/den.c source/journal.c source/tame_data.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+		-o build/save_test tests/save_test.c source/mafia_ties.c source/jobs.c source/errands.c source/packs.c source/save.c source/names.c source/carry.c source/den.c source/journal.c source/tame_data.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 	$(V)./build/save_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
@@ -313,7 +313,7 @@ test-talents:
 	@$(MKDIR) -p build
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
 		-fsanitize=address,undefined -Isource -Icontent \
-		-o build/talents_test tests/talents_test.c $(PARTY_C)
+		-o build/talents_test tests/talents_test.c source/skill_text.c $(PARTY_C)
 	$(V)./build/talents_test
 
 test: test-calling
@@ -396,6 +396,15 @@ test-rests:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/rests_test tests/rests_test.c $(PARTY_C)
 	$(V)./build/rests_test
+
+test: test-mafia
+.PHONY: test-mafia
+test-mafia:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/mafia_test tests/mafia_test.c $(PARTY_C)
+	$(V)./build/mafia_test
 
 # A repóban lévő data/world.bin a mostani tájhoz és fajokhoz készült-e.
 test: test-baked

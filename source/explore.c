@@ -34,6 +34,8 @@
 #include "flock.h"
 #include "grades.h"
 #include "happen_ui.h"
+#include "jobs_ui.h"
+#include "mafia_ui.h"
 #include "guide.h"
 #include "hall_gate.h"
 #include "sets.h"
@@ -58,6 +60,8 @@
 #include "hero.h"
 #include "herds.h"
 #include "horizon.h"
+#include "feed.h"
+#include "target.h"
 #include "music.h"
 #include "names.h"
 #include "nameplate.h"
@@ -124,6 +128,7 @@ static void reset(void)
     effects_init();
     spells_init();
     drops_init();
+    feed_init();
     quest_work_reset();
 }
 
@@ -235,6 +240,14 @@ static int talk(Hero *h,Input *input)
         input->pressed&=~KEY_A;
         quiet=true;
     }
+    // A befogott banda már célpont: őket az A megüti.
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && !enemy_near(h) && !panel_fighting()
+       && !mafia_peace(&v->live.mafia,locked) && mafia_ui_offer(h,v))
+    {
+        mafia_ui_talk(v);
+        input->pressed&=~KEY_A;
+        quiet=true;
+    }
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && happen_offer(h,v))
     {
         happen_open();
@@ -260,7 +273,7 @@ static int talk(Hero *h,Input *input)
     else if(npc && (input->pressed&KEY_A) && !doors_here(h->x,h->z))
     {
         for(int i=0;i<MOB_COUNT;i++)
-            if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
+            if(v->mobs[i].hp && !mafia_peace(&v->live.mafia,i) && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
         panel_talk(npc);
         input->pressed&=~KEY_A;
         quiet=true;
@@ -280,7 +293,7 @@ static void work(Hero *h,Input *input,int *action)
     }
     craft_panel_update(h,input);
     if(!h->mount && !town_talking() && !craft_work_input(h,input) && input->pressed&KEY_A && !h->pose.charge
-       && craft_bench_near(h) && !camera.locked)
+       && craft_bench_near(h) && !camera.locked && !panel_danger())
     {
         panel_craft(PAGE_RECIPES);
         input->held&=~KEY_A;
@@ -394,10 +407,32 @@ static bool enemy_within(const Hero *h,int32_t range)
 {
     const HostPacket *v=net_party();
     for(int i=0;i<MOB_COUNT;i++)
-        if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<range) return true;
+        if(v->mobs[i].hp && !mafia_peace(&v->live.mafia,i) && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<range) return true;
     return false;
 }
 static bool enemy_near(const Hero *h) { return enemy_within(h,FX(6)); }
+
+// Lakó, bútor, műhely és szörny is tömör, a falak és a fák mellett.
+static void push_bodies(int32_t *x,int32_t *z)
+{
+    town_push_out(x,z);
+    den_push_out(x,z);
+    wayhouse_push_out(x,z);
+    station_push(x,z);
+}
+static void stand_clear(Hero *h,const HostPacket *v,int32_t from_x,int32_t from_z)
+{
+    int32_t x=h->x,z=h->z;
+    push_bodies(&h->x,&h->z);
+    if(!h->pose.roll) creature_push_out(v,&h->x,&h->z); // A gurulás épp az elhajlásra való
+    if(h->x==x && h->z==z) return;
+    world_push_out(&h->x,&h->z,FX(0.25));
+    // Ha a fal visszatolta valakibe, akkor ott nincs hely: marad, ahol volt.
+    x=h->x;
+    z=h->z;
+    push_bodies(&x,&z);
+    if(fx_beyond(x-h->x,z-h->z,FX(0.1)) && !fx_beyond(from_x-h->x,from_z-h->z,FX(1)) && world_free(from_x,from_z,FX(0.25))) { h->x=from_x; h->z=from_z; }
+}
 
 // Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
 // elenged. Magától sosem ugrik másikra: ha a célpont meghal vagy messze kerül,
@@ -418,12 +453,14 @@ static void lock_target(const Hero *h,const Input *input)
     if(next)
     {
         int found=-1,best=LOCK_FAR;
+        // Békés maffiózót csak akkor fog be, ha más nincs a közelben: őt megütni harag.
+        bool foes=enemy_within(h,LOCK_FAR);
         for(int k=1;k<=MOB_COUNT;k++)
         {
             int j=locked<0?k-1:(locked+k)%MOB_COUNT;
             const ArenaMob *m=&v->mobs[j];
             int d=fx_length(m->x*256-h->x,m->y*256-h->z);
-            if(!m->hp || d>=best) continue;
+            if(!m->hp || d>=best || (foes && mafia_peace(&v->live.mafia,j))) continue;
             found=j;
             if(locked>=0) break;
             best=d;
@@ -676,6 +713,8 @@ static void update(Input input)
     }
     live_update(v);
     happen_update(v);
+    mafia_ui_update(v,local);
+    jobs_ui_update(h);
     tavern_update(h,v,local);
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;
@@ -737,7 +776,7 @@ static void update(Input input)
         h->x=before_x;
         h->z=before_z;
     }
-    if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); den_push_out(&h->x,&h->z); wayhouse_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
+    if(!h->aloft) stand_clear(h,v,before_x,before_z);
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
     // Nyeregből nem lehet harcolni: a földön leszáll, a levegőben nem üt.
@@ -751,13 +790,15 @@ static void update(Input input)
     int aim_x=h->x>>8,aim_y=h->z>>8;
     spells_aim(panel_aim(h,&aim_x,&aim_y));
     net_aim(aim_x,aim_y);
-    world_stream(h->x,h->z,wayhouse_flying()?2:1);
+    world_stream(h->x,h->z,1);
+    camera.aloft=h->aloft;
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
     net_pose(h->yaw,h->y>>6,h->pose.moving|(h->pose.charge>4?POSE_CHARGE:0)|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
     flock_update(h,v,local);
     den_update(h,v,local);
     net_pets(h->mount,stable_mine.pet);
+    panel_battle(action>=BASIC && action<EVADE);
     net_controls(action,false);
     mask=net_exchange(positions);
     const char *signal=creature_events(v,local);
@@ -808,6 +849,7 @@ static void update(Input input)
             h->fighter.mana=r->mana;
             h->fighter.stats.value[STAT_HP]=r->max_hp;
             h->fighter.stats.value[STAT_MANA]=r->max_mana;
+            if(known && r->potions>h->potions) feed_add("ital",r->potions-h->potions,OVER_RED);
             h->potions=r->potions;
             h->potion_wait=r->potion_wait;
             for(int j=0;j<SKILL_SLOTS;j++)
@@ -1205,6 +1247,13 @@ void explore_run(void)
         }
         else { draw_menu(&input); banner_hide(); }
         banner_update();
+        if(playing)
+        {
+            target_update(&heroes[local],net_party(),locked);
+            feed_update();
+        }
+        overlay_show(playing && scene==PLAY && !paint_ui_shown() && !quest_game_shown());
+        overlay_flush();
         scenery();
         load_mark();
         effects_update(heroes[local].x,heroes[local].z,frame);

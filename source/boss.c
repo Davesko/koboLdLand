@@ -1,4 +1,5 @@
 #include "boss.h"
+#include "fx.h"
 
 #include <string.h>
 
@@ -27,10 +28,7 @@
 #define SOLO_HP       520
 #define SOLO_PCT      75   // Egyedül nincs, aki gyógyít vagy elvonja a figyelmét
 
-static int distance2(int x, int y, int a, int b)
-{
-    return (x - a) * (x - a) + (y - b) * (y - b);
-}
+static int distance2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 bool boss_fighting(const BossView *boss)
 {

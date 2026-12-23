@@ -7,6 +7,7 @@
 #include "craft_game.h"
 #include "craft_work.h"
 #include "duties.h"
+#include "feed.h"
 #include "fx.h"
 #include "menu_style.h"
 #include "panel.h"
@@ -91,7 +92,20 @@ void craft_icon(int kind, int x, int y, bool big)
         icon(g->icon, g->ramp, x, y, big);
     else if (kind == PLAIN)
         icon(ICON_BOTTLE, RAMP_SKIN + 1, x, y, big);
+    else if (kind > JUNK_BASE && junk_def(kind - JUNK_BASE))
+    {
+        // A limlomnak nincs saját képe: a rá leginkább hasonlító anyagé, fakó színnel.
+        static const uint8_t looks[] = { ICON_BONE, ICON_BONE, ICON_HIDE, ICON_ORE, ICON_FIBER, ICON_ORE, ICON_FEATHER, ICON_HEART,
+            ICON_SHROOM, ICON_SCROLL, ICON_SCROLL, ICON_HIDE, ICON_HIDE, ICON_ROOT, ICON_BOTTLE, ICON_BONE, ICON_DUST, ICON_ROOT,
+            ICON_HIDE, ICON_SCROLL, ICON_BOMB, ICON_FLASK, ICON_BOWL, ICON_HIDE, ICON_CUT, ICON_BOWL, ICON_BONE, ICON_GEM,
+            ICON_FLASK, ICON_FEATHER };
+        static const uint8_t ramps[] = { RAMP_IRON, RAMP_LEATHER, RAMP_WOOD, RAMP_CLOTH };
+        int id = kind - JUNK_BASE;
+        icon(id < (int)sizeof(looks) ? looks[id] : ICON_DUST, ramps[id % 4], x, y, big);
+    }
 }
+
+void craft_sack_icon(int x, int y) { icon(ICON_BAG, RAMP_LEATHER, x, y, false); }
 
 static void recipe_icon(const RecipeDef *r, int x, int y, bool big)
 {
@@ -372,9 +386,16 @@ static void finish(Hero *h, int points)
         return;
     }
     duty_note(&craft_mine, DUTY_CRAFT, recipe, 1);
+    feed_from("Készítés");
+    if (result.kind)
+        feed_add(craft_kind_name(result.kind), result.count, OVER_GREEN);
+    if (result.bag > h->bag_size)
+        feed_add("Nagyobb hátizsák", 0, OVER_GOLD);
     if (result.item.base_id)
     {
         int slot = craft_free_slot(h);
+        if (slot >= 0)
+            feed_add(ui_name(content_item(result.item.base_id)->name), 1, OVER_RARITY + result.item.rarity);
         if (slot >= 0)
             h->bag[slot] = result.item;
     }

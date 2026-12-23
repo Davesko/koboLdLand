@@ -219,6 +219,9 @@ passzív hely. A képességek számai: `content/skills.def`, a passzívoké:
   többit a jól időzített ütés, kitérés és a kombó adja.
 - Azonos hatásból egy lehet valakin: két mérgezés nem adódik össze.
 - Töltődő képesség nem cserélhető le a gombról.
+- **[ELDÖNTVE]** A fában minden helyről látszik, hogy elsüthető-e (arany sáv, háromszög)
+  vagy magától hat (menta sáv). A leírásra bökve teljes magyarázat nyílik
+  (`source/skill_text.c`).
 
 ### Fejlődés [JAVASLAT]
 
@@ -331,6 +334,43 @@ esemény van, a térképen lila pont jelzi, és minden közeli résztvevő kap j
 | Kincsvakond | Menekül a kincsével, 50 mp után elássa magát |
 | Éjféli kereskedő | Ritka holmit árul |
 
+Minden vadon élő fajnak saját résztája van, ahol fészkel (`source/packs.c`), a
+Szörnykönyv ki is írja. A 96. fajtól a rajzuk a `source/critters.c`-ben van.
+
+### Maffiák [KIPRÓBÁLÁS ALATT]
+
+**[ELDÖNTVE]** Három család él a világban, közös városuk Zsebváros. Lehet velük üzletelni
+és össze is lehet veszni velük. A többi szám **[JAVASLAT]**.
+
+| Család | Főnök | Riválisa |
+| --- | --- | --- |
+| A Csendes Kéz | Suttogó Szilárd | Az Olajos Kanál |
+| Az Olajos Kanál | Kanalas Keresztély | A Selyemzokni |
+| A Selyemzokni | Selyem Szidónia | A Csendes Kéz |
+
+- **Bandák:** családonként négy, három emberrel. Települések közt járnak, az útjukat a
+  `make bake` számolja ki. A gazda mind a tizenkettőt lépteti, de egyszerre csak egy él
+  szörnyként (`source/mafia.c`). A világtérképen látszanak.
+- **Bizalom:** -100-tól 100-ig, játékosonként, a mentésben (`source/mafia_ties.c`). Amit az
+  egyik család kap, annak a felét a riválisa rossz néven veszi, de ettől még nem támad.
+- **Üzlet** a bandával vagy a főnökkel: munka, húsz perc védelem, feketepiac 10
+  bizalomtól, boríték. 50 bizalomtól vagy védelem alatt beszállnak a harcodba.
+- **Harag:** ha megütöd vagy megsérted őket, -30 alatt meglátásra támadnak, városon
+  kívül. A verekedés a közelben lévő társaknak is szól, a viszony nem. Békét a főnöknél
+  lehet venni.
+- Csomagszállítás közben a megbízó riválisa a csomagért jön.
+- Amíg nincs harag, a banda nem célpont, és véletlen ütés sem éri. Aki befogja és
+  megüti, az szándékosan teszi.
+
+### Megbízások [KIPRÓBÁLÁS ALATT]
+
+Minden fogadóban és reptetőmesternél akad valaki, akinek baja van. A játék tizenkét
+megbízóból és a környékből rak össze három-öt lépéses láncot: vadászat, szállítás,
+felderítés (`source/jobs.c`, `source/errands.c`). Lépésenként fizet, a végén tárgyat is
+ad. Egyszerre egy megbízás és egy családi munka fut, a Napló „Munkáim” sorában.
+A bért a gazda fizeti (`source/wages.c`), de hogy a munka kész-e, azt a játékos gépe
+mondja meg, ahogy a bestiáriumnál is.
+
 ### Kobold-odú [KIPRÓBÁLÁS ALATT]
 
 Alsókortyban mindenkinek saját odúja van (`source/den.c`): tizenhat bútorhely,
@@ -437,9 +477,10 @@ változtatja meg, nem csak a számokat (`content/powers.def`).
   ezért velük együtt költöznek. Közelebbről az út menti fogadók is látszanak. A szűrő a mentésben a `map_hidden`, a kerek térkép is ezt nézi.
 - **Névtáblák és hangok** (`content/folk.def`, `source/nameplate.c`, `source/voice.c`):
   minden lakónak egy sora van a nevével, a foglalkozásával és a hangjával. Új lakóhoz
-  új sor kell, a teszt szól, ha hiányzik. A társak fölött a nevük, kasztjuk és szintjük áll.
+  új sor kell, a teszt szól, ha hiányzik. **[ELDÖNTVE]** A lakók egyelőre némák, mert
+  sem a felolvasás, sem a halandzsa nem szólt jól. A kód megvan, a `VOICE_ON` kapcsolja be. A társak fölött a nevük, kasztjuk és szintjük áll.
 - A térképekre a Toll gombbal rajzolni lehet, három színnel (`source/ink.c`). A rajz
-  a karakterrel mentődik, a társak nem látják.
+  a karakterrel mentődik, és **[ELDÖNTVE]** a csapattársak is látják.
 - A Csapat fülön egy társhoz vagy haza lehet ugrani.
 
 ### Kasztküldetések [KIPRÓBÁLÁS ALATT]

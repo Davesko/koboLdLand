@@ -156,9 +156,10 @@ static void dash_step(Hero *hero)
     int32_t dx = (hero->dash_x - hero->x) / hero->dash, dz = (hero->dash_z - hero->z) / hero->dash;
     for (int i = 0; i < 4; i++)
     {
+        int32_t x = hero->x, z = hero->z;
         hero->x += dx / 4;
         hero->z += dz / 4;
-        world_push_out(&hero->x, &hero->z, BODY);
+        world_walk(&hero->x, &hero->z, x, z, BODY);
     }
     hero->dash--;
     if (hero->dash % 3 == 0)
@@ -250,7 +251,7 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     {
         hero->x += fx_mul(sinLerp(direction), speed);
         hero->z += fx_mul(cosLerp(direction), speed);
-        world_push_out(&hero->x, &hero->z, BODY);
+        world_walk(&hero->x, &hero->z, from_x, from_z, BODY);
         pose->stride += speed * 4;
     }
     if (hero->dash)
@@ -325,7 +326,7 @@ void hero_draw(const Hero *hero, int frame)
 {
     // Árnyék a talajon, hogy ugrásnál látszódjon, hova érkezik.
     int32_t ground = world_floor(hero->x, hero->z, hero->y) + 80;
-    if (!hero->pose.swimming && !fx_beyond(hero->x - gfx_origin[0], hero->z - gfx_origin[2], GFX_CLOSE))
+    if (!hero->pose.swimming && gfx_level(ground) && gfx_level(hero->y) && !fx_beyond(hero->x - gfx_origin[0], hero->z - gfx_origin[2], GFX_CLOSE))
     {
         v16 x = VIEW_X(hero->x), y = VIEW_Y(ground), z = VIEW_Z(hero->z), s = hero->mount ? FX(0.36) : FX(0.16);
         glPolyFmt(POLY_ALPHA(12) | POLY_CULL_NONE | POLY_ID(9) | POLY_FOG);

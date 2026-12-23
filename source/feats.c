@@ -5,7 +5,7 @@
 #include "regions.h"
 #include "world.h"
 
-static int near2(int x, int y, int a, int b) { return (x - a) * (x - a) + (y - b) * (y - b); }
+static int near2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 bool feat_leaps(int kind) { return mob_habits(kind) == MOB_SLIME || mob_habits(kind) == MOB_LYNX; }
 bool feat_howls(int kind) { return mob_habits(kind) == MOB_WOLF || mob_habits(kind) == MOB_RIMEWOLF; }

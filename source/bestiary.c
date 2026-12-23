@@ -7,6 +7,14 @@
 #include "packs.h"
 
 Bestiary book_mine;
+uint16_t book_more[BOOK_MORE];
+
+static uint16_t *count_of(int mob)
+{
+    if (mob <= 0 || mob >= BOOK_SPECIES + BOOK_MORE)
+        return NULL;
+    return mob < BOOK_SPECIES ? &book_mine.kills[mob] : &book_more[mob - BOOK_SPECIES];
+}
 
 const char *book_text(int mob)
 {
@@ -19,14 +27,17 @@ const char *book_text(int mob)
     return NULL;
 }
 
-void book_clean(Bestiary *b)
+void book_clean(Bestiary *b, uint16_t more[BOOK_MORE])
 {
+    for (int i = 0; i < BOOK_MORE; i++)
+        if (!content_mob(BOOK_SPECIES + i))
+            more[i] = 0;
     for (int i = 0; i < BOOK_SPECIES; i++)
         if (!content_mob(i))
             b->kills[i] = 0;
 }
 
-int book_kills(int mob) { return mob > 0 && mob < BOOK_SPECIES ? book_mine.kills[mob] : 0; }
+int book_kills(int mob) { return count_of(mob) ? *count_of(mob) : 0; }
 
 int book_need(int mob, int star)
 {
@@ -48,11 +59,11 @@ int book_stars(int mob)
 
 int book_note(int mob)
 {
-    if (!content_mob(mob) || mob >= BOOK_SPECIES)
+    if (!content_mob(mob) || !count_of(mob))
         return 0;
     int before = book_stars(mob);
-    if (book_mine.kills[mob] < UINT16_MAX)
-        book_mine.kills[mob]++;
+    if (*count_of(mob) < UINT16_MAX)
+        ++*count_of(mob);
     int after = book_stars(mob);
     return after > before ? after : 0;
 }

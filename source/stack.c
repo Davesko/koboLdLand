@@ -1,5 +1,6 @@
 #include "stack.h"
 
+#include "fx.h"
 #include "net_party.h"
 
 void stack_tick(NetParty *p)
@@ -9,12 +10,12 @@ void stack_tick(NetParty *p)
             p->stacks.list[k].left--;
 }
 
-static int dist2(int x, int y, int a, int b) { return (x - a) * (x - a) + (y - b) * (y - b); }
+static int dist2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
 static bool anyone(const NetParty *p, int x, int y, int radius)
 {
     for (int j = 0; j < MOB_COUNT; j++)
-        if (fighter_alive(&p->enemy[j]) && dist2(x, y, p->view.mobs[j].x, p->view.mobs[j].y) <= radius * radius)
+        if (fighter_alive(&p->enemy[j]) && !mafia_peace(&p->view.live.mafia, j) && dist2(x, y, p->view.mobs[j].x, p->view.mobs[j].y) <= radius * radius)
             return true;
     return false;
 }

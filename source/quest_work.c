@@ -22,9 +22,9 @@ typedef struct
     int line, game, kind;
     bool elite;
     int32_t x, z;
-} Job;
+} SpotJob;
 
-static Job job;
+static SpotJob job;
 static struct { int line, score, tries, wait; } report; // Amíg a gazda el nem hiszi
 
 void quest_work_reset(void)
@@ -45,7 +45,7 @@ static void center(int line, int32_t *x, int32_t *z)
 }
 
 // A legközelebbi elvégezhető munka. Hamis, ha itt nincs.
-static bool job_here(const Hero *h, Job *out)
+static bool job_here(const Hero *h, SpotJob *out)
 {
     const CraftSeat *s = seat();
     if (h->mount || h->aloft || h->pose.swimming)
@@ -53,7 +53,7 @@ static bool job_here(const Hero *h, Job *out)
     if (s->body && !fx_beyond(s->body_x * 256 - h->x, s->body_y * 256 - h->z, REACH))
     {
         int line = search_line(journal(), s->body);
-        *out = (Job){ SEARCH_BODY, line >= 0 ? journal_game(journal(), line) : search_game(s->body), s->body,
+        *out = (SpotJob){ SEARCH_BODY, line >= 0 ? journal_game(journal(), line) : search_game(s->body), s->body,
                       line < 0, s->body_x * 256, s->body_y * 256 };
         return true;
     }
@@ -62,7 +62,7 @@ static bool job_here(const Hero *h, Job *out)
         int game = journal_game(journal(), line);
         if (!game || journal_current(journal(), line)->mob)
             continue;
-        *out = (Job){ .line = line, .game = game };
+        *out = (SpotJob){ .line = line, .game = game };
         center(line, &out->x, &out->z);
         if (!fx_beyond(out->x - h->x, out->z - h->z, REACH))
             return true;
@@ -83,7 +83,7 @@ bool quest_work_input(const Hero *h, const Input *input)
 {
     if (!quest_game_shown())
     {
-        Job found;
+        SpotJob found;
         if (!(input->pressed & KEY_A) || h->pose.charge || report.tries || !job_here(h, &found))
             return false;
         if (panel_fighting() || enemy_near(h))
@@ -149,7 +149,7 @@ const char *quest_work_hint(const Hero *h)
           "A: Megnyúzás", "A: Sorompó festése", "A: Kulcs kicsenése" },
         { "", "A: Mit evett meg?", "A: Fagyott zsebek", "A: Csontleltár", "A: Ládája felnyitása", "A: Megnyúzás", "", "" },
     };
-    Job found;
+    SpotJob found;
     return !report.tries && job_here(h, &found) ? names[found.elite][found.game] : NULL;
 }
 

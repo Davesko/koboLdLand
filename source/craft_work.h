@@ -25,7 +25,7 @@ typedef struct
 } Gather;
 extern Gather craft_gather;
 #define GATHER_ROUNDS 3
-#define GATHER_CORPSE 1000 // + a tetem helye: ekkor nem lelőhely
+#define GATHER_CORPSE (1 << 16) // + a tetem helye: ekkor nem lelőhely. A lelőhely sorszáma 16 bites, ezt sosem éri el
 bool gather_now(void);         // Most kell nyomni
 void gather_window(int *from, int *to); // A kör ezredében
 

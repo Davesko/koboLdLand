@@ -4,7 +4,7 @@
 #include <string.h>
 
 const Folk folk_list[] = {
-#define FOLK(name, job, cry, pitch, tract, pace, rasp, shake) { name, job, { cry, pitch, tract, pace, rasp, shake } },
+#define FOLK(tongue, name, job, cry, pitch, tract, pace, rasp, shake) { name, job, { cry, pitch, tract, pace, rasp, shake, TONGUE_##tongue } },
 #include "folk.def"
 #undef FOLK
 };
@@ -32,5 +32,5 @@ Voice folk_voice(const char *name)
     uint32_t h = 2166136261u;
     while (*name)
         h = (h ^ (uint8_t)*name++) * 16777619u;
-    return (Voice){ NULL, 85 + h % 180, 88 + (h >> 8) % 44, 76 + (h >> 14) % 60, (h >> 20) % 26, (h >> 26) % 14 };
+    return (Voice){ NULL, 85 + h % 180, 88 + (h >> 8) % 44, 76 + (h >> 14) % 60, (h >> 20) % 26, (h >> 26) % 14, (h >> 5) % TONGUES };
 }
