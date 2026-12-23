@@ -632,6 +632,77 @@ static void test_tame(void)
     }
 }
 
+static void test_pals(void)
+{
+    Pal *pal = party.pals[0];
+    uint8_t *state = &v->live.pals[0];
+    setup(ITEM_SUNEDGE);
+    in[0].mate = 0;
+    in[0].pet = 0;
+    tick(1);
+    assert(!*state && !pal_up(&party, 0));
+
+    // Új társ teljes élettel jön, és a gazdája sebéből neki is jut.
+    in[0].mate = MOB_WOLF;
+    in[0].mate_hue = 2;
+    in[0].mate_level = 20;
+    full();
+    tick(1);
+    assert(*state == PAL_FULL && pal_up(&party, 0));
+    int max = party.heroes[0].stats.value[STAT_HP];
+    party.heroes[0].hp -= max / 2;
+    tick(1);
+    int hurt = *state;
+    assert(hurt >= 65 && hurt <= 75);
+    assert(pal_life(hurt, 20) < pal_max(20) && pal_life(1, 1) >= 1);
+
+    // Aki helyette jön, ép. Az elrakott közben gyógyul, de nem lesz azonnal ép.
+    in[0].mate = 0;
+    in[0].pet = PET_TURTLE;
+    full();
+    tick(1);
+    assert(*state == PAL_FULL);
+    in[0].pet = 0;
+    tick(2 * COMBAT_FPS);
+    assert(!*state);
+    in[0].mate = MOB_WOLF;
+    tick(1);
+    assert(*state > hurt && *state < PAL_FULL);
+
+    // Akit megtámad, visszaharap.
+    int m = camp_mobs(), before = pal->hp;
+    camps_alert(&party, m, 0);
+    pal_bitten(&party, 0, m);
+    assert(pal->hp < before);
+
+    // Kidől, elrakva is pihen tovább, utána fél élettel áll fel.
+    pal->hp = 1;
+    pal_bitten(&party, 0, m);
+    tick(1);
+    assert(pal_rest(*state) == PAL_REST || pal_rest(*state) == PAL_REST - 1);
+    assert(!pal_up(&party, 0) && !pal_life(*state, 20));
+    in[0].mate = 0;
+    tick(3 * COMBAT_FPS);
+    in[0].mate = MOB_WOLF;
+    tick(1);
+    assert(pal_rest(*state) && pal_rest(*state) < PAL_REST - 1);
+    pal->rest = 1;
+    for (int k = 0; k < BOSS; k++)
+        party_remove_mob(&party, k);
+    full();
+    tick(COMBAT_FPS);
+    assert(pal_up(&party, 0) && pal->hp >= PAL_FULL / 3);
+
+    // Más játékos nem örökli.
+    pals_reset(&party, 0);
+    assert(!pal->key && !*state);
+    in[0].mate = 0;
+
+    Flock f = { .last = 200 };
+    flock_clean(&f);
+    assert(!f.last);
+}
+
 // Egy esemény az elejétől a végéig, a szörnyei azonnal elesnek.
 static void run_event(HappenKind kind)
 {
@@ -984,6 +1055,7 @@ int main(void)
     test_grades();
     test_mixed();
     test_tame();
+    test_pals();
     test_events();
     test_den();
     test_tavern();

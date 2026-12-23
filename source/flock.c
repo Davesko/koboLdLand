@@ -3,7 +3,9 @@
 #include <stdio.h>
 
 #include "choice.h"
+#include "pals.h"
 #include "panel.h"
+#include "pets.h"
 #include "sfx.h"
 #include "stable.h"
 
@@ -29,6 +31,76 @@ static const char *title_of(const Beast *b)
     static char text[40];
     snprintf(text, sizeof(text), "%s %s", beast_color_name(b->hue), beast_name(b->species));
     return text;
+}
+
+// --- Elrakás, elővétel -----------------------------------------------------
+
+static bool mine(int who)
+{
+    if (who > FLOCK_PET)
+        return stable_owns(who - FLOCK_PET);
+    return who > 0 && who <= TAME_MAX && flock_mine.list[who - 1].species;
+}
+
+// Aki legutóbb kint volt, vagy ha ő már nincs meg, bárki más. 0: senki.
+static int favorite(void)
+{
+    if (mine(flock_mine.last))
+        return flock_mine.last;
+    for (int k = 1; k <= FLOCK_PET + PET_COUNT; k++)
+        if (mine(k))
+            return k;
+    return 0;
+}
+
+bool flock_any(void) { return favorite(); }
+
+static const char *name_of(int who)
+{
+    return who > FLOCK_PET ? pet_def(who - FLOCK_PET)->name : title_of(&flock_mine.list[who - 1]);
+}
+
+void flock_toggle(void)
+{
+    static char text[64];
+    int who = favorite();
+    if (!who)
+    {
+        panel_notice("Még nincs társad");
+        return;
+    }
+    bool out = flock_mine.active || stable_mine.pet;
+    flock_mine.active = !out && who <= TAME_MAX ? who : 0;
+    stable_mine.pet = !out && who > FLOCK_PET ? who - FLOCK_PET : 0;
+    snprintf(text, sizeof(text), out ? "%s pihenni megy" : "%s veled tart", name_of(who));
+    panel_notice(text);
+}
+
+int flock_state(const HostPacket *v, int local)
+{
+    return flock_mine.active || stable_mine.pet ? v->live.pals[local] : 0;
+}
+
+int flock_level(const Hero *hero)
+{
+    const Beast *b = flock_active();
+    return b ? b->level : hero->progress.level;
+}
+
+// Szól, ha a társ kidőlt vagy felállt.
+static void tell(int state)
+{
+    static char text[64];
+    static int down; // Ki dőlt ki
+    int who = flock_mine.last;
+    if (!state || !mine(who))
+        return;
+    if (pal_rest(state) ? down != who : down == who)
+    {
+        down = pal_rest(state) ? who : 0;
+        snprintf(text, sizeof(text), down ? "%s kidőlt, pihennie kell" : "%s újra talpon van", name_of(who));
+        panel_notice(text);
+    }
 }
 
 void flock_update(const Hero *hero, const HostPacket *v, int local)
@@ -78,6 +150,9 @@ void flock_update(const Hero *hero, const HostPacket *v, int local)
     }
     if (stable_mine.pet)
         flock_mine.active = 0; // Egyszerre egy állat kísér
+    if (flock_mine.active || stable_mine.pet)
+        flock_mine.last = stable_mine.pet ? FLOCK_PET + stable_mine.pet : flock_mine.active;
+    tell(flock_state(v, local));
     const Beast *b = flock_active();
     net_mate(b ? b->species : 0, b ? b->hue : 0, b ? b->level : 0);
 }

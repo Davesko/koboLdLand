@@ -151,6 +151,7 @@ static void use(NetParty *p, int i, BeastSkill skill, int level, int target)
     }
     const ArenaMob *m = &p->view.mobs[target];
     int x = m->x, y = m->y;
+    pal_bitten(p, i, target);
     int wide = stage ? 34 : 24; // Megnőve nagyobbat köp
     switch (skill)
     {
@@ -178,7 +179,7 @@ void tame_tick(NetParty *p)
     {
         const PlayerPacket *a = &p->view.players[i];
         BeastSkill skill = a->id ? beast_skill(a->mate) : BEAST_NONE;
-        if (!skill || !fighter_alive(&p->heroes[i]) || party_aloft(p, i))
+        if (!skill || !fighter_alive(&p->heroes[i]) || party_aloft(p, i) || !pal_up(p, i))
         {
             p->mate_clock[i] = 0;
             continue;

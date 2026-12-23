@@ -14,6 +14,7 @@
 #define TAME_MAX   6  // Ennyi társ fér a csordába
 #define TAME_TOP   30 // A legnagyobb szintjük
 #define TAME_HUES  7
+#define FLOCK_PET  8
 #define TAME_RANGE 40 // Ennyin belül szelídíthető, 16 egység egy mező
 
 typedef enum { BEAST_NONE, BEAST_BITE, BEAST_FIRE, BEAST_FROST, BEAST_VENOM, BEAST_GUARD, BEAST_LIGHT } BeastSkill;
@@ -31,7 +32,8 @@ typedef struct
 {
     Beast list[TAME_MAX];
     uint8_t active; // Hely + 1, 0: egyik sincs veled
-    uint8_t spare[3];
+    uint8_t last;   // A legutóbb kint járt: hely + 1, vagy FLOCK_PET + bolti kísérő
+    uint8_t spare[2];
 } Flock;
 _Static_assert(sizeof(Flock) == 40, "A Flock mérete a mentés része");
 

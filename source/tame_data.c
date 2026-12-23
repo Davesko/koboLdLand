@@ -89,4 +89,6 @@ void flock_clean(Flock *f)
     }
     if (f->active > TAME_MAX || (f->active && !f->list[f->active - 1].species))
         f->active = 0;
+    if (f->last > FLOCK_PET + 7) // Hogy megvan-e még, az híváskor derül ki
+        f->last = 0;
 }
