@@ -7,6 +7,7 @@
 #include "carry.h"
 #include "craft_net.h"
 #include "hall.h"
+#include "trial.h"
 #include "journal.h"
 #include "loot.h"
 #include "skills.h"
@@ -44,7 +45,7 @@ enum
 #define PERFECT_FRAMES 14 // Ennyi ideig tart a felvillanás
 
 // NetReward.event: mi történt utoljára. Az events számláló jelzi az újat.
-enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE };
+enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE };
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.
 enum { CAST_GOOD = 128, // + G_ azonosító: bomba
@@ -118,7 +119,8 @@ typedef struct {
     uint8_t wave;
     HallView hall;
     uint16_t bond; // Közösen megölt szörnyek: ebből nő a csapatkötelék
-    CraftView craft; // Negyedik rész
+    CraftView craft; // Innen a negyedik rész
+    TrialView trial;
 } HostPacket;
 
 _Static_assert(sizeof(PlayerPacket) == 88, "PlayerPacket");
@@ -137,6 +139,7 @@ typedef struct NetParty {
     HostPacket view;
     int area; // A kazamata, ahol valaki harcol, különben -1
     int spawn_x; // Ebből tudni, melyik csarnok az
+    TrialHost trial;
     uint16_t hold; // A feladat számlálója másodpercen belül
     uint8_t blow;  // Hányadik csapásnál tart a főellenség
     uint8_t calls; // Hányszor hívott már segítséget

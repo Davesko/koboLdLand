@@ -410,6 +410,103 @@ static void test_rare(void)
         }
 }
 
+// Bemegy a csarnokba, és rögtön a főellenséghez ugrik.
+static ArenaMob *face_boss(int hall, int players, bool group, int level)
+{
+    memset(in, 0, sizeof(in));
+    begin(21 + hall);
+    for (int i = 0; i < players; i++)
+    {
+        party_welcome(&party, i, &(Carry){ .level = level });
+        in[i] = (PlayerPacket){ .id = i+1, .class_id = CLASS_WARRIOR, .zone = 2, .weapon = ITEM_SWORD,
+                                .x = (32*hall+12)*16 + 40*i, .y = HALL_Z*16 + 60, .pose = group ? POSE_GROUP : 0 };
+    }
+    tick(1);
+    assert(v->trial.mode == (group ? TRIAL_GROUP : TRIAL_STORY));
+    for (int wave = 0; wave < 2; wave++)
+    {
+        for (int m = 0; m < WAVE_COUNT; m++) party.enemy[m].hp = 0;
+        v->hall.need = 0;
+        for (int t = 0; t < 300 && v->wave == wave; t++) tick(1);
+    }
+    assert(v->wave == 2 && v->mobs[0].kind == MOB_MOTHER + hall);
+    return &v->mobs[0];
+}
+
+static void test_trial(void)
+{
+    const TrialView *t = &v->trial;
+    // A történet változata gyengébb, és nincsenek benne próbák.
+    int story = face_boss(6, 1, false, 20)->max_hp;
+    for (int k = 0; k < 60*40; k++) { party.heroes[0].hp = 500; tick(1); assert(!t->fight && !t->captive && !t->cast); }
+    int one = face_boss(6, 1, true, 20)->max_hp, two = face_boss(6, 2, true, 20)->max_hp;
+    int three = face_boss(6, 3, true, 20)->max_hp;
+    assert(story < one && one == two && two < three);
+
+    // Egyedül a fogságból nincs kiút.
+    face_boss(1, 1, true, 20);
+    bool caught = false;
+    int k = 0;
+    for (; k < 60*40 && party.heroes[0].hp; k++)
+    {
+        if (!t->captive) party.heroes[0].hp = party.heroes[0].stats.value[STAT_HP];
+        else caught = true;
+        tick(1);
+    }
+    assert(caught && !party.heroes[0].hp);
+
+    // Ketten: aki a fogoly mellé áll, az kiszabadítja.
+    face_boss(1, 2, true, 20);
+    int freed = 0, broke = 0;
+    for (k = 0; k < 60*60; k++)
+    {
+        for (int i = 0; i < 2; i++) party.heroes[i].hp = party.heroes[i].stats.value[STAT_HP];
+        party.enemy[0].hp = party.enemy[0].stats.value[STAT_HP];
+        int was = t->captive;
+        if (was)
+        {
+            assert(!t->cast);
+            in[2-was].x = in[was-1].x + 10; in[2-was].y = in[was-1].y;
+        }
+        // Ugyanaz a játékos kétszer kevés, két különböző megtöri.
+        if (t->cast && t->cast < TRIAL_CAST*4 - 4)
+        {
+            trial_struck(&party, 0); trial_struck(&party, 0);
+            assert(t->cast && t->hands == 1);
+            trial_struck(&party, 1);
+            assert(!t->cast);
+            broke++;
+        }
+        tick(1);
+        if (was && !t->captive) { freed++; in[2-was].x += 60; }
+    }
+    assert(freed >= 2 && broke >= 1);
+
+    // Ha senki nem töri meg, mindenki elesik.
+    face_boss(1, 3, true, 20);
+    for (k = 0; k < 60*60; k++)
+    {
+        int was = t->cast;
+        party.trial.grab = 600;
+        for (int i = 0; i < 3; i++) party.heroes[i].hp = party.heroes[i].stats.value[STAT_HP];
+        tick(1);
+        if (was && !t->cast) break;
+    }
+    assert(k < 60*60 && !party.heroes[0].hp && !party.heroes[1].hp && !party.heroes[2].hp);
+
+    // Négy perc után háromszorosát üti.
+    face_boss(0, 2, true, 20);
+    int calm = party.enemy[0].stats.value[STAT_ATTACK];
+    for (k = 0; k < (TRIAL_RAGE + 5)*60; k++)
+    {
+        party.trial.grab = party.trial.chant = 600;
+        for (int i = 0; i < 2; i++) party.heroes[i].hp = party.heroes[i].stats.value[STAT_HP];
+        party.enemy[0].hp = party.enemy[0].stats.value[STAT_HP];
+        tick(1);
+    }
+    assert(!t->rage && party.enemy[0].stats.value[STAT_ATTACK] == calm*3);
+}
+
 static int quiet_mob(void)
 {
     // Egyetlen, mozdulatlan célpont a méréshez.
@@ -670,6 +767,7 @@ int main(void)
     test_crafts();
     test_camps();
     test_rare();
+    test_trial();
     test_combat();
     test_study();
     test_wire();

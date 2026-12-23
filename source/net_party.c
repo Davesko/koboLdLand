@@ -111,6 +111,8 @@ void party_place_mob(NetParty *p, int slot, int kind, int level, int x, int y)
     }
     stats.value[STAT_HP] = stats.value[STAT_HP] * tough / 100;
     stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * fierce / 100;
+    if (boss_kind(kind))
+        count = trial_size(p);
     if (count > 1)
         stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
     party_remove_mob(p, slot);
@@ -165,13 +167,13 @@ static void spawn_wave(NetParty *p, int guide)
         party_remove_mob(p, m);
     v->respawn = 0;
     if (!p->open) return; // Nincs bent senki
-    // A Záróra csapatra van szabva: egyedül kisebb a szintje és az élete.
-    bool lone = depth==HALL_COUNT && hall_present(p)<2;
+    // A történet változatában egyedül is legyőzhető a főellenség.
+    bool easy = v->trial.mode!=TRIAL_GROUP, lone = easy && depth==HALL_COUNT && hall_present(p)<2;
     level += 2*(depth-1)+v->wave-(lone?10:0);
     if (v->wave == 2)
     {
         party_add_mob(p,0,MOB_MOTHER+depth-1,level,cx,(HALL_Z-3)*16);
-        if (lone)
+        if (easy)
         {
             int hp = p->enemy[0].hp*2/3;
             p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
@@ -183,6 +185,11 @@ static void spawn_wave(NetParty *p, int guide)
         party_add_mob(p,m,guards[depth-1][v->wave==0 && m==1?0:m],level,cx+64*(m-1),(HALL_Z-4)*16);
 }
 
+static int wish(const HostPacket *v, int i)
+{
+    return v->players[i].pose&POSE_GROUP?TRIAL_GROUP:TRIAL_STORY;
+}
+
 // Új hullám: a feladat is újraindul, nem csak a szörnyek.
 static void begin_wave(NetParty *p, int guide, int wave)
 {
@@ -192,6 +199,7 @@ static void begin_wave(NetParty *p, int guide, int wave)
     p->blow=p->calls=0;
     p->wiped=false;
     hall_begin(p);
+    trial_begin(p);
     spawn_wave(p,guide);
 }
 
@@ -218,6 +226,8 @@ static void hall_run(NetParty *p, int guide)
     bool open=hall_present(p)>0, wiped=true;
     for(int i=0;i<NET_MAX_PLAYERS;i++)
         if(active(v,i) && in_hall(v->players[i].y/16) && fighter_alive(&p->heroes[i])) wiped=false;
+    // Aki elsőként lép be, annak a választása számít.
+    if(open && !p->open) v->trial.mode=wish(v,guide);
     if(open!=p->open || (wiped && !p->wiped)) begin_wave(p,guide,0);
     p->wiped=wiped;
     bool done=p->open && hall_tick(p);
@@ -669,6 +679,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         }
     }
     if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
+    if (s && boss_kind(m->kind)) trial_struck(p, i);
     m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
     if (j == BOSS)
     {
@@ -701,6 +712,7 @@ static void harm(NetParty *p, int i, int j, int power, StatusId status, int valu
         lay_status(p, i, j, status, frames);
     }
     if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
+    if (boss_kind(m->kind)) trial_struck(p, i);
     m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
     if (j == BOSS)
     {
@@ -1066,7 +1078,7 @@ static void act(NetParty *p, int i)
     }
     if(a->action==DRINK)
     {
-        if(fighter_alive(hero) && r->potions && !r->potion_wait
+        if(!trial_held(p,i) && fighter_alive(hero) && r->potions && !r->potion_wait
            && fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
         {
             --r->potions;
@@ -1074,7 +1086,7 @@ static void act(NetParty *p, int i)
         }
         return;
     }
-    if (!fighter_can_act(hero))
+    if (!fighter_can_act(hero) || trial_held(p,i))
         return;
     if (a->action == EVADE)
     {
@@ -1218,6 +1230,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         v->wave=v->respawn=0;
         v->hall=(HallView){0};
         camps_tick(p,area>=0);
+        v->trial=(TrialView){.mode=area>=0?wish(v,guide):TRIAL_NONE};
         if(area>=0) begin_wave(p,guide,0);
     }
     else if(area>=0) hall_run(p,guide);
@@ -1236,6 +1249,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             act(p,i);
         shots_tick(p,i);
     }
+    bool chanting = trial_tick(p);
     for (int j = 0; j < MOB_COUNT; ++j)
     {
         ArenaMob *m = &v->mobs[j];
@@ -1243,7 +1257,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             continue;
         if (p->combo[j]) --p->combo[j];
         fighter_update(&p->enemy[j]);
-        if (j!=BOSS && fighter_alive(&p->enemy[j]))
+        if (j!=BOSS && fighter_alive(&p->enemy[j]) && !(chanting && j==0))
             mob_tick(p,j);
         m->hp = p->enemy[j].hp;
         show_state(p,j);

@@ -14,6 +14,7 @@
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "drops.h"
+#include "hall_gate.h"
 #include "market.h"
 #include "minimap.h"
 #include "pets.h"
@@ -174,7 +175,7 @@ bool panel_talk(const Npc *npc)
 
 bool panel_close(void)
 {
-    if (market_close()) { changed=true; return true; }
+    if (hall_gate_close() || market_close()) { changed=true; return true; }
     if (chest_shown) { chest_shown=false; changed=true; return true; }
     if (town_close()) { changed=true; return true; }
     if (atlas_open) { atlas_open=ATLAS_CLOSED; changed=true; return true; }
@@ -330,10 +331,13 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     if (y >= TAB_Y)
     {
         market_close();
+        hall_gate_close();
         town_close();
         chest_shown = false;
         return touch_tab(fx_clamp((x - 3) / 50, 0, TAB_COUNT - 1));
     }
+    if (hall_gate_shown())
+        return hall_gate_touch(x, y) ? PANEL_PASSAGE : PANEL_NONE;
     if (market_shown())
     {
         market_touch(hero, x, y);
@@ -979,7 +983,9 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
             int x=m->x-(hero->x>>8),z=m->y-(hero->z>>8);
             if(m->hp && x*x+z*z<best) { best=x*x+z*z; near=m; }
         }
-        if(inside && party->mobs[0].warning && party->hall.blow) text=hall_blow_text(party->hall.blow);
+        const char *trial=inside?trial_text(&party->trial,local):NULL;
+        if(trial && (party->trial.captive || party->trial.cast || !party->mobs[0].warning)) text=trial;
+        else if(inside && party->mobs[0].warning && party->hall.blow) text=hall_blow_text(party->hall.blow);
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
         else if(near && !ready) {
@@ -1515,7 +1521,11 @@ void panel_draw(const Hero heroes[], int count, int local)
 
     if (all)
         draw_tabs();
-    if(market_shown())
+    if(hall_gate_shown())
+    {
+        if(all || clock_frames%10==0) hall_gate_draw();
+    }
+    else if(market_shown())
     {
         if(all || clock_frames%10==0) market_draw(&heroes[local]);
     }

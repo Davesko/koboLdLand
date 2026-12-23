@@ -21,6 +21,7 @@
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "hall_draw.h"
+#include "hall_gate.h"
 #include "market.h"
 #include "paint.h"
 #include "paint_ui.h"
@@ -242,6 +243,9 @@ static void jump(Hero *h,int x,int z)
 static bool pass(Hero *h,const Passage *gate)
 {
     if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); return false; }
+    // Dungeon előtt választani kell: Történet vagy Csapat.
+    if(gate->kind==PASS_HALL && !hall_gate_shown()) { hall_gate_open(gate); return true; }
+    hall_gate_close();
     jump(h,gate->tx,gate->tz);
     panel_notice(indoor(gate->z)?world_place_name(gate->tx,gate->tz):gate->label);
     return true;
@@ -331,6 +335,7 @@ static void tell_event(const NetReward *r)
         case EVENT_TEAM:  panel_notice("Csapatkombó!"); break;
         case EVENT_BREAK: panel_notice("Félbeszakítva!"); break;
         case EVENT_DODGE: panel_notice("Szép kitérés, +füst"); break;
+        case EVENT_FREE:  panel_notice("Kiszabadítottak!"); break;
     }
 }
 
@@ -361,6 +366,8 @@ static void show_paint(void)
     }
 }
 
+static bool trial_held_here(const HostPacket *v) { return v->trial.captive==local+1; }
+
 static void update(Input input)
 {
     Hero *h=&heroes[local];
@@ -371,8 +378,21 @@ static void update(Input input)
         input=(Input){0};
         panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
     }
+    if(trial_held_here(v))
+    {
+        input=(Input){0};
+        h->pose.charge=0;
+    }
     int action=talk(h,&input);
     const Passage *gate=near_gate(h->x>>12,h->z>>12);
+    if(hall_gate_shown())
+    {
+        // A kapunál: a nyilak választanak, az A belép.
+        if(!gate || gate->kind!=PASS_HALL || enemy_near(h)) { hall_gate_close(); panel_changed(); }
+        else if(hall_gate_key(&input)) pass(h,gate);
+        input.held&=KEY_TOUCH;
+        input.pressed&=KEY_TOUCH;
+    }
     if(gate && !h->aloft && input.pressed&KEY_A && !town_talking() && !craft_panel_busy() && !enemy_near(h) && pass(h,gate))
     {
         input.held&=~KEY_A;
@@ -451,7 +471,7 @@ static void update(Input input)
     world_stream(h->x,h->z,1);
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
-    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0));
+    net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
     net_pets(h->mount,stable_mine.pet);
     net_controls(action,false);
     mask=net_exchange(positions);
