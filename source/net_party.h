@@ -4,6 +4,7 @@
 #include "net.h"
 #include "boss.h"
 #include "camps.h"
+#include "craft_net.h"
 #include "hall.h"
 #include "journal.h"
 #include "loot.h"
@@ -25,7 +26,9 @@ enum
     EQUIP = LEARN + SKILL_NODES,
     CLAIM = EQUIP + SKILL_SLOTS * SKILL_NODES,
     ACCEPT = CLAIM + LINES,
-    ACTION_END = ACCEPT + LINES,
+    USE = ACCEPT + LINES, // Mesterségek: craft_net.c. Az arg és az arg2 mezővel együtt
+    GATHER, PAY, GIFT, GIVE,
+    ACTION_END,
 };
 
 #define DRINK_PRICE  25
@@ -42,7 +45,8 @@ enum
 enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE };
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.
-enum { CAST_LIGHT = 200, CAST_HEAVY, CAST_PERFECT };
+enum { CAST_GOOD = 128, // + G_ azonosító: bomba
+       CAST_LIGHT = 200, CAST_HEAVY, CAST_PERFECT };
 
 // ArenaMob.state bitjei
 enum
@@ -67,6 +71,9 @@ typedef struct {
     uint8_t ring, amulet;
     int16_t aim_x, aim_y; // A térképen kijelölt hely
     uint8_t lock;         // A befogott ellenfél a mobs tömbben + 1, 0: nincs
+    uint8_t craft;        // Mesterség + rang * 16
+    uint8_t work;         // WORK_
+    uint8_t arg, arg2;    // A mesterségek műveleteihez, lásd craft_net.c
 } PlayerPacket;
 
 typedef struct {
@@ -106,9 +113,10 @@ typedef struct {
     uint8_t wave;
     HallView hall;
     uint16_t bond; // Közösen megölt szörnyek: ebből nő a csapatkötelék
+    CraftView craft; // Negyedik rész
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 80, "PlayerPacket");
+_Static_assert(sizeof(PlayerPacket) == 84, "PlayerPacket");
 
 // Kilőtt, de még be nem csapódott támadás.
 typedef struct {
@@ -131,6 +139,7 @@ typedef struct NetParty {
     Item gifts[NET_MAX_PLAYERS][4]; // Sorban, egyenként jutnak el a játékoshoz
     uint8_t gift_wait[NET_MAX_PLAYERS];
     CampState camps;
+    CraftHost craft;
     MobBrain minds[MOB_COUNT];
     Shot shots[NET_MAX_PLAYERS][SHOTS];
     SkillBook books[NET_MAX_PLAYERS];
@@ -160,12 +169,20 @@ void party_add_mob(NetParty *party, int slot, int kind, int level, int x, int y)
 void party_remove_mob(NetParty *party, int slot);
 void party_mana(NetParty *party, int i, int pct);
 void party_event(NetParty *party, int i, int event);
+void party_refresh(NetParty *party, int i); // Változott az erősítése
+void party_give(NetParty *party, int i, const Item *item);
+// Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
+void party_throw(NetParty *party, int i, int cast, int radius, int power);
+void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
 void net_character(int class_id, int weapon, int look);
 void net_gear(const Item *items, bool swapped);
 void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool toggle_pet, bool change_zone);
 void net_aim(int x, int y); // A nagy varázslat helye
 void net_lock(int mob);     // -1: nincs befogva
+void net_craft(int prof, int rank, int work);
+void net_craft_action(int action, int arg, int arg2);
+bool net_give(const Item *item, int to); // Hamis, ha az előző ajándék még úton van
 const HostPacket *net_party(void);
 
 #endif

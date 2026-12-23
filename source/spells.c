@@ -257,17 +257,29 @@ static Look weapon_look(int weapon, int rarity)
     }
 }
 
+static Look bomb_look(const GoodDef *bomb)
+{
+    switch (bomb->effect)
+    {
+        case STATUS_SLOW: return (Look){ ROCK, FUMES, VENOM, HOLY };
+        case STATUS_STUN: return (Look){ ROCK, THUNDER, WHITE, ZAP };
+        case STATUS_MARK: return (Look){ ROCK, FLAMES, GOLDEN, BLOOD };
+        default:          return (Look){ ROCK, FLAMES, FIRE, EMBER };
+    }
+}
+
 static void start_cast(const HostPacket *view, const Hero *hero, int i)
 {
     const NetReward *r = &view->rewards[i];
     bool basic = r->cast >= CAST_LIGHT;
     const SkillDef *s = basic ? NULL : content_skill(r->cast);
-    if (!basic && !s)
+    const GoodDef *bomb = basic ? NULL : craft_good(r->cast - CAST_GOOD);
+    if (!basic && !s && !bomb)
         return;
     Flight f = { .used = true, .fly = r->fly, .mob = r->aim ? r->aim - 1 : -1 };
-    f.look = basic ? weapon_look(view->players[i].weapon, r->rarity) : looks[s->id];
+    f.look = basic ? weapon_look(view->players[i].weapon, r->rarity) : bomb ? bomb_look(bomb) : looks[s->id];
     f.size = basic ? r->cast - CAST_LIGHT : 1;
-    f.radius = s ? s->radius : 0;
+    f.radius = s ? s->radius : bomb ? craft_blast_radius(r->cast - CAST_GOOD) : 0;
     // A jobb kezéből indul.
     f.from[0] = hero->x + sinLerp(hero->yaw) / 2 - cosLerp(hero->yaw) / 4;
     f.from[1] = hero->y + FX(0.7);

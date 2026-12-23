@@ -46,6 +46,153 @@ static int visit(int camp, int dx)
     return -1;
 }
 
+// A várakozó anyagokat a sorban kivárja, és összeszámolja.
+static int collect(int i, int kind)
+{
+    static uint8_t seen[3];
+    const CraftSeat *seat = &v->craft.seats[i];
+    int n = 0;
+    for (int f = 0; f < 200; f++)
+    {
+        tick(1);
+        while (seen[i] != seat->hauls)
+        {
+            const Haul *h = &seat->haul[seen[i]++ % HAULS];
+            if (h->kind == kind) n += h->n ? h->n : -1;
+        }
+    }
+    return n;
+}
+
+static void use_good(int i, int good)
+{
+    v->rewards[i].potion_wait = 0;
+    in[i].arg = good;
+    press(i, USE);
+}
+
+static void test_crafts(void)
+{
+    // Minden lelőhely elérhető helyen van, és minden vidéken minden terem.
+    assert(node_count() == NODE_MAX);
+    int per[GATHER_GROUPS + 1][TIERS] = {{0}};
+    for (int k = 0; k < NODE_MAX; k++)
+    {
+        const Node *n = node_at(k);
+        per[n->group][n->tier]++;
+        assert(world_prop(n->x, n->z) == PROP_NONE && !indoor(n->z));
+        assert(node_near(n->x*16+8, n->z*16+8) == k);
+    }
+    for (int g = 0; g < GATHER_GROUPS; g++)
+        for (int t = 0; t < TIERS; t++)
+            assert(per[g][t] == 5);
+    for (int k = 0; k < station_count; k++)
+        assert(world_prop(stations[k].x, stations[k].z) == PROP_NONE);
+
+    memset(in, 0, sizeof(in));
+    party_init(&party, 21);
+    const Node *n = node_at(0); // Zöldhoni érc
+    for (int i = 0; i < 3; i++)
+        join(i, CLASS_WARRIOR + i, i == 1 ? ITEM_BOW : i == 2 ? ITEM_STAFF : ITEM_SWORD, n->x*16+8, n->z*16+8);
+    in[0].craft = PROF_SMITH;
+    tick(2);
+    for (int m = 0; m < BOSS; m++) party_remove_mob(&party, m);
+    // Aki előbb ér oda, az viszi. A mester duplát kap.
+    in[0].arg = in[1].arg = 0;
+    in[0].arg2 = in[1].arg2 = 1;
+    in[0].action = in[1].action = GATHER;
+    ++in[0].attack; ++in[1].attack;
+    tick(1);
+    assert(craft_node_taken(&v->craft, 0));
+    assert(collect(0, MAT_COPPER) == 4);
+    assert(collect(1, MAT_COPPER) == -1);
+    tick(NODE_REST * 60);
+    assert(!craft_node_taken(&v->craft, 0));
+    // Távolról nem lehet.
+    in[0].arg = 1;
+    press(0, GATHER);
+    assert(!craft_node_taken(&v->craft, 1));
+
+    // Erősítők: hatnak, lejárnak, az étel a társnak is jár.
+    in[0].x = in[1].x = in[2].x = 70*16; in[0].y = in[1].y = in[2].y = 47*16;
+    tick(2);
+    int hp = v->rewards[1].max_hp, attack = party.heroes[0].stats.value[STAT_ATTACK];
+    use_good(0, G_STEW);
+    tick(1);
+    assert(v->rewards[1].max_hp == hp + hp / 10 && v->craft.seats[2].meal == G_STEW);
+    use_good(0, G_RAGE);
+    assert(party.heroes[0].stats.value[STAT_ATTACK] == attack + attack * 12 / 100);
+    tick(181 * 60);
+    assert(party.heroes[0].stats.value[STAT_ATTACK] == attack && !v->craft.seats[0].brew);
+    party.heroes[0].hp = 10;
+    use_good(0, G_HEAL1);
+    assert(party.heroes[0].hp > 10 + v->rewards[0].max_hp / 2);
+    int wait = v->rewards[0].potion_wait;
+    in[0].arg = G_HEAL2;
+    press(0, USE); // Még várni kell
+    assert(wait > 500 && v->rewards[0].potion_wait == wait - 1);
+
+    // Bomba, csapda, ágyú
+    in[0].x = 40*16; in[0].y = 42*16;
+    tick(2);
+    for (int m = 0; m < BOSS; m++) party_remove_mob(&party, m);
+    party_add_mob(&party, 0, MOB_WOLF, 10, in[0].x + 60, in[0].y);
+    int full = party.enemy[0].hp;
+    use_good(0, G_KEGBOMB);
+    assert(v->rewards[0].cast == CAST_GOOD + G_KEGBOMB);
+    tick(40);
+    assert(party.enemy[0].hp < full);
+    party_add_mob(&party, 0, MOB_WOLF, 10, in[0].x + 60, in[0].y);
+    use_good(0, G_FLASHBANG);
+    tick(30);
+    assert(party.enemy[0].statuses[STATUS_STUN].frames_left);
+    party_add_mob(&party, 0, MOB_WOLF, 10, in[0].x + 90, in[0].y);
+    full = party.enemy[0].hp;
+    use_good(0, G_TURRET);
+    tick(110);
+    assert(party.enemy[0].hp < full);
+    use_good(0, G_TRAP);
+    party_add_mob(&party, 0, MOB_WOLF, 10, in[0].x + 5, in[0].y);
+    tick(2);
+    assert(party.enemy[0].statuses[STATUS_STUN].frames_left && !v->craft.seats[0].gadget);
+    party_remove_mob(&party, 0);
+
+    // Ajándék és fizetés
+    in[0].arg = MAT_IRON;
+    in[0].arg2 = 2 | 7 << 2;
+    press(0, GIFT);
+    assert(collect(2, MAT_IRON) == 7);
+    Rng rng;
+    rng_init(&rng, 3);
+    Item gift, weapon = in[0].hand;
+    item_make(&rng, ITEM_RING, RARITY_RARE, 12, &gift);
+    assert(craft_enchant(&gift, G_GEM_RED) && !craft_enchant(&gift, G_RUNE_BARK));
+    int drops = v->rewards[1].drops;
+    in[0].hand = gift;
+    in[0].arg2 = 1;
+    press(0, GIVE);
+    tick(30);
+    in[0].hand = weapon;
+    assert(v->rewards[1].drops == drops + 1 && !memcmp(&v->rewards[1].last_drop, &gift, sizeof(Item)));
+    v->rewards[0].garas = 300;
+    in[0].arg = 280 & 255;
+    in[0].arg2 = 280 >> 8;
+    press(0, PAY);
+    assert(v->rewards[0].garas == 20);
+
+    // A negyedik csomagrész is átér, és a sorrendben minden rész szerepel.
+    static HostPacket other;
+    int seen = 0;
+    for (int t = 0; t < 10; t++)
+    {
+        WirePacket wire;
+        wire_pack(v, wire_turn(t), &wire);
+        assert(wire_unpack(&wire, &other));
+        seen |= 1 << wire_turn(t);
+    }
+    assert(seen == WIRE_ALL && !memcmp(&other.craft, &v->craft, sizeof(other.craft)));
+}
+
 static void test_camps(void)
 {
     assert(camp_count() > 60);
@@ -366,6 +513,7 @@ int main(void)
                 world_push_out(&a,&b,FX(0.25));
                 assert(fx_length(a-x,b-z)<FX(0.6));
             }
+    test_crafts();
     test_camps();
     test_combat();
     test_study();

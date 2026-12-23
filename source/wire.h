@@ -1,7 +1,7 @@
-// A gazda csomagja három részben. A dswifi egy gazdacsomagban legfeljebb 276
+// A gazda csomagja négy részben. A dswifi egy gazdacsomagban legfeljebb 276
 // bájtot enged (MAC_CMDBUF_SIZE a dswifi forrásában), a teljes állapot ennél
-// nagyobb. Képkockánként egy rész megy el, így mindegyik másodpercenként 20-szor
-// frissül. A részek külön is érvényesek: egy elveszett csomag nem akasztja meg
+// nagyobb. Képkockánként egy rész megy el: az első három másodpercenként 18-szor
+// frissül, a ritkán változó negyedik (mesterségek) 6-szor. A részek külön is érvényesek: egy elveszett csomag nem akasztja meg
 // a többit.
 
 #ifndef WIRE_H
@@ -9,7 +9,7 @@
 
 #include "net_party.h"
 
-#define WIRE_PARTS 3
+#define WIRE_PARTS 4
 #define WIRE_LIMIT 276
 #define WIRE_ALL   ((1 << WIRE_PARTS) - 1)
 
@@ -22,6 +22,7 @@ typedef struct
 
 _Static_assert(sizeof(WirePacket) <= WIRE_LIMIT, "Nem fér el a wifi csomagjában");
 
+int wire_turn(int turn); // Az ennyiedik képkockában melyik rész megy
 void wire_pack(const HostPacket *view, int part, WirePacket *out);
 bool wire_unpack(const WirePacket *in, HostPacket *view); // Hamis, ha hibás
 

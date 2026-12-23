@@ -52,7 +52,6 @@ int inner_gate(int x,int z)
 }
 int hall_players(int hall) { return hall==HALL_COUNT-1?2:1; }
 
-enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, SWAMP, GRAVES, GEESE, FIRST_HALL };
 int dungeon(int area) { return area>=FIRST_HALL ? area-FIRST_HALL+1 : 0; }
 int habitat(int x,int z)
 {

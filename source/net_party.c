@@ -57,6 +57,7 @@ static void equip(NetParty *p, int i, bool reset)
         gear.value[k]=p->view.players[i].gear[k];
     item_add_stats(&p->weapons[i], &gear);
     stats_for_player(progress, &gear, &stats);
+    craft_boost(&p->view.craft.seats[i], &stats);
     if (!reset)
     {
         fighter_set_stats(&p->heroes[i], &stats, progress->level);
@@ -67,6 +68,8 @@ static void equip(NetParty *p, int i, bool reset)
     memset(p->shots[i], 0, sizeof(p->shots[i]));
     p->cooldown[i] = p->down[i] = p->dodge[i] = 0;
 }
+
+void party_refresh(NetParty *p, int i) { equip(p, i, false); }
 
 void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
 {
@@ -247,7 +250,7 @@ static int mates(const NetParty *p,int i)
     return n;
 }
 
-static void give(NetParty *p,int i,const Item *item)
+void party_give(NetParty *p,int i,const Item *item)
 {
     for(int k=0;k<4;k++)
         if(!p->gifts[i][k].base_id) { p->gifts[i][k]=*item; return; }
@@ -308,7 +311,7 @@ static void reward_party(NetParty *p, int j)
         }
         if (relic || loot_roll(&p->rng, mob, level, r->progress.class_id, &item))
         {
-            give(p,i,&item);
+            party_give(p,i,&item);
             if (item.base_id == p->weapons[i].base_id && item.rarity > r->rarity)
             {
                 p->weapons[i] = item;
@@ -320,7 +323,9 @@ static void reward_party(NetParty *p, int j)
         if (kind == MOB_MINE_BRUTE && r->rarity < RARITY_LEGENDARY)
         {
             ++r->rarity;
+            Item old = p->weapons[i];
             item_make(&p->rng, p->view.players[i].weapon, r->rarity, 10, &p->weapons[i]);
+            item_keep_extras(&p->weapons[i], &old);
             equip(p,i,false);
         }
         // Közös harcért több XP jár, a kötelékkel még több.
@@ -328,6 +333,7 @@ static void reward_party(NetParty *p, int j)
         gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
              mob->xp_pct/40+rng_range(&p->rng,0,level/4));
         journal_update(&r->journal,0,0,kind,friends);
+        craft_loot(p,i,kind);
         if (r->kills < 3)
             ++r->kills;
     }
@@ -552,6 +558,12 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     {
         hit = fighter_hit(&p->rng, hero, enemy, perk_power(p,i,j,power,third) * bond / 100);
         perk_hit(p, i, j, third);
+        const GoodDef *oil = craft_good(v->craft.seats[i].oil);
+        if (oil)
+        {
+            fighter_add_status(enemy, oil->effect, oil->value, 150);
+            lay_status(p, i, j, oil->effect, 150);
+        }
     }
     if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
     m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
@@ -573,6 +585,42 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     }
 }
 
+// Bomba, csapda, ágyú: nem a fegyver üt, ezért a hatásai sem számítanak.
+static void harm(NetParty *p, int i, int j, int power, StatusId status, int value, int frames)
+{
+    HostPacket *v = &p->view;
+    Fighter *enemy = &p->enemy[j];
+    ArenaMob *m = &v->mobs[j];
+    Hit hit = fighter_hit(&p->rng, &p->heroes[i], enemy, power);
+    if (status != STATUS_NONE)
+    {
+        fighter_add_status(enemy, status, value, frames);
+        lay_status(p, i, j, status, frames);
+    }
+    if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
+    m->state = hit.crit ? m->state | MOB_CRIT : m->state & ~MOB_CRIT;
+    if (j == BOSS)
+    {
+        boss_struck(p, i, status == STATUS_STUN);
+        return;
+    }
+    camps_alert(p, j, i);
+    if (m->warning && status == STATUS_STUN && fighter_alive(enemy) && !steady(m->kind))
+    {
+        m->warning = 0;
+        if (boss_kind(m->kind)) v->hall.blow = BLOW_NONE;
+        p->swing[j] = 80;
+        party_event(p, i, EVENT_BREAK);
+    }
+}
+
+void party_blast(NetParty *p, int i, int x, int y, int radius, int power, StatusId status, int value, int frames)
+{
+    for (int j = 0; j < MOB_COUNT; j++)
+        if (fighter_alive(&p->enemy[j]) && dist(x,y,p->view.mobs[j].x,p->view.mobs[j].y) <= radius*radius)
+            harm(p, i, j, power, status, value, frames);
+}
+
 // Becsapódott: a célpontot és a körülötte lévőket találja el.
 static void land(NetParty *p, int i, const Shot *shot)
 {
@@ -583,6 +631,15 @@ static void land(NetParty *p, int i, const Shot *shot)
     {
         x = v->mobs[shot->target].x;
         y = v->mobs[shot->target].y;
+    }
+    if (shot->skill >= CAST_GOOD)
+    {
+        const GoodDef *bomb = craft_good(shot->skill - CAST_GOOD);
+        int frames = bomb->effect == STATUS_STUN ? bomb->value : 300;
+        int value = bomb->effect == STATUS_MARK ? 25 : bomb->value;
+        int power = bomb->effect == STATUS_NONE || bomb->effect == STATUS_MARK ? shot->power : 50;
+        party_blast(p, i, x, y, shot->splash, power, bomb->effect, value, frames);
+        return;
     }
     for (int j = 0; j < MOB_COUNT; ++j)
     {
@@ -680,6 +737,28 @@ static void charge_up(NetParty *p, int i, int x, int y)
     r->mark_x = x;
     r->mark_y = y;
     r->echo = weapon_family(weapon) == ITEM_MACE ? 26 : 12;
+}
+
+void party_throw(NetParty *p, int i, int cast, int radius, int power)
+{
+    const PlayerPacket *a = &p->view.players[i];
+    int target = find_target(p, i, 128), x = a->x, y = a->y;
+    if (target >= 0)
+    {
+        x = p->view.mobs[target].x;
+        y = p->view.mobs[target].y;
+    }
+    else
+    {
+        // Nincs kire: maga elé, a nyolc fő irány egyikébe.
+        static const int8_t ahead[8][2] = {{0,64},{45,45},{64,0},{45,-45},{0,-64},{-45,-45},{-64,0},{-45,45}};
+        int turn = ((((uint16_t)a->yaw & 32767) + 2048) >> 12) & 7;
+        x += ahead[turn][0];
+        y += ahead[turn][1];
+    }
+    int fly = 12 + root(dist(a->x,a->y,x,y)) / 8;
+    announce(p, i, cast, fly, target < 0 ? 255 : target, x, y);
+    shoot(p, i, (Shot){.skill=cast, .target=target < 0 ? 255 : target, .splash=radius, .power=power, .x=x, .y=y}, fly);
 }
 
 static void strike(NetParty *p, int i, int action)
@@ -831,6 +910,7 @@ static void act(NetParty *p, int i)
     PlayerPacket *a = &v->players[i];
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
+    if(craft_act(p,i)) return;
     if(a->action>=ACCEPT)
     {
         if(a->action<ACTION_END) journal_take(&r->journal,a->action-ACCEPT);
@@ -850,7 +930,7 @@ static void act(NetParty *p, int i)
             // Biztos zsákmány, legalább ritka: a Bányarém táblája 100%-os.
             loot_roll(&p->rng,content_mob(MOB_MINE_BRUTE),level,r->progress.class_id,&item);
         }
-        if(item.base_id) give(p,i,&item);
+        if(item.base_id) party_give(p,i,&item);
         return;
     }
     if (a->action >= RESPEC)
@@ -874,7 +954,9 @@ static void act(NetParty *p, int i)
         {
             r->garas-=price;
             ++r->rarity;
+            Item old=p->weapons[i];
             item_make(&p->rng,a->weapon,r->rarity,r->progress.level,&p->weapons[i]);
+            item_keep_extras(&p->weapons[i],&old);
             equip(p,i,false);
         }
         return;
@@ -959,6 +1041,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             *old = (PlayerPacket){0};
             *r = (NetReward){0};
             memset(p->gifts[i],0,sizeof(p->gifts[i]));
+            craft_leave(p,i);
             continue;
         }
         if (old->id != a.id)
@@ -970,6 +1053,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             r->potions=5;
             r->garas=30;
             memset(p->gifts[i],0,sizeof(p->gifts[i]));
+            craft_leave(p,i);
             item_make(&p->rng, a.weapon, RARITY_COMMON, 10, &p->weapons[i]);
             skill_defaults(&p->books[i], &p->bars[i], &r->progress);
             equip(p, i, true);
@@ -1064,6 +1148,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         }
     }
     if (p->area>=0) hall_settle(p);
+    craft_tick(p);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)
         {

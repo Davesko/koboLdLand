@@ -1,0 +1,63 @@
+// A mesterségek közös része, a gazda számolja: ki vitte el a lelőhelyet, mi esik
+// az ellenfelekből, mit csinál az elhasznált készlet, és ki kinek ajándékoz.
+
+#ifndef CRAFT_NET_H
+#define CRAFT_NET_H
+
+#include "net.h"
+#include "nodes.h"
+#include "stats.h"
+
+#define HAULS 4
+
+typedef struct { uint8_t kind, n; } Haul; // Közös számozás, lásd craft.h. n = 0: más elvitte
+
+typedef struct
+{
+    uint8_t hauls; // Számláló: az utolsó néhány kapott anyag a haul-ban, körbe
+    uint8_t gadget, gadget_left;           // G_ azonosító, 0: nincs lerakva
+    uint8_t brew, meal, trip, oil;         // G_ azonosítók
+    uint8_t brew_left, meal_left, trip_left, oil_left; // 4 másodpercenként fogy
+    uint8_t spare;
+    Haul haul[HAULS];
+    int16_t gadget_x, gadget_y;
+} CraftSeat;
+
+typedef struct
+{
+    CraftSeat seats[NET_MAX_PLAYERS];
+    uint8_t taken[NODE_MAX / 8]; // Üres lelőhelyek bitjei
+} CraftView;
+
+#define HAUL_QUEUE 8
+typedef struct
+{
+    uint16_t node_rest[NODE_MAX]; // Másodperc az újratermésig
+    uint32_t brew[NET_MAX_PLAYERS], meal[NET_MAX_PLAYERS], trip[NET_MAX_PLAYERS], oil[NET_MAX_PLAYERS]; // Képkocka
+    uint16_t gadget[NET_MAX_PLAYERS];
+    Haul queue[NET_MAX_PLAYERS][HAUL_QUEUE];
+    uint8_t queue_wait[NET_MAX_PLAYERS];
+    uint8_t clock;
+} CraftHost;
+
+#define CRAFT_UNIT   (4 * 60) // Egy lépés a _left mezőkben
+#define NODE_REST    180
+#define CHEST_REST   900
+#define GIFT_MAX     31 // Ennyi darab egyszerre
+#define ITEM_PRICE   10
+
+// PlayerPacket.work: mit csinál éppen a kobold, a társak is látják.
+enum { WORK_NONE, WORK_GATHER, WORK_CRAFT };
+
+struct NetParty;
+struct NetReward;
+bool craft_act(struct NetParty *party, int i); // Igaz, ha az ő művelete volt
+void craft_tick(struct NetParty *party);
+void craft_leave(struct NetParty *party, int i);
+void craft_loot(struct NetParty *party, int i, int kind);
+void craft_boost(const CraftSeat *seat, Stats *stats);
+bool craft_node_taken(const CraftView *view, int node);
+int craft_blast_radius(int good);
+int craft_bomb_wait(int good); // Képkocka a következő készletig
+
+#endif

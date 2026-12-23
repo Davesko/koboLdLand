@@ -6,11 +6,13 @@
 // Játékosonként a küldetések nélkül: azok a harmadik részben férnek el.
 #define REWARD offsetof(NetReward, journal)
 #define REST   offsetof(HostPacket, zone)
+#define TAIL   offsetof(HostPacket, craft)
 #define ROOM   sizeof(((WirePacket *)0)->data)
 
 _Static_assert(sizeof(((HostPacket *)0)->players) <= ROOM, "1. rész");
 _Static_assert(REWARD * NET_MAX_PLAYERS <= ROOM, "2. rész");
-_Static_assert(sizeof(Journal) * NET_MAX_PLAYERS + sizeof(HostPacket) - REST <= ROOM, "3. rész");
+_Static_assert(sizeof(Journal) * NET_MAX_PLAYERS + TAIL - REST <= ROOM, "3. rész");
+_Static_assert(sizeof(CraftView) <= ROOM, "4. rész");
 
 static void copy(uint8_t **wire, void *state, int size, bool pack)
 {
@@ -22,13 +24,21 @@ static void move(HostPacket *view, int part, uint8_t *wire, bool pack)
 {
     if (part == 0)
         copy(&wire, view->players, sizeof(view->players), pack);
-    for (int i = 0; part > 0 && i < NET_MAX_PLAYERS; i++)
+    for (int i = 0; (part == 1 || part == 2) && i < NET_MAX_PLAYERS; i++)
         if (part == 1)
             copy(&wire, &view->rewards[i], REWARD, pack);
         else
             copy(&wire, &view->rewards[i].journal, sizeof(Journal), pack);
     if (part == 2)
-        copy(&wire, &view->zone, sizeof(*view) - REST, pack);
+        copy(&wire, &view->zone, TAIL - REST, pack);
+    if (part == 3)
+        copy(&wire, &view->craft, sizeof(view->craft), pack);
+}
+
+int wire_turn(int turn)
+{
+    turn %= 10;
+    return turn == 9 ? 3 : turn % 3;
 }
 
 void wire_pack(const HostPacket *view, int part, WirePacket *out)

@@ -50,7 +50,10 @@ static PlayerPacket rx_players[NET_MAX_PLAYERS]; // A gazdánál
 static WirePacket rx_parts[WIRE_PARTS];         // A csatlakozónál
 static int rx_part_count[WIRE_PARTS];
 static int parts_seen; // Melyik részek érkeztek már meg
-static int next_part;
+static uint8_t next_turn;
+static Item weapon_hand;   // A saját fegyverem, amíg az ajándék foglalja a me.hand helyét
+static bool swap_waits;
+static int gift_frames;    // Addig küldöm, hogy biztosan odaérjen
 static NetParty party;
 static uint32_t displayed[NET_MAX_PLAYERS];
 static uint16_t displayed_zone;
@@ -88,8 +91,9 @@ void net_gear(const Item *items, bool swapped)
     {
         me.weapon=items[0].base_id;
         me.quality=items[0].rarity;
-        me.hand=items[0];
-        ++me.revision;
+        weapon_hand=items[0];
+        if(gift_frames) swap_waits=true; // Az ajándék után jelenti be
+        else { me.hand=items[0]; ++me.revision; }
     }
 }
 
@@ -100,9 +104,44 @@ void net_pose(int16_t yaw, int16_t height, uint8_t pose)
     me.pose=pose;
 }
 
+void net_craft(int prof, int rank, int work)
+{
+    me.craft = prof | rank << 4;
+    me.work = work;
+}
+
+void net_craft_action(int action, int arg, int arg2)
+{
+    if (gift_frames)
+        return;
+    me.action = action;
+    me.arg = arg;
+    me.arg2 = arg2;
+    ++me.attack;
+}
+
+bool net_give(const Item *item, int to)
+{
+    if (gift_frames)
+        return false;
+    net_craft_action(GIVE, 0, to);
+    weapon_hand = me.hand;
+    me.hand = *item;
+    gift_frames = 40;
+    return true;
+}
+
 void net_controls(int action, bool toggle_pet, bool change_zone)
 {
-    if (action >= 0)
+    // A művelet és az ajándék együtt utazik, addig más nem írhatja felül.
+    if (gift_frames && --gift_frames == 0)
+    {
+        me.hand = weapon_hand;
+        if (swap_waits)
+            ++me.revision;
+        swap_waits = false;
+    }
+    if (action >= 0 && !gift_frames)
     {
         me.action = action;
         ++me.attack;
@@ -163,7 +202,7 @@ static void reset_session(void)
     int old_ime = enterCriticalSection();
     memset(rx_players, 0, sizeof(rx_players));
     memset(rx_part_count, 0, sizeof(rx_part_count));
-    parts_seen = next_part = 0;
+    parts_seen = next_turn = gift_frames = 0;
     memset(rx_count, 0, sizeof(rx_count));
     leaveCriticalSection(old_ime);
 
@@ -584,8 +623,8 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
     if (state == NET_HOSTING)
     {
         static WirePacket packet;
-        wire_pack(&party.view, next_part, &packet);
-        next_part = (next_part + 1) % WIRE_PARTS;
+        wire_pack(&party.view, wire_turn(next_turn), &packet);
+        next_turn = (next_turn + 1) % 10;
         Wifi_MultiplayerHostCmdTxFrame(&packet, sizeof(packet));
     }
     else
