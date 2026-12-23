@@ -36,6 +36,9 @@ fájlt egy DS-emulátorban (például melonDS).
 Helyi fordításhoz telepítsd a [BlocksDS](https://blocksds.skylyrac.net/docs/setup/)
 v2.0.2-t, majd futtasd a `make` parancsot.
 
+Induláskor az alsó képernyőn betöltőcsík fut, négy lépésben. Ha a játék elakad,
+az ott álló lépés, vagy a piros hibaképernyő szövege mutatja, hol a baj.
+
 ## A közös játék tesztelése
 
 Mindenkinél **ugyanabból a buildből** származó `.nds` legyen.

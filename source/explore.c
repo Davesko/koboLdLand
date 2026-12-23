@@ -3,6 +3,7 @@
 #include "arena_creator.h"
 #include "beasts.h"
 #include "autosave.h"
+#include "boot.h"
 #include "campfire.h"
 #include "disk.h"
 #include "name_entry.h"
@@ -653,10 +654,15 @@ static void draw_menu(const Input *input)
 
 void explore_run(void)
 {
+    boot_step("SD-kártya olvasása");
     disk_open();
+    boot_step("A világ felépítése");
+    world_loading(boot_percent);
     world_init();
     world_start(&home_x,&home_z);
+    boot_step("Utak és ösvények");
     route_init();
+    boot_step("Hangok és zene");
     stage();
     title_init();
     sfx_init();

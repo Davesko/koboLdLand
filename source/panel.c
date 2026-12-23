@@ -1424,8 +1424,8 @@ static void book(const Hero *hero,int local)
         label(12,91,BLUE,"Repülő hátas: B emelkedik, Y ereszkedik");
         label(12,105,MINT,"Nagy varázslat: ikon, aztán a térkép");
         label(12,117,MINT,"Lelőhely, láda: A, majd a zöldben újra A");
-        label(12,130,GOLD,"START: mentés és kilépés");
-        label(12,141,save_ready()?MUTE:ROSE,save_ready()?"Magától ment, ha új cuccod vagy szinted van.":"Nincs SD-kártya: semmi nem marad meg!");
+        label(12,129,GOLD,"START: mentés és kilépés");
+        label(12,139,save_ready()?MUTE:ROSE,save_ready()?"Magától ment, ha új cuccod vagy szinted van.":"Nincs SD-kártya: semmi nem marad meg!");
     }
 }
 

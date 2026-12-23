@@ -106,6 +106,7 @@ typedef struct
     uint8_t shade[CHUNK_CELLS + 1][CHUNK_CELLS + 1];  // 0-31
 } Chunk;
 
+void world_loading(void (*show)(int percent)); // A world_init előtt: ezzel jelzi, hol tart
 void world_init(void);
 void world_start(int32_t *x, int32_t *z); // A kezdőhely
 int world_width(void);                    // Mezőben
