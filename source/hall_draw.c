@@ -130,7 +130,7 @@ static void draw_blow(const HallView *h, int boss_x, int boss_z, int left)
             break;
         }
         case BLOW_MARKS:
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < NET_MAX_PLAYERS; i++)
             {
                 bool twice = i && h->spots[i][0] == h->spots[0][0] && h->spots[i][1] == h->spots[0][1];
                 if (!twice)

@@ -7,6 +7,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "net.h"
+
 // Hely és távolság: 16 egység egy mező.
 #define BOSS_HOME_X   1088 // Az út közepe a bánya szája előtt
 #define BOSS_HOME_Y   160
@@ -19,6 +21,7 @@
 #define CART_RUN      72
 #define CART_TOP      48   // A csille útja a bányából délre
 #define CART_BOTTOM   272
+#define CART_BOSS     128  // A BossBrain.cart_hit bitje
 #define CART_HALF     14   // A sáv fél szélessége
 
 typedef enum
@@ -48,7 +51,7 @@ typedef struct
     uint8_t need;         // Hány játékos képessége kell még a félbeszakításhoz
     uint8_t broken;       // Számlálók: a változásukból látja a kliens az eseményt
     uint8_t landed;
-    uint8_t dodged[3];    // Tökéletes kitérések játékosonként
+    uint8_t dodged[NET_MAX_PLAYERS]; // Tökéletes kitérések játékosonként
 } BossView;
 
 // A gazda saját állapota, nem megy át a hálózaton.
@@ -59,7 +62,7 @@ typedef struct
     uint8_t chain;     // Hátralévő gyors ütések
     uint8_t players;   // Hányan vannak harcban
     uint8_t hitters;   // Kik szakították már félbe a pirosat
-    uint8_t cart_hit;  // Kit ütött el már ez a csille. A 3. bit a Bányarém.
+    uint8_t cart_hit;  // Kit ütött el már ez a csille. A CART_BOSS a Bányarém.
 } BossBrain;
 
 struct NetParty;

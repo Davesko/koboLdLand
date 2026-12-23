@@ -15,7 +15,7 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 
 - **[ELDÖNTVE]** A fő hajtóerő a farmolás és a loot.
 - **[ELDÖNTVE]** Minden végigjátszható egyedül, offline is.
-- **[ELDÖNTVE]** Hárman valós időben látják egymást, együtt küldeteznek és farmolnak.
+- **[ELDÖNTVE]** Legfeljebb négyen valós időben látják egymást, együtt küldeteznek és farmolnak.
 - **[ELDÖNTVE]** Könnyen érthető, de mély: kevés gomb, sok kombináció.
 - **[ELDÖNTVE]** Vannak petek, több város, több kontinens, sok mob és dungeon, XP és szintek.
 - **[ELDÖNTVE]** Nyílt világ felfedezhető helyekkel, zónaváltás nélkül.
@@ -367,7 +367,7 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 
 ## Közös játék
 
-- **[ELDÖNTVE]** Helyi vezeték nélküli kapcsolat, 3 játékos, internet nélkül.
+- **[ELDÖNTVE]** Helyi vezeték nélküli kapcsolat, legfeljebb 4 játékos, internet nélkül.
 - **[JAVASLAT]** Az egyik konzol a **gazda**. Ő számolja a mobokat, a sebzést
   és a dropot, a többiek a saját mozgásukat és képességeiket küldik neki.
 - **[JAVASLAT]** A csoport a gazda környékén marad, mert a mobokat ő számolja.
@@ -380,6 +380,9 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - A csatlakozó a mentett állását apró darabokban küldi a válaszcsomagjaiban, a
   gazda addig nem engedi be, amíg az egész meg nem érkezett (`source/carry.h`).
 - Mivel mindenki a saját mentését tárolja, csalni lehet. Barátok között ez rendben van.
+- Négyen úgy férnek a rádió csomagjába, hogy a gazda csak azt küldi tovább egy
+  játékosról, ami a társaira is tartozik, a lassan változó adatokat (szint,
+  napló, garas) pedig ritkábban (`source/wire.h`).
 - Mindenkinél azonos verziójú ROM kell, a kapcsolódás ezt ellenőrzi.
 
 Ami ebből minden kódra érvényes: a játékállapot (mob, játékos, loot) legyen
@@ -401,10 +404,10 @@ játékosok tömbje.
 | --- | --- |
 | Terep, víz és ég | 400 |
 | Fák, házak, sziklák | 400 |
-| 3 játékos | 330 |
-| 3 pet és 12 mob | 450 |
+| 4 játékos | 440 |
+| 4 pet és 12 mob | 480 |
 | Effektek | 250 |
-| Tartalék | 218 |
+| Tartalék | 78 |
 
 - **Tempó:** ami nem fér bele egy képkockába, attól az egész játék fele sebességre
   lassul. A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
@@ -438,7 +441,7 @@ Bejárható 3D terep, egy kaszt (Harcos), egy mobfajta, harc, XP, loot, táska, 
 
 ### 3. Első teljes szelet
 Egy város, két vadászterület, egy dungeon főellenséggel, 2 kaszt, 6 mob,
-20 alaptárgy, 3 pet, 10 küldetés. **Végig egyedül és hárman is játszható.**
+20 alaptárgy, 3 pet, 10 küldetés. **Végig egyedül és négyen is játszható.**
 
 ### 4. Zöldhon
 Az első teljes kontinens, 4 kaszt, 1–20. szint, 3 dungeon.

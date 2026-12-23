@@ -2,6 +2,7 @@
 #include "paint.h"
 #include "pets.h"
 #include "wire.h"
+#include <stddef.h>
 #include <stdio.h>
 
 #include <string.h>
@@ -532,6 +533,12 @@ static bool take_parts(void)
             continue; // Ha a gazda épp nem lát minket, a mi helyünkön nullák állnak
         if (!wire_unpack(&parts[part], &party.view))
             continue;
+        if (part == 0)
+        {
+            // Amit csak a gazdának küldünk, azt nem kapjuk vissza.
+            enum { SECRET = offsetof(PlayerPacket, attack) };
+            memcpy((uint8_t *)&party.view.players[local_slot] + SECRET, (uint8_t *)&me + SECRET, sizeof(me) - SECRET);
+        }
         last[part] = parts[part].sequence;
         parts_seen |= BIT(part);
         alive = true;
@@ -782,7 +789,7 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
     {
         static WirePacket packet;
         wire_pack(&party.view, wire_turn(next_turn), &packet);
-        next_turn = (next_turn + 1) % 10;
+        next_turn = (next_turn + 1) % WIRE_ROUND;
         Wifi_MultiplayerHostCmdTxFrame(&packet, sizeof(packet));
     }
     else

@@ -3,6 +3,7 @@
 #include "shops.h"
 #include "wire.h"
 #include <string.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include "world.h"
 #include "regions.h"
@@ -11,7 +12,7 @@
 
 static NetParty party;
 static HostPacket *const v = &party.view;
-static PlayerPacket in[3];
+static PlayerPacket in[NET_MAX_PLAYERS];
 
 // A tesztek 10. szintű koboldokkal futnak.
 static void welcome(int i)
@@ -22,7 +23,7 @@ static void welcome(int i)
 static void begin(int seed)
 {
     party_init(&party, seed);
-    for (int i = 0; i < 3; i++) welcome(i);
+    for (int i = 0; i < NET_MAX_PLAYERS; i++) welcome(i);
 }
 
 static void tick(int frames)
@@ -154,7 +155,7 @@ static void test_crafts(void)
         press(0, GATHER);
         tick(30);
         assert(craft_node_taken(&v->craft, box) && v->rewards[0].garas >= purse + 60);
-        assert(v->rewards[0].drops == (uint16_t)(had + 1) && item_valid(&v->rewards[0].last_drop));
+        assert(v->rewards[0].drops == (uint8_t)(had + 1) && item_valid(&v->rewards[0].last_drop));
     }
 
     // Erősítők: hatnak, lejárnak, az étel a társnak is jár.
@@ -246,7 +247,7 @@ static void test_crafts(void)
     // A negyedik csomagrész is átér, és a sorrendben minden rész szerepel.
     static HostPacket other;
     int seen = 0;
-    for (int t = 0; t < 10; t++)
+    for (int t = 0; t < WIRE_ROUND; t++)
     {
         WirePacket wire;
         wire_pack(v, wire_turn(t), &wire);
@@ -493,7 +494,8 @@ static void test_wire(void)
         wire_pack(&b, part, &again);
         assert(!memcmp(&w, &again, sizeof(w)));
     }
-    assert(!memcmp(&a.rewards[2].journal, &b.rewards[2].journal, sizeof(Journal)));
+    assert(!memcmp(&a.rewards[3].journal, &b.rewards[3].journal, sizeof(Journal)));
+    assert(!memcmp(&a.players[3], &b.players[3], offsetof(PlayerPacket, attack)) && a.rewards[3].hp == b.rewards[3].hp);
     assert(!memcmp(&a.hall, &b.hall, sizeof(a.hall)) && a.bond == b.bond);
     w.part = WIRE_PARTS;
     assert(!wire_unpack(&w, &b));
@@ -907,5 +909,5 @@ int main(void)
     for(int i=0;i<content_item_count;i++)
         if(content_items[i].slot==SLOT_WEAPON && content_items[i].id>ITEM_MACE)
             assert(weapon_perk(content_items[i].id)->perk && weapon_perk(content_items[i].id)->text);
-    puts("A három játékos hálózati szabálypróbája sikerült.");
+    puts("A négy játékos hálózati szabálypróbája sikerült.");
 }

@@ -3,7 +3,7 @@
 Közösen fejlesztett Nintendo DS játék. Mindenki a saját gépén, a saját
 Claude-jával dolgozik, a közös munka itt, a GitHubon találkozik.
 
-A közös 3D világban egyedül vagy három konzolon próbálható ki a hat kaszt.
+A közös 3D világban egyedül vagy legfeljebb négy konzolon próbálható ki a hat kaszt.
 Válassz kasztot, fegyvert és külsőt, majd olvasd el Bögre Mama üzenetét.
 
 Hogy mit építünk, és milyen sorrendben: [JATEKTERV.md](JATEKTERV.md).
@@ -43,11 +43,11 @@ az ott álló lépés, vagy a piros hibaképernyő szövege mutatja, hol a baj.
 
 Mindenkinél **ugyanabból a buildből** származó `.nds` legyen.
 
-1. Indítsátok el mindhárom gépen. Válasszátok a Haverokkal menüt, majd a tábortűznél a karaktereteket. A csapatkereső jobb felső sarkában `DSi` látszik.
+1. Indítsátok el mind a négy gépen (kevesebben is megy). Válasszátok a Haverokkal menüt, majd a tábortűznél a karaktereteket. A csapatkereső jobb felső sarkában `DSi` látszik.
    Ha `DS` van ott, a konzol nem DSi módban futtatja a játékot.
-2. Az egyik gépen **X** (közös játék indítása), a másik kettőn **Y**, majd ha
+2. Az egyik gépen **X** (közös játék indítása), a többin **Y**, majd ha
    megjelent a gazda neve, **A**.
-3. Mozogjatok mindhárman. Mindenkinél mindhárom koboldnak mozognia kell.
+3. Mozogjatok mindannyian. Mindenkinél az összes koboldnak mozognia kell.
 4. Teszteljétek tíz percig a közös harcot, a Csapat fülön az életet és a Naplóban a közös öléseket.
 5. Kapcsoljátok ki az egyik csatlakozót, várjatok 5 másodpercet, majd
    csatlakozzatok vissza. A többieknek közben zavartalanul kell játszaniuk.

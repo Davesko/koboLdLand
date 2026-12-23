@@ -47,6 +47,8 @@
 
 enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
 
+#define MATE_ROW 23 // Egy társ sora a Csapat fülön, négy fér el
+
 static const uint8_t skill_pos[SKILL_SLOTS][2] = { { 3, 3 }, { 199, 3 }, { 3, 57 }, { 199, 57 } };
 
 // Az élet és a füst íve: a gyűrű képpontjai és a magasságuk az íven.
@@ -391,7 +393,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         else if(active_tab==TAB_PARTY)
         {
             // Egy társ sora hozzá visz, az alsó gomb haza.
-            int row=(y-26)/31;
+            int row=(y-26)/MATE_ROW;
             if(gifting)
             {
                 if(y<22) gifting=false;
@@ -1459,32 +1461,32 @@ static void book(const Hero *hero,int local)
     {
         for(int i=0;i<NET_MAX_PLAYERS;i++)
         {
-            int y=26+i*31;
+            int y=26+i*MATE_ROW;
             const NetReward *other=&v->rewards[i];
-            card(7,y,242,29,i==local?DEEP:INK);
-            if(!v->players[i].id) { label(15,y+9,MUTE,"Szabad hely"); continue; }
+            card(7,y,242,MATE_ROW-1,i==local?DEEP:INK);
+            if(!v->players[i].id) { label(15,y+6,MUTE,"Szabad hely"); continue; }
             char name[NAME_TEXT];
             name_text(v->players[i].name,name);
-            label(15,y+4,PAPER,name);
+            label(15,y+1,PAPER,name);
             int after=21+ui_text_width(name);
             snprintf(buf,sizeof(buf),"%s %d.",class_name(other->progress.class_id),other->progress.level);
-            label(after,y+4,MINT,buf);
+            label(after,y+1,MINT,buf);
             after+=6+ui_text_width(buf);
             int craft=i==local?craft_mine.prof|craft_mine.rank<<4:v->players[i].craft;
             if(craft&15) {
                 // A hosszú név mellé csak a mesterség fér ki.
                 const char *title=craft_title(craft&15,craft>>4);
                 if(after+ui_text_width(title)>246) title=craft_prof_name(craft&15);
-                if(after+ui_text_width(title)<=246) label(after,y+4,GOLD,title);
+                if(after+ui_text_width(title)<=246) label(after,y+1,GOLD,title);
             }
             if(!other->hp) snprintf(buf,sizeof(buf),"Elterült! Felsegítés: %d%%",other->lift*100/LIFT_FRAMES);
             else snprintf(buf,sizeof(buf),"HP %d/%d    MP %d/%d",other->hp,other->max_hp,other->mana,other->max_mana);
-            label(15,y+16,other->hp?MINT:ROSE,buf);
-            if(i==local) { label(228,y+9,MUTE,"Te"); continue; }
-            card(160,y+15,42,13,GOLD);
-            ui_text_center(181,y+16,"Adok",NIGHT,false);
-            card(205,y+15,41,13,SLATE);
-            ui_text_center(225,y+16,"Oda",PAPER,false);
+            label(15,y+11,other->hp?MINT:ROSE,buf);
+            if(i==local) { label(228,y+6,MUTE,"Te"); continue; }
+            card(160,y+11,42,11,GOLD);
+            ui_text_center(181,y+11,"Adok",NIGHT,false);
+            card(205,y+11,41,11,SLATE);
+            ui_text_center(225,y+11,"Oda",PAPER,false);
         }
         card(7,121,117,31,INK);
         snprintf(buf,sizeof(buf),"Kötelék %d / %d",bond_level(v->bond),BOND_LEVELS);

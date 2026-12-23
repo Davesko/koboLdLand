@@ -3,16 +3,20 @@
 #include <stddef.h>
 #include <string.h>
 
-// Játékosonként a küldetések nélkül: azok a harmadik részben férnek el.
-#define REWARD offsetof(NetReward, journal)
+enum { PART_PLAYERS, PART_FIGHT, PART_MOBS, PART_SLOW, PART_CRAFT };
+
+#define PUBLIC offsetof(PlayerPacket, attack)
+#define FAST   offsetof(NetReward, progress)
+#define SLOW   (sizeof(NetReward) - FAST)
 #define REST   offsetof(HostPacket, zone)
 #define TAIL   offsetof(HostPacket, craft)
 #define ROOM   sizeof(((WirePacket *)0)->data)
 
-_Static_assert(sizeof(((HostPacket *)0)->players) <= ROOM, "1. rész");
-_Static_assert(REWARD * NET_MAX_PLAYERS <= ROOM, "2. rész");
-_Static_assert(sizeof(Journal) * NET_MAX_PLAYERS + TAIL - REST <= ROOM, "3. rész");
-_Static_assert(sizeof(CraftView) <= ROOM, "4. rész");
+_Static_assert(PUBLIC * NET_MAX_PLAYERS <= ROOM, "Játékosok");
+_Static_assert(FAST * NET_MAX_PLAYERS <= ROOM, "Harc");
+_Static_assert(TAIL - REST <= ROOM, "Ellenfelek");
+_Static_assert(SLOW * NET_MAX_PLAYERS <= ROOM, "Jutalmak");
+_Static_assert(sizeof(CraftView) <= ROOM, "Mesterségek");
 
 static void copy(uint8_t **wire, void *state, int size, bool pack)
 {
@@ -22,16 +26,18 @@ static void copy(uint8_t **wire, void *state, int size, bool pack)
 
 static void move(HostPacket *view, int part, uint8_t *wire, bool pack)
 {
-    if (part == 0)
-        copy(&wire, view->players, sizeof(view->players), pack);
-    for (int i = 0; (part == 1 || part == 2) && i < NET_MAX_PLAYERS; i++)
-        if (part == 1)
-            copy(&wire, &view->rewards[i], REWARD, pack);
-        else
-            copy(&wire, &view->rewards[i].journal, sizeof(Journal), pack);
-    if (part == 2)
-        copy(&wire, &view->zone, TAIL - REST, pack);
-    if (part == 3)
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        if (part == PART_PLAYERS)
+            copy(&wire, &view->players[i], PUBLIC, pack);
+        if (part == PART_FIGHT)
+            copy(&wire, &view->rewards[i], FAST, pack);
+        if (part == PART_SLOW)
+            copy(&wire, (uint8_t *)&view->rewards[i] + FAST, SLOW, pack);
+    }
+    if (part == PART_MOBS)
+        copy(&wire, (uint8_t *)view + REST, TAIL - REST, pack);
+    if (part == PART_CRAFT)
         copy(&wire, &view->craft, sizeof(view->craft), pack);
 }
 
@@ -42,8 +48,15 @@ uint8_t wire_tag(uint32_t id)
 
 int wire_turn(int turn)
 {
-    turn %= 10;
-    return turn == 9 ? 3 : turn % 3;
+    // Két játékos-rész közt legfeljebb három másik jön, és páros meg páratlan
+    // helyre is jut: a festés erre épít (net.c).
+    static const uint8_t order[WIRE_ROUND] = {
+        PART_PLAYERS, PART_FIGHT, PART_MOBS,
+        PART_PLAYERS, PART_MOBS, PART_FIGHT, PART_SLOW,
+        PART_PLAYERS, PART_MOBS, PART_FIGHT,
+        PART_PLAYERS, PART_MOBS, PART_CRAFT,
+    };
+    return order[turn % WIRE_ROUND];
 }
 
 void wire_pack(const HostPacket *view, int part, WirePacket *out)
