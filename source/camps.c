@@ -172,11 +172,34 @@ static bool cleared(const NetParty *p, int group)
     return true;
 }
 
-static void choose(NetParty *p, int first)
+// Akik elég közel vannak az ébredéshez. Egyszer kell végignézni a sok tábort, nem
+// csoportonként. Ennyi biztosan elég: 16 mezőnként egy tábor van.
+#define CLOSE_MAX 48
+static int find_close(const NetParty *p, int16_t close[CLOSE_MAX])
+{
+    int found = 0, players = 0, x[NET_MAX_PLAYERS], y[NET_MAX_PLAYERS];
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        if (playing(p, i))
+        {
+            x[players] = p->view.players[i].x;
+            y[players++] = p->view.players[i].y;
+        }
+    for (int c = 0; c < count && found < CLOSE_MAX; c++)
+        for (int i = 0; i < players; i++)
+            if (distance2(x[i], y[i], camps[c].x * 16, camps[c].z * 16) < WAKE * WAKE)
+            {
+                close[found++] = c;
+                break;
+            }
+    return found;
+}
+
+static void choose(NetParty *p, int first, const int16_t close[], int close_count)
 {
     int best = -1, best_d = WAKE * WAKE;
-    for (int c = 0; c < count; c++)
+    for (int i = 0; i < close_count; i++)
     {
+        int c = close[i];
         if (p->camps.dead[c] == (1 << GROUP_SIZE) - 1)
             continue;
         bool awake = false;
@@ -242,8 +265,10 @@ void camps_tick(NetParty *p, bool dungeon)
     for (int g = dungeon; g < GROUP_COUNT; g++)
         if (s->active[g] >= 0 && camp_distance(p, s->active[g], NULL) > SLEEP * SLEEP)
             put_to_sleep(p, g);
+    int16_t close[CLOSE_MAX];
+    int found = find_close(p, close);
     for (int i = 0; i < GROUP_COUNT; i++)
-        choose(p, dungeon);
+        choose(p, dungeon, close, found);
 }
 
 void camps_killed(NetParty *p, int mob)

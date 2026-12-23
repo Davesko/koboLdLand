@@ -23,7 +23,8 @@ static void lit(int x, int y, int z, int w, int h, int d, int top, int tile, rgb
 static bool begin(int cell_x, int cell_z, int32_t from_x, int32_t from_z, int16_t yaw)
 {
     int32_t x = cell_x * FX_ONE + FX_ONE / 2, z = cell_z * FX_ONE + FX_ONE / 2;
-    if (fx_length(x - from_x, z - from_z) > SIGHT)
+    if (fx_beyond(x - from_x, z - from_z, SIGHT) || fx_length(x - from_x, z - from_z) > SIGHT
+        || !gfx_visible(x, z, FX(2)))
         return false;
     glPushMatrix();
     gfx_translate(x, world_height(x, z), z);
@@ -232,9 +233,10 @@ void craft_draw_world(int32_t x, int32_t z, const CraftView *view, int frame)
             draw_station(stations[k].prof, frame);
             glPopMatrix(1);
         }
-    for (int k = 0; k < node_count(); k++)
+    const Node *nodes = node_at(0);
+    for (int k = 0, count = node_count(); k < count; k++)
     {
-        const Node *n = node_at(k);
+        const Node *n = &nodes[k];
         if (!begin(n->x, n->z, x, z, k * 5000 & 32767))
             continue;
         bool taken = craft_node_taken(view, k);

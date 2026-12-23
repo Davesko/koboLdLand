@@ -6,23 +6,25 @@
 
 #include "gfx.h"
 #include "landmarks.h"
+#include "load.h"
 #include "world.h"
 #include "regions.h"
 
-#define VIEW_CELLS 24     // Kint eddig látni, a köd épp előtte zár
 #define COARSE     FX(11) // Innen 2x2 mező egyetlen lap
 #define SIMPLE     FX(12) // Innen a tárgyak egyszerűbb alakja kell
 #define TINY       FX(13) // Az apróság innen nem látszik
 #define BUSY       1250   // Ennyi lap után a távoli tárgyak kimaradnak
+#define BUSY_LEAST 750    // Ugyanez, ha a gép nem bírja a tempót
 
 static int32_t view_sin,view_cos;
 static int32_t view_far;
+static int busy;    // A mostani határ a kettő között
 static int now;     // Képkocka, a mozgó tárgyakhoz
 static bool simple; // Távoli tárgy: csak a nagy formák kellenek
 static int32_t depth; // A legutóbb vizsgált pont távolsága előrefelé
 
 // A pont a látótérben van-e, margin sugarú körrel. Világkoordináta.
-static bool in_view(const Camera *camera, int32_t x, int32_t z, int32_t margin)
+ITCM_CODE static bool in_view(const Camera *camera, int32_t x, int32_t z, int32_t margin)
 {
     int32_t dx = x - camera->x, dz = z - camera->z;
     int32_t side = fx_mul(dx, view_cos) - fx_mul(dz, view_sin);
@@ -70,7 +72,7 @@ static rgb land(int ground)
 }
 
 // Egy lap a darabon belül, x0..x1 és z0..z1 mező. A mátrix már a darab sarkán áll.
-static void ground_quad(const Chunk *chunk, int tile, int x0, int z0, int x1, int z1)
+ITCM_CODE static void ground_quad(const Chunk *chunk, int tile, int x0, int z0, int x1, int z1)
 {
     rgb tint = land(chunk->ground[z0][x0]);
     const uint8_t corner[4][4] = { { x0, z1, 0, 16 }, { x1, z1, 16, 16 }, { x1, z0, 16, 0 }, { x0, z0, 0, 0 } };
@@ -100,7 +102,7 @@ static void ground_half(const Chunk *chunk, int tile, int lx, int lz, int corner
     gfx_count++;
 }
 
-static void draw_ground(const Chunk *chunk, int lx, int lz)
+ITCM_CODE static void draw_ground(const Chunk *chunk, int lx, int lz)
 {
     int x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
     GroundId ground = chunk->ground[lz][lx];
@@ -120,7 +122,7 @@ static void draw_ground(const Chunk *chunk, int lx, int lz)
 }
 
 // Két mező széles, két mező hosszú folt: messze egy lap, közel négy.
-static void draw_block(const Chunk *chunk, int lx, int lz)
+ITCM_CODE static void draw_block(const Chunk *chunk, int lx, int lz)
 {
     const uint8_t *a = &chunk->ground[lz][lx], *b = &chunk->ground[lz + 1][lx];
     const uint8_t *p = &chunk->prop[lz][lx], *q = &chunk->prop[lz + 1][lx];
@@ -210,6 +212,14 @@ static void draw_house(int x,int seed,bool sign)
 // Aminek a bejárata délen van, annak cégér jár.
 static bool has_door(int x,int z,int south)
 {
+    // Házanként végignézni az összes kaput lassú, a legtöbbnél egy bit eldönti.
+    #define DOOR_BIT(x,z) (((x)*7+(z)*31)&1023)
+    static uint32_t doors[32];
+    static bool ready;
+    for(int i=0;i<gate_count && !ready;i+=2)
+        doors[DOOR_BIT(gates[i].x,gates[i].z)>>5]|=BIT(DOOR_BIT(gates[i].x,gates[i].z)&31);
+    ready=true;
+    if(!(doors[DOOR_BIT(x,z+south)>>5]&BIT(DOOR_BIT(x,z+south)&31))) return false;
     for(int i=0;i<gate_count;i+=2)
         if(gates[i].x==x && gates[i].z==z+south) return true;
     return false;
@@ -505,9 +515,9 @@ static void prop_cell(const Chunk *chunk, int lx, int lz)
         if (in_view(view, px, pz, wide)
             && !(prop == PROP_CATHEDRAL
                  && fx_length(px - gfx_origin[0], pz - gfx_origin[2]) > CATHEDRAL_NEAR)
-            && !(depth > TINY && tiny(prop)) && !(depth > FX(9) && gfx_count > BUSY && half < 2))
+            && !(depth > TINY && tiny(prop)) && !(depth > FX(9) && gfx_count > busy && half < 2))
         {
-            simple = depth > SIMPLE || (gfx_count > BUSY && depth > FX(5));
+            simple = depth > SIMPLE || (gfx_count > busy && depth > FX(5));
             // Ami eltakarná a karaktert, az áttetsző.
             bool faded = blocks_view(prop, x, z);
             if (faded)
@@ -711,7 +721,8 @@ void world_draw(const Camera *camera)
     inside=indoor(at_z);
     room=area_at(at_x,at_z);
     now++;
-    view_far=FX(VIEW_CELLS);
+    view_far=GFX_FAR;
+    busy=BUSY-(BUSY-BUSY_LEAST)*load_ease()/31;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
     each_chunk(ground_chunk);
 

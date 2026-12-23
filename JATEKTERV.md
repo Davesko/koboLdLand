@@ -300,7 +300,7 @@ ahol a világ összes csikkét elnyomták.
 összeér, a Tengerfenék tavi és tengeri örvényeken át nyílik.
 
 **[KIPRÓBÁLÁS ALATT]** A térkép a járható úton vezet (`source/route.c`): a céltól
-visszafelé árad szét, képkockánként 700 mezőt. Új kaput magától megtalál.
+visszafelé árad szét, képkockánként legfeljebb 700 mezőt. Új kaput magától megtalál.
 
 **[KIPRÓBÁLÁS ALATT]** A tájak és a kapuk a főszál állásával nyílnak
 (`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre.
@@ -345,8 +345,9 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - **[ELDÖNTVE]** Új karakter 1. szintről, alap cuccal és egy képességgel indul.
   Képességpont: 1, majd minden második szinten még egy. A 8. szint alattiak
   gyengébb ellenfelekkel harcolnak, a Bányarém a csapat legerősebbjéhez igazodik.
-- **[ELDÖNTVE]** Automatikus mentés minden változás után, kis ikonnal. A hely
-  percenként mentődik. Csarnokból, harcból kilépve biztonságos helyen folytatod.
+- **[ELDÖNTVE]** Automatikus mentés 5 percenként, kis ikonnal, mert a kártyára írás
+  megakasztja a játékot. Harcban legfeljebb 10 percig vár. A Menü fülön Mentés gomb
+  van, a START és a közös láda azonnal ment. Csarnokból, harcból kilépve biztonságos helyen folytatod.
 - **[ELDÖNTVE]** Közös láda Alsókortyban, 40 tárgynak.
 - Minden fájl két példányban van, felváltva íródnak, ellenőrző összeggel: ha írás
   közben elmegy az áram, az előző állás él. Sérült mentést a játék jelez, újabb
@@ -396,6 +397,11 @@ játékosok tömbje.
 | Effektek | 250 |
 | Tartalék | 218 |
 
+- **Tempó:** ami nem fér bele egy képkockába, attól az egész játék fele sebességre
+  lassul. A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
+  Makefile-ban), a legforróbb függvények a gyors memóriában vannak (`ITCM_CODE`).
+  A `source/load.c` méri a képkockát, és ha betelik, kevesebb távoli tárgy
+  látszik. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
 - **Kapcsolat:** DSWifi helyi többjátékos mód. A könyvtár a DSi új
   wifi-chipjével ezt nem tudja, de a forrása szerint DSi módban futó
   programból is átkapcsol a DS-kompatibilis rádióra (`WIFI_LOCAL_ONLY`).

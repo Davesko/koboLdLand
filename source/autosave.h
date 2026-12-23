@@ -1,5 +1,5 @@
-// Az éppen játszott karakter: betöltés a mentésből, és automatikus mentés, ha
-// valami új történt vele.
+// Az éppen játszott karakter: betöltés a mentésből, és automatikus mentés
+// 5-10 percenként, ha valami új történt vele.
 
 #ifndef AUTOSAVE_H
 #define AUTOSAVE_H
@@ -11,7 +11,8 @@
 void autosave_pick(int slot);
 void autosave_begin(Hero *hero, int *x, int *z); // Játék indul: felszerelés és hely (mező)
 void autosave_tick(const Hero *hero);  // Képkockánként
-void autosave_now(const Hero *hero);   // Kilépéskor és a közös láda miatt
+// Kilépéskor, a Mentés gombra és a közös láda miatt. Igaz, ha kiírta.
+bool autosave_now(const Hero *hero);
 void autosave_draw(void);              // Kis ikon a felső kijelző sarkában
 
 #endif

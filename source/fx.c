@@ -1,9 +1,18 @@
 #include "fx.h"
 
-uint32_t fx_sqrt_int(uint32_t value)
+#ifdef __NDS__
+#include <nds/ndstypes.h>
+#else
+#define ITCM_CODE // A saját gépen futó teszteknél nincs gyors memória
+#endif
+
+ITCM_CODE uint32_t fx_sqrt_int(uint32_t value)
 {
     uint32_t root = 0;
-    for (uint32_t bit = 1u << 30; bit; bit >>= 2)
+    if (!value)
+        return 0;
+    // A legfelső nem nulla bitpártól indul, a kis számok így hamar megvannak.
+    for (uint32_t bit = 1u << (30 - (__builtin_clz(value) & ~1)); bit; bit >>= 2)
     {
         if (value >= root + bit)
         {
@@ -16,15 +25,21 @@ uint32_t fx_sqrt_int(uint32_t value)
     return root;
 }
 
-int32_t fx_length(int32_t x, int32_t z)
+ITCM_CODE int32_t fx_length(int32_t x, int32_t z)
 {
     // Az alsó bitek elhagyásával a négyzetösszeg nem csordul túl. Közelre
     // pontosabb, messzire (a világ két vége közt is) durvább osztással.
     int32_t limit = FX(32);
-    int step = x > -limit && x < limit && z > -limit && z < limit ? 4 : 64;
-    x /= step;
-    z /= step;
-    return (int32_t)fx_sqrt_int((uint32_t)(x * x) + (uint32_t)(z * z)) * step;
+    // Állandóval osztva a fordító eltolást használ, a változóval osztás lassú.
+    if (x > -limit && x < limit && z > -limit && z < limit)
+    {
+        x /= 4;
+        z /= 4;
+        return (int32_t)fx_sqrt_int((uint32_t)(x * x) + (uint32_t)(z * z)) * 4;
+    }
+    x /= 64;
+    z /= 64;
+    return (int32_t)fx_sqrt_int((uint32_t)(x * x) + (uint32_t)(z * z)) * 64;
 }
 
 int16_t fx_heading(int32_t x, int32_t z)

@@ -697,24 +697,33 @@ void town_draw(int32_t x, int32_t z, int frame)
 {
     // Egyszerre legfeljebb négy: a kobold sok lapból áll.
     const Journal *journal = &reward(net_local_slot())->journal;
-    int32_t limit = 0;
-    for (int n = 0; n < 4; n++)
+    enum { SHOWN = 4 };
+    const Npc *close[SHOWN];
+    int32_t far[SHOWN];
+    int count = 0;
+    for (int i = 0; i < town_count; i++)
     {
-        const Npc *next = NULL;
-        int32_t best = FX(9);
-        for (int i = 0; i < town_count; i++)
+        int32_t dx = npcs[i].x * FX_ONE + FX_ONE / 2 - x, dz = npcs[i].z * FX_ONE + FX_ONE / 2 - z;
+        if (npcs[i].shape == LOOK_NONE || fx_beyond(dx, dz, FX(9)))
+            continue;
+        int32_t d = fx_length(dx, dz) + i;
+        if (d >= FX(9) || (count == SHOWN && d >= far[SHOWN - 1]) || !town_here(&npcs[i]))
+            continue;
+        int at = count < SHOWN ? count++ : SHOWN - 1;
+        for (; at > 0 && far[at - 1] > d; at--)
         {
-            int32_t d = fx_length(npcs[i].x * FX_ONE + FX_ONE / 2 - x, npcs[i].z * FX_ONE + FX_ONE / 2 - z) + i;
-            if (npcs[i].shape != LOOK_NONE && d > limit && d < best && town_here(&npcs[i]))
-            {
-                best = d;
-                next = &npcs[i];
-            }
+            far[at] = far[at - 1];
+            close[at] = close[at - 1];
         }
-        if (!next)
-            return;
-        limit = best;
+        far[at] = d;
+        close[at] = &npcs[i];
+    }
+    for (int n = 0; n < count; n++)
+    {
+        const Npc *next = close[n];
         int32_t nx = next->x * FX_ONE + FX_ONE / 2, nz = next->z * FX_ONE + FX_ONE / 2;
+        if (!gfx_visible(nx, nz, FX(2)))
+            continue;
         glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(6) | POLY_FOG);
         draw_npc(next, nx, nz, x, z, frame);
         // Drágakő a feje fölött: új feladat vagy átvehető jutalom.

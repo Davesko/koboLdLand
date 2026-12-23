@@ -108,6 +108,8 @@ static void emit_from_props(int32_t x, int32_t z, int frame)
             if (!chunk)
                 continue;
             int prop = chunk->prop[cz & 7][cx & 7];
+            if (prop == PROP_NONE)
+                continue;
             int32_t px = cx * FX_ONE + FX_ONE / 2, pz = cz * FX_ONE + FX_ONE / 2;
             int turn = frame + cx * 5 + cz * 3;
 

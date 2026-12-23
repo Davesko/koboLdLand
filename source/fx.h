@@ -18,6 +18,14 @@ static inline int fx_clamp(int value, int min, int max)
     return value < min ? min : value > max ? max : value;
 }
 
+// Biztosan messzebb van-e, mint range. Gyökvonás nélkül, ezért a hosszú listákat
+// előbb ezzel érdemes szűrni. A ráhagyás az fx_length kerekítése.
+static inline int fx_beyond(int32_t dx, int32_t dz, int32_t range)
+{
+    range += 64;
+    return dx > range || dx < -range || dz > range || dz < -range;
+}
+
 uint32_t fx_sqrt_int(uint32_t value);     // Egész szám gyöke
 int32_t fx_length(int32_t x, int32_t z);  // Vízszintes hossz
 int16_t fx_heading(int32_t x, int32_t z); // Ebbe az irányba néző szög
