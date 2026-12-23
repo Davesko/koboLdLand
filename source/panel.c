@@ -70,6 +70,7 @@ static bool bag_shown, chest_shown;
 static enum { ATLAS_CLOSED, ATLAS_LOCAL, ATLAS_WORLD } atlas_open; // Nagy térkép
 static int active_tab=-1, tracked, detail=-1;
 static bool changed;
+static int16_t view_yaw;          // Merre néz a kamera: arra néz a kerek térkép is
 static int zoom=1;
 static bool dragging;
 static void set_zoom(int x)
@@ -1115,7 +1116,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
 
     int phase = clock_frames % MAP_FRAMES;
     if (all || phase == 0)
-        minimap_look(hero->x, hero->z, hero->yaw, plan_here(hero->x >> 12, hero->z >> 12));
+        minimap_look(hero->x, hero->z, view_yaw, plan_here(hero->x >> 12, hero->z >> 12));
     if (!all)
         minimap_step();
     else
@@ -1684,8 +1685,9 @@ static void draw_atlas(const Hero *h,int local)
     ui_fill(153+13*(zoom-1),137,7,13,MINT);
 }
 
-void panel_draw(const Hero heroes[], int count, int local)
+void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw)
 {
+    view_yaw = camera_yaw;
     bool all = changed;
     changed = false;
     clock_frames++;
