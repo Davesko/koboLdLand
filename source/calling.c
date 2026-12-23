@@ -71,7 +71,7 @@ void calling_note(int class_id, int type, int what)
 
 void calling_event(int class_id, int event)
 {
-    if (event == EVENT_COMBO || event == EVENT_TEAM)
+    if (event == EVENT_COMBO || event == EVENT_TEAM || event == EVENT_FUSE)
         calling_note(class_id, CALLING_COMBO, 0);
     else if (event == EVENT_DODGE)
         calling_note(class_id, CALLING_DODGE, 0);

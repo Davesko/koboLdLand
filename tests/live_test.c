@@ -539,6 +539,43 @@ static void test_grades(void)
     }
 }
 
+// Két területre ható képesség egymásra rakva: harmadik robbanás, mindkettő hatásával.
+static void test_stack(void)
+{
+    const SkillDef *meteor = content_skill(SKILL_METEOR), *cloud = content_skill(SKILL_TOXIC_CLOUD);
+    cx = 832;
+    int dealt[4];
+    for (int round = 0; round < 4; round++)
+    {
+        team(3, CLASS_MAGE, ITEM_STAFF, 30, 832, 744);
+        tick(2);
+        party_add_mob(&party, 0, MOB_LAVA_GIANT, 20, 860, 744);
+        int x = v->mobs[0].x, y = v->mobs[0].y;
+        party.enemy[0].hp = party.enemy[0].stats.value[STAT_HP] = 50000;
+        assert(!stack_land(&party, 0, meteor, x, y));
+        assert(!stack_land(&party, 0, cloud, x, y)); // Magamra nem rakhatok
+        party.stacks = (StackBrain){ 0 };
+        assert(!stack_land(&party, 0, meteor, x, y));
+        for (int k = 0; k < (round == 1 ? STACK_WAIT + 1 : 20); k++)
+            stack_tick(&party); // Az 1. körben elkésik
+        int events = v->rewards[0].events, mine = v->rewards[1].events;
+        bool fused = stack_land(&party, 1, cloud, x + (round == 2 ? 200 : 20), y); // A 2. körben messze csap le
+        assert(fused == (round == 0 || round == 3));
+        assert((v->rewards[0].events != events) == fused && (v->rewards[1].events != mine) == fused);
+        if (fused)
+            assert(v->rewards[0].event == EVENT_FUSE && party.enemy[0].statuses[STATUS_POISON].frames_left);
+        if (round == 3)
+            assert(stack_land(&party, 2, meteor, x, y)); // A harmadik még nagyobbat szól
+        dealt[round] = 50000 - party.enemy[0].hp;
+    }
+    assert(dealt[0] > 0 && !dealt[1] && !dealt[2] && dealt[3] > dealt[0] * 2);
+    // Üres helyen nincs mit összeolvasztani, és a két kör megmarad.
+    party_remove_mob(&party, 0);
+    party.stacks = (StackBrain){ 0 };
+    assert(!stack_land(&party, 0, meteor, 400, 400) && !stack_land(&party, 1, meteor, 400, 400));
+    assert(party.stacks.list[0].left && party.stacks.list[1].left);
+}
+
 // Elterült társ: a felsegítés áll, amíg viszik, letéve folytatódik.
 static void test_lug(void)
 {
@@ -1217,6 +1254,7 @@ int main(void)
     test_grades();
     test_maps();
     test_lug();
+    test_stack();
     test_mixed();
     test_tame();
     test_pals();

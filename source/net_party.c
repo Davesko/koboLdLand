@@ -664,7 +664,9 @@ static int use_combo(NetParty *p, int i, int j, const SkillDef *s, int power)
         p->combo[j] = 0;
     else
         enemy->statuses[s->combo] = (StatusEffect){0};
-    if (friend != i && friend < NET_MAX_PLAYERS && p->view.players[friend].id)
+    if (p->fused)
+        ; // A robbanás és a füst már járt érte
+    else if (friend != i && friend < NET_MAX_PLAYERS && p->view.players[friend].id)
     {
         // Csapatkombó: még nagyobbat szól, és mindkettőjüknek füstöt ad.
         power = power * 13 / 10;
@@ -867,6 +869,7 @@ static void land(NetParty *p, int i, const Shot *shot)
         party_blast(p, i, x, y, shot->splash, power, bomb->effect, value, frames);
         return;
     }
+    p->fused = s && stack_land(p, i, s, x, y);
     for (int j = 0; j < MOB_COUNT; ++j)
     {
         ArenaMob *m = &v->mobs[j];
@@ -881,6 +884,7 @@ static void land(NetParty *p, int i, const Shot *shot)
         }
         hit_mob(p, i, j, s, j == shot->target || s ? shot->power : shot->power / 2);
     }
+    p->fused = false;
     if (!s && shot->target < MOB_COUNT) powers_shot(p, i, shot->target);
     if (s && shot->target >= MOB_COUNT) powers_area(p, i, x, y);
 }
@@ -1379,6 +1383,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     else if(area>=0) hall_run(p,guide);
     camps_tick(p,p->area>=0);
     events_tick(p);
+    stack_tick(p);
     tavern_tick(p);
     if (v->zone == 1)
         v->mobs[BOSS] = (ArenaMob){0};
