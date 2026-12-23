@@ -51,6 +51,8 @@ int plan_rivers(int cx, int cz);
 int plan_land(int cx, int cz);   // LandId, lásd shape.h
 int plan_trails(int cx, int cz); // Ösvény iránya: É 1, K 2, D 4, Ny 8
 int plan_zone(int cx, int cz);   // Résztáj, 1-től. 0: nincs
+// A résztáj neve és ura: melyik faj, hányan egy táborban. NULL: nincs több résztáj.
+const char *plan_zone_lord(int zone, int *kind, int *min, int *max);
 
 // Az átjárók a rajz mezőin, lásd regions.c.
 typedef struct { int16_t x, z; } PlanSpot;

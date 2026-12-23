@@ -103,7 +103,7 @@ static rgb land(int ground)
 // férne el a számábrázolásban.
 static inline int corner_height(const Chunk *chunk, int x, int z)
 {
-    int32_t up = chunk->height[z][x] - chunk->base;
+    int32_t up = (chunk->height[z][x] - chunk->base) >> chunk->tall;
     return (up < FX(15.9) ? up : FX(15.9)) >> 1;
 }
 
@@ -158,6 +158,17 @@ static void draw_ground(const Chunk *chunk, int lx, int lz)
 }
 
 // Két mező széles, két mező hosszú folt: messze egy lap, közel négy.
+// A part csúcsai kilógnak a kétmezős rácsból: ott nem vonható össze a négy mező,
+// mert a szomszéd él mellett fekete rés nyílna.
+static bool even_edges(const Chunk *chunk, int x, int z)
+{
+    if (!chunk->water)
+        return true;
+    int32_t a = chunk->height[z][x], b = chunk->height[z][x + 2], c = chunk->height[z + 2][x], d = chunk->height[z + 2][x + 2];
+    return abs(chunk->height[z][x + 1] * 2 - a - b) < 64 && abs(chunk->height[z + 2][x + 1] * 2 - c - d) < 64
+           && abs(chunk->height[z + 1][x] * 2 - a - c) < 64 && abs(chunk->height[z + 1][x + 2] * 2 - b - d) < 64;
+}
+
 enum { NEAR_GROUND, PLAIN_GROUND, MERGED_GROUND, BROAD_GROUND }; // Egyre durvább
 static void draw_block(const Chunk *chunk, int lx, int lz, int coarse)
 {
@@ -165,7 +176,7 @@ static void draw_block(const Chunk *chunk, int lx, int lz, int coarse)
     const uint8_t *p = &chunk->prop[lz][lx], *q = &chunk->prop[lz + 1][lx];
     if (p[0] == PROP_CAVE_WALL && p[1] == PROP_CAVE_WALL && q[0] == PROP_CAVE_WALL && q[1] == PROP_CAVE_WALL)
         return; // A szikla belsejében nincs padló
-    if (coarse || chunk->water == 2)
+    if ((coarse || chunk->water == 2) && even_edges(chunk, lx, lz))
     {
         bool wet = chunk->water == 1;
         if ((a[0] == a[1] && a[0] == b[0] && a[0] == b[1]) || (!wet && coarse >= MERGED_GROUND))
@@ -177,6 +188,15 @@ static void draw_block(const Chunk *chunk, int lx, int lz, int coarse)
     }
     for (int i = 0; i < 4; i++)
         draw_ground(chunk, lx + (i & 1), lz + i / 2);
+}
+
+// Elég sima-e, hogy egyetlen lap legyen: különben a gerincén átlátszana az ég.
+static bool straight(const Chunk *chunk, int x, int z)
+{
+    int32_t a = chunk->height[z][x], b = chunk->height[z][x + 4], c = chunk->height[z + 4][x], d = chunk->height[z + 4][x + 4];
+    #define BENT(i, j, p, q) (abs(chunk->height[z + (j)][x + (i)] * 2 - (p) - (q)) > FX(0.4))
+    return !BENT(2, 0, a, b) && !BENT(2, 4, c, d) && !BENT(0, 2, a, c) && !BENT(4, 2, b, d);
+    #undef BENT
 }
 
 // Négyszer négy mező. Nagyon messziről egyetlen lap, a darab szélén kicsit túllógva:
@@ -191,6 +211,12 @@ static void draw_patch(const Chunk *chunk, int lx, int lz, int coarse)
     {
         for (int i = 0; i < 4; i++)
             draw_block(chunk, lx + (i & 1) * 2, lz + (i & 2), coarse);
+        return;
+    }
+    if (!straight(chunk, lx, lz))
+    {
+        for (int i = 0; i < 4; i++)
+            draw_block(chunk, lx + (i & 1) * 2, lz + (i & 2), MERGED_GROUND);
         return;
     }
     int tile = ground_tile(chunk->ground[lz + 2][lx + 1], chunk->cx * 8 + lx, chunk->cz * 8 + lz);
@@ -728,6 +754,8 @@ static void ground_chunk(const Chunk *chunk, Sketch *sketch)
     scenery = chunk->mood;
     glPushMatrix();
     gfx_translate(x0, chunk->base, z0);
+    if (chunk->tall)
+        glScalef32(FX_ONE, 2 * FX_ONE, FX_ONE);
     away = away_from(x0 + FX(4), z0 + FX(4));
     if (away > MERGED + FX(4))
     {

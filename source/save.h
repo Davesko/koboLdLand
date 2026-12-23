@@ -18,6 +18,7 @@
 #include "drop_table.h"
 #include "duties.h"
 #include "look.h"
+#include "mafia_ties.h"
 #include "paint.h"
 #include "tame.h"
 
@@ -54,11 +55,13 @@ typedef struct
     Maps maps;               // Kincses térképek
     Ink ink;                 // Rajzok a térképen
     uint32_t found[2];       // Felfedezett települések (rests.h), a másik tartalék
+    uint16_t book_more[BOOK_MORE]; // Szörnykönyv a 96. fajtól
+    MafiaTies ties;          // Hogy állok a családokkal
 } SaveHero;
 
 _Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Calling) == 4, "A zseb mérete a mentés része");
 _Static_assert(sizeof(Craft) == 112, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1144 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8, "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1144 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8 + 2 * BOOK_MORE + sizeof(MafiaTies), "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

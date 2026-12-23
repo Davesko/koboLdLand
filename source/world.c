@@ -180,6 +180,9 @@ static void chunk_finish(Chunk *chunk)
             chunk->shade[z][x] = fx_clamp(25 + slope / 300 + (int)(plan_hash(x0 + x, z0 + z) % 4),
                                           12, 31);
         }
+    chunk->tall = false;
+    for (int i = 0; i < (CHUNK_CELLS + 1) * (CHUNK_CELLS + 1); i++)
+        chunk->tall |= chunk->height[i / (CHUNK_CELLS + 1)][i % (CHUNK_CELLS + 1)] - chunk->base >= FX(15.9);
     chunk->loaded = true;
 }
 

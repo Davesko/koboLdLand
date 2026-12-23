@@ -103,6 +103,7 @@ typedef struct
     bool loaded;
     uint8_t mood;  // MOOD_
     int32_t base;  // A legmélyebb sarka: a rajzhoz ehhez képest kell a magasság
+    bool tall;      // Több, mint 16 a szintkülönbsége: fél léptékben rajzoljuk
     uint8_t water; // 0: száraz, 1: vegyes, 2: csupa víz
     uint8_t ground[CHUNK_CELLS][CHUNK_CELLS]; // [z][x]
     uint8_t prop[CHUNK_CELLS][CHUNK_CELLS];

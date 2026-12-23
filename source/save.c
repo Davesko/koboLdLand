@@ -224,7 +224,8 @@ static bool clean_hero(SaveHero *h)
     for (int i = 0; i < JUNK_END; i++)
         h->junk[i] = !junk_def(i) ? 0 : h->junk[i] > STACK_MAX ? STACK_MAX : h->junk[i];
     duty_clean(&h->duty, c);
-    book_clean(&h->book);
+    book_clean(&h->book, h->book_more);
+    ties_clean(&h->ties);
     maps_clean(&h->maps);
     if (!h->world)
         h->ink.count = 0; // A régi kis világ térképére készült

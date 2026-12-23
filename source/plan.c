@@ -3,15 +3,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "content.h"
 #include "drawing.h"
 #include "noise.h"
 #include "regions.h"
 #include "roads.h"
 #include "shape.h"
 
-typedef struct { int16_t x, z; const char *name, *letters; } Zone;
+typedef struct { int16_t x, z; const char *name, *letters; uint8_t kind, min, max; } Zone;
 static const Zone zones[] = {
-#define ZONE(x, z, name, letters) { x, z, name, letters },
+#define ZONE(x, z, name, letters, kind, min, max) { x, z, name, letters, MOB_##kind, min, max },
 #include "zones.def"
 #undef ZONE
 };
@@ -335,6 +336,16 @@ int plan_site(int cx, int cz) { return in_grid(cx, cz) ? site_of[cz][cx] : 0; }
 int plan_trails(int cx, int cz) { return in_grid(cx, cz) ? trails[cz][cx] : 0; }
 int plan_roads(int cx, int cz) { return in_grid(cx, cz) ? roads[cz][cx] : 0; }
 int plan_rivers(int cx, int cz) { return in_grid(cx, cz) ? rivers[cz][cx] : 0; }
+const char *plan_zone_lord(int zone, int *kind, int *min, int *max)
+{
+    if (zone < 1 || zone > ZONE_COUNT)
+        return NULL;
+    *kind = zones[zone - 1].kind;
+    *min = zones[zone - 1].min;
+    *max = zones[zone - 1].max;
+    return zones[zone - 1].name;
+}
+
 int plan_zone(int cx, int cz) { return in_grid(cx, cz) ? zone_of[cz][cx] : 0; }
 int plan_land(int cx, int cz) { return in_grid(cx, cz) ? region[cz][cx] : 0; }
 

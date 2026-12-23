@@ -1,3 +1,4 @@
+#include "packs.h"
 // Az élő világ képei: csarnokfokozat, társak, esemény, odú, kocsma.
 
 #include <nds.h>
@@ -541,6 +542,49 @@ static void flights(void)
     printf("Repülés: legnagyobb függőleges lépés %d, legtöbb lap %d\n", (int)worst, most);
 }
 
+// Minden új faj egymás mellett: nyugodtan és ütés előtt.
+static void species(void)
+{
+    int first = atoi(getenv("CSAK_FAJOK"));
+    at(68, 60);
+    for (int page = 0; page < 6; page++)
+    {
+        look_at(hero.x, hero.z, FX(3.2), FX(6.5));
+        for (int i = 0; i < 6; i++)
+        {
+            int kind = first + page * 6 + i;
+            int32_t x = hero.x + (i % 3 - 1) * FX(2.6), z = hero.z + (i / 3 ? FX(1.6) : -FX(1.8));
+            if (content_mob(kind))
+                creature_still(kind, false, x, z, 0, 40 + page * 13);
+        }
+        char name[32];
+        snprintf(name, sizeof(name), "faj_%d", page);
+        save(name);
+    }
+}
+
+// Véletlen helyek a világból, hogy szemmel is kiderüljön, ami furcsa.
+static void random_places(void)
+{
+    int first = atoi(getenv("CSAK_HELYEK"));
+    for (int k = first, n = 0; n < 24; k++)
+    {
+        unsigned r = k * 2654435761u;
+        int x = 40 + (r >> 4) % (REGION_WIDTH - 80), z = 40 + (r >> 17) * 7919u % (OUTDOOR_DEPTH - 80);
+        if (world_ground(x, z) == GROUND_WATER || !region_name(habitat(x, z)))
+            continue;
+        stand(x, z);
+        look_at(hero.x, hero.z, FX(6), FX(11));
+        town_draw(hero.x, hero.z, 20);
+        Camera camera = { .x = hero.x, .y = world_height(hero.x, hero.z) + FX(6), .z = hero.z + FX(11), .yaw = 16384 };
+        world_draw_water(&camera, 20);
+        char name[32];
+        snprintf(name, sizeof(name), "hely_%02d", n++);
+        save(name);
+        printf("%s (%d,%d) %s, %s\n", name, x, z, world_place_name(x, z), region_name(habitat(x, z)));
+    }
+}
+
 void scenes(void)
 {
     world_init();
@@ -549,6 +593,16 @@ void scenes(void)
     journal_init();
     town_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    if (getenv("CSAK_FAJOK"))
+    {
+        species();
+        return;
+    }
+    if (getenv("CSAK_HELYEK"))
+    {
+        random_places();
+        return;
+    }
     if (!getenv("CSAK_TERKEP") && !getenv("CSAK_HUD"))
         flights();
     if (getenv("CSAK_MERES"))

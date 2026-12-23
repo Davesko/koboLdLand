@@ -226,6 +226,18 @@ static void settle(int x, int z, uint32_t r, bool calm)
 {
     Camp c = { .x = x, .z = z, .area = habitat(x, z) };
     int total = 0, slot = 0;
+    int px, pz, lord, few, most;
+    land_to_layout(x, z, &px, &pz);
+    // A résztáj ura: a veszélyes táborok nagyobb fele az övé.
+    if (!calm && !indoor(z) && !plan_block(px >> 3, pz >> 3) && scramble(r + 7) % 100 < 58
+        && plan_zone_lord(plan_zone(px >> 3, pz >> 3), &lord, &few, &most))
+    {
+        c.kind = lord;
+        c.count = few + (r >> 12) % (most - few + 1);
+        c.level = region_level(c.area, x, z);
+        add_camp(c);
+        return;
+    }
     #define FITS(p) (mob_peaceful((p)->kind) == calm)
     for (int i = 0; region_pack(c.area, i); i++)
         total += FITS(region_pack(c.area, i)) ? region_pack(c.area, i)->weight : 0;
