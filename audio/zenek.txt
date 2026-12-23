@@ -1,0 +1,2 @@
+A zenék és a hangszereik saját készítésűek: a tools/make_music.py számolja ki őket a
+tools/zenek.py kottáiból. Nincs bennük átvett dallam vagy hangminta.
