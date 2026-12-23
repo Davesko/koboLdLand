@@ -1,0 +1,380 @@
+// Az élő világ szabályai: legendás képességek és a főellenségek trükkjei.
+// Mindet négy játékossal, a gazda igazi menetével.
+
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "fx.h"
+#include "net_party.h"
+#include "regions.h"
+#include "world.h"
+
+static NetParty party;
+static HostPacket *const v = &party.view;
+static PlayerPacket in[NET_MAX_PLAYERS];
+static int cx;
+#define CZ (HALL_Z * 16)
+
+static void tick(int frames)
+{
+    while (frames-- > 0)
+        party_tick(&party, in);
+}
+
+static void press(int i, int action)
+{
+    in[i].action = action;
+    ++in[i].attack;
+    tick(1);
+}
+
+static void team(int players, int cls, int weapon, int level, int x, int y)
+{
+    party_init(&party, 40 + weapon + level);
+    memset(in, 0, sizeof(in));
+    for (int i = 0; i < players; i++)
+    {
+        party_welcome(&party, i, &(Carry){ .level = level, .potions = 5, .garas = 200 });
+        in[i] = (PlayerPacket){ .id = i + 1, .class_id = cls, .zone = 2, .weapon = weapon, .x = x, .y = y };
+    }
+    tick(1);
+    for (int i = 0; i < players; i++)
+        assert(v->players[i].id);
+}
+
+static void arm(int i, int weapon)
+{
+    party.weapons[i] = (Item){ .base_id = weapon, .rarity = RARITY_LEGENDARY, .level = 18 };
+    v->players[i].weapon = in[i].weapon = weapon;
+    v->rewards[i].rarity = RARITY_LEGENDARY;
+}
+
+static int wielder(int weapon)
+{
+    int cls = CLASS_WARRIOR;
+    while (!class_can_use(content_class(cls), content_item(weapon)))
+        cls++;
+    assert(content_class(cls));
+    return cls;
+}
+
+// Három szívós, elkábult ellenfél a bánya csapatából.
+static int camp_mobs(void)
+{
+    in[0].x = in[1].x = (ROOM_LEFT(ROOM_MINE) + 7) * 16;
+    in[0].y = in[1].y = (ROOM_NORTH(ROOM_MINE) + 9) * 16;
+    tick(20);
+    int g = 0;
+    while (g < GROUP_COUNT && party.camps.active[g] != 2)
+        g++;
+    assert(g < GROUP_COUNT);
+    for (int m = g * GROUP_SIZE; m < (g + 1) * GROUP_SIZE; m++)
+    {
+        party.enemy[m].stats.value[STAT_HP] = party.enemy[m].hp = v->mobs[m].max_hp = 30000;
+        party.enemy[m].statuses[STATUS_STUN] = (StatusEffect){ 0, 20000 };
+        v->mobs[m].x = in[0].x + 12 * (m - g * GROUP_SIZE);
+        v->mobs[m].y = in[0].y;
+    }
+    return g * GROUP_SIZE;
+}
+
+static void setup(int weapon)
+{
+    int cls = wielder(weapon), start = arena_weapon(cls, 0);
+    party_init(&party, weapon);
+    memset(in, 0, sizeof(in));
+    for (int i = 0; i < 2; i++)
+    {
+        party_welcome(&party, i, &(Carry){ .level = 20, .potions = 5 });
+        in[i] = (PlayerPacket){ .id = i + 1, .class_id = cls, .zone = 2, .weapon = start,
+                                .x = (ROOM_LEFT(ROOM_MINE) + 7) * 16, .y = (ROOM_NORTH(ROOM_MINE) + 9) * 16 };
+    }
+    tick(1);
+    assert(v->players[0].id);
+    arm(0, weapon);
+}
+
+static int zones(int kind)
+{
+    int n = 0;
+    for (int k = 0; k < ZONES; k++)
+        n += v->live.zones[k].kind == kind;
+    return n;
+}
+
+static void roll(int i)
+{
+    party.dodge[i] = 0;
+    press(i, EVADE);
+}
+
+static int lost(int m) { return 30000 - party.enemy[m].hp; }
+
+static void perfect(void)
+{
+    party.cooldown[0] = 0;
+    party.since[0] = 100;
+    press(0, PERFECT);
+    tick(20);
+}
+
+static void test_powers(void)
+{
+    int count = 0;
+    for (int k = 0; k < content_item_count; k++)
+    {
+        Item item = { .base_id = content_items[k].id, .rarity = RARITY_LEGENDARY, .level = 18 };
+        count += item_power(&item) != POWER_NONE;
+        assert(!item_power(&item) || (item_unique(item.base_id) && item_power_text(&item)));
+        item.rarity = RARITY_HEROIC;
+        assert(item_power(&item) == POWER_NONE && !item_power_text(&item));
+    }
+    assert(count == 12);
+
+    setup(ITEM_SUNEDGE);
+    int m = camp_mobs();
+    roll(0);
+    tick(70);
+    assert(zones(ZONE_FIRE) >= 2 && lost(m) > 0);
+    tick(4 * COMBAT_FPS);
+    assert(!zones(ZONE_FIRE));
+
+    setup(ITEM_BASALT_AXE);
+    m = camp_mobs();
+    party.enemy[m].hp = 1;
+    party.cooldown[0] = 0;
+    press(0, BASIC);
+    tick(3);
+    assert(!v->mobs[m].hp && zones(ZONE_BOOM) && lost(m + 1) > 0 && lost(m + 2) > 0);
+
+    setup(ITEM_COMET);
+    m = camp_mobs();
+    in[0].lock = m + 1;
+    press(0, BASIC);
+    tick(30);
+    assert(lost(m) > 0 && lost(m + 1) > 0 && lost(m + 2) > 0);
+
+    setup(ITEM_FANG);
+    m = camp_mobs();
+    roll(0);
+    tick(10);
+    assert(lost(m) > 0 && lost(m + 1) > 0);
+    int once = lost(m);
+    tick(20);
+    assert(lost(m) == once); // Egy gurulás egyszer szúr
+
+    for (int twice = 0; twice < 2; twice++)
+    {
+        setup(twice ? ITEM_STARFALL : ITEM_GLACIER);
+        m = camp_mobs();
+        // Bármelyik kaszt földre célzott vagy maga körüli képessége.
+        const SkillDef *s = NULL;
+        for (int n = 0; n < content_skill_count; n++)
+            if (content_skills[n].class_id == in[0].class_id && content_skills[n].damage_pct
+                && content_skills[n].target == TARGET_GROUND)
+                s = &content_skills[n];
+        assert(s);
+        party.bars[0].id[0] = s->id;
+        party.books[0].rank[skill_node(s)] = 1;
+        party.heroes[0].mana = 999;
+        in[0].aim_x = in[0].x;
+        in[0].aim_y = in[0].y;
+        press(0, X_SKILL);
+        tick(37);
+        int first = lost(m);
+        assert(first > 0 && zones(ZONE_ICE) == !twice);
+        tick(40);
+        assert(lost(m) > first);
+        assert(twice || party.enemy[m].statuses[STATUS_SLOW].frames_left);
+    }
+
+    setup(ITEM_TIDE);
+    camp_mobs();
+    party.heroes[0].hp = party.heroes[1].hp = 20;
+    press(0, DRINK);
+    assert(party.heroes[1].hp > 60 && zones(ZONE_SOUL));
+
+    setup(ITEM_THUNDER);
+    m = camp_mobs();
+    perfect();
+    assert(lost(m) && lost(m + 1) && lost(m + 2) && zones(ZONE_BOLT) == 3);
+
+    setup(ITEM_COBRA);
+    m = camp_mobs();
+    party.enemy[m].hp = 1;
+    party.enemy[m].statuses[STATUS_POISON] = (StatusEffect){ 9, 300 };
+    tick(1);
+    party.cooldown[0] = 0;
+    press(0, BASIC);
+    tick(14);
+    assert(!v->mobs[m].hp && party.enemy[m + 1].statuses[STATUS_POISON].frames_left);
+
+    setup(ITEM_ECLIPSE);
+    camp_mobs();
+    party.heroes[0].hp = 0;
+    tick(1);
+    assert(party.heroes[0].hp > 0 && zones(ZONE_SOUL));
+    party.heroes[0].hp = 0;
+    tick(5);
+    assert(!party.heroes[0].hp); // Percenként csak egyszer
+
+    setup(ITEM_ORBIT);
+    m = camp_mobs();
+    camps_alert(&party, m, 0);
+    tick(100);
+    assert(lost(m) > 0);
+
+    setup(ITEM_QUAKE);
+    m = camp_mobs();
+    for (int k = 0; k < 3; k++)
+        party.enemy[m + k].statuses[STATUS_STUN].frames_left = 0;
+    perfect();
+    assert(party.enemy[m + 1].statuses[STATUS_STUN].frames_left && zones(ZONE_SHOCK));
+}
+
+// A csarnok urához viszi a csapatot.
+static void enter_hall(int hall, int players)
+{
+    cx = (32 * hall + 12) * 16;
+    team(players, CLASS_WARRIOR, ITEM_SWORD, 30, cx, CZ + 60);
+    for (int t = 0; t < 4000 && v->wave < 2; t++)
+    {
+        for (int m = 0; m < WAVE_COUNT; m++)
+            party.enemy[m].hp = 0;
+        v->hall.done = v->hall.need;
+        tick(1);
+    }
+    assert(v->wave == 2 && v->mobs[0].kind == hall_boss(hall));
+}
+
+static void full(void)
+{
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        party.heroes[i].stats.value[STAT_HP] = party.heroes[i].hp = 5000;
+        party.heroes[i].statuses[STATUS_POISON] = (StatusEffect){ 0 };
+    }
+}
+
+static void put(int i, int x, int z)
+{
+    in[i].x = cx + x;
+    in[i].y = CZ + z;
+}
+
+// Amit egy figyelmes játékos tesz.
+static void obey(int i, int slack)
+{
+    const TrickView *t = &v->live.trick;
+    int x, z, left = t->left - 1, age = t->span - left;
+    switch (t->kind)
+    {
+        case TRICK_EGGS: case TRICK_TOLL:
+            put(i, t->spots[(age / 30 + i) % (t->kind == TRICK_EGGS ? 4 : 3)][0] * 2,
+                t->spots[(age / 30 + i) % (t->kind == TRICK_EGGS ? 4 : 3)][1] * 2);
+            break;
+        case TRICK_BASIN:
+            put(i, t->spots[t->turn & 3][0] * 2, t->spots[t->turn & 3][1] * 2);
+            break;
+        case TRICK_POOLS: put(i, age < 50 ? in[i].x - cx : -150 + i * 100, age < 50 ? in[i].y - CZ : 185); break;
+        case TRICK_HUSH: break;
+        case TRICK_CURRENT: put(i, t->spots[0][0] * -80, t->spots[0][1] * -80); break;
+        case TRICK_BOMB:
+            if (i == t->who)
+                put(i, v->mobs[0].x - cx, v->mobs[0].y - CZ);
+            else
+                put(i, 150, 150);
+            break;
+        case TRICK_BEAM: trick_beam(t, left, &x, &z); put(i, x, z); break;
+        case TRICK_GEESE:
+            for (int k = 0; k < LANES; k++)
+                if (!(t->taken & 1 << k))
+                    put(i, 0, k * LANE_W - LANES * LANE_W / 2 + LANE_W / 2);
+            break;
+        case TRICK_SHRINK: put(i, slack, 0); break;
+        case TRICK_RINGS: put(i, 0, 60); v->rewards[i].evade = 5; break;
+        case TRICK_RAY: put(i, 0, 0); break;
+        default: break;
+    }
+}
+
+static void test_tricks(void)
+{
+    for (int hall = 0; hall < HALL_COUNT; hall++)
+        for (int good = 0; good < 2; good++)
+        {
+            enter_hall(hall, 4);
+            full();
+            int boss = 0, start = 0, frames = 0, events = 0;
+            TrickView seen = { 0 };
+            for (int t = 0; t < 1400 && !(seen.kind && !v->live.trick.kind); t++)
+            {
+                party.swing[0] = 200; // Most csak a trükk számít
+                v->mobs[0].x = cx;
+                v->mobs[0].y = CZ - 40;
+                if (!v->live.trick.kind)
+                {
+                    // A rossz csapat rossz helyen áll: szétszórva, a szélen.
+                    for (int i = 0; i < 4; i++)
+                        put(i, i & 1 ? 178 : -178, -174 + i * 116);
+                    full();
+                    party.enemy[0].hp = v->mobs[0].max_hp / 2 + 100;
+                    boss = party.enemy[0].hp;
+                    party.enemy[0].statuses[STATUS_GUARD] = (StatusEffect){ 0 };
+                }
+                else
+                {
+                    seen = v->live.trick;
+                    frames++;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        if (good)
+                            obey(i, i * 8);
+                        else if (seen.kind == TRICK_HUSH || seen.kind == TRICK_BOMB)
+                            put(i, (seen.left + i) % 60 - 30, 60);
+                        else if (seen.kind == TRICK_POOLS)
+                            put(i, seen.spots[i][0] * 2, seen.spots[i][1] * 2);
+                        else if (seen.kind == TRICK_CURRENT)
+                            put(i, seen.spots[0][0] * 170, seen.spots[0][1] * 170);
+                        else if (seen.kind == TRICK_GEESE)
+                            for (int k = 0; k < LANES; k++)
+                                if (seen.taken & 1 << k)
+                                    put(i, 0, k * LANE_W - LANES * LANE_W / 2 + LANE_W / 2);
+                    }
+                }
+                tick(1);
+                // A segítők nem zavarnak bele.
+                for (int m = 1; m < WAVE_COUNT; m++)
+                    party.enemy[m].hp = 0;
+            }
+            assert(seen.kind == trick_of(hall_boss(hall)) && frames > 0);
+            assert(trick_text(&seen, 0));
+            for (int i = 0; i < 4; i++)
+                start += 5000 - party.heroes[i].hp;
+            events = party.enemy[0].hp - boss;
+            if (good)
+                assert(start == 0 && events <= 0);
+            else
+                assert(start > 0 || events > 0);
+            if (good && seen.kind == TRICK_BOMB)
+                assert(events < 0); // Visszakapta
+            if (!good && seen.kind == TRICK_TOLL)
+                assert(v->rewards[0].garas < 200);
+        }
+    // Egyedül is végigmegy, és a fal felé sodor.
+    TrickView t = { .kind = TRICK_CURRENT, .left = 100, .span = 270, .spots = { { 1, 0 } } };
+    int32_t x, z;
+    assert(trick_push(&t, &x, &z) && x > 0 && !z);
+    enter_hall(4, 1);
+    tick(1500);
+}
+
+int main(void)
+{
+    world_init();
+    test_powers();
+    test_tricks();
+    puts("Az élő világ próbája sikerült.");
+}

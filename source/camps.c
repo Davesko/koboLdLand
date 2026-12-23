@@ -477,7 +477,7 @@ static void hunt(NetParty *p, int j)
     if (best <= range * range)
     {
         mind->blocked = 0;
-        if (!p->swing[j])
+        if (!p->swing[j] && !(boss_kind(m->kind) && trick_quiet(&v->live.trick)))
             m->warning = m->span = boss_kind(m->kind) ? hall_windup(p) : mob_reach(m->kind) > 27 ? 42 : 32;
         return;
     }

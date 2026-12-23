@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 
-enum { PART_PLAYERS, PART_FIGHT, PART_MOBS, PART_SLOW, PART_CRAFT };
+enum { PART_PLAYERS, PART_FIGHT, PART_MOBS, PART_SLOW, PART_CRAFT, PART_LIVE };
 
 #define PUBLIC offsetof(PlayerPacket, attack)
 #define FAST   offsetof(NetReward, progress)
@@ -17,6 +17,7 @@ _Static_assert(FAST * NET_MAX_PLAYERS <= ROOM, "Harc");
 _Static_assert(TAIL - REST <= ROOM, "Ellenfelek");
 _Static_assert(SLOW * NET_MAX_PLAYERS <= ROOM, "Jutalmak");
 _Static_assert(sizeof(CraftView) <= ROOM, "Mesterségek");
+_Static_assert(sizeof(LiveView) <= ROOM, "Élő világ");
 
 static void copy(uint8_t **wire, void *state, int size, bool pack)
 {
@@ -39,6 +40,8 @@ static void move(HostPacket *view, int part, uint8_t *wire, bool pack)
         copy(&wire, (uint8_t *)view + REST, TAIL - REST, pack);
     if (part == PART_CRAFT)
         copy(&wire, &view->craft, sizeof(view->craft), pack);
+    if (part == PART_LIVE)
+        copy(&wire, &view->live, sizeof(view->live), pack);
 }
 
 uint8_t wire_tag(uint32_t id)
@@ -52,9 +55,10 @@ int wire_turn(int turn)
     // helyre is jut: a festés erre épít (net.c).
     static const uint8_t order[WIRE_ROUND] = {
         PART_PLAYERS, PART_FIGHT, PART_MOBS,
-        PART_PLAYERS, PART_MOBS, PART_FIGHT, PART_SLOW,
-        PART_PLAYERS, PART_MOBS, PART_FIGHT,
-        PART_PLAYERS, PART_MOBS, PART_CRAFT,
+        PART_PLAYERS, PART_LIVE, PART_MOBS, PART_FIGHT,
+        PART_PLAYERS, PART_SLOW, PART_MOBS,
+        PART_PLAYERS, PART_FIGHT, PART_LIVE, PART_MOBS,
+        PART_PLAYERS, PART_FIGHT, PART_CRAFT,
     };
     return order[turn % WIRE_ROUND];
 }

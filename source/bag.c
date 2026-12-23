@@ -418,6 +418,8 @@ static void draw_info(const Hero *hero)
         static const char *effects[]={"Gyorsabb italozás","Hosszabb kitérés","Mana kitéréskor"};
         ui_text(9,124,effects[item->base_id-ITEM_ROOT],UI_LIFE_DARK,false);
     }
+    else if(item && item_power_text(item))
+        ui_text(9,124,item_power_text(item),UI_LIFE_DARK,false);
     else if(item && weapon_perk(item->base_id)->text)
     {
         ui_text(9,124,weapon_perk(item->base_id)->text,UI_LIFE_DARK,false);

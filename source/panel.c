@@ -1228,6 +1228,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
             if(m->hp && x*x+z*z<best) { best=x*x+z*z; near=m; }
         }
         if(inside && party->mobs[0].warning && party->hall.blow) text=hall_blow_text(party->hall.blow);
+        else if(inside && trick_text(&party->live.trick,local)) text=trick_text(&party->live.trick,local);
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
         else if(near && !ready) {

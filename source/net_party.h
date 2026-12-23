@@ -8,6 +8,7 @@
 #include "craft_net.h"
 #include "hall.h"
 #include "journal.h"
+#include "live.h"
 #include "loot.h"
 #include "skills.h"
 
@@ -127,7 +128,8 @@ typedef struct {
     uint8_t wave;
     HallView hall;
     uint16_t bond; // Közösen megölt szörnyek: ebből nő a csapatkötelék
-    CraftView craft; // Utolsó rész
+    CraftView craft; // Külön rész
+    LiveView live;   // Utolsó rész
 } HostPacket;
 
 _Static_assert(sizeof(PlayerPacket) == 88, "PlayerPacket");
@@ -171,6 +173,10 @@ typedef struct NetParty {
     Rng rng;
     uint16_t cooldown[NET_MAX_PLAYERS];
     BossBrain brain;
+    uint8_t hitter[MOB_COUNT]; // Ki ütötte utoljára
+    uint8_t venom[MOB_COUNT];  // A mérge ereje: a halál a hatásokat törli
+    PowerBrain powers;
+    TrickBrain tricks;
 } NetParty;
 
 int bond_level(int bond);
@@ -199,6 +205,7 @@ bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el
 bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
+void party_harm(NetParty *party, int i, int mob, int power); // Mint a robbanás, egy ellenfélre
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
 // A választott karakter. A seed a véletlen magja, minden induláskor más legyen.
 void net_character(const char name[8], const KoboldLook *look, const Item *weapon, const Carry *carry, uint32_t seed);

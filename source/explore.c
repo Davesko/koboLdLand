@@ -21,6 +21,7 @@
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "hall_draw.h"
+#include "live_draw.h"
 #include "market.h"
 #include "paint.h"
 #include "paint_ui.h"
@@ -423,9 +424,17 @@ static void update(Input input)
     }
     panel_guide(h,local);
     creature_update(v);
+    live_update(v);
     lock_target(h,&input);
     int32_t before_x=h->x,before_z=h->z;
     int strike=hero_update(h,&input,&camera);
+    int32_t push_x,push_z;
+    if(in_hall(h->z>>12) && !h->pose.roll && trick_push(&v->live.trick,&push_x,&push_z))
+    {
+        h->x+=push_x;
+        h->z+=push_z;
+        world_push_out(&h->x,&h->z,FX(0.25));
+    }
     // Úszva sem lehet megelőzni a történetet.
     if(!story_may_enter(h->x>>12,h->z>>12) && story_may_enter(before_x>>12,before_z>>12))
     {
@@ -599,6 +608,7 @@ static void draw(void)
         craft_draw_world(h->x,h->z,&v->craft,frame);
         creature_ground(&v->boss,frame);
         hall_draw(v,frame);
+        live_draw(v,heroes,frame);
         drops_draw(h,frame);
     }
     world_draw_water(&shaken,frame);
