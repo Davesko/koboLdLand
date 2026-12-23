@@ -127,7 +127,7 @@ def pluck(root, length, bright, damp, body=0.0, rms=0.2):
     fade = len(out) // 4
     for i in range(fade):
         out[-1 - i] *= i / fade
-    return level(out, rms), None, RATE / (n + 0.5)
+    return level(out, rms), None, RATE / (n - 0.5)  # Az átlagolás fél mintát siet
 
 
 def struck(root, length, partials, rms=0.2, click=0.0):
