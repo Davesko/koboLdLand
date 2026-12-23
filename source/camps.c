@@ -221,6 +221,8 @@ static void choose(NetParty *p, int first, const int16_t close[], int close_coun
     int free = -1, far = UNSEEN * UNSEEN;
     for (int g = first; g < GROUP_COUNT; g++)
     {
+        if (g == p->happen.group && g)
+            continue; // Egy eseményé
         int camp = p->camps.active[g];
         if (camp < 0)
         {
@@ -239,6 +241,19 @@ static void choose(NetParty *p, int first, const int16_t close[], int close_coun
         return;
     put_to_sleep(p, free);
     wake_up(p, free, best);
+}
+
+int camps_lend(NetParty *p)
+{
+    for (int g = GROUP_COUNT - 1; g > 0; g--)
+    {
+        int camp = p->camps.active[g];
+        if (camp >= 0 && !cleared(p, g) && camp_distance(p, camp, NULL) <= UNSEEN * UNSEEN)
+            continue;
+        put_to_sleep(p, g);
+        return g;
+    }
+    return 0;
 }
 
 void camps_tick(NetParty *p, bool dungeon)

@@ -15,6 +15,7 @@
 #include "drops.h"
 #include "choice.h"
 #include "flock.h"
+#include "happen_ui.h"
 #include "market.h"
 #include "pets.h"
 #include "route.h"
@@ -1084,6 +1085,15 @@ static void draw_map(const Hero heroes[], int count, int local)
                     if(a*a+b*b<=29 && a*a+b*b>10 && on_map(x+a,z+b)) ui_row(MAP_Y+z+b)[MAP_X+x+a]=UI_WHITE;
         draw_dot(x,z,v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD);
     }
+    // Az élő világ eseménye. Ha kilóg, a korong szélén mutatja az irányt.
+    const HappenView *happen=&v->live.happen;
+    if(happen->kind && happen->state<HAPPEN_WON)
+    {
+        Area here=area_at(at_x,at_z),there=area_at(happen->x/16,happen->y/16);
+        int x=view_x(happen->x*256),z=view_z(happen->y*256),d=fx_length(x,z);
+        if(d>MAP_RADIUS-4) { x=x*(MAP_RADIUS-4)/d; z=z*(MAP_RADIUS-4)/d; }
+        if(here.x==there.x && here.z==there.z) draw_dot(x,z,PLUM);
+    }
     // A saját mesterségem lelőhelyei a térképen.
     for(int i=0;i<node_count();i++)
     {
@@ -1241,6 +1251,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
+        else if(happen_hint(hero,party)) text=happen_hint(hero,party);
         else if(near && !ready) {
             snprintf(line,sizeof(line),"%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",
                      ui_name(content_mob(near->kind)->name),near->level);

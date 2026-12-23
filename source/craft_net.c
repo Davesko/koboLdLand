@@ -19,7 +19,7 @@ static void set_taken(NetParty *p, int node, bool taken)
 
 // --- Amit a játékos kap ------------------------------------------------------
 
-static void haul(NetParty *p, int i, int kind, int n)
+void craft_haul(NetParty *p, int i, int kind, int n)
 {
     Haul *queue = p->craft.queue[i];
     for (int k = 0; k < HAUL_QUEUE; k++)
@@ -74,12 +74,12 @@ void craft_loot(NetParty *p, int i, int kind)
     int prof = p->view.players[i].craft & 15;
     for (unsigned k = 0; k < sizeof(drops) / sizeof(drops[0]); k++)
         if (drops[k].mob == kind && rng_chance(&p->rng, drops[k].pct, 100))
-            haul(p, i, drops[k].mat, craft_master_of(prof, craft_material(drops[k].mat)->group) ? 2 : 1);
+            craft_haul(p, i, drops[k].mat, craft_master_of(prof, craft_material(drops[k].mat)->group) ? 2 : 1);
     bool great = boss_kind(kind) || kind == MOB_MINE_BRUTE;
     if (great)
-        haul(p, i, MAT_BOSSHEART, 1);
+        craft_haul(p, i, MAT_BOSSHEART, 1);
     if (rng_chance(&p->rng, great ? 50 : 4, 100))
-        haul(p, i, MAT_SCROLL, 1);
+        craft_haul(p, i, MAT_SCROLL, 1);
 }
 
 static void gather(NetParty *p, int i, int index, int hits)
@@ -104,14 +104,14 @@ static void gather(NetParty *p, int i, int index, int hits)
                       r->progress.class_id, &item);
         if (item.base_id)
             party_give(p, i, &item);
-        haul(p, i, craft_gathered(rng_range(&p->rng, 0, GATHER_GROUPS - 1), node->tier), 2);
+        craft_haul(p, i, craft_gathered(rng_range(&p->rng, 0, GATHER_GROUPS - 1), node->tier), 2);
         return;
     }
     bool chest = node->group == GROUP_NONE;
     int kind = chest ? MAT_NOTE : craft_gathered(node->group, node->tier);
     if (craft_node_taken(&p->view.craft, index))
     {
-        haul(p, i, kind, 0); // Más gyorsabb volt
+        craft_haul(p, i, kind, 0); // Más gyorsabb volt
         return;
     }
     set_taken(p, index, true);
@@ -122,9 +122,9 @@ static void gather(NetParty *p, int i, int index, int hits)
     {
         n *= 2;
         if (hits == 3 && rng_chance(&p->rng, 1, 5))
-            haul(p, i, craft_rare(node->group), 1);
+            craft_haul(p, i, craft_rare(node->group), 1);
     }
-    haul(p, i, kind, n);
+    craft_haul(p, i, kind, n);
 }
 
 // --- Készletek ---------------------------------------------------------------
@@ -295,7 +295,7 @@ bool craft_act(NetParty *p, int i)
         case GIFT:
             // Üres kézzel nem ajándékoz: a feladó gépe már levonta.
             if (friend_near(p, i, to) && (craft_material(a->arg) || craft_good(a->arg - GOOD_BASE)) && a->arg2 >> 2)
-                haul(p, to, a->arg, a->arg2 >> 2);
+                craft_haul(p, to, a->arg, a->arg2 >> 2);
             return true;
         case GIVE:
             if (friend_near(p, i, to) && item_valid(&a->hand))

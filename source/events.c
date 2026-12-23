@@ -1,0 +1,333 @@
+#include "events.h"
+
+#include <stddef.h>
+
+#include "craft_net.h"
+#include "fx.h"
+#include "net_party.h"
+#include "regions.h"
+#include "world.h"
+
+#define FIRST    100 // Másodperc
+#define REST_MIN 130
+#define REST_MAX 240
+#define NEAR     (28 * 16) // Ennyin belül részese az eseménynek
+#define ARRIVE   (11 * 16)
+#define TAVERN_FRONT_X (76 * 16 + 8)
+#define TAVERN_FRONT_Y (46 * 16)
+
+static const uint16_t lengths[HAPPENS] = { 0, 150, 170, 240, 180 };
+
+static int distance2(int x, int y, int a, int b)
+{
+    return (x - a) * (x - a) + (y - b) * (y - b);
+}
+
+static bool outside(const NetParty *p, int i)
+{
+    const PlayerPacket *a = &p->view.players[i];
+    return a->id && a->zone == p->view.zone && !indoor(a->y / 16);
+}
+
+static bool near(const NetParty *p, int i, int range)
+{
+    const HappenView *e = &p->view.live.happen;
+    const PlayerPacket *a = &p->view.players[i];
+    return outside(p, i) && distance2(a->x, a->y, e->x, e->y) <= range * range;
+}
+
+static int around(const NetParty *p, int range)
+{
+    int n = 0;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        n += near(p, i, range);
+    return n;
+}
+
+static int level_here(const NetParty *p)
+{
+    int level = 1;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        if (near(p, i, NEAR) && p->view.rewards[i].progress.level > level)
+            level = p->view.rewards[i].progress.level;
+    return level;
+}
+
+void events_reset(NetParty *p)
+{
+    uint8_t serial = p->view.live.happen.serial;
+    p->view.live.happen = (HappenView){ .serial = serial };
+    p->happen = (HappenBrain){ .wait = FIRST };
+}
+
+static void leave(NetParty *p)
+{
+    HappenBrain *b = &p->happen;
+    for (int m = b->group * GROUP_SIZE; b->group && m < (b->group + 1) * GROUP_SIZE; m++)
+        party_remove_mob(p, m);
+    events_reset(p);
+    b->wait = rng_range(&p->rng, REST_MIN, REST_MAX);
+}
+
+static int living(const NetParty *p)
+{
+    int n = 0, first = p->happen.group * GROUP_SIZE;
+    for (int m = first; p->happen.group && m < first + GROUP_SIZE; m++)
+        n += p->view.mobs[m].hp > 0;
+    return n;
+}
+
+static void spawn_wave(NetParty *p)
+{
+    static const int8_t sides[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
+    HappenView *e = &p->view.live.happen;
+    bool brawl = e->kind == HAPPEN_BRAWL;
+    int side = rng_range(&p->rng, 0, 3), level = level_here(p), far = brawl ? 44 : 120;
+    int area = habitat(e->x / 16, e->y / 16);
+    for (int m = 0; m < GROUP_SIZE; m++)
+    {
+        int x = e->x + sides[side][0] * far + (sides[side][1] ? (m - 1) * 26 : 0);
+        int y = e->y + sides[side][1] * far + (sides[side][0] ? (m - 1) * 26 : 0);
+        GroundId g = world_ground(x / 16, y / 16);
+        if (g == GROUND_WATER || g == GROUND_LAVA || indoor(y / 16))
+        {
+            x = e->x + (m - 1) * 26;
+            y = e->y + 34;
+        }
+        // A behajtó libák és az adósaik egymásnak estek. Most mindkettő téged talál meg.
+        int kind = brawl ? (e->wave + m) & 1 ? MOB_GOOSE : MOB_BONES : resident(area, m);
+        int slot = p->happen.group * GROUP_SIZE + m;
+        party_add_mob(p, slot, kind ? kind : MOB_BONES, level, x, y);
+        p->minds[slot].leashed = true;
+        p->minds[slot].goal_x = p->minds[slot].home_x = e->x + (m - 1) * 20;
+        p->minds[slot].goal_y = p->minds[slot].home_y = e->y + 22;
+    }
+}
+
+// Egy közeli, alvó tábor helye: ott biztosan jó a talaj.
+static bool place(NetParty *p, int who, int low, int high, int16_t *x, int16_t *y)
+{
+    const PlayerPacket *a = &p->view.players[who];
+    int count = camp_count(), first = rng_range(&p->rng, 0, count - 1);
+    Area here = area_at(a->x / 16, a->y / 16);
+    for (int k = 0; k < count; k++)
+    {
+        int c = (first + k) % count;
+        const Camp *camp = camp_at(c);
+        int d = distance2(a->x, a->y, camp->x * 16, camp->z * 16);
+        Area there = area_at(camp->x, camp->z);
+        if (d < low * low * 256 || d > high * high * 256 || here.x != there.x || here.z != there.z)
+            continue;
+        bool awake = false;
+        for (int g = 0; g < GROUP_COUNT; g++)
+            awake |= p->camps.active[g] == c;
+        if (awake)
+            continue;
+        *x = camp->x * 16 + 8;
+        *y = camp->z * 16 + 8;
+        return true;
+    }
+    return false;
+}
+
+bool events_start(NetParty *p, HappenKind kind, int who)
+{
+    HappenView *e = &p->view.live.happen;
+    HappenBrain *b = &p->happen;
+    const PlayerPacket *a = &p->view.players[who];
+    int16_t x = TAVERN_FRONT_X, y = TAVERN_FRONT_Y;
+    if (e->kind || !outside(p, who))
+        return false;
+    if (kind == HAPPEN_BRAWL)
+    {
+        if (distance2(a->x, a->y, x, y) > 50 * 50 * 256)
+            return false;
+    }
+    else if (!place(p, who, 10, 32, &x, &y))
+        return false;
+    int group = 0;
+    if (kind != HAPPEN_MERCHANT && !(group = camps_lend(p)))
+        return false;
+    uint8_t serial = e->serial + 1;
+    *e = (HappenView){ .kind = kind, .life = 100, .serial = serial, .x = x, .y = y };
+    *b = (HappenBrain){ .group = group, .left = lengths[kind] };
+    if (kind == HAPPEN_GIANT)
+    {
+        static const uint8_t giants[] = { MOB_LAVA_GIANT, MOB_WARDEN_ICE, MOB_WILD_PIANO, MOB_STUB };
+        int slot = group * GROUP_SIZE;
+        int pick = giants[rng_range(&p->rng, 0, 3)];
+        int level = p->view.rewards[who].progress.level;
+        party_add_mob(p, slot, pick, level, x, y);
+        Fighter *f = &p->enemy[slot];
+        f->stats.value[STAT_HP] = f->hp = f->hp * 9 / 5;
+        p->view.mobs[slot].hp = p->view.mobs[slot].max_hp = f->hp;
+        p->minds[slot].leashed = true;
+        b->goal_x = x;
+        b->goal_y = y;
+    }
+    return true;
+}
+
+static void finish(NetParty *p, bool won)
+{
+    static const uint8_t garas[HAPPENS] = { 0, 110, 190, 170, 0 }, xp[HAPPENS] = { 0, 60, 100, 80, 0 };
+    HappenView *e = &p->view.live.happen;
+    e->state = won ? HAPPEN_WON : HAPPEN_LOST;
+    p->happen.left = 6;
+    for (int i = 0; won && i < NET_MAX_PLAYERS; i++)
+    {
+        if (!near(p, i, NEAR))
+            continue;
+        NetReward *r = &p->view.rewards[i];
+        int level = r->progress.level;
+        party_gain(p, i, xp[e->kind] + level * 8, garas[e->kind] + level * 6);
+        Item item;
+        if (loot_roll(&p->rng, content_mob(MOB_MINE_BRUTE), level, r->progress.class_id, &item))
+            party_give(p, i, &item);
+        if (e->kind == HAPPEN_CARAVAN)
+            craft_haul(p, i, craft_gathered(rng_range(&p->rng, 0, GATHER_GROUPS - 1), level > 24 ? 2 : level > 10), 4);
+    }
+}
+
+// Az óriás ballag: az otthona vándorol előtte, üldözés közben pedig vele megy.
+static void wander(NetParty *p)
+{
+    HappenView *e = &p->view.live.happen;
+    HappenBrain *b = &p->happen;
+    int j = b->group * GROUP_SIZE;
+    MobBrain *mind = &p->minds[j];
+    const ArenaMob *m = &p->view.mobs[j];
+    e->x = m->x;
+    e->y = m->y;
+    if (mind->state != MOB_PATROL)
+    {
+        mind->home_x = m->x;
+        mind->home_y = m->y;
+        return;
+    }
+    if (distance2(m->x, m->y, b->goal_x, b->goal_y) < 60 * 60)
+        for (int i = 0; i < NET_MAX_PLAYERS; i++)
+            if (outside(p, i) && place(p, i, 4, 30, &b->goal_x, &b->goal_y))
+                break;
+    mind->home_x = mind->goal_x = m->x + fx_clamp(b->goal_x - m->x, -60, 60);
+    mind->home_y = mind->goal_y = m->y + fx_clamp(b->goal_y - m->y, -60, 60);
+    mind->wait = 0;
+}
+
+static void second(NetParty *p)
+{
+    HappenView *e = &p->view.live.happen;
+    HappenBrain *b = &p->happen;
+    if (!e->kind)
+    {
+        if (b->wait && --b->wait)
+            return;
+        b->wait = 12; // Ha most nem sikerül, nemsokára újra próbálja
+        int who = rng_range(&p->rng, 0, NET_MAX_PLAYERS - 1);
+        for (int k = 0; k < NET_MAX_PLAYERS && !outside(p, who); k++)
+            who = (who + 1) % NET_MAX_PLAYERS;
+        if (!outside(p, who))
+            return;
+        int kind = rng_range(&p->rng, HAPPEN_BRAWL, HAPPENS - 1);
+        if (kind == HAPPEN_GIANT && p->view.rewards[who].progress.level < 10)
+            kind = HAPPEN_CARAVAN;
+        if (!events_start(p, kind, who) && kind == HAPPEN_BRAWL)
+            events_start(p, HAPPEN_CARAVAN, who);
+        return;
+    }
+    if (b->left)
+        b->left--;
+    e->left = b->left / 2;
+    if (e->state >= HAPPEN_WON)
+    {
+        if (!b->left)
+            leave(p);
+        return;
+    }
+    bool fight = e->kind == HAPPEN_BRAWL || e->kind == HAPPEN_CARAVAN;
+    if (fight && e->state == HAPPEN_CALL && around(p, ARRIVE))
+    {
+        e->state = HAPPEN_RUN;
+        b->left = lengths[e->kind];
+        spawn_wave(p);
+        return;
+    }
+    if (fight && e->state == HAPPEN_RUN)
+    {
+        // A karavánt az pusztítja, aki mellette áll.
+        for (int m = b->group * GROUP_SIZE; e->kind == HAPPEN_CARAVAN && m < (b->group + 1) * GROUP_SIZE; m++)
+            if (p->view.mobs[m].hp && distance2(p->view.mobs[m].x, p->view.mobs[m].y, e->x, e->y) < 72 * 72)
+                e->life = e->life > 1 ? e->life - 1 : 0;
+        if (!e->life)
+        {
+            finish(p, false);
+            return;
+        }
+        if (!living(p))
+        {
+            if (++e->wave >= HAPPEN_WAVES)
+                finish(p, true);
+            else
+                spawn_wave(p);
+            return;
+        }
+    }
+    if (e->kind == HAPPEN_GIANT && !living(p))
+    {
+        finish(p, true);
+        return;
+    }
+    // Lejárt, vagy mindenki elment.
+    if (!b->left)
+        leave(p);
+}
+
+void events_tick(NetParty *p)
+{
+    const HappenView *e = &p->view.live.happen;
+    if (e->kind == HAPPEN_GIANT && e->state == HAPPEN_CALL && living(p))
+        wander(p);
+    if (++p->happen.clock < COMBAT_FPS)
+        return;
+    p->happen.clock = 0;
+    second(p);
+}
+
+int merchant_price(int row)
+{
+    static const uint16_t prices[MERCHANT_ROWS] = { 420, 160, 240, 260 };
+    return (unsigned)row < MERCHANT_ROWS ? prices[row] : 0;
+}
+
+int merchant_paint(int serial) { return 13 + serial % 3; }
+
+// A festék a vevő gépén gyűlik, azt a PAY fizeti. A többit innen kapja.
+void events_buy(NetParty *p, int i, int row)
+{
+    NetReward *r = &p->view.rewards[i];
+    int price = merchant_price(row);
+    if (p->view.live.happen.kind != HAPPEN_MERCHANT || !near(p, i, MERCHANT_NEAR + 24) || row >= MERCHANT_ROWS || row == 2
+        || r->garas < price || p->happen.sold[i] >> row & 1)
+        return;
+    if (row == 0)
+    {
+        Item item;
+        if (!loot_roll(&p->rng, content_mob(MOB_MINE_BRUTE), r->progress.level, r->progress.class_id, &item))
+            return;
+        int base = item.base_id;
+        item_make(&p->rng, base, rng_chance(&p->rng, 1, 4) ? RARITY_LEGENDARY : RARITY_HEROIC, r->progress.level, &item);
+        if (!party_give(p, i, &item))
+            return;
+    }
+    else
+        craft_haul(p, i, row == 1 ? MAT_SCROLL : GOOD_BASE + G_BEANSOUP, 1);
+    r->garas -= price;
+    p->happen.sold[i] |= 1 << row;
+}
+
+const char *happen_name(int kind)
+{
+    static const char *const names[HAPPENS] = { "", "Kocsmai verekedés", "Karavántámadás", "Kóborló óriás",
+                                                "Az éjféli kereskedő" };
+    return (unsigned)kind < HAPPENS ? names[kind] : "";
+}

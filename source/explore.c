@@ -26,6 +26,7 @@
 #include "choice.h"
 #include "flock.h"
 #include "grades.h"
+#include "happen_ui.h"
 #include "market.h"
 #include "paint.h"
 #include "paint_ui.h"
@@ -175,6 +176,12 @@ static int talk(Hero *h,Input *input)
         input->pressed&=~(KEY_A|KEY_B);
         input->held&=~(KEY_A|KEY_B);
         return -1;
+    }
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && happen_offer(h,v))
+    {
+        happen_open();
+        input->pressed&=~KEY_A;
+        quiet=true;
     }
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && flock_offer(h,v))
     {
@@ -482,6 +489,7 @@ static void update(Input input)
     panel_guide(h,local);
     creature_update(v);
     live_update(v);
+    happen_update(v);
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;
     if(v->live.grade.grade!=grade)
@@ -679,6 +687,7 @@ static void draw(void)
         creature_ground(&v->boss,frame);
         hall_draw(v,frame);
         live_draw(v,heroes,frame);
+        happen_draw(v,h,frame);
         drops_draw(h,frame);
     }
     world_draw_water(&shaken,frame);

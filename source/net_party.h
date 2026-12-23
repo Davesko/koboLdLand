@@ -34,6 +34,7 @@ enum
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
     GRADE, // arg: a kért csarnokfokozat
     TAME,  // A közeli elfáradt ritka vadat
+    EVENT, // arg: az éjféli kereskedő árusora
     ACTION_END,
 };
 
@@ -187,6 +188,7 @@ typedef struct NetParty {
     uint16_t rain;
     uint8_t rare_kind, tame_clock;
     uint16_t mate_clock[NET_MAX_PLAYERS];
+    HappenBrain happen;
 } NetParty;
 
 int bond_level(int bond);
@@ -212,6 +214,7 @@ void party_mana(NetParty *party, int i, int pct);
 void party_event(NetParty *party, int i, int event);
 void party_refresh(NetParty *party, int i); // Változott az erősítése
 bool party_aloft(const NetParty *party, int i); // Hátason repül: nem érik el, és ő sem üt
+void party_gain(NetParty *party, int i, int xp, int garas);
 bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok úton van
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
 void party_throw(NetParty *party, int i, int cast, int radius, int power);

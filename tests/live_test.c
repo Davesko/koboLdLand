@@ -558,6 +558,110 @@ static void test_tame(void)
     }
 }
 
+// Egy esemény az elejétől a végéig, a szörnyei azonnal elesnek.
+static void run_event(HappenKind kind)
+{
+    HappenView *e = &v->live.happen;
+    int camp = 40;
+    while (area_at(camp_at(camp)->x, camp_at(camp)->z).x || camp_at(camp)->z > 170)
+        camp++;
+    bool brawl = kind == HAPPEN_BRAWL;
+    team(4, CLASS_WARRIOR, ITEM_SWORD, 20, brawl ? 76 * 16 : camp_at(camp)->x * 16 + 8, brawl ? 58 * 16 : camp_at(camp)->z * 16 + 8);
+    tick(20);
+    for (int m = 0; m < BOSS; m++)
+        party_remove_mob(&party, m); // Legyen szabad csoport
+    assert(!e->kind && events_start(&party, kind, 0) && e->kind == kind && *happen_name(kind));
+    assert(!events_start(&party, kind, 0));
+    int group = party.happen.group;
+    assert(!group == (kind == HAPPEN_MERCHANT));
+    for (int i = 0; i < 4; i++)
+    {
+        in[i].x = e->x + 10 * i;
+        in[i].y = e->y + 20;
+    }
+    if (kind == HAPPEN_MERCHANT)
+    {
+        v->rewards[1].garas = 900;
+        in[1].arg = 0;
+        press(1, EVENT);
+        tick(3); // A tárgyat a következő kör adja át
+        assert(v->rewards[1].garas == 900 - merchant_price(0) && v->rewards[1].last_drop.rarity >= RARITY_HEROIC);
+        press(1, EVENT); // Mindenből egy jut fejenként
+        assert(v->rewards[1].garas == 900 - merchant_price(0));
+        in[1].arg = 200;
+        press(1, EVENT);
+        in[1].x += 300;
+        in[1].arg = 1;
+        press(1, EVENT); // Messziről nem árul
+        assert(v->rewards[1].garas == 900 - merchant_price(0));
+        for (int t = 0; t < 200 * 60 && e->kind; t++)
+            tick(1);
+        assert(!e->kind && party.happen.wait);
+        return;
+    }
+    int garas = v->rewards[2].garas, waves = 0, last = -1;
+    uint8_t drops = v->rewards[2].drops;
+    for (int t = 0; t < 60 * 60 && e->state < HAPPEN_WON; t++)
+    {
+        full();
+        tick(1);
+        assert(party.camps.active[group] < 0); // A tábor nem foglalja vissza
+        if (e->state == HAPPEN_RUN && last != e->wave)
+        {
+            last = e->wave;
+            waves++;
+        }
+        for (int m = group * GROUP_SIZE; t % 90 == 89 && m < (group + 1) * GROUP_SIZE; m++)
+            party.enemy[m].hp = 0;
+    }
+    assert(e->state == HAPPEN_WON && waves == (kind == HAPPEN_GIANT ? 0 : HAPPEN_WAVES));
+    assert(v->rewards[2].garas >= garas + 170 && v->rewards[2].drops != drops);
+    tick(8 * 60);
+    assert(!e->kind && !party.happen.group);
+}
+
+static void test_events(void)
+{
+    for (int kind = HAPPEN_BRAWL; kind < HAPPENS; kind++)
+        run_event(kind);
+    // A magára hagyott karaván odavész, és magától is jön új esemény.
+    HappenView *e = &v->live.happen;
+    int camp = 40;
+    while (area_at(camp_at(camp)->x, camp_at(camp)->z).x || camp_at(camp)->z > 170)
+        camp++;
+    team(1, CLASS_WARRIOR, ITEM_SWORD, 20, camp_at(camp)->x * 16 + 8, camp_at(camp)->z * 16 + 8);
+    for (int m = 0; m < BOSS; m++)
+        party_remove_mob(&party, m);
+    assert(events_start(&party, HAPPEN_CARAVAN, 0));
+    in[0].x = e->x + 9 * 16;
+    in[0].y = e->y;
+    for (int t = 0; t < 170 * 60 && e->state < HAPPEN_WON && e->kind; t++)
+    {
+        full();
+        tick(1);
+        if (e->state == HAPPEN_RUN)
+        {
+            in[0].x = e->x + 20 * 16;
+            for (int m = party.happen.group * GROUP_SIZE; m < (party.happen.group + 1) * GROUP_SIZE; m++)
+                party.minds[m].state = MOB_PATROL;
+        }
+    }
+    assert(e->state == HAPPEN_LOST);
+    int seen = 0;
+    uint8_t serial = e->serial;
+    for (int t = 0; t < 12 * 60 * 60 && seen < 2; t++)
+    {
+        full();
+        tick(1);
+        if (e->serial != serial)
+        {
+            serial = e->serial;
+            seen++;
+        }
+    }
+    assert(seen == 2);
+}
+
 int main(void)
 {
     world_init();
@@ -565,5 +669,6 @@ int main(void)
     test_tricks();
     test_grades();
     test_tame();
+    test_events();
     puts("Az élő világ próbája sikerült.");
 }

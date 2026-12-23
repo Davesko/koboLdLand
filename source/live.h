@@ -4,6 +4,7 @@
 #ifndef LIVE_H
 #define LIVE_H
 
+#include "events.h"
 #include "grades.h"
 #include "powers.h"
 #include "tame.h"
@@ -15,6 +16,7 @@ typedef struct
     TrickView trick;
     GradeView grade;
     TameView tame;
+    HappenView happen;
 } LiveView;
 
 #endif

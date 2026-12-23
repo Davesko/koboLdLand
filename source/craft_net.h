@@ -54,6 +54,7 @@ struct NetReward;
 bool craft_act(struct NetParty *party, int i); // Igaz, ha az ő művelete volt
 void craft_tick(struct NetParty *party);
 void craft_leave(struct NetParty *party, int i);
+void craft_haul(struct NetParty *party, int i, int kind, int n); // Anyag vagy készlet a zsákjába
 void craft_loot(struct NetParty *party, int i, int kind);
 void craft_boost(const CraftSeat *seat, Stats *stats);
 static inline bool craft_node_taken(const CraftView *view, int node)

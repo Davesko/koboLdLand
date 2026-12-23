@@ -3,6 +3,8 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "craft.h"
 #include "craft_game.h"
@@ -25,28 +27,50 @@ void label(int x, int y, int c, const char *text) { (void)x; (void)y; (void)c; (
 void wood(int y, int h) { (void)y; (void)h; }
 
 // Aki hozzá sem ér, annak rossz, és minden játék véget ér.
+static void test_game(int p)
+{
+    for (int hard = 0; hard < 4; hard++)
+        for (int seed = 1; seed < 40; seed++)
+        {
+            for (int mode = 0; mode < 2; mode++) // Semmit, illetve össze-vissza
+            {
+                craft_game_start(p, seed, hard);
+                int score = -1, frames = 0;
+                for (; score < 0; frames++)
+                {
+                    assert(craft_game_running() && frames < 900);
+                    bool press = mode && frames % 5 == 0;
+                    score = craft_game_update(press, press, rng_range(&rng, 0, 255), rng_range(&rng, 24, 150));
+                    craft_game_draw();
+                }
+                assert(!craft_game_running() && score <= 100);
+                assert(score < SCORE_PERFECT || p == PROF_TINKER); // Négy kapcsolót vakon is el lehet találni
+                assert(mode || score < SCORE_GOOD);
+            }
+        }
+}
+
+// A hét játék egymástól független, ezért egyszerre futnak, mindegyik saját folyamatban.
 static void test_games(void)
 {
+    pid_t child[PROF_COUNT];
+    fflush(stdout);
     for (int p = PROF_ALCHEMIST; p < PROF_COUNT; p++)
-        for (int hard = 0; hard < 4; hard++)
-            for (int seed = 1; seed < 40; seed++)
-            {
-                for (int mode = 0; mode < 2; mode++) // Semmit, illetve össze-vissza
-                {
-                    craft_game_start(p, seed, hard);
-                    int score = -1, frames = 0;
-                    for (; score < 0; frames++)
-                    {
-                        assert(craft_game_running() && frames < 900);
-                        bool press = mode && frames % 5 == 0;
-                        score = craft_game_update(press, press, rng_range(&rng, 0, 255), rng_range(&rng, 24, 150));
-                        craft_game_draw();
-                    }
-                    assert(!craft_game_running() && score <= 100);
-                    assert(score < SCORE_PERFECT || p == PROF_TINKER); // Négy kapcsolót vakon is el lehet találni
-                    assert(mode || score < SCORE_GOOD);
-                }
-            }
+    {
+        child[p] = fork();
+        assert(child[p] >= 0);
+        if (!child[p])
+        {
+            rng_init(&rng, 5 + p);
+            test_game(p);
+            _exit(0);
+        }
+    }
+    for (int p = PROF_ALCHEMIST; p < PROF_COUNT; p++)
+    {
+        int status;
+        assert(waitpid(child[p], &status, 0) == child[p] && WIFEXITED(status) && !WEXITSTATUS(status));
+    }
     // A jó üstkeverő mestermunkát ad.
     static const int8_t circle[8][2] = { { 0, 40 }, { 28, 28 }, { 40, 0 }, { 28, -28 }, { 0, -40 }, { -28, -28 },
                                          { -40, 0 }, { -28, 28 } };
