@@ -385,6 +385,13 @@ int main(int count, char **args)
         scenes();
         return 0;
     }
+    if (getenv("CSAK_KISJATEK"))
+    {
+        world_init();
+        quest_games();
+        quest_props();
+        return 0;
+    }
     scenes();
     creator();
     painting();

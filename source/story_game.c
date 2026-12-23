@@ -1052,7 +1052,7 @@ static void draw_sign(void)
     for (int i = 0; i + 1 < LOOPS; i++)
     {
         bool done = i + 1 < s.next;
-        bar(s.loop[i].x, s.loop[i].y, s.loop[i + 1].x, s.loop[i + 1].y, done ? 2 : 1, INKS(done ? S_BLUE : S_ICE));
+        bar(s.loop[i].x, s.loop[i].y, s.loop[i + 1].x, s.loop[i + 1].y, done ? 2 : 1, INKS(done ? S_BLUE : S_METAL));
     }
     disc(s.loop[0].x, s.loop[0].y, 6, INKS(S_GREEN));
     ui_text_center(s.loop[0].x, s.loop[0].y - 6, ">", INKS(S_WHITE), false);

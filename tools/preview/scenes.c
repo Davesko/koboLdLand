@@ -43,7 +43,6 @@
 
 // --- Amit a játék többi részétől kapnának ----------------------------------
 
-bool dialog_present(const char *who, int stage) { (void)who; (void)stage; return false; }
 bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
 bool talk_active(void) { return false; }
 const DialogLine *talk_line(void) { return NULL; }
@@ -51,7 +50,6 @@ void voice_say(const char *who, const char *text) { (void)who; (void)text; }
 bool talk_next(void) { return false; }
 void talk_end(void) { }
 void talk_draw(const char *title) { (void)title; }
-int load_ease(void) { return 0; }
 int spells_flash(int mob) { (void)mob; return 0; }
 bool story_open(const Passage *gate) { (void)gate; return true; }
 const Outfit *net_outfit(int slot) { static Outfit none; (void)slot; return &none; }
