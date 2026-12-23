@@ -4,7 +4,7 @@
 
 #include "gfx.h"
 
-#define LONGEST 3000 // Egy lista legfeljebb ennyi szó
+#define LONGEST 12000 // Egy páncélos kobold a leghosszabb. Egy lista legfeljebb ennyi szó
 
 bool list_on;
 uint32_t *list_to, *list_head, *list_limit;

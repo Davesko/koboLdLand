@@ -19,15 +19,18 @@
 #define COARSE     FX(11) // Innen 2x2 egyforma mező egyetlen lap
 #define MERGED     FX(18) // Innen a különbözők is
 #define BROAD      FX(27) // Innen 4x4 mező egyetlen lap
-#define SIMPLE     FX(12) // Innen a tárgyak egyszerűbb alakja kell
-#define TINY       FX(13) // Az apróság innen nem látszik
-#define TUFTS      FX(9)  // A fűcsomó innen
-#define BUSY       1250   // Ennyi lap után a távoli tárgyak kimaradnak
-#define BUSY_LEAST 750    // Ugyanez, ha a gép nem bírja a tempót
+#define SIMPLE     (FX(11) + rich * FX(0.4))   // Innen a tárgyak egyszerűbb alakja kell
+#define TINY       (FX(13) + rich * FX(0.6))   // Az apróság innen nem látszik
+#define TUFTS      (FX(8) + rich * FX(0.45))   // A fűcsomó innen
+#define BUSY       1500   // Ennyi lap után a távoli tárgyak kimaradnak
+#define BUSY_LEAST 800    // Ugyanez, ha a gép nem bírja a tempót
+#define RICH       31
 
 static int32_t view_sin,view_cos;
 static int32_t view_far;
 static int busy;    // A mostani határ a kettő között
+static int most = BUSY; // Ennyi lapot bír most a hardver: a fele képen kívül is lehet
+static int rich;    // 0-31: a szabad helytől függően messzebbről is részletes minden
 static int now;     // Képkocka, a mozgó tárgyakhoz
 static bool simple; // Távoli tárgy: csak a nagy formák kellenek
 static int32_t depth; // A legutóbb vizsgált pont távolsága előrefelé
@@ -1060,8 +1063,14 @@ void world_draw(const Camera *camera)
     room=area_at(at_x,at_z);
     find_doors(at_x,at_z);
     now++;
-    view_far=GFX_FAR - FX(8)*load_ease()/31;
-    busy=BUSY-(BUSY-BUSY_LEAST)*load_ease()/31;
+    view_far=GFX_FAR - FX(12)*load_ease()/31;
+    // Lassan bővül, gyorsan szűkül. Köztük széles a sáv, hogy ne villogjon.
+    int full=gfx_fullness();
+    if(full>94) most-=most>BUSY_LEAST?30:0;
+    else if(full<86 && most<BUSY) most+=4;
+    if(full>88 || load_ease()>4) rich-=rich>0;
+    else if(full<76 && !load_ease() && now%6==0) rich+=rich<RICH;
+    busy=most-(most-BUSY_LEAST)*load_ease()/31;
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(2) | POLY_FOG);
     refresh=12-load_ease()/4;
     find_seen();

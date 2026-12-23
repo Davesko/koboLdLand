@@ -1196,12 +1196,11 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     int phase = clock_frames % MAP_FRAMES;
     if (all || phase == 0)
         minimap_look(hero->x, hero->z, view_yaw, chart_plan_here(hero->x >> 12, hero->z >> 12));
-    if (!all)
-        minimap_step();
-    else
-        while (minimap_step()) {}
+    minimap_step();
     if (all || phase == MAP_FRAMES - 1)
         draw_map(heroes, count, local);
+    else
+        minimap_turn(52); // A fele most, a másik a következő képkockában
 }
 
 static void draw_tree(const NetReward *r)

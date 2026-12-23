@@ -1,6 +1,10 @@
 #include "load.h"
 
+#ifdef ARM9
 #include <nds.h>
+#else
+#define REG_VCOUNT 0 // A gépi tesztekben nincs képsor
+#endif
 
 #define LINES 263 // Egy képkocka ennyi képsor ideje, kioltással együtt
 #define FULL  240 // Efölött már fenyeget, hogy kicsúszik
@@ -38,6 +42,14 @@ void load_end(void)
         ease--;
         calm = 0;
     }
+}
+
+int load_line(void) { return REG_VCOUNT; }
+
+int load_since(int line)
+{
+    int now = REG_VCOUNT;
+    return now >= line ? now - line : now - line + LINES;
 }
 
 int load_ease(void)

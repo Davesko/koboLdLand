@@ -68,7 +68,7 @@ void gfx_begin_frame(void)
     gfx_count = 0;
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    gluPerspectivef32(degreesToAngle(56), 4 * FX_ONE / 3, FX(0.15), FX(21));
+    gluPerspectivef32(degreesToAngle(56), 4 * FX_ONE / 3, FX(0.15), FX(30));
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glBindTexture(0, texture);
@@ -169,6 +169,23 @@ void gfx_screen_quad(int px, int py, int w, int h, int32_t depth, int u, int v, 
     gfx_count++;
 }
 
+static int fullness;
+int gfx_fullness(void) { return fullness; }
+
+void gfx_end_frame(void)
+{
+    // 6144 csúcs és 2048 lap fér el. Ami azon túl jön, az nyomtalanul eltűnik.
+    int corners = gfx_count * 4, sides = gfx_count;
+#ifdef ARM9
+    glGetInt(GL_GET_VERTEX_RAM_COUNT, &corners);
+    glGetInt(GL_GET_POLYGON_RAM_COUNT, &sides);
+#endif
+    corners = corners * 100 / 6144;
+    sides = sides * 100 / 2048;
+    fullness = corners > sides ? corners : sides;
+    glFlush(GL_WBUFFERING);
+}
+
 void gfx_atlas(void) { glBindTexture(0, texture); }
 
 int32_t gfx_depth(int32_t x, int32_t z)
@@ -220,11 +237,6 @@ ITCM_CODE rgb gfx_mix(rgb a, rgb b, int t)
     return out;
 }
 
-static inline void live_uv(int tile, int u, int v)
-{
-    (glTexCoord2t16)(inttot16((tile & 7) * 16 + u) - (u == 16), inttot16((tile >> 3) * 16 + v) - (v == 16));
-}
-
 // Rögzítve ugyanaz, de a csúcsok a tárba mennek. Külön van, hogy az élő rajzolás
 // minden csúcsnál ne kérdezze meg, hová kell írnia.
 static void box_list(const Box *box, rgb tint)
@@ -258,6 +270,27 @@ static void box_list(const Box *box, rgb tint)
     }
 }
 
+static int smallest; // Fél szélesség, Box-egységben
+
+void gfx_detail(int32_t x, int32_t z, int32_t size)
+{
+    // Egy egység 180 / 32 / távolság képpont. Közelről minden látszik.
+    int32_t away = gfx_depth(x, z);
+    smallest = away < FX(5) ? 0 : (int)(away * 3 / 16 / (size >> 4)) >> 4;
+}
+
+void gfx_detail_all(void) { smallest = 0; }
+
+// A legtöbbet hívott rajzoló: egy kobold is száz doboz. A csúcsok és a minta
+// sarkai előre, egyetlen szóba csomagolva készülnek, mert egy szó egy írás.
+#ifdef ARM9
+#define SEND_UV(word) (GFX_TEX_COORD = (word))
+#define SEND_VERTEX(xy, z) (GFX_VERTEX16 = (xy), GFX_VERTEX16 = (z))
+#else
+#define SEND_UV(word) (glTexCoord2t16)((t16)(word), (t16)((word) >> 16))
+#define SEND_VERTEX(xy, z) (glVertex3v16)((v16)(xy), (v16)((xy) >> 16), (z))
+#endif
+
 ITCM_CODE void gfx_box(const Box *box, rgb tint)
 {
     if (list_on)
@@ -265,41 +298,52 @@ ITCM_CODE void gfx_box(const Box *box, rgb tint)
         box_list(box, tint);
         return;
     }
-    int x = box->x * UNIT, z = box->z * UNIT;
-    int w = box->w * UNIT, d = box->d * UNIT;
-    int y0 = box->y * UNIT, y1 = y0 + box->h * UNIT;
-    int tw = w * box->top / 32, td = d * box->top / 32;
+    if (box->w < smallest && box->d < smallest && box->h < 2 * smallest)
+        return;
+    int x = box->x * UNIT, z = box->z * UNIT, w = box->w * UNIT, d = box->d * UNIT, top = box->top;
+    uint32_t y0 = (uint32_t)(box->y * UNIT) << 16, y1 = (uint32_t)((box->y + box->h) * UNIT) << 16;
+    int tw = w * top / 32, td = d * top / 32;
+    #define AT(y, x) ((y) | (uint16_t)(x))
     // Körbejárás felülről: a sarkok előbb alul, aztán felül.
-    v16 bx[4] = { x - w, x + w, x + w, x - w };
-    v16 bz[4] = { z + d, z + d, z - d, z - d };
-    v16 cx[4] = { x - tw, x + tw, x + tw, x - tw };
-    v16 cz[4] = { z + td, z + td, z - td, z - td };
+    uint32_t low[4] = { AT(y0, x - w), AT(y0, x + w), AT(y0, x + w), AT(y0, x - w) };
+    uint32_t high[4] = { AT(y1, x - tw), AT(y1, x + tw), AT(y1, x + tw), AT(y1, x - tw) };
+    #undef AT
+    int low_z[4] = { z + d, z + d, z - d, z - d }, high_z[4] = { z + td, z + td, z - td, z - td };
     static const uint8_t shades[4] = { 28, 22, 25, 30 };
-    gfx_count += box->top ? 3 : 2; // A többi oldal háttal áll
+    gfx_count += top ? 3 : 2; // A többi oldal háttal áll
 
     (glBegin)(GL_QUADS);
+    #define CORNER(tile) ((uint32_t)((tile) >> 3) << 24 | (uint32_t)((tile) & 7) << 8)
+    #define RIGHT 255u        // Tizenhat textúrapont, egy hajszállal beljebb
+    #define DOWN  (255u << 16)
+    uint32_t uv = CORNER(box->front);
     for (int i = 0; i < 4; i++)
     {
         int j = (i + 1) & 3;
-        int tile = i == 0 ? box->front : box->side;
+        if (i == 1)
+            uv = CORNER(box->side);
         gfx_color(tint, shades[i]);
-        live_uv(tile, 0, 16);
-        (glVertex3v16)(bx[i], y0, bz[i]);
-        live_uv(tile, 16, 16);
-        (glVertex3v16)(bx[j], y0, bz[j]);
-        live_uv(tile, 16, 0);
-        (glVertex3v16)(cx[j], y1, cz[j]);
-        live_uv(tile, 0, 0);
-        (glVertex3v16)(cx[i], y1, cz[i]);
+        SEND_UV(uv + DOWN);
+        SEND_VERTEX(low[i], low_z[i]);
+        SEND_UV(uv + DOWN + RIGHT);
+        SEND_VERTEX(low[j], low_z[j]);
+        SEND_UV(uv + RIGHT);
+        SEND_VERTEX(high[j], high_z[j]);
+        SEND_UV(uv);
+        SEND_VERTEX(high[i], high_z[i]);
     }
-    if (box->top > 0)
+    if (top > 0)
     {
         gfx_color(tint, 31);
-        for (int i = 0; i < 4; i++)
-        {
-            live_uv(box->cap, (i == 1 || i == 2) ? 16 : 0, i < 2 ? 16 : 0);
-            (glVertex3v16)(cx[i], y1, cz[i]);
-        }
+        uv = CORNER(box->cap);
+        SEND_UV(uv + DOWN);
+        SEND_VERTEX(high[0], high_z[0]);
+        SEND_UV(uv + DOWN + RIGHT);
+        SEND_VERTEX(high[1], high_z[1]);
+        SEND_UV(uv + RIGHT);
+        SEND_VERTEX(high[2], high_z[2]);
+        SEND_UV(uv);
+        SEND_VERTEX(high[3], high_z[3]);
     }
     (glEnd)();
 }

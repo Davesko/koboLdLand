@@ -1,7 +1,9 @@
 #include "kobold.h"
 
-#include "gear.h"
+#define GFX_LISTS
 #include "gfx.h"
+
+#include "gear.h"
 #include "grip.h"
 #include "paint.h"
 #include "weapons.h"
@@ -312,6 +314,7 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     int swing = fx_mul(sinLerp(pose->stride), pose->moving * 160);
     int sway = sinLerp(frame * 180) * (31 - pose->moving) / 31; // Lassú bólogatás
 
+    gfx_detail(x, z, FX_ONE);
     glPushMatrix();
     gfx_translate(x, y, z);
     glRotateYi(yaw);
@@ -404,4 +407,5 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     glPopMatrix(1);
     glPopMatrix(1);
     glPopMatrix(1);
+    gfx_detail_all();
 }

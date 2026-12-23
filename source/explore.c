@@ -882,7 +882,7 @@ static void draw(void)
     else for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         Hero *other=&heroes[i];
-        if(!(mask&BIT(i)) || (scene==PLAY && den_apart(net_party(),i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
+        if(!(mask&BIT(i)) || (scene==PLAY && den_apart(net_party(),i)) || fx_length(other->x-h->x,other->z-h->z)>FX(30)) continue;
         // Aki a kamera mögött van, nem kell. Az állata viszont előrébb is járhat.
         if(i==local || gfx_visible(other->x,other->z,FX(4)))
         {
@@ -919,7 +919,7 @@ static void draw(void)
             bool big=boss_kind(v->mobs[j].kind);
             int32_t x,z;
             creature_place(j,&x,&z);
-            if(v->mobs[j].hp && fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(big?FX(18):FX(15))
+            if(v->mobs[j].hp && fx_length(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z)<=(big?FX(24):FX(17))
                && gfx_visible(x,z,big?FX(6):FX(4)))
                 creature_draw(v,j,&camera,locked==j,frame);
         }
@@ -939,7 +939,7 @@ static void draw(void)
     effects_draw();
     weather_draw();
     if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); autosave_draw(); nameplate_draw(frame,!painting && !solving); }
-    glFlush(GL_WBUFFERING);
+    gfx_end_frame();
 }
 
 static void draw_intro(void)

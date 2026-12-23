@@ -325,7 +325,7 @@ void hero_draw(const Hero *hero, int frame)
 {
     // Árnyék a talajon, hogy ugrásnál látszódjon, hova érkezik.
     int32_t ground = world_floor(hero->x, hero->z, hero->y) + 80;
-    if (!hero->pose.swimming)
+    if (!hero->pose.swimming && !fx_beyond(hero->x - gfx_origin[0], hero->z - gfx_origin[2], GFX_CLOSE))
     {
         v16 x = VIEW_X(hero->x), y = VIEW_Y(ground), z = VIEW_Z(hero->z), s = hero->mount ? FX(0.36) : FX(0.16);
         glPolyFmt(POLY_ALPHA(12) | POLY_CULL_NONE | POLY_ID(9) | POLY_FOG);

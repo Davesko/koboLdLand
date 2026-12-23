@@ -4,14 +4,17 @@
 #include <string.h>
 
 #include "land.h"
+#include "load.h"
 #include "plan.h"
 #include "regions.h"
 
-#define CACHE_SIZE 16 // Kettő hatványa. A betöltött terület elfér benne.
-#define LOAD_RANGE 5  // Ennyi darabnyira lát el a kamera
+#define LOAD_RANGE 6  // Ennyi darabnyira lát el a kamera
 
 // A betöltött darabok gyűrűje: egy darab helye a koordinátáiból adódik.
-static Chunk cache[CACHE_SIZE][CACHE_SIZE];
+// Amelyik mellett a játékos nemrég járt, az megmarad: visszafordulva nem kell újra.
+static Chunk *cache;
+static int done_x = -1, done_z = -1; // E körül minden megvan, nem kell újra végigjárni
+static int cache_size; // Kettő hatványa. A betöltött terület elfér benne.
 
 static bool dry(GroundId ground)
 {
@@ -181,7 +184,7 @@ static void chunk_finish(Chunk *chunk)
 
 static Chunk *cache_slot(int cx, int cz)
 {
-    return &cache[cz & (CACHE_SIZE - 1)][cx & (CACHE_SIZE - 1)];
+    return &cache[(cz & (cache_size - 1)) * cache_size + (cx & (cache_size - 1))];
 }
 
 const Chunk *world_chunk(int cx, int cz)
@@ -193,7 +196,14 @@ const Chunk *world_chunk(int cx, int cz)
 void world_init(void)
 {
     static bool moved;
-    memset(cache, 0, sizeof(cache));
+    // A nagyobb gyűrű egy megabájt: ha nem jut rá, a kisebb is elég.
+    for (cache_size = cache ? cache_size : 32; !cache; cache_size /= 2)
+        if ((cache = malloc(cache_size * cache_size * sizeof(Chunk))))
+            break;
+        else if (cache_size == 16)
+            abort();
+    done_x = -1;
+    memset(cache, 0, cache_size * cache_size * sizeof(Chunk));
     regions_init();
     for (int i = 0; i < SKY_COUNT && !moved; i++)
     {
@@ -232,8 +242,20 @@ int world_depth(void)
     return WORLD_END;
 }
 
+// Egy sor ára a kioltás méréséhez képest változik (tenger, hegy), ezért menet közben
+// nem sort, hanem időt oszt be: amennyi a képkockából marad.
+static bool time_left(int started, int rows)
+{
+    if (rows < 2)
+        return true; // Enélkül teli képkockáknál sosem érne a végére
+    return rows < 12 && load_since(started) < 34 - load_ease() * 3 / 4;
+}
+
 int world_stream(int32_t x, int32_t z, int budget)
 {
+    if (budget == 1 && done_x == (x >> 15) && done_z == (z >> 15))
+        return 0;
+    int started = load_line();
     int cx = (x >> 12) >> 3, cz = (z >> 12) >> 3;
     int missing = 0, reach = indoor(z >> 12) ? 2 : LOAD_RANGE; // Szobából nem látni tovább
 
@@ -257,8 +279,8 @@ int world_stream(int32_t x, int32_t z, int budget)
                         job.cz = cz + dz;
                         job.row = 0;
                     }
-                    int rows = budget > 1 || range < 2 ? JOB_ROWS : 5;
-                    while (rows-- && job.row < JOB_ROWS)
+                    bool now = budget > 1 || range < 2;
+                    for (int rows = 0; job.row < JOB_ROWS && (now || time_left(started, rows)); rows++)
                         job_row();
                     if (job.row == JOB_ROWS)
                         chunk_finish(cache_slot(cx + dx, cz + dz));
@@ -271,6 +293,8 @@ int world_stream(int32_t x, int32_t z, int budget)
             }
         }
     }
+    done_x = missing ? -1 : cx;
+    done_z = missing ? -1 : cz;
     return missing;
 }
 

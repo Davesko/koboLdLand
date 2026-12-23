@@ -1,10 +1,12 @@
 #include "weapons.h"
 
+#define GFX_LISTS
+#include "gfx.h"
+
 #include <nds.h>
 
 #include "fx.h"
 #include "gear.h"
-#include "gfx.h"
 #include "paint.h"
 
 // A modellek fél Box-egységben készülnek, így vékonyabb részek is kiférnek.

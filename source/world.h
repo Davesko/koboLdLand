@@ -124,7 +124,7 @@ int world_depth(void);
 
 // Képkockánként egyszer. Legfeljebb budget darabot bont ki, a közelit előbb.
 // Visszaadja, hány darab hiányzik még.
-#define WORLD_ALL 122 // A teljes környék 121 darab, a budget 1 már menet közbeni
+#define WORLD_ALL 200 // A teljes környék 169 darab, a budget 1 már menet közbeni
 int world_stream(int32_t x, int32_t z, int budget);
 const Chunk *world_chunk(int cx, int cz); // NULL, ha nincs betöltve
 
