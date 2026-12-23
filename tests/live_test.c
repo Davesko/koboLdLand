@@ -662,6 +662,143 @@ static void test_events(void)
     assert(seen == 2);
 }
 
+static void test_den(void)
+{
+    // A bútorhelyek szabad padlón vannak, nem egymáson, és nem az ajtóban.
+    for (int k = 0; k < DEN_PLACES; k++)
+    {
+        int x, z, a, b;
+        den_spot(k, &x, &z);
+        assert(room_index(x, z) == ROOM_DEN && world_prop(x, z) == PROP_NONE);
+        assert((x - DEN_X) * (x - DEN_X) + (z - DEN_Z) * (z - DEN_Z) > 9);
+        for (int n = 0; n < k; n++)
+        {
+            den_spot(n, &a, &b);
+            assert((x - a) * (x - a) + (z - b) * (z - b) >= 9);
+        }
+    }
+    assert(den_furniture_count <= 32 && !den_furniture(den_furniture_count) && !den_furniture(-1));
+    DenLook look = { .place = { 200, 3 }, .trophies = 0xffff };
+    den_clean(&look);
+    assert(!look.place[0] && look.place[1] == 3 && look.trophies == (1 << DEN_TROPHIES) - 1);
+    const Passage *gate = near_gate(78, 67);
+    assert(gate && room_index(gate->tx, gate->tz) == ROOM_DEN);
+}
+
+// Lejátszik egy játékot, és visszaadja, kik nyertek. smart: ez a hely ügyesen játszik.
+static int play(int game, int humans, int smart)
+{
+    TavernView *t = &v->live.tavern;
+    int tx = 0, tz = 0;
+    for (int z = 0; z < 16 && !tx; z++)
+        for (int x = 0; x < 24 && !tx; x++)
+            if (world_prop(ROOM_LEFT(ROOM_TAVERN) + x, ROOM_NORTH(ROOM_TAVERN) + z) == PROP_TABLE)
+            {
+                tx = ROOM_LEFT(ROOM_TAVERN) + x;
+                tz = ROOM_NORTH(ROOM_TAVERN) + z + 1;
+            }
+    for (int i = 0; i < 4; i++)
+    {
+        in[i].x = tx * 16 + 8;
+        in[i].y = tz * 16 + 8;
+        v->rewards[i].garas = 1000;
+    }
+    in[0].arg = TABLE_OPEN;
+    in[0].arg2 = game | 1 << 4;
+    press(0, TAVERN);
+    assert(t->game == game && t->phase == ROUND_JOIN && t->humans == 1 && v->rewards[0].garas == 900);
+    in[1].arg = TABLE_JOIN;
+    in[1].arg2 = 2; // Más tétre nem ül be
+    press(1, TAVERN);
+    assert(t->humans == 1 && v->rewards[1].garas == 1000);
+    for (int i = 1; i < humans; i++)
+    {
+        in[i].arg = TABLE_JOIN;
+        in[i].arg2 = 10;
+        press(i, TAVERN);
+        assert(v->rewards[i].garas == 900);
+    }
+    if (humans < 4)
+    {
+        in[0].arg = TABLE_START;
+        press(0, TAVERN);
+    }
+    else
+        tick(1);
+    assert(t->phase == ROUND_PLAY);
+    for (int f = 0; f < 80 * 60 && t->phase == ROUND_PLAY; f++)
+    {
+        for (int i = 0; i < humans && f % 20 == 10; i++)
+        {
+            const TavernSeat *s = &t->seats[i];
+            in[i].arg = TABLE_MOVE;
+            in[i].arg2 = game == GAME_DICE ? s->value < 17 : i == smart ? DRINK_PERFECT : DRINK_GOOD;
+            if (t->phase == ROUND_PLAY && (game != GAME_RACE || (i == smart && (s->state == GOOSE_PECK || s->extra > 60))))
+                press(i, TAVERN);
+        }
+        tick(1);
+    }
+    assert(t->phase == ROUND_SHOW && t->winners < 16);
+    int winners = t->winners, count = __builtin_popcount(winners);
+    for (int i = 0; i < humans; i++)
+        assert(v->rewards[i].garas == 900 + (winners >> i & 1 ? 400 / count : 0));
+    tick(7 * 60);
+    assert(!t->game);
+    return winners;
+}
+
+static void test_tavern(void)
+{
+    // Minden kocsmában van játékasztal.
+    int rooms = 0;
+    for (int r = 0; r < ROOM_COUNT; r++)
+    {
+        bool found = false;
+        for (int z = 0; z < 16; z++)
+            for (int x = 0; x < 24; x++)
+                found |= room_index(ROOM_LEFT(r) + x, ROOM_NORTH(r) + z) == r && tavern_table(ROOM_LEFT(r) + x, ROOM_NORTH(r) + z);
+        assert(found == tavern_room(r));
+        rooms += found;
+    }
+    assert(rooms == 7);
+    team(4, CLASS_WARRIOR, ITEM_SWORD, 20, 832, 744);
+    TavernView *t = &v->live.tavern;
+    for (int game = GAME_DICE; game < GAMES; game++)
+    {
+        int smart = 0, others = 0;
+        assert(*tavern_name(game));
+        for (int n = 0; n < 24; n++)
+        {
+            int won = play(game, 1 + n % 4, 0);
+            smart += won & 1;
+            others += won >> 1 & 1;
+        }
+        assert(smart > 0 && smart < 24 + (game == GAME_DRINK));
+        if (game != GAME_DICE)
+            assert(smart > others); // Az ügyesség számít
+        printf("%s: az ügyes %d, a szomszédja %d a 24-ből\n", tavern_name(game), smart, others);
+    }
+    // Aki kisétál, helyette törzsvendég játszik. Ha mind elmennek, vége.
+    in[0].arg = TABLE_OPEN;
+    in[0].arg2 = GAME_DICE;
+    press(0, TAVERN);
+    in[1].arg = TABLE_JOIN;
+    in[1].arg2 = 2;
+    press(1, TAVERN);
+    assert(t->humans == 3);
+    in[0].x = 832;
+    in[0].y = 744;
+    tick(1);
+    assert(t->humans == 2);
+    in[1].arg = TABLE_START; // Most már ő indíthat
+    press(1, TAVERN);
+    assert(t->phase == ROUND_PLAY);
+    in[1].arg = TABLE_LEAVE;
+    press(1, TAVERN);
+    tick(1);
+    assert(!t->game);
+}
+
 int main(void)
 {
     world_init();
@@ -670,5 +807,7 @@ int main(void)
     test_grades();
     test_tame();
     test_events();
+    test_den();
+    test_tavern();
     puts("Az élő világ próbája sikerült.");
 }

@@ -14,12 +14,14 @@
 #include "craft_work.h"
 #include "drops.h"
 #include "choice.h"
+#include "den_ui.h"
 #include "flock.h"
 #include "happen_ui.h"
 #include "market.h"
 #include "pets.h"
 #include "route.h"
 #include "stable.h"
+#include "tavern_ui.h"
 #include "story.h"
 #include "town.h"
 #include "sky.h"
@@ -170,7 +172,7 @@ static bool plan_here(int x,int z);
 void panel_world(void)
 {
     if(atlas_open==ATLAS_WORLD) { panel_close(); return; }
-    if(craft_panel_busy() || town_talking() || market_shown() || choice_shown() || chest_shown) return;
+    if(craft_panel_busy() || town_talking() || market_shown() || choice_shown() || tavern_shown() || chest_shown) return;
     if(active_tab>=0) panel_close();
     atlas_open=ATLAS_WORLD;
     atlas_realm=-1;
@@ -196,6 +198,7 @@ bool panel_talk(const Npc *npc)
 
 bool panel_close(void)
 {
+    if (tavern_close()) { changed=true; return true; }
     if (choice_close()) { changed=true; return true; }
     if (market_close()) { changed=true; return true; }
     if (chest_shown) { chest_shown=false; changed=true; return true; }
@@ -366,11 +369,17 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         return PANEL_NONE;
     if (y >= TAB_Y)
     {
+        tavern_close();
         choice_close();
         market_close();
         town_close();
         chest_shown = false;
         return touch_tab(fx_clamp((x - 3) / 50, 0, TAB_COUNT - 1));
+    }
+    if (tavern_shown())
+    {
+        tavern_touch(x, y);
+        return PANEL_NONE;
     }
     if (choice_shown())
     {
@@ -1250,6 +1259,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(inside && trick_text(&party->live.trick,local)) text=trick_text(&party->live.trick,local);
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
+        else if(tavern_hint(hero)) text=tavern_hint(hero);
+        else if(den_hint(hero)) text=den_hint(hero);
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
         else if(happen_hint(hero,party)) text=happen_hint(hero,party);
         else if(near && !ready) {
@@ -1936,7 +1947,11 @@ void panel_draw(const Hero heroes[], int count, int local)
 
     if (all)
         draw_tabs();
-    if(choice_shown())
+    if(tavern_shown())
+    {
+        if(all || clock_frames&1) tavern_draw();
+    }
+    else if(choice_shown())
     {
         if(all || clock_frames%10==0) choice_draw();
     }

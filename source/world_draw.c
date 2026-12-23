@@ -444,6 +444,11 @@ static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)
     glPopMatrix(1);
 }
 
+void world_draw_prop(PropId prop, int x, int z)
+{
+    draw_prop(prop, x, z, world_height(x * FX_ONE + FX_ONE / 2, z * FX_ONE + FX_ONE / 2), false);
+}
+
 #define SOLID (POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(3) | POLY_FOG)
 #define FADED (POLY_ALPHA(9) | POLY_CULL_BACK | POLY_ID(8) | POLY_FOG)
 
@@ -669,6 +674,7 @@ static void draw_walls(const Camera *camera,bool hall)
     static const struct { rgb tint; uint8_t wall,beam,h; } looks[ROOM_COUNT]={
         [ROOM_BELLS]={RGB15(29,18,8),TILE_ROCK,TILE_PLATE,152},
         [ROOM_SALTS]={RGB15(15,28,29),TILE_WALL,TILE_LOG,114},
+        [ROOM_DEN]={RGB15(29,23,15),TILE_WALL,TILE_LOG,104},
         [ROOM_PRISMS]={RGB15(19,13,29),TILE_PLATE,TILE_ORE,162},
         [ROOM_TAVERN]={RGB15(31,21,13),TILE_WALL,TILE_LOG,112},
         [ROOM_FORGE]={RGB15(27,14,10),TILE_ROCK,TILE_ORE,140},

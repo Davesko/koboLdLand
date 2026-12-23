@@ -305,7 +305,8 @@ static void test_pieces(void)
 {
     Carry c = carry_new(CLASS_ROGUE, 22), got;
     c.garas = 555;
-    Outfit outfit = { .look = { .skin = 3, .nose = NOSE_PIG, .mark_color = 5 }, .faces = 0x1000401 }, seen;
+    Outfit outfit = { .look = { .skin = 3, .nose = NOSE_PIG, .mark_color = 5 }, .faces = 0x1000401,
+                      .den = { .place = { 1, 7, 21 }, .trophies = 0x1005 } }, seen;
     Item *worn = outfit.worn;
     Rng rng;
     rng_init(&rng, 1);
@@ -331,7 +332,8 @@ static void test_pieces(void)
         assert(item_seed(body) == item_seed(&worn[SLOT_BODY]));
         assert(seen.worn[SLOT_OFFHAND].base_id==ITEM_SUN_SHIELD);
         assert(item_seed(&seen.worn[SLOT_WEAPON]) == item_seed(&worn[SLOT_WEAPON]));
-        assert(!memcmp(&seen.look, &outfit.look, sizeof(seen.look)) && seen.faces == outfit.faces);
+        assert(!memcmp(&seen.look, &outfit.look, sizeof(seen.look)) && seen.faces == outfit.faces
+               && !memcmp(&seen.den, &outfit.den, sizeof(seen.den)));
     }
     // Két állapot keveréke nem megy át.
     PieceBox box = { 0 };

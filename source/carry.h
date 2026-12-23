@@ -5,6 +5,7 @@
 #ifndef CARRY_H
 #define CARRY_H
 
+#include "den.h"
 #include "journal.h"
 #include "look.h"
 #include "loot.h"
@@ -38,12 +39,13 @@ typedef struct
     KoboldLook look;
     Item worn[SLOT_COUNT]; // Csak típus, ritkaság és külső, a fegyvernek csak a külseje
     uint32_t faces;
+    DenLook den; // Az odúja berendezése
 } Outfit;
 
 // A darabok száma prím, így akkor is mind odaér, ha a gazda csak minden n.
 // csomagot kapja el.
 #define PIECE      4
-#define PIECES     23
+#define PIECES     29
 #define PIECE_WORN 11 // Innen a külseje, ezt a társak is olvassák
 
 typedef struct

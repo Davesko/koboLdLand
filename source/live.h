@@ -8,6 +8,7 @@
 #include "grades.h"
 #include "powers.h"
 #include "tame.h"
+#include "tavern.h"
 #include "tricks.h"
 
 typedef struct
@@ -17,6 +18,7 @@ typedef struct
     GradeView grade;
     TameView tame;
     HappenView happen;
+    TavernView tavern;
 } LiveView;
 
 #endif

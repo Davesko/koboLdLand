@@ -34,6 +34,7 @@ enum
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
     GRADE, // arg: a kért csarnokfokozat
     TAME,  // A közeli elfáradt ritka vadat
+    TAVERN, // arg: TABLE_, arg2: az értéke
     EVENT, // arg: az éjféli kereskedő árusora
     ACTION_END,
 };
@@ -189,6 +190,7 @@ typedef struct NetParty {
     uint8_t rare_kind, tame_clock;
     uint16_t mate_clock[NET_MAX_PLAYERS];
     HappenBrain happen;
+    TavernBrain table;
 } NetParty;
 
 int bond_level(int bond);
@@ -231,6 +233,7 @@ void net_gear(const Item *items, bool swapped);
 void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool change_zone);
 void net_pets(int mount, int pet); // Amin ül, és aki kíséri
+void net_den(int host, const DenLook *look); // Kinek az odújában vagyok (hely + 1), és a sajátom
 void net_mate(int species, int hue, int level); // A szelíd társam
 void net_aim(int x, int y); // A nagy varázslat helye
 void net_lock(int mob);     // -1: nincs befogva

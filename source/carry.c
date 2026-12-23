@@ -87,7 +87,7 @@ void carry_clean(Carry *c, int class_id)
 
 #define WORN_AT (PIECE * PIECE_WORN)
 _Static_assert(sizeof(Carry) + 2 <= WORN_AT, "A külső a PIECE_WORN. darabnál kezdődik");
-#define OUTFIT_SIZE (sizeof(KoboldLook) + 3 * (SLOT_COUNT - 1) + 1 + 4)
+#define OUTFIT_SIZE (sizeof(KoboldLook) + 3 * (SLOT_COUNT - 1) + 1 + 4 + sizeof(DenLook))
 _Static_assert(WORN_AT + OUTFIT_SIZE + 2 == PIECE * PIECES, "A külső helye");
 
 static uint16_t check(const uint8_t *data, int size)
@@ -122,6 +122,8 @@ void carry_pack(const Carry *carry, const Outfit *outfit, uint8_t out[PIECE * PI
     }
     for (int i = 0; i < 4; i++)
         *at++ = outfit->faces >> i * 8;
+    memcpy(at, &outfit->den, sizeof(outfit->den));
+    at += sizeof(outfit->den);
     crc = check(out + WORN_AT, OUTFIT_SIZE);
     *at++ = crc;
     *at = crc >> 8;
@@ -175,5 +177,7 @@ bool piece_outfit(PieceBox *box, Outfit *outfit)
     }
     for (int i = 0; i < 4; i++)
         outfit->faces |= (uint32_t)at[i] << i * 8;
+    memcpy(&outfit->den, at + 4, sizeof(outfit->den));
+    den_clean(&outfit->den);
     return true;
 }

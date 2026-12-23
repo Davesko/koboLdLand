@@ -38,10 +38,11 @@ typedef struct
     KoboldLook look;
     PaintBox paint;          // Tégelyek és a festett holmik rajza
     Flock flock;             // Szelíd társak
+    Den den;                 // Az odúm
 } SaveHero;
 
 _Static_assert(sizeof(Craft) == 104, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox) + sizeof(Flock), "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1136 + 24 + sizeof(PaintBox) + sizeof(Flock) + sizeof(Den), "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

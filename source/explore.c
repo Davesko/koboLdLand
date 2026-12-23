@@ -24,6 +24,7 @@
 #include "hall_draw.h"
 #include "live_draw.h"
 #include "choice.h"
+#include "den_ui.h"
 #include "flock.h"
 #include "grades.h"
 #include "happen_ui.h"
@@ -35,6 +36,7 @@
 #include "ride.h"
 #include "route.h"
 #include "stable.h"
+#include "tavern_ui.h"
 #include "sky.h"
 #include "world.h"
 #include "world_draw.h"
@@ -160,6 +162,15 @@ static int talk(Hero *h,Input *input)
         input->pressed&=KEY_TOUCH;
         return -1;
     }
+    if(tavern_shown())
+    {
+        if(input->pressed&KEY_B) { tavern_close(); panel_changed(); }
+        else tavern_key(input);
+        quiet=true;
+        input->held&=KEY_TOUCH;
+        input->pressed&=KEY_TOUCH;
+        return -1;
+    }
     if(choice_shown())
     {
         if(input->pressed&KEY_B) { choice_close(); panel_changed(); }
@@ -176,6 +187,18 @@ static int talk(Hero *h,Input *input)
         input->pressed&=~(KEY_A|KEY_B);
         input->held&=~(KEY_A|KEY_B);
         return -1;
+    }
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && tavern_offer(h))
+    {
+        tavern_open();
+        input->pressed&=~KEY_A;
+        quiet=true;
+    }
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && den_offer(h))
+    {
+        den_open(h);
+        input->pressed&=~KEY_A;
+        quiet=true;
     }
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && happen_offer(h,v))
     {
@@ -284,8 +307,11 @@ static void pick_grade(Hero *h,int grade)
     pass(h,hall_gate);
 }
 
+static void step_in(Hero *h,const Passage *gate) { pass(h,gate); }
+
 static bool enter(Hero *h,const Passage *gate)
 {
+    if(den_gate(gate)) { den_knock(gate,step_in); return true; }
     const NetReward *r=&net_party()->rewards[local];
     if(gate->kind!=PASS_HALL || r->progress.level<GRADE_LEVEL || !story_open(gate)) return pass(h,gate);
     static const char *const names[]={"Rendes csarnok","I. fokozat","II. fokozat","III. fokozat","IV. fokozat","V. fokozat",
@@ -490,6 +516,7 @@ static void update(Input input)
     creature_update(v);
     live_update(v);
     happen_update(v);
+    tavern_update(h,v,local);
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;
     if(v->live.grade.grade!=grade)
@@ -520,8 +547,8 @@ static void update(Input input)
         h->z=before_z;
     }
     gate=h->aloft?NULL:doors_walked(h->x,h->z);
-    if(gate && (h->pose.moving || h->pose.roll)) { if(pass(h,gate)) strike=-1; }
-    if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
+    if(gate && (h->pose.moving || h->pose.roll)) { if(enter(h,gate)) strike=-1; }
+    if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); den_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
     // Nyeregből nem lehet harcolni: a földön leszáll, a levegőben nem üt.
@@ -540,6 +567,7 @@ static void update(Input input)
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
     net_pose(h->yaw,h->y>>6,h->pose.moving|(h->aloft?POSE_ALOFT:0));
     flock_update(h,v,local);
+    den_update(h,v,local);
     net_pets(h->mount,stable_mine.pet);
     net_controls(action,false);
     mask=net_exchange(positions);
@@ -645,7 +673,7 @@ static void draw(void)
     else for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         Hero *other=&heroes[i];
-        if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
+        if(!(mask&BIT(i)) || (scene==PLAY && den_apart(net_party(),i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
         // Aki a kamera mögött van, nem kell. Az állata viszont előrébb is járhat.
         if(i==local || gfx_visible(other->x,other->z,FX(4)))
         {
@@ -688,6 +716,7 @@ static void draw(void)
         hall_draw(v,frame);
         live_draw(v,heroes,frame);
         happen_draw(v,h,frame);
+        den_draw(heroes,local,frame);
         drops_draw(h,frame);
     }
     world_draw_water(&shaken,frame);

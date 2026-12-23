@@ -90,6 +90,7 @@ const Passage gates[]={
     ROOM(59,55,BELLS,"Harangöntöde"),
     ROOM(72,56,SALTS,"Sópároló"),
     ROOM(82,56,PRISMS,"Prizmaműhely"),
+    ROOM(78,67,DEN,"Kobold-odú"), // A csizmaház
     // Barlangszájak: az Alvilágon át minden földrész össze van kötve
     CAVE(11,109,24,18,"Mohás torok"),
     CAVE(59,293,24,120,"Csontos torok"),

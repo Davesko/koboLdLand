@@ -4,6 +4,7 @@
 
 #include "craft_panel.h"
 #include "craft_work.h"
+#include "den_ui.h"
 #include "dialog.h"
 #include "flock.h"
 #include "gfx.h"
@@ -52,6 +53,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     craft_mine = last.craft;
     paint_mine = last.paint;
     flock_mine = last.flock;
+    den_mine = last.den;
     rng_init(&craft_rng, 4711 + last.saves * 7919);
     dialog_remember(last.heard);
     town_remember(last.secrets);
@@ -97,6 +99,7 @@ static void snapshot(const Hero *h)
     now.craft = craft_mine;
     now.paint = paint_mine;
     now.flock = flock_mine;
+    now.den = den_mine;
     now.mounts = stable_mine.mounts;
     now.pets = stable_mine.pets;
     now.mount = stable_mine.mount;

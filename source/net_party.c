@@ -1078,6 +1078,7 @@ static void act(NetParty *p, int i)
     Fighter *hero = &p->heroes[i];
     NetReward *r = &v->rewards[i];
     if(craft_act(p,i)) return;
+    if(a->action==TAVERN) { tavern_act(p,i,a->arg,a->arg2); return; }
     if(a->action==EVENT) { events_buy(p,i,a->arg); return; }
     if(a->action==TAME) { tame_catch(p,i); return; }
     if(a->action==GRADE) { grades_ask(p,i,a->arg); return; }
@@ -1295,6 +1296,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     else if(area>=0) hall_run(p,guide);
     camps_tick(p,p->area>=0);
     events_tick(p);
+    tavern_tick(p);
     if (v->zone == 1)
         v->mobs[BOSS] = (ArenaMob){0};
     else

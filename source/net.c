@@ -154,23 +154,28 @@ static void next_paint(void)
 
 // Minden válaszban elmegy a karakterem egy darabja. Körönként új pillanatkép,
 // utána a festésem egy része. Amíg csatlakozom, a gazdának csak az állásom kell.
+// A gazda állására viszont senki sem kíváncsi, ő a külsejével kezdi.
+enum { HOST_ROUND = 53, GUEST_ROUND = 67 };
 static void next_piece(void)
 {
-    enum { ROUND = 59 }; // Prím, ahogy a PIECES is
     static uint8_t pieces[PIECE * PIECES];
+    int first = want_host ? PIECE_WORN : 0;
+    int round = want_host ? HOST_ROUND : GUEST_ROUND; // Prímek, ahogy a PIECES is
+    if (next_part < first)
+        next_part = first;
     if (next_part >= PIECES)
         next_paint();
     else
     {
-        if (!next_part)
+        if (next_part == first)
             carry_pack(&mine, &outfit, pieces);
         me.page = 0;
         me.part = next_part;
         memcpy(me.piece, pieces + PIECE * next_part, PIECE);
     }
     bool painted = outfit.faces && state != NET_JOINING;
-    if (++next_part >= (painted ? ROUND : PIECES))
-        next_part = 0;
+    if (++next_part >= (painted ? first + round : PIECES))
+        next_part = first;
 }
 
 void net_gear(const Item *items, bool swapped)
@@ -231,6 +236,12 @@ bool net_give(const Item *item, int to)
 void net_pets(int mount, int pet)
 {
     me.pet = PET_BYTE(mount, pet);
+}
+
+void net_den(int host, const DenLook *look)
+{
+    me.den = host;
+    outfit.den = *look;
 }
 
 void net_mate(int species, int hue, int level)
