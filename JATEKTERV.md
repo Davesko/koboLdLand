@@ -477,9 +477,8 @@ változtatja meg, nem csak a számokat (`content/powers.def`).
   ezért velük együtt költöznek. Közelebbről az út menti fogadók is látszanak. A szűrő a mentésben a `map_hidden`, a kerek térkép is ezt nézi.
 - **Névtáblák és hangok** (`content/folk.def`, `source/nameplate.c`, `source/voice.c`):
   minden lakónak egy sora van a nevével, a foglalkozásával és a hangjával. Új lakóhoz
-  új sor kell, a teszt szól, ha hiányzik. **[ELDÖNTVE]** Magyarul felolvasni a DS nem tud
-  szépen, ezért mindenki halandzsázik, hét nyelv egyikén: férfi, női, kobold, öreg, úri,
-  mogorva, suttogó. A társak fölött a nevük, kasztjuk és szintjük áll.
+  új sor kell, a teszt szól, ha hiányzik. **[ELDÖNTVE]** A lakók egyelőre némák, mert
+  sem a felolvasás, sem a halandzsa nem szólt jól. A kód megvan, a `VOICE_ON` kapcsolja be. A társak fölött a nevük, kasztjuk és szintjük áll.
 - A térképekre a Toll gombbal rajzolni lehet, három színnel (`source/ink.c`). A rajz
   a karakterrel mentődik, és **[ELDÖNTVE]** a csapattársak is látják.
 - A Csapat fülön egy társhoz vagy haza lehet ugrani.

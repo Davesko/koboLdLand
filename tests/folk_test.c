@@ -19,6 +19,7 @@ static int soundPlaySample(const void *d, int f, uint32_t size, uint16_t hz, uin
 }
 static void soundKill(int id) { (void)id; killed++; }
 #define DC_FlushRange(at, size) ((void)(at), (void)(size))
+#define VOICE_ON 1
 #include "../source/voice.c"
 
 static int failures;

@@ -6,6 +6,11 @@
 #include "folk.h"
 #include "fx.h"
 
+// A lakók egyelőre némák: a kiszámolt hang nem lett elég jó. 1: megszólalnak.
+#ifndef VOICE_ON
+#define VOICE_ON 0
+#endif
+
 #define RATE    11025
 #define LONGEST (RATE * 2)
 #define BLOCK   32   // Ennyi mintánként áll át a torok
@@ -289,6 +294,8 @@ void voice_hush(void)
 void voice_say(const char *who, const char *text)
 {
     voice_hush();
+    if (!VOICE_ON)
+        return;
     prepare(who, text);
     if (!phone_count)
         return;
