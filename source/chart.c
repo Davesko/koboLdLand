@@ -304,6 +304,9 @@ static void settle(const Hero *hero)
     bool moved = was.x != full.x || was.z != full.z || was.w != full.w || was.h != full.h;
     if (moved)
     {
+        // Húzás közben is válthat a hely: SELECT vagy egy ajtó.
+        stylus = FREE;
+        slide_x = slide_y = 0;
         follow = true;
         zoom = page = 0;
     }
@@ -472,12 +475,17 @@ static Mark *add_mark(int x, int z, int icon, int color, const char *name, const
     int px = point_x(x), py = point_y(z);
     if (!on_chart(px, py))
         return NULL;
+    // Messziről egy település egy jel, a legfontosabb lakójáé.
+    const Settlement *town = house && state == WORLD && step > 256 ? settlement_at(x, z) : NULL;
     for (int i = 0; i < mark_count && house; i++)
-        if (marks[i].house && abs(marks[i].px - px) < MERGE && abs(marks[i].py - py) < MERGE)
+        if (marks[i].house && (town ? settlement_at(marks[i].x, marks[i].z) == town
+                                    : abs(marks[i].px - px) < MERGE && abs(marks[i].py - py) < MERGE))
         {
             marks[i].count++;
             return &marks[i];
         }
+    if (town)
+        place = town->name;
     if (mark_count == MARKS)
         return NULL;
     marks[mark_count] = (Mark){ x, z, px, py, icon, color, 1, house, name, place };

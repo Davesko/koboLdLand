@@ -204,6 +204,42 @@ static void test_view(void)
     }
 }
 
+// Húzás közben más helyre kerül: az új hely képe jön, nem a régi csúszik tovább.
+static void test_switch(void)
+{
+    stand(0, 68, 48);
+    chart_world();
+    draw();
+    press(KEYS_X + 8, KEYS_Y + 8);
+    chart_touch(&heroes[0], 80, 80);
+    chart_drag(&(Input){ .held = KEY_TOUCH, .touch_x = 40, .touch_y = 50 });
+    draw();
+    CHECK(slide_x || slide_y);
+    stand(0, REALM_X + 20, 20);
+    draw();
+    chart_drag(&(Input){ 0 });
+    draw();
+    CHECK(follow && !slide_x && !slide_y && made.x == origin_x && made.z == origin_z);
+    CHECK(within(full, REALM_X + 20, 20) && on_chart(point_x(REALM_X + 20), point_y(20)));
+    chart_close();
+}
+
+// Az egész világot nézve településenként egy bolt jele látszik.
+static void test_overview(void)
+{
+    stand(0, 68, 48);
+    chart_hide(255 ^ 1 << SEE_SHOP);
+    chart_world();
+    draw();
+    CHECK(step > 256 && only(BLUE));
+    for (int i = 0; i < mark_count; i++)
+        for (int j = 0; j < i; j++)
+            CHECK(!settlement_at(marks[i].x, marks[i].z)
+                  || settlement_at(marks[i].x, marks[i].z) != settlement_at(marks[j].x, marks[j].z));
+    chart_hide(0);
+    chart_close();
+}
+
 static void test_mates(void)
 {
     stand(0, 68, 48);
@@ -276,6 +312,8 @@ int main(void)
     test_filter();
     test_town();
     test_view();
+    test_switch();
+    test_overview();
     test_mates();
     test_everywhere();
     if (!failures)

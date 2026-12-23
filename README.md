@@ -167,8 +167,9 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
   csak a boltok. Utána a többi sor hozzáad vagy elvesz, a Minden visszahoz mindent. A
   kerek térkép is ehhez igazodik, és a beállítás a karakterrel mentődik.
 - **Helyek**: a közeli lakók, a világtérképen a tájak és települések. Rábökve oda visz.
-- A csapattársak nevükkel látszanak mindkét térképen. Aki bent van, az az ajtajánál,
-  aki messze, az a térkép szélén, aki másik világban, az az odavezető kapunál.
+- A csapattársak a nagy térképen (Itt és Világ) nevükkel látszanak. Aki bent van, az
+  az ajtajánál, aki messze, az a szélén, aki másik világban, az az odavezető kapunál.
+  A kerek térképen színes pont mutatja azt, aki ugyanabban a világban vagy szobában van.
 - A lakók feje fölött ott a nevük és hogy mit csinálnak. Megszólításkor mindenki a
   saját hangján szólal meg.
 - Az alsó kijelzőn a fülek fölötti aranycsík az XP: ha megtelik, szintet lépsz. A
