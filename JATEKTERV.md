@@ -80,8 +80,9 @@ képernyőre kerül. A képességek ezért nagy, hüvelykujjal elérhető gombok
 
 **[ELDÖNTVE]** Az alsó képernyő faragott fa és bronz. Harc közben középen kerek
 térkép van, körülötte az élet (piros) és a füst (zöld) íve. A térkép közepe mindig
-a játékos, aki felfelé néz: a világ forog alatta (`source/minimap.c`), az észak
-betűje a korong szélén vándorol. Alul öt fül: táska,
+a játékos, és mindig arra néz, amerre a kamera: ami a felső képernyőn előtted van,
+az a térképen fent van (`source/minimap.c`). A nyíl a kobold saját irányát mutatja,
+az észak betűje a korong szélén vándorol. Alul öt fül: táska,
 képességek, küldetések, csapat, menü. A világ nyitott fülnél sem áll meg.
 Új képernyőhöz a `menu_style` `wood()`, `card()` és `label()` függvényét
 használjátok, ezek adják a deszkafalat, a bronzkeretet és az árnyékos betűt.
