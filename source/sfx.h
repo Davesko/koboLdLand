@@ -14,4 +14,6 @@ typedef enum
 void sfx_init(void);
 void sfx_play(SfxId id, int32_t distance); // Fixpontos mező, messziről halkabb
 
+void sfx_sing(int beat); // Az éneklés soron következő hangja
+
 #endif

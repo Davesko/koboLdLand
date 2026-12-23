@@ -511,7 +511,7 @@ void weapon_draw(const Item *item, const Grip *grip, int frame)
             case KIND_ORB: orb(&g, grip, frame); break;
             default: break;
         }
-    if (id >= ITEM_RIME && id <= ITEM_QUAKE && !(grip->loosed && (def->kind == KIND_CHAKRAM || def->kind == KIND_ORB)))
+    if (((id >= ITEM_RIME && id <= ITEM_QUAKE) || item_calling(id)) && !(grip->loosed && (def->kind == KIND_CHAKRAM || def->kind == KIND_ORB)))
         runes(id, &g, end);
     aura(grip, end, def->kind == KIND_HAMMER || def->kind == KIND_ORB || def->kind == KIND_CHAKRAM ? 13 : 6, g.gem, frame);
     gfx_glow(false);

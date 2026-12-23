@@ -18,6 +18,8 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `goods.def` | Készíthető italok, ételek, bombák, eszközök, rúnák, kövek |
 | `recipes.def` | Receptek mesterség és szint szerint |
 | `duties.def` | A mesterek küldetéssora, mesterségenként nyolc lépés |
+| `callings.def` | A kasztok küldetéssora Hatszoros Hugónál, kasztonként hat lépés |
+| `bestiary.def` | A Szörnykönyv leírásai, legfeljebb 90 betű |
 | `pieces.def` | A világ 8x8 mezős darabjai, betűkkel kirajzolva |
 | `world.def` | A világ térképe a darabokból |
 | `places.def` | Városok, szobák és csarnokok nagy rajzai, a jelkulccsal együtt |
@@ -37,7 +39,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 - A nevekben egyelőre nincs ékezet, mert a beépített betűtípus csak ASCII.
 - Az értékek az 1. szintre szólnak. Magasabb szinten a kód szorozza fel őket
   (`scale_by_level`): az 50. szinten kb. 10,8-szoros.
-- Új mobnak kell sor a `loot.def`-ben, és ha a világban él, hely a `source/packs.c`-ben.
+- Új mobnak kell sor a `loot.def`-ben és a `bestiary.def`-ben, és ha a világban él, hely a `source/packs.c`-ben.
   A 41–61. számú mobok a ritkák, a sorrendjüket a `packs.c` használja.
 - Módosítás után futtasd: `make test`. Ez az egyensúlyt is ellenőrzi.
 - A `dialogs.def` szövegei lehetnek ékezetesek, mert az alsó képernyő betűi

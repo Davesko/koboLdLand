@@ -20,6 +20,7 @@ typedef enum
 
 typedef enum { TRADE_NONE, TRADE_DRINK, TRADE_SMITH, TRADE_PETS, TRADE_CHEST, TRADE_PAINT,
                TRADE_MASTER,           // + PROF_: mesterségek, lásd craft_work.h
+               TRADE_CALLING = 24,     // Kasztküldetések, lásd calling.h
                TRADE_SHOP = 32 } NpcTrade; // + SHOP_: boltok, lásd shops.h
 
 typedef struct

@@ -246,7 +246,7 @@ static void impact(const Look *look, int32_t x, int32_t z, int radius, int size)
 static Look weapon_look(int weapon, int rarity)
 {
     rgb shine = rarity ? rarity_color(rarity) : WHITE;
-    if(weapon>=ITEM_RIME && weapon<=ITEM_QUAKE)
+    if((weapon>=ITEM_RIME && weapon<=ITEM_QUAKE) || item_calling(weapon))
     {
         int family=weapon_family(weapon);
         int shape=content_item(weapon)->kind==KIND_CHAKRAM?SHARD:
@@ -496,9 +496,19 @@ void spells_update(const HostPacket *view, const Hero heroes[], int local)
     last_my_hp = mine->hp;
     if (mine->events != last_event && known[local])
     {
-        rgb color = mine->event == EVENT_TEAM ? ARCANE : mine->event == EVENT_DODGE ? ICE : GOLDEN;
+        rgb color = mine->event == EVENT_TEAM || mine->event == EVENT_FUSE ? ARCANE : mine->event == EVENT_DODGE ? ICE : GOLDEN;
         effects_rise(me->x, me->y + FX(0.6), me->z, FX(0.4), 10, color);
-        sfx_play(mine->event == EVENT_DODGE ? SFX_DODGE : SFX_CRIT, 0);
+        sfx_play(mine->event == EVENT_DODGE ? SFX_DODGE : mine->event == EVENT_FUSE ? SFX_BOOM : SFX_CRIT, 0);
+        if (mine->event == EVENT_FUSE)
+        {
+            // Ott csap fel, ahová a saját varázslatom szólt.
+            int32_t x = mine->cast_x * 256, z = mine->cast_y * 256, y = world_height(x, z);
+            for (int k = 0; k < 6; k++)
+                effects_burst(x + sinLerp(k * 32768 / 6) * 3 / 2, y + FX(0.5), z + cosLerp(k * 32768 / 6) * 3 / 2,
+                              k & 1 ? GOLDEN : ARCANE);
+            effects_rise(x, y + FX(0.3), z, FX(1.4), 16, ARCANE);
+            quake(10, x, z);
+        }
     }
     last_event = mine->events;
 }

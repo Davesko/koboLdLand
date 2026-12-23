@@ -111,6 +111,10 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
   másik ezt elhasználva sokkal nagyobbat üt. Ilyenkor a gomb arany keretet kap.
 - **Csapatkombó:** ha más hatására építesz, még nagyobbat szól, és mindketten
   füstöt kaptok.
+- **Egymásra rakott varázslatok:** ha két játékos területre ható képessége másfél
+  másodpercen belül ugyanott csap le, a körük összeolvad, és egy harmadik, nagyobb
+  robbanás lesz belőle, mindkettő hatásával (`source/stack.c`). Hárman, négyen
+  még nagyobbat szól. Ilyenkor a csapatkombó nem jár külön.
 - Az ellenfelek körrel jelzik az ütésüket. Az utolsó pillanatban kigurulva
   füstöt kapsz, az ellenfél pedig megtántorodik.
 - A befogott célpont befogva marad, amíg a játékos nem vált. Ha meghal vagy
@@ -227,6 +231,10 @@ passzív hely. A képességek számai: `content/skills.def`, a passzívoké:
   tárgyak háromnegyede a saját kasztnak való, a többi eladó vagy ajándék.
 - **[ELDÖNTVE]** A Menü fül Guide-ja vidékenként és csarnokonként mutatja, mi mit dob
   és hány százalékkal. Ugyanabból a táblázatból számol, mint a gazda.
+- **[KIPRÓBÁLÁS ALATT]** A Guide másik lapja a **Szörnykönyv** (`source/bestiary.c`):
+  minden szörnynek számlálója, leírása és három csillaga van (1, 25 és 100 győzelem,
+  a nagyoknál és a nevesítetteknél 1, 3 és 8). A csillagért garas jár, az összes
+  csillag címet ad. A játékos gépe számol, a karakterrel mentődik.
 - **[ELDÖNTVE]** Négy készlet esik a főellenségektől, páncélfajtánként egy
   (`source/sets.c`). Két darab jellemzőt ad, négy a gurulást erősíti.
 - **[ELDÖNTVE]** A limlom külön zsebbe megy, nem foglal helyet. Minden boltos megveszi
@@ -391,6 +399,15 @@ magasabb fokozat erősebb ellenfeleket és jobb zsákmányt ad, és hetente vál
 különös szabály él benne, az 5. fokozattól kettő. A Történet és a Csapat változatban
 is választható, de legendás ráadás csak a Csapatban jár.
 
+**Kincses térképek [KIPRÓBÁLÁS ALATT]** (`source/maps.c`): a 35. szinttől a csarnokok
+urai, a kincsvakond és a nevesítettek térképet ejthetnek. A térkép egy szint (35-60)
+és egy mag, a magból jön, melyik csarnokba visz, ki az ura, kik az őrei, mi a két
+feladata és a különös szabálya. **Az alaprajz a csarnoké marad, csak a tartalma
+véletlen.** A lap csak a győzelemkor fogy el, és mindenki, aki ott volt, egy ugyanolyan
+vagy legfeljebb hárommal magasabb szintűt kap. Az 50. szint felett az ellenfelek a
+fokozatok szerint erősödnek. Hat lap fér el, a Menü fülön a Térképek gomb mutatja,
+hová szólnak. Ez tölti ki a 40-50. szint közötti részt.
+
 **Legendás fegyverek:** mindegyiknek van egy képessége, ami a játékmódot
 változtatja meg, nem csak a számokat (`content/powers.def`).
 
@@ -399,7 +416,21 @@ változtatja meg, nem csak a számokat (`content/powers.def`).
 - Közeli társsal több az XP, és a közös győzelmek a kötelék öt szintjét
   építik: szintenként +5% XP és +2% sebzés egymás mellett.
 - Az elterült társ mellé állva két másodperc alatt felsegíthető.
+- Az elterült társ fekve látszik, fel is kapható, és arrébb vihető (`source/lug.c`).
+  Aki viszi, lassabb, és nem tud ütni. Amíg viszik, a felsegítése áll, ezért
+  biztonságos helyen le kell tenni.
+- A térképekre a Toll gombbal rajzolni lehet, három színnel (`source/ink.c`). A rajz
+  a karakterrel mentődik, a társak nem látják.
 - A Csapat fülön egy társhoz vagy haza lehet ugrani.
+
+### Kasztküldetések [KIPRÓBÁLÁS ALATT]
+
+Mind a hat kasztnak saját, hatlépéses küldetéssora van (`content/callings.def`), a
+Céhházban Hatszoros Hugótól, az 5., 12., 18., 25., 32. és 40. szinttől. A kaszt
+játékmódjára épülnek: megadott képesség, kombó, kitérés vagy félbeszakítás kell
+hozzájuk. A harmadik lépés egy hősi ékszert, a hatodik egy legendás fegyvert ad saját
+képességgel. Ez a tizenkét tárgy sehonnan máshonnan nem szerezhető meg, és csak a
+saját kaszt viselheti. Az állása a Napló „Kaszt" sorában látszik.
 
 ### Küldetések [JAVASLAT]
 

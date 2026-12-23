@@ -2,6 +2,7 @@
 #define NET_PARTY_H
 
 #include "net.h"
+#include "stack.h"
 #include "boss.h"
 #include "camps.h"
 #include "carry.h"
@@ -42,6 +43,8 @@ enum
     TAME,  // A közeli elfáradt ritka vadat
     TAVERN, // arg: TABLE_, arg2: az értéke
     EVENT, // arg: az éjféli kereskedő árusora
+    CALLING, // arg: a kész lépés. A kasztot a gazda tudja, lásd calling.h
+    MAP, // arg: egy kincses térkép szintje, arg2: a magja
     SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
     ACTION_END,
 };
@@ -59,7 +62,8 @@ _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
 
 // NetReward.event: mi történt utoljára. Az events számláló jelzi az újat.
 enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE,
-       EVENT_ROB, EVENT_SHELL, EVENT_BEHIND }; // A liba lopott, a páncél fogott, hátba találta
+       EVENT_ROB, EVENT_SHELL, EVENT_BEHIND,
+       EVENT_FUSE }; // A liba lopott, a páncél fogott, hátba találta
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.
 enum { CAST_GOOD = 128, // + G_ azonosító: bomba
@@ -205,8 +209,12 @@ typedef struct NetParty {
     uint8_t hitter[MOB_COUNT]; // Ki ütötte utoljára
     uint8_t venom[MOB_COUNT];  // A mérge ereje: a halál a hatásokat törli
     PowerBrain powers;
+    StackBrain stacks; // Egymásra rakott varázslatok
+    bool fused;        // A most becsapódó összeolvadt: a csapatkombó helyett az jár
     TrickBrain tricks;
     uint8_t wish, fresh; // Kért fokozat, és meddig kérhető még a belépés után
+    uint8_t wish_seed;   // A kért kincses térkép magja
+    uint32_t week;       // A gazda hete, a szabályok visszaállításához
     bool regrade;
     uint8_t tough; // A főellenség ennyi százalékkal kevesebb sebzést kap, lásd grades.c
     uint16_t rain;

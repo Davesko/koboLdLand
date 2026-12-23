@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "fx.h"
+#include "maps.h"
 #include "net_party.h"
 #include "regions.h"
 
@@ -107,7 +108,8 @@ void hall_begin(NetParty *p)
         return;
     if (!hall_present(p))
         return;
-    h->goal = hall_goal(hall, p->view.wave);
+    const GradeView *g = &p->view.live.grade;
+    h->goal = map_live(g) ? map_goal(g->rules[1], p->view.wave) : hall_goal(hall, p->view.wave);
     static const uint8_t need[] = { 0, 4, 12, HALL_POINTS, 5, 0 };
     h->need = need[h->goal];
     // Véletlen sorrend: a négy szám keverése.

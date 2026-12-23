@@ -58,6 +58,8 @@ typedef struct
 typedef struct
 {
     uint16_t red_wait, purple_wait, cart_wait, idle, respawn;
+    uint16_t fury;     // Ennyi ideig vad a rontott ének után
+    uint8_t ashamed;   // Akiknek a rontása már számított
     uint16_t alone;    // Ennyi ideje nincs élő játékos a közelben
     uint8_t chain;     // Hátralévő gyors ütések
     uint8_t players;   // Hányan vannak harcban

@@ -3,33 +3,40 @@
 #include <nds.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
+#include "calling.h"
 #include "camera.h"
+#include "chest.h"
 #include "choice.h"
+#include "craft_work.h"
 #include "creature.h"
 #include "den_ui.h"
 #include "flock.h"
 #include "gfx.h"
+#include "bestiary.h"
+#include "guide.h"
+#include "kobold.h"
+#include "town.h"
 #include "hall_gate.h"
 #include "happen_ui.h"
 #include "live_draw.h"
+#include "ink.h"
+#include "maps.h"
+#include "net.h"
+#include "names.h"
+#include "panel.h"
+#include "save.h"
+#include "story.h"
 #include "menu_style.h"
 #include "regions.h"
+#include "sing.h"
 #include "tavern_ui.h"
 #include "world.h"
 #include "world_draw.h"
 
 // --- Amit a játék többi részétől kapnának ----------------------------------
 
-void craft_master_offer(int prof, char *first, char *second, char *button, int size)
-{
-    (void)prof; (void)size;
-    first[0] = second[0] = button[0] = 0;
-}
-void craft_master_accept(int prof) { (void)prof; }
-void craft_master_leave(void) { }
-Craft craft_mine;
-bool craft_master_duty(int prof) { (void)prof; return false; }
 bool dialog_present(const char *who, int stage) { (void)who; (void)stage; return false; }
 bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
 bool talk_active(void) { return false; }
@@ -42,6 +49,22 @@ bool story_open(const Passage *gate) { (void)gate; return true; }
 const Outfit *net_outfit(int slot) { static Outfit none; (void)slot; return &none; }
 void net_den(int host, const DenLook *look) { (void)host; (void)look; }
 void net_mate(int species, int hue, int level) { (void)species; (void)hue; (void)level; }
+
+const Passage *doors_here(int32_t x, int32_t z) { (void)x; (void)z; return NULL; }
+const char *drops_hint(void) { return NULL; }
+const char *quest_work_hint(const Hero *hero) { (void)hero; return NULL; }
+void name_text(const char name[NAME_LEN], char out[NAME_TEXT]) { (void)name; strcpy(out, "Morzsa"); }
+NetState net_state(void) { return NET_OFF; }
+bool net_give(const Item *item, int to) { (void)item; (void)to; return false; }
+bool autosave_now(const Hero *hero) { (void)hero; return true; }
+bool save_ready(void) { return true; }
+Item *save_chest(void) { static Item chest[CHEST_SIZE]; return chest; }
+uint8_t *save_chest_art(int index) { static uint8_t art[4096]; (void)index; return art; }
+bool save_chest_ok(void) { return true; }
+bool save_chest_write(void) { return true; }
+int sky_phase(void) { return 1; }
+int story_stage(void) { return STAGES; }
+bool story_may_enter(int x, int z) { (void)x; (void)z; return true; }
 
 extern HostPacket packet;
 void save(const char *name);
@@ -176,12 +199,158 @@ static void events(void)
     hall_gate_close();
 }
 
+// A kasztmester ablaka, és a hat kaszt a küldetéssor fegyverével.
+static void callings(void)
+{
+    const Npc *hugo = npcs;
+    while (hugo->trade != TRADE_CALLING)
+        hugo++;
+    packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 41, 0 };
+    calling_mine = (Calling){ .step = CALLING_STEPS - 1 };
+    town_open(hugo);
+    town_panel(0);
+    sub("kaszt_ablak");
+    town_close();
+    calling_mine = (Calling){ 0 };
+    at(hugo->x, hugo->z + 1);
+    look_at(hero.x, hero.z, FX(4), FX(6));
+    town_draw(hero.x, hero.z, 20);
+    save("kaszt_hugo");
+
+    // A Szörnykönyv lapja és a zsákmánylista.
+    hero.x = 68 * FX_ONE;
+    hero.z = 48 * FX_ONE;
+    book_mine.kills[MOB_WOLF] = 31;
+    book_mine.kills[MOB_OLD_WOLF] = 9;
+    guide_open(&hero);
+    guide_draw(&hero);
+    sub("guide");
+    guide_touch(150, 80);
+    guide_draw(&hero);
+    sub("szornykonyv");
+    guide_touch(150, 80);
+    guide_close();
+
+    // Egy csarnokkapu választója kincses térképekkel, ahogy az explore.c kitölti.
+    maps_mine = (Maps){ .list = { { 41, 3 }, { 47, 90 }, { 58, 201 } } };
+    choice_open("Kincses térképek", NULL);
+    for (int k = 0; k < 3; k++)
+    {
+        const TreasureMap *m = &maps_mine.list[k];
+        char name[40], side[20], hint[64];
+        map_name(m->seed, name, sizeof(name));
+        snprintf(side, sizeof(side), "%d. szint", m->level);
+        snprintf(hint, sizeof(hint), "%s, %s", gates[HALL_GATE + 2 * map_hall(m->seed)].label, content_mob(map_boss(m->seed))->name);
+        choice_row(k, name, side, hint, true);
+    }
+    choice_draw();
+    sub("terkepek");
+    choice_close();
+
+    // Éneklés a Bányarémnek.
+    BossView boss = { .state = BOSS_CHASE, .phase = 3 };
+    sing_update(&boss, true);
+    sing_start();
+    for (int f = 0; f < 62; f++)
+        sing_update(&boss, true);
+    sing_draw();
+    sub("enekles");
+    sing_close();
+
+    static const uint8_t body[] = { ITEM_PLATE_BODY, ITEM_LEATHER_BODY, ITEM_CLOTH_BODY, ITEM_MAIL_BODY, ITEM_LEATHER_BODY, ITEM_PLATE_BODY };
+    preview_clear(768, 256, 0x3c4a5c);
+    gfx_begin_frame();
+    gfx_set_origin(0, 0, 0);
+    gfx_set_light(31, 31, 31);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspectivef32(500, 3 * FX_ONE, FX(1), FX(100));
+    glMatrixMode(GL_MODELVIEW);
+    gluLookAtf32(0, FX(2), FX(14), 0, FX(0.5), 0, 0, FX_ONE, 0);
+    Rng rng;
+    rng_init(&rng, 8);
+    // Az első sor fölött: aki elterült, és akit épp visznek.
+    Hero down = { .look = { .skin = 3, .ears = 4, .hair = 2 }, .x = FX(-1.2), .y = FX(0.75), .yaw = 8192, .pose = { .fallen = true } };
+    hero_draw(&down, 0);
+    down.x = FX(1.2);
+    down.y = FX(0.75) + FX(0.95);
+    hero_draw(&down, 0);
+    down = (Hero){ .look = { .skin = 1, .ears = 2, .hair = 5 }, .x = FX(1.2), .y = FX(0.75) };
+    hero_draw(&down, 0);
+    for (int i = 0; i < 6; i++)
+    {
+        Item worn[SLOT_COUNT] = { 0 };
+        KoboldLook look = { .skin = i, .ears = 1 + i, .hair = i, .hair_color = i };
+        item_make(&rng, body[i], RARITY_RARE, 30, &worn[SLOT_BODY]);
+        item_make(&rng, ITEM_CALL_WARRIOR + i, RARITY_LEGENDARY, 40, &worn[SLOT_WEAPON]);
+        glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK);
+        kobold_draw(&look, worn, &(KoboldPose){ 0 }, (2 * i - 5) * FX(0.6), 0, 0, 2600, 10);
+    }
+    save("kaszt_fegyverek");
+}
+
+static void touch(int x, int y)
+{
+    int index = 0;
+    panel_touch(&hero, x, y, &index);
+}
+
+// Az alsó képernyő: Napló, a kasztküldetés lapja, Menü, térképtok, rajz a térképen.
+static void panels(void)
+{
+    static Hero heroes[NET_MAX_PLAYERS];
+    at(68, 48);
+    packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 26, 0 };
+    packet.rewards[0].hp = packet.rewards[0].max_hp = 500;
+    calling_mine = (Calling){ .step = 2, .taken = 1, .count = 3 };
+    craft_mine.prof = PROF_SMITH;
+    heroes[0] = hero;
+    panel_changed();
+    panel_draw(heroes, 1, 0, 0);
+    sub("panel_jatek");
+    touch(110, 170);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo");
+    touch(100, 26 + 16 * LINES + 5);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo_kaszt");
+    touch(110, 170);
+    touch(210, 170);
+    panel_draw(heroes, 1, 0, 0);
+    sub("menu");
+    touch(200, 10);
+    panel_draw(heroes, 1, 0, 0);
+    sub("menu_terkepek");
+    panel_close();
+    panel_close();
+    panel_world();
+    panel_changed();
+    panel_draw(heroes, 1, 0, 0);
+    touch(125, 8); // Toll
+    static const uint8_t path[][2] = { { 40, 60 }, { 60, 50 }, { 80, 62 }, { 84, 90 }, { 60, 100 }, { 42, 88 }, { 40, 61 } };
+    touch(path[0][0], path[0][1]);
+    for (int k = 0; k < 6; k++)
+        for (int f = 0; f <= 10; f++)
+            panel_zoom_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = path[k][0] + (path[k + 1][0] - path[k][0]) * f / 10,
+                                      .touch_y = path[k][1] + (path[k + 1][1] - path[k][1]) * f / 10 });
+    printf("Töréspontok: %d\n", ink_mine.count);
+    panel_changed();
+    panel_draw(heroes, 1, 0, 0);
+    sub("terkep_rajz");
+    panel_close();
+    ink_mine = (Ink){ 0 };
+    craft_mine.prof = 0;
+}
+
 void scenes(void)
 {
     world_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    callings();
     dens();
     tavern();
     beasts();
     events();
+    panels();
 }
+void sfx_sing(int beat) { (void)beat; }

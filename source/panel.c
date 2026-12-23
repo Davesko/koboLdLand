@@ -8,6 +8,11 @@
 #include <string.h>
 
 #include "bag.h"
+#include "calling.h"
+#include "ink.h"
+#include "lug.h"
+#include "maps.h"
+#include "sing.h"
 #include "chest.h"
 #include "names.h"
 #include "packs.h"
@@ -58,6 +63,10 @@
 
 enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
 
+// A Napló sorai: a szálak, a kasztküldetés és a mester küldetése.
+#define BOOK_ROW 16
+enum { ROW_CALLING = LINES, ROW_DUTY, BOOK_ROWS };
+
 #define MATE_ROW 23 // Egy társ sora a Csapat fülön, négy fér el
 
 static const uint8_t skill_pos[SKILL_SLOTS][2] = { { 3, 3 }, { 199, 3 }, { 3, 57 }, { 199, 57 } };
@@ -84,8 +93,15 @@ static void set_zoom(int x)
     if(next!=zoom) { zoom=next; changed=true; }
 }
 
+static bool pen, inking;  // Toll van a kezemben, és épp húzom
+static int pen_color;
+static void ink_drag(int x,int y);
+
 void panel_zoom_drag(const Input *input)
 {
+    if(!atlas_open) pen=false;
+    if(!(input->held&KEY_TOUCH) || !pen) inking=false;
+    if(inking && !(input->pressed&KEY_TOUCH)) ink_drag(input->touch_x,input->touch_y);
     if(!(input->held&KEY_TOUCH) || !atlas_open || (input->pressed&KEY_TOUCH))
         dragging=false;
     if(dragging) set_zoom(input->touch_x);
@@ -208,6 +224,7 @@ bool panel_talk(const Npc *npc)
 
 bool panel_close(void)
 {
+    if (sing_close()) { changed=true; return true; }
     if (tavern_close() || choice_close() || hall_gate_close() || guide_close() || market_close()) { changed=true; return true; }
     if (chest_shown) { chest_shown=false; changed=true; return true; }
     if (town_close()) { changed=true; return true; }
@@ -376,16 +393,56 @@ static void atlas_jump(int y)
 static int atlas_shown(const Hero *hero);
 static void atlas_pin(const Hero *hero,int x,int y);
 
-// Jelet tesz a térképre a mesterségem mesteréhez.
-static void show_master(void)
+// A toll sávja a rajz fölött: Kész, három szín, Töröl. Toll nélkül csak a Toll gomb.
+static void pen_bar(int x)
+{
+    if(!pen) { if(x>=108) pen=true; }
+    else if(x<40) pen=false;
+    else if(x<100) pen_color=fx_clamp((x-40)/20,0,INK_COLORS-1);
+    else ink_undo();
+    changed=true;
+}
+static void ink_start(int x,int y);
+
+// Jelet tesz a térképre a küldetést adó mesterhez.
+static void show_master(int trade)
 {
     for(int i=0;i<town_count;i++)
-        if(npcs[i].trade==TRADE_MASTER+craft_mine.prof)
+        if(npcs[i].trade==trade)
         {
             pin.x=npcs[i].x;
             pin.z=npcs[i].z;
             pin.set=true;
         }
+}
+
+// A térképtok a Menüben. Aki rábök egyre, annak a világtérkép mutatja a kapuját.
+static void find_map(Hero *hero, int k)
+{
+    (void)hero;
+    const Passage *gate=&gates[HALL_GATE+2*map_hall(maps_mine.list[k].seed)];
+    pin.x=gate->x;
+    pin.z=gate->z;
+    pin.set=true;
+    choice_close();
+    panel_close();
+    panel_notice("Jelet tettem a térképre");
+}
+
+static void open_maps(void)
+{
+    int n=maps_count(),level=net_party()->rewards[net_local_slot()].progress.level;
+    choice_open("Kincses térképek",find_map);
+    for(int k=0;k<n;k++)
+    {
+        const TreasureMap *m=&maps_mine.list[k];
+        char name[40],side[20],hint[64];
+        map_name(m->seed,name,sizeof(name));
+        snprintf(side,sizeof(side),"%d. szint",m->level);
+        snprintf(hint,sizeof(hint),"%s, %s",gates[HALL_GATE+2*map_hall(m->seed)].label,ui_name(content_mob(map_boss(m->seed))->name));
+        choice_row(k,name,side,hint,true);
+    }
+    if(!n) choice_row(0,"Üres a tok","",level<MAP_FIRST?"A 35. szinttől a csarnokok urai ejtik.":"Csarnok ura, kincsvakond, nevesített ejti.",false);
 }
 
 PanelAction panel_touch(Hero *hero, int x, int y, int *index)
@@ -394,6 +451,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         return PANEL_NONE;
     if (y >= TAB_Y)
     {
+        sing_close();
         tavern_close();
         choice_close();
         market_close();
@@ -402,6 +460,11 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         town_close();
         chest_shown = false;
         return touch_tab(fx_clamp((x - 3) / 50, 0, TAB_COUNT - 1));
+    }
+    if (sing_shown())
+    {
+        sing_tap();
+        return PANEL_NONE;
     }
     if (tavern_shown())
     {
@@ -453,7 +516,9 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         }
         else if(atlas_open==ATLAS_WORLD && !atlas_shown(hero) && x>=146 && y>=21 && y<114)
             atlas_jump(y);
-        else if(x<142 && y>=19) atlas_pin(hero,x,y);
+        else if(y<19) pen_bar(x);
+        else if(x<142 && pen) ink_start(x,y);
+        else if(x<142) atlas_pin(hero,x,y);
         else panel_close();
         return PANEL_NONE;
     }
@@ -467,14 +532,14 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     {
         if(active_tab==TAB_QUESTS)
         {
-            if(detail<0 && y>=26 && y<26+18*(LINES+(craft_mine.prof>0)))
-                detail=(y-26)/18;
-            else if(detail==LINES && y>=115)
+            if(detail<0 && y>=26 && y<26+BOOK_ROW*(ROW_DUTY+(craft_mine.prof>0)))
+                detail=(y-26)/BOOK_ROW;
+            else if(detail>=ROW_CALLING && y>=115)
             {
                 if(x<85) detail=-1;
                 else
                 {
-                    show_master();
+                    show_master(detail==ROW_DUTY?TRADE_MASTER+craft_mine.prof:TRADE_CALLING);
                     panel_close();
                 }
             }
@@ -524,6 +589,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         else
         {
             if(active_tab==TAB_MENU && y<23 && x>=74 && x<170) { guide_open(hero); return PANEL_NONE; }
+            if(active_tab==TAB_MENU && y<23 && x>=174) { open_maps(); changed=true; return PANEL_NONE; }
             bool save=active_tab==TAB_MENU && save_ready() && x>=SAVE_BTN_X && x<SAVE_BTN_X+SAVE_BTN_W && y>=SAVE_BTN_Y && y<SAVE_BTN_Y+SAVE_BTN_H;
             panel_close();
             if(save) return PANEL_SAVE;
@@ -547,6 +613,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     bool left = x < 3 + BUTTON_W;
     if (!left && x < 199)
     {
+        if(y>=132 && lug_hint(net_party(),net_local_slot())) { lug_toggle(net_party(),net_local_slot()); changed=true; return PANEL_NONE; }
+        if(y>=132 && sing_offered()) { sing_start(); changed=true; return PANEL_NONE; }
         if(y>=132 && !hero->aloft && doors_here(hero->x,hero->z)) return PANEL_PASSAGE;
         const Npc *npc=town_near(hero->x>>12,hero->z>>12);
         if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
@@ -1207,7 +1275,9 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         if(next) text=xp_line;
     }
     if(aiming>=0) text="Hova? Bökj a térképre";
-    else if(signal_text) text=signal_text;
+    else if(signal_text) text=signal_text; // A főellenség jelzése a legfontosabb
+    else if(lug_hint(net_party(),local)) text=lug_hint(net_party(),local);
+    else if(sing_offered()) text="Bökj ide: énekelj neki!";
     else if(gate && !story_open(gate))
     {
         snprintf(line,sizeof(line),"Zárva: %s",gate->label);
@@ -1235,6 +1305,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     else if (all || strcmp(text,drawn_text))
     {
         draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
+        if(sing_offered() || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
         // Átjárónál a szalag gomb: aranykeret jelzi, hogy meg lehet érinteni.
         if(gate && text==line && story_open(gate)) ui_outline(58,135,140,20,GOLD);
     }
@@ -1256,19 +1327,72 @@ static void draw_tree(const NetReward *r)
     tree_panel_draw(r, sure);
 }
 
-// A mesterség küldetése a Naplóban: a hetedik sor és a lapja.
+static int my_class(void) { return net_party()->rewards[net_local_slot()].progress.class_id; }
+static int my_level(void) { return net_party()->rewards[net_local_slot()].progress.level; }
+
+// A kasztküldetés sora és lapja a Naplóban.
+static void draw_calling_row(int y)
+{
+    const Calling *c=&calling_mine;
+    int cls=my_class();
+    const CallingDef *d=calling_def(cls,c->step);
+    bool offered=calling_offered(c,cls,my_level());
+    char buf[32];
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Kaszt");
+    label(68,y+3,c->taken?PAPER:MUTE,d?d->title:"Teljesítve");
+    if(!d) return;
+    if(c->taken) snprintf(buf,sizeof(buf),"%d/%d",c->count,d->count);
+    else if(offered) snprintf(buf,sizeof(buf),"új");
+    else snprintf(buf,sizeof(buf),"%d. szint",calling_level(c->step));
+    label(247-ui_text_width(buf),y+3,calling_ready(c,cls)?GOLD:c->taken?MINT:MUTE,buf);
+}
+
+static void draw_calling(void)
+{
+    const Calling *c=&calling_mine;
+    int cls=my_class();
+    const CallingDef *d=calling_def(cls,c->step);
+    char buf[96],goal[48];
+    card(4,25,248,91,INK);
+    if(d)
+    {
+        label(12,31,GOLD,d->title);
+        snprintf(buf,sizeof(buf),"%d / %d",c->step+1,CALLING_STEPS);
+        label(244-ui_text_width(buf),31,MUTE,buf);
+        label(12,45,PAPER,d->story[0]);
+        label(12,57,PAPER,d->story[1]);
+        calling_goal(d,goal,sizeof(goal));
+        snprintf(buf,sizeof(buf),"%s %s",goal,ui_name(calling_target(d)));
+        label(12,72,MINT,buf);
+        calling_reward(cls,c->step,buf,sizeof(buf));
+        label(12,86,GOLD,buf);
+        if(calling_ready(c,cls)) snprintf(buf,sizeof(buf),"Kész! Vissza Hugóhoz, a Céhházba.");
+        else if(c->taken) snprintf(buf,sizeof(buf),"%d / %d",c->count,d->count);
+        else if(calling_offered(c,cls,my_level())) snprintf(buf,sizeof(buf),"Hugónál veheted fel, a Céhházban.");
+        else snprintf(buf,sizeof(buf),"%d. szinttől.",calling_level(c->step));
+        label(12,101,PAPER,buf);
+    }
+    else label(12,43,MINT,"Hugó már nem tud mit kérni tőled.");
+    card(7,119,72,31,SLATE);
+    label(21,131,PAPER,"Vissza");
+    card(85,119,164,31,GOLD);
+    ui_text_center(167,129,"Út Hugóhoz",NIGHT,false);
+}
+
+// A mesterség küldetése a Naplóban: az utolsó sor és a lapja.
 static void draw_duty_row(int y)
 {
     const DutyDef *d=duty_def(craft_mine.prof,duty_mine.step);
     char buf[32];
-    card(5,y,246,17,INK);
-    label(12,y+4,MUTE,"Mester");
-    label(68,y+4,duty_mine.taken?PAPER:MUTE,d?d->title:"Teljesítve");
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Mester");
+    label(68,y+3,duty_mine.taken?PAPER:MUTE,d?d->title:"Teljesítve");
     if(!d) return;
     if(duty_mine.taken) snprintf(buf,sizeof(buf),"%d/%d",duty_progress(&duty_mine,&craft_mine),d->count);
     else if(duty_offered(&duty_mine,&craft_mine)) snprintf(buf,sizeof(buf),"új");
     else snprintf(buf,sizeof(buf),"%d. szint",duty_skill(duty_mine.step));
-    label(duty_mine.taken || duty_offered(&duty_mine,&craft_mine)?226:247-ui_text_width(buf),y+4,duty_ready(&duty_mine,&craft_mine)?GOLD:duty_mine.taken?MINT:MUTE,buf);
+    label(duty_mine.taken || duty_offered(&duty_mine,&craft_mine)?226:247-ui_text_width(buf),y+3,duty_ready(&duty_mine,&craft_mine)?GOLD:duty_mine.taken?MINT:MUTE,buf);
 }
 
 static void draw_duty(void)
@@ -1327,7 +1451,7 @@ static void book(const Hero *hero,int local)
             }
     }
     else label(10,10,GOLD,heads[active_tab]);
-    if(active_tab!=TAB_SKILLS) label(175,10,MUTE,"START  vissza");
+    if(active_tab!=TAB_SKILLS && active_tab!=TAB_MENU) label(175,10,MUTE,"START  vissza");
     if(active_tab==TAB_QUESTS)
     {
         if(detail<0)
@@ -1336,17 +1460,19 @@ static void book(const Hero *hero,int local)
             {
                 const Quest *q=journal_current(j,i);
                 bool taken=journal_taken(j,i);
-                int y=26+18*i;
-                card(5,y,246,17,tracked==i?DEEP:INK);
-                label(12,y+4,tracked==i?MINT:MUTE,lines[i]);
-                label(68,y+4,taken?PAPER:MUTE,q?q->title:"Teljesítve");
+                int y=26+BOOK_ROW*i;
+                card(5,y,246,BOOK_ROW-1,tracked==i?DEEP:INK);
+                label(12,y+3,tracked==i?MINT:MUTE,lines[i]);
+                label(68,y+3,taken?PAPER:MUTE,q?q->title:"Teljesítve");
                 if(!q) continue;
                 snprintf(buf,sizeof(buf),"%d/%d",j->count[i],q->count);
-                label(226,y+4,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:"új");
+                label(226,y+3,journal_ready(j,i)?GOLD:taken?MINT:MUTE,taken?buf:"új");
             }
-            if(craft_mine.prof) draw_duty_row(26+18*LINES);
+            draw_calling_row(26+BOOK_ROW*ROW_CALLING);
+            if(craft_mine.prof) draw_duty_row(26+BOOK_ROW*ROW_DUTY);
         }
-        else if(detail==LINES) draw_duty();
+        else if(detail==ROW_CALLING) draw_calling();
+        else if(detail==ROW_DUTY) draw_duty();
         else
         {
             card(4,25,248,91,INK);
@@ -1443,7 +1569,9 @@ static void book(const Hero *hero,int local)
     if(active_tab==TAB_MENU)
     {
         card(74,4,96,18,GOLD);
-        ui_text_center(122,8,"Guide: ki mit ejt",NIGHT,false);
+        ui_text_center(122,8,"Guide, Szörnykönyv",NIGHT,false);
+        card(174,4,78,18,GOLD);
+        ui_text_center(213,8,"Térképek",NIGHT,false);
         card(4,25,248,126,INK);
         label(12,29,PAPER,"A   Ütés, beszéd. Tartsd, villanáskor engedd el!");
         label(12,41,PAPER,"Y   Gurulás   B   Ugrás   L / R   Kamera");
@@ -1603,14 +1731,59 @@ static int atlas_shown(const Hero *hero)
     return realm(x,z);
 }
 
+// A rajz egy képpontja mezőben. Hamis: a rajzon kívül van.
+static bool chart_cell(int x,int y,int *a,int *b)
+{
+    if(!chart_scale || (unsigned)(x-CHART_X)>=CHART || (unsigned)(y-CHART_Y)>=CHART) return false;
+    if(x<CHART_X+chart_dx || y<CHART_Y+chart_dy) return false;
+    *a=chart_of.x+((x-CHART_X-chart_dx)<<8)/chart_scale;
+    *b=chart_of.z+((y-CHART_Y-chart_dy)<<8)/chart_scale;
+    return *a<chart_of.x+chart_of.w && *b<chart_of.z+chart_of.h;
+}
+
+static void ink_dot(int x,int y,int color)
+{
+    static const uint8_t colors[INK_COLORS]={UI_RED,UI_WHITE,BLUE};
+    for(int k=0;k<4;k++)
+    {
+        int a=x+(k&1),b=y+(k>>1);
+        if((unsigned)(a-CHART_X)<CHART && (unsigned)(b-CHART_Y)<CHART) ui_row(b)[a]=colors[color];
+    }
+}
+
+// Az i. szakasz. Ami kilóg a rajzból, azt a pontonkénti vágás hagyja el.
+static void ink_draw(int i)
+{
+    int from[2],to[2],color;
+    ink_line(i,from,to,&color);
+    if((from[0]<chart_of.x && to[0]<chart_of.x) || (from[1]<chart_of.z && to[1]<chart_of.z) ||
+       (from[0]>=chart_of.x+chart_of.w && to[0]>=chart_of.x+chart_of.w) ||
+       (from[1]>=chart_of.z+chart_of.h && to[1]>=chart_of.z+chart_of.h)) return;
+    int x=chart_x(from[0]),y=chart_y(from[1]),dx=chart_x(to[0])-x,dy=chart_y(to[1])-y;
+    int steps=abs(dx)>abs(dy)?abs(dx):abs(dy);
+    for(int k=0;k<=steps;k++) ink_dot(x+(steps?dx*k/steps:0),y+(steps?dy*k/steps:0),color);
+}
+
+static void ink_start(int x,int y)
+{
+    int a,b;
+    if(!chart_cell(x,y,&a,&b)) return;
+    ink_begin(pen_color,a,b);
+    inking=true;
+}
+
+// Húzás közben csak az új szakasz készül el, a teljes térkép ritkábban.
+static void ink_drag(int x,int y)
+{
+    int a,b;
+    if(chart_cell(x,y,&a,&b) && ink_to(a,b,1+2*256/chart_scale)) ink_draw(ink_mine.count-1);
+}
+
 static void atlas_pin(const Hero *hero,int x,int y)
 {
-    if(!chart_scale || (unsigned)(x-CHART_X)>=CHART || (unsigned)(y-CHART_Y)>=CHART) return;
-    if(x<CHART_X+chart_dx || y<CHART_Y+chart_dy) return;
-    int a=chart_of.x+((x-CHART_X-chart_dx)<<8)/chart_scale;
-    int b=chart_of.z+((y-CHART_Y-chart_dy)<<8)/chart_scale;
+    int a,b;
     (void)hero;
-    if(x<CHART_X || y<CHART_Y || a>=chart_of.x+chart_of.w || b>=chart_of.z+chart_of.h) return;
+    if(!chart_cell(x,y,&a,&b)) return;
     if(indoor(b)) return;
     // A helyi térképen a bejárat jelére bökve az ajtóhoz igazítjuk a célt.
     if(atlas_open==ATLAS_LOCAL)
@@ -1663,15 +1836,34 @@ static void draw_atlas(const Hero *h,int local)
 
     wood(0,156);
     const Settlement *town=settlement_at(x,z);
-    label(10,5,MINT,near && town?town->name:near?world_place_name(x,z):
+    if(pen)
+    {
+        static const uint8_t inks[INK_COLORS]={UI_RED,UI_WHITE,BLUE};
+        card(4,2,34,14,GOLD);
+        ui_text_center(21,3,"Kész",NIGHT,false);
+        for(int i=0;i<INK_COLORS;i++)
+        {
+            card(41+i*20,2,17,14,i==pen_color?DEEP:SLATE);
+            ui_fill(46+i*20,6,7,6,inks[i]);
+        }
+        card(103,2,39,14,SLATE);
+        ui_text_center(122,3,"Töröl",ink_mine.count?PAPER:MUTE,false);
+    }
+    else
+    {
+        label(10,5,MINT,near && town?town->name:near?world_place_name(x,z):
           realm(x,z)==REALM_SMOKE?"Túlfüst":realm(x,z)==REALM_EMBER?"Hamutál":realm(x,z)==REALM_DEEP?"Alvilág":
           realm(x,z)==REALM_ABYSS?"Tengerfenék":"A világ");
+        card(110,2,32,14,SLATE);
+        ui_text_center(126,3,"Toll",PAPER,false);
+    }
     for(int i=0;i<8;i++) ui_color(UI_FREE+i,sea_palette[i]);
     ui_outline(CHART_X-4,CHART_Y-4,CHART+8,CHART+8,EDGE);
     ui_outline(CHART_X-3,CHART_Y-3,CHART+6,CHART+6,GOLD);
     ui_outline(CHART_X-2,CHART_Y-2,CHART+4,CHART+4,MUTE);
     ui_outline(CHART_X-1,CHART_Y-1,CHART+2,CHART+2,NIGHT);
     for(int y=0;y<CHART;y++) memcpy(ui_row(y+CHART_Y)+CHART_X,chart[y],CHART);
+    for(int i=0;i<ink_mine.count;i++) ink_draw(i);
     for(int i=8;i<12 && !near && !realm(x,z);i+=2)
         for(a=gates[i].x+3;a<gates[i+1].x;a+=6)
             if((unsigned)(a-crop.x)<(unsigned)crop.w &&
@@ -1822,7 +2014,17 @@ void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw)
 
     if (all)
         draw_tabs();
-    if(tavern_shown())
+    static bool sang; // Magától is vége szakadhat
+    if(sang!=sing_shown())
+    {
+        sang=sing_shown();
+        all=true;
+    }
+    if(sing_shown())
+    {
+        if(all || clock_frames&1) sing_draw();
+    }
+    else if(tavern_shown())
     {
         if(all || clock_frames&1) tavern_draw();
     }

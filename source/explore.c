@@ -1,9 +1,13 @@
 #include "explore.h"
+#include "lug.h"
+#include "maps.h"
+#include "sing.h"
 #include <nds.h>
 #include "arena_creator.h"
 #include "beasts.h"
 #include "autosave.h"
 #include "boot.h"
+#include "calling.h"
 #include "campfire.h"
 #include "disk.h"
 #include "name_entry.h"
@@ -269,7 +273,7 @@ static void work(Hero *h,Input *input,int *action)
         else *action=DRINK;
     }
     net_craft(craft_mine.prof,craft_mine.rank,
-              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:WORK_NONE);
+              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:lug_work()?lug_work():sing_work());
 }
 
 #define LOCK_FAR   FX(10)
@@ -313,12 +317,19 @@ static bool pass(Hero *h,const Passage *gate)
 }
 
 // Az 50. szinten a csarnok kapujában fokozat is választható.
+// A 35. szinttől a kincses térképek is itt nyílnak, abban a csarnokban, ahová szólnak.
+#define MAP_ROW 100
 static const Passage *hall_gate;
 static void pick_grade(Hero *h,int grade)
 {
     choice_close();
     if(near_gate(h->x>>12,h->z>>12)!=hall_gate) return;
-    net_craft_action(GRADE,grade,0);
+    if(grade>=MAP_ROW)
+    {
+        const TreasureMap *m=&maps_mine.list[grade-MAP_ROW];
+        net_craft_action(MAP,m->level,m->seed);
+    }
+    else if(net_party()->rewards[local].progress.level>=GRADE_LEVEL) net_craft_action(GRADE,grade,0);
     pass(h,hall_gate);
 }
 
@@ -329,13 +340,27 @@ static bool enter(Hero *h,const Passage *gate)
     if(den_gate(gate)) { den_knock(gate,step_in); return true; }
     const NetReward *r=&net_party()->rewards[local];
     // Előbb Történet vagy Csapat, utána a fokozat: a kérése csak pár másodpercig él.
-    if(gate->kind!=PASS_HALL || !hall_gate_shown() || r->progress.level<GRADE_LEVEL || !story_open(gate)) return pass(h,gate);
+    if(gate->kind!=PASS_HALL || !hall_gate_shown() || !story_open(gate)) return pass(h,gate);
+    int hall=(int)(gate-gates-HALL_GATE)/2,here=0;
+    for(int k=0;k<maps_count();k++) here+=map_hall(maps_mine.list[k].seed)==hall;
+    if(r->progress.level<GRADE_LEVEL && !here) return pass(h,gate);
     static const char *const names[]={"Rendes csarnok","I. fokozat","II. fokozat","III. fokozat","IV. fokozat","V. fokozat",
         "VI. fokozat","VII. fokozat","VIII. fokozat","IX. fokozat","X. fokozat"};
     const GradeView *g=&net_party()->live.grade;
     hall_gate=gate;
     choice_open(gate->label,pick_grade);
-    for(int k=0;k<=GRADE_MAX;k++)
+    for(int k=0;here && k<maps_count();k++)
+    {
+        const TreasureMap *m=&maps_mine.list[k];
+        char name[40],side[20],hint[64];
+        if(map_hall(m->seed)!=hall) continue;
+        map_name(m->seed,name,sizeof(name));
+        snprintf(side,sizeof(side),"térkép, %d.",m->level);
+        snprintf(hint,sizeof(hint),"%s. %s.",ui_name(content_mob(map_boss(m->seed))->name),rule_text(map_rule(m->seed)));
+        bool may=map_allowed(r->progress.level,m->level);
+        choice_row(MAP_ROW+k,name,side,may?hint:"Ehhez még erősödnöd kell.",may);
+    }
+    for(int k=0;k<=(r->progress.level<GRADE_LEVEL?0:GRADE_MAX);k++)
     {
         char side[20],hint[52];
         snprintf(side,sizeof(side),"+%d%% élet%s",k*18,k && k<=r->grade?", kész":"");
@@ -345,13 +370,14 @@ static bool enter(Hero *h,const Passage *gate)
     return true;
 }
 
-static bool enemy_near(const Hero *h)
+static bool enemy_within(const Hero *h,int32_t range)
 {
     const HostPacket *v=net_party();
     for(int i=0;i<MOB_COUNT;i++)
-        if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return true;
+        if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<range) return true;
     return false;
 }
+static bool enemy_near(const Hero *h) { return enemy_within(h,FX(6)); }
 
 // Rövid X: befogja a legközelebbit, utána mindig a következőre vált. Hosszú X:
 // elenged. Magától sosem ugrik másikra: ha a célpont meghal vagy messze kerül,
@@ -427,6 +453,7 @@ static void tell_event(const NetReward *r)
     {
         case EVENT_COMBO: panel_notice("Kombó!"); break;
         case EVENT_TEAM:  panel_notice("Csapatkombó!"); break;
+        case EVENT_FUSE:  panel_notice("Összeolvadt varázslat!"); break;
         case EVENT_BREAK: panel_notice("Félbeszakítva!"); break;
         case EVENT_DODGE: panel_notice("Szép kitérés, +füst"); break;
         case EVENT_ROB: panel_notice("Kirabolt! Üsd le, visszaadja"); break;
@@ -472,6 +499,20 @@ static int walking(int i)
     if(i==local) return b?MATE_WALK(b->species,b->hue,b->level):stable_mine.pet;
     return a->mate?MATE_WALK(a->mate,a->mate_hue,a->mate_level):a->pet&15;
 }
+// Aki elterült, fekszik. Akit visznek, a cipelője vállán.
+static void lay(int i)
+{
+    const HostPacket *v=net_party();
+    Hero *h=&heroes[i];
+    int by=lug_carrier(v,i);
+    h->pose.fallen=lug_fallen(v,i) && !h->mount;
+    if(by<0) return;
+    h->x=heroes[by].x;
+    h->z=heroes[by].z;
+    h->y=heroes[by].y+FX(0.95);
+    h->yaw=heroes[by].yaw+8192;
+}
+
 static bool trial_held_here(const HostPacket *v) { return v->trial.captive==local+1; }
 
 static void update(Input input)
@@ -482,13 +523,29 @@ static void update(Input input)
     if(v->players[local].id && !v->rewards[local].hp)
     {
         input=(Input){0};
-        panel_notice(v->rewards[local].lift?"Felsegítenek...":"Elterültél...");
+        panel_notice(v->rewards[local].lift?"Felsegítenek...":lug_carrier(v,local)>=0?"Visznek, tarts ki":"Elterültél...");
     }
     if(trial_held_here(v))
     {
         input=(Input){0};
         h->pose.charge=0;
         if(quest_game_shown()) { quest_game_close(); panel_changed(); }
+    }
+    // Elterült társsal a vállon csak menni lehet. Az A is leteszi, a felvételhez harcban a szalag kell.
+    lug_update(v,local,h->mount || h->pose.swimming);
+    if(input.pressed&KEY_A && (lug_work() || (lug_reach(v,local)>=0 && !enemy_near(h))))
+    {
+        lug_toggle(v,local);
+        panel_changed();
+        input.held&=~KEY_A;
+        input.pressed&=~KEY_A;
+    }
+    if(lug_work())
+    {
+        const uint32_t keep=KEY_LEFT|KEY_RIGHT|KEY_UP|KEY_DOWN|KEY_TOUCH|KEY_SELECT|KEY_START;
+        input.held&=keep;
+        input.pressed&=keep;
+        h->pose.charge=0;
     }
     int action=-1;
     static bool worked; // A befejező A ne legyen ütés, amíg fel nem engedi
@@ -566,24 +623,52 @@ static void update(Input input)
     }
     panel_guide(h,local);
     creature_update(v);
+    sing_update(&v->boss,v->rewards[local].hp && panel_fighting());
+    static uint8_t shamed;
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
+    {
+        bool bad=v->players[i].id && (v->players[i].work&WORK_MASK)==WORK_SING_BAD;
+        if(bad && !(shamed&BIT(i))) panel_notice("Elszégyellte magát, és megvadult!");
+        shamed=bad?shamed|BIT(i):shamed&~BIT(i);
+    }
     live_update(v);
     happen_update(v);
     tavern_update(h,v,local);
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;
+    if(in_hall(h->z>>12)) maps_see(&v->live.grade);
     if(v->live.grade.grade!=grade)
     {
-        static char text[64];
+        static char text[96];
         grade=v->live.grade.grade;
         if(grade && in_hall(h->z>>12))
         {
-            snprintf(text,sizeof(text),"%d. fokozat: %s",grade,rule_text(v->live.grade.rules[0]));
+            char name[40];
+            map_name(v->live.grade.rules[1],name,sizeof(name));
+            if(map_live(&v->live.grade)) snprintf(text,sizeof(text),"%s: %s",name,rule_text(v->live.grade.rules[0]));
+            else snprintf(text,sizeof(text),"%d. fokozat: %s",grade,rule_text(v->live.grade.rules[0]));
             panel_notice(text);
         }
     }
     lock_target(h,&input);
     int32_t before_x=h->x,before_z=h->z;
     int strike=hero_update(h,&input,&camera);
+    if(lug_work())
+    {
+        strike=-1;
+        action=-1;
+        h->x=before_x+(h->x-before_x)*2/3;
+        h->z=before_z+(h->z-before_z)*2/3;
+    }
+    // Akit visznek, a cipelőjével megy.
+    int by=lug_carrier(v,local);
+    if(by>=0)
+    {
+        h->x=heroes[by].x;
+        h->z=heroes[by].z;
+        h->y=heroes[by].y;
+    }
+    else if(!v->rewards[local].hp && h->mount && v->players[local].id) ride_leave(h);
     int32_t push_x,push_z;
     if(in_hall(h->z>>12) && !h->pose.roll && trick_push(&v->live.trick,&push_x,&push_z))
     {
@@ -637,8 +722,12 @@ static void update(Input input)
             static uint8_t casts,events;
             static bool known;
             drops_update(h,v,local,stable_mine.pet==PET_MAGPIE && !pal_rest(v->live.pals[local]));
-            if(r->casts!=casts && known) own_cast(h,r);
-            if(r->events!=events && known) tell_event(r);
+            if(r->casts!=casts && known)
+            {
+                own_cast(h,r);
+                if(r->cast<CAST_LIGHT && enemy_within(h,CALLING_RANGE*256)) calling_note(r->progress.class_id,CALLING_CAST,r->cast);
+            }
+            if(r->events!=events && known) { tell_event(r); calling_event(r->progress.class_id,r->event); }
             casts=r->casts;
             events=r->events;
             known=true;
@@ -694,6 +783,8 @@ static void update(Input input)
         craft_draw_trip(other,frame);
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
+        if(mask&BIT(i)) lay(i);
     craft_work_update(h,local);
     quest_work_update();
     show_paint();
@@ -740,7 +831,7 @@ static void draw(void)
             if(scene==PLAY)
             {
                 const PlayerPacket *a=&net_party()->players[i];
-                int own=craft_gather.node>=0 || craft_panel_busy();
+                int own=craft_gather.node>=0 || craft_panel_busy()?WORK_CRAFT:lug_work()?lug_work():sing_work();
                 int set=i==local?set_full(h->equipment):a->work>>4;
                 if(set && other->pose.roll && frame%2==0)
                     effects_trail(other->x,other->y+FX(0.4),other->z,set_color(set),700);

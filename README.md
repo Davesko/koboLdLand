@@ -251,6 +251,13 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
   20 másodpercig ülhetnek be, utána törzsvendégek töltik ki a négy helyet. Kockánál A dob,
   X megáll. Ivásnál a zöld sávban nyomd meg az A gombot. Libánál az A biztat, de fáraszt.
 - **Csarnokfokozat:** az 50. szinttől a csarnokok kapujában választható.
+- **Kincses térkép:** a 35. szinttől eshet. A Menü fülön a Térképek gomb megmutatja, melyik
+  csarnokba szól, ott a kapuban kell választani.
+- **Kasztküldetés:** Hatszoros Hugó adja a Céhházban, az 5. szinttől. A Naplóban a Kaszt sor.
+- **Szörnykönyv:** Menü, Guide, és a jobb oldali lapra bökve (vagy X) vált át rá.
+- **Elterült társ:** a szalagra bökve felkapod, még egyszer bökve leteszed. Ha nincs
+  ellenség a közelben, az A gomb is jó.
+- **Rajz a térképen:** nagy térkép, Toll. A Töröl az utolsó vonalat veszi le.
 
 ## Bányarém
 
@@ -258,6 +265,8 @@ A bánya az első keleti kereszteződéstől északra van. A Bányarém a bejár
 alszik, közelről felébred. Sárga körből gurulj ki (Y), piros körnél süss el rá
 egy képességet, lilánál álljatok össze. Ha a kék csíkja elfogy, kiütve fekszik:
 ilyenkor üssétek. A sínről menj le, ha felizzik, vagy csald rá őt.
+Az élete utolsó negyedében a szalagra bökve énekelhetsz neki: bökj az alsó képernyőre,
+amikor a hang a karikába ér. Amíg jól megy, lassabb, három hibától megvadul.
 A nehézség mérése: `./build/boss_test 0` … `8` (a csapatok a teszt végén).
 
 ## A három mélység

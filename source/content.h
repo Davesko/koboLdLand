@@ -211,6 +211,7 @@ const ClassDef *content_class(int id);
 int weapon_family(int id); // A hét alapfegyver egyike: ikon, hang és kombó
 const Perk *weapon_perk(int id); // Sosem NULL: hatás nélkül PERK_NONE
 bool item_unique(int id);
+bool item_calling(int id);            // Kasztküldetés jutalma: csak onnan, csak a kasztjának
 bool item_plain(int id);              // Sima zsákmány: nem ereklye, nem egyedi, nem készlet
 const ItemDef *content_item(int id);
 const AffixDef *content_affix(int id);

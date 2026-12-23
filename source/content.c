@@ -165,8 +165,15 @@ const SkillDef *content_skill(int id)
     return NULL;
 }
 
+bool item_calling(int id)
+{
+    return id >= ITEM_CALL_WARRIOR && id <= ITEM_CALL_WARDEN_JEWEL;
+}
+
 bool class_can_use(const ClassDef *cls, const ItemDef *item)
 {
+    if (item_calling(item->id))
+        return (item->id - ITEM_CALL_WARRIOR) % 6 + 1 == cls->id;
     return item->kind == KIND_ANY || (cls->kinds & (1u << item->kind)) != 0;
 }
 

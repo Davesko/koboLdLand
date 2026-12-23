@@ -21,6 +21,7 @@ static char screen[4096]; // Minden kirajzolt szöveg
 
 // --- Amit a town modul a játéktól kapna ------------------------------------
 
+bool story_open(const Passage *gate) { (void)gate; return true; }
 const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }

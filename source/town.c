@@ -3,6 +3,7 @@
 #include <nds.h>
 #include <stdio.h>
 
+#include "calling.h"
 #include "content.h"
 #include "craft_work.h"
 #include "gfx.h"
@@ -330,12 +331,16 @@ const Npc npcs[] = {
     { "Réz Rudi", IN_ROOM(BELLS, 7, 3), KOBOLD(HORNED, MOHAWK, 3, 3, ITEM_PLATE_BODY, 0), TOWNSFOLK, ONLY_SCENES },
     { "Sós Lili", IN_ROOM(SALTS, 7, 3), KOBOLD(EARED, DREADS, 2, 0, ITEM_CLOTH_BODY, 0), TOWNSFOLK, ONLY_SCENES },
     { "Fényes Pál", IN_ROOM(PRISMS, 7, 3), KOBOLD(SHAGGY, BEANIE, 4, 2, ITEM_CLOTH_BODY, 0), TOWNSFOLK, ONLY_SCENES },
+    { "Hatszoros Hugó", IN_ROOM(GUILD, 11, 6), KOBOLD(SHAGGY, MOHAWK, 5, 1, ITEM_MAIL_BODY, ITEM_CLOTH_HEAD), -1, TRADE_CALLING, -1,
+      { { "Mind a hat kasztot kitanultam.", "Mind a hatból kirúgtak." },
+        { "Hat oklevelem van. Az egyik", "még meg is van." },
+        { "Kasztot nem választ az ember.", "Rajta marad, mint a szag." } } },
 };
 const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 
 enum { SECRETS = 8 };
 
-static bool master(int trade) { return trade > TRADE_MASTER && trade < TRADE_SHOP; }
+static bool master(int trade) { return trade > TRADE_MASTER && trade < TRADE_MASTER + PROF_COUNT; }
 static bool seller(int trade) { return trade == TRADE_PETS || trade == TRADE_PAINT || trade >= TRADE_SHOP; }
 
 static const Npc *open;
@@ -358,6 +363,12 @@ const char *town_role(const Npc *npc,const Journal *journal)
     {
         if(journal_ready(journal,npc->line)) return "? Jutalom";
         if(!journal_taken(journal,npc->line)) return "! Küldetés";
+    }
+    if(npc->trade==TRADE_CALLING)
+    {
+        const Progress *p=&reward(net_local_slot())->progress;
+        return calling_ready(&calling_mine,p->class_id)?"? Jutalom":
+               calling_offered(&calling_mine,p->class_id,p->level)?"! Küldetés":"Kasztmester";
     }
     if(master(npc->trade)) return "Mester";
     switch(npc->trade)
@@ -495,6 +506,26 @@ bool town_skip(void)
     return true;
 }
 
+// A kasztküldetés elvállalása vagy leadása. Hamis, ha nincs mit.
+static bool calling_talk(void)
+{
+    const Progress *p = &reward(net_local_slot())->progress;
+    if (calling_ready(&calling_mine, p->class_id))
+    {
+        // Az egyedi tárgy ne a földre essen: előbb legyen helye.
+        if (calling_room && !net_craft_busy())
+        {
+            net_craft_action(CALLING, calling_mine.step, 0);
+            calling_finish(&calling_mine, p->class_id);
+        }
+        return true;
+    }
+    if (!calling_offered(&calling_mine, p->class_id, p->level))
+        return false;
+    calling_mine.taken = 1;
+    return true;
+}
+
 int town_confirm(void)
 {
     if (!open)
@@ -522,6 +553,8 @@ int town_confirm(void)
                     : open->trade - TRADE_SHOP);
         return -1;
     }
+    if (open->trade == TRADE_CALLING && calling_talk())
+        return -1;
     if (master(open->trade))
     {
         craft_master_accept(open->trade - TRADE_MASTER);
@@ -622,6 +655,41 @@ void town_panel(int local)
         label(12, 98, MINT, pets ? "A gyorsabb hátas drágább."
               : paint ? "Festeni a Táska lapon, a babára bökve." : "A szám a tárgy szintje, alatta az ára.");
         button = "A   Mutasd az árut";
+    }
+    else if (open->trade == TRADE_CALLING)
+    {
+        const Progress *p = &r->progress;
+        const CallingDef *def = calling_def(p->class_id, calling_mine.step);
+        bool done = calling_ready(&calling_mine, p->class_id), offered = calling_offered(&calling_mine, p->class_id, p->level);
+        if (!def)
+        {
+            label(12, 70, GOLD, "Kitanultad a kasztodat.");
+            label(12, 86, MINT, "Nálam eddig ez senkinek nem jött össze.");
+        }
+        else if (!calling_mine.taken && !offered)
+        {
+            label(12, 70, GOLD, def->title);
+            snprintf(text, sizeof(text), "Gyere vissza a %d. szinten.", calling_level(calling_mine.step));
+            label(12, 86, MINT, text);
+        }
+        else
+        {
+            card(4, 25, 248, 34, SLATE);
+            label(12, 30, PAPER, def->story[0]);
+            label(12, 43, PAPER, def->story[1]);
+            snprintf(text, sizeof(text), "%d / %d", calling_mine.step + 1, CALLING_STEPS);
+            label(12, 66, GOLD, def->title);
+            label(244 - ui_text_width(text), 66, MUTE, text);
+            calling_goal(def, first, sizeof(first));
+            snprintf(text, sizeof(text), "%s %s", first, ui_name(calling_target(def)));
+            label(12, 82, MINT, text);
+            if (calling_mine.taken && !done)
+                snprintf(second, sizeof(second), "%d / %d", calling_mine.count, def->count);
+            else
+                calling_reward(p->class_id, calling_mine.step, second, sizeof(second));
+            label(12, 98, GOLD, second);
+            button = done ? calling_room ? "A   Kész, itt vagyok" : "Tele a táskád" : offered ? "A   Elvállalom" : "A   Megyek már";
+        }
     }
     else if (master(open->trade))
     {

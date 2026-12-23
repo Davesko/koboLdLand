@@ -54,6 +54,10 @@ void autosave_begin(Hero *hero, int *x, int *z)
     craft_mine = last.craft;
     memcpy(pocket_mine, last.junk, sizeof(pocket_mine));
     duty_mine = last.duty;
+    calling_mine = last.calling;
+    book_mine = last.book;
+    maps_mine = last.maps;
+    ink_mine = last.ink;
     paint_mine = last.paint;
     flock_mine = last.flock;
     den_mine = last.den;
@@ -102,6 +106,10 @@ static void snapshot(const Hero *h)
     now.craft = craft_mine;
     memcpy(now.junk, pocket_mine, sizeof(now.junk));
     now.duty = duty_mine;
+    now.calling = calling_mine;
+    now.book = book_mine;
+    now.maps = maps_mine;
+    now.ink = ink_mine;
     now.paint = paint_mine;
     now.flock = flock_mine;
     now.den = den_mine;
