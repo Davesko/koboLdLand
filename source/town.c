@@ -689,13 +689,14 @@ void town_push_out(int32_t *x, int32_t *z)
 {
     for (int i = 0; i < town_count; i++)
     {
-        if (npcs[i].shape == LOOK_NONE || npcs[i].shape == LOOK_HARMONICA || !town_here(&npcs[i]))
+        if (npcs[i].shape == LOOK_NONE || npcs[i].shape == LOOK_HARMONICA)
             continue;
         int32_t dx = *x - npcs[i].x * FX_ONE - FX_ONE / 2, dz = *z - npcs[i].z * FX_ONE - FX_ONE / 2;
         if (dx > FX(1) || dx < -FX(1) || dz > FX(1) || dz < -FX(1))
             continue;
         int32_t distance = fx_length(dx, dz), limit = FX(0.65);
-        if (distance >= limit)
+        // A town_here az összes jelenetet átnézi, ezért csak a közelieknél fut.
+        if (distance >= limit || !town_here(&npcs[i]))
             continue;
         if (distance == 0)
             dz = distance = 1;
