@@ -16,7 +16,7 @@ static bool sells(int ware, const ItemDef *item)
     #define K(name) (1u << KIND_##name)
     uint32_t kinds = 1u << item->kind;
     bool jewel = item->slot == SLOT_RING || item->slot == SLOT_AMULET;
-    if (item_unique(item->id)) // Az egyedi fegyverek nem eladók
+    if (item_unique(item->id) || item->id > ITEM_SUN_SHIELD) // Az egyedi munkák nem eladók
         return false;
     switch (ware)
     {

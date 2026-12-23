@@ -4,6 +4,8 @@
 #include <string.h>
 
 #include "gear.h"
+#include "pocket.h"
+#include "sets.h"
 #include "ui.h"
 #include "menu_style.h"
 
@@ -424,6 +426,20 @@ static void draw_info(const Hero *hero)
     }
     else
         draw_stats(hero, item);
+    char text[64];
+    int set = item ? set_of(item->base_id) : SET_NONE;
+    if (set && !notice)
+    {
+        // Két darabig a kisebb, utána a nagyobb hatást hirdeti.
+        int worn = set_worn(hero->equipment, set);
+        snprintf(text, sizeof(text), "%d/4 %s", worn, set_text(set, worn >= 2));
+        ui_text(9, 142, text, UI_LIFE_DARK, false);
+    }
+    else if (!item && !notice && pocket_count())
+    {
+        snprintf(text, sizeof(text), "Limlom: %d", pocket_count());
+        ui_text(85, 142, text, UI_INK, false);
+    }
 }
 
 static void draw_button(int y, const char *text, bool enabled)

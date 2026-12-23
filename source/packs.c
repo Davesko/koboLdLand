@@ -1,0 +1,140 @@
+#include "packs.h"
+
+#include <stddef.h>
+
+#include "fx.h"
+#include "regions.h"
+
+// A szint a megadott helytől távolodva nő: ott lép be a játékos a vidékre.
+static const struct
+{
+    const char *name;
+    uint8_t low, high, rare;
+    int16_t x, z;
+    uint8_t span; // Ennyi mezőre van a legerősebb
+    Pack packs[PACK_KINDS];
+} regions[FIRST_HALL] = {
+    [GREEN] = { "Zöldhon", 1, 9, MOB_OLD_WOLF, 60, 50, 75,
+                { { MOB_WOLF, 1, 1, 5 }, { MOB_SLIME, 3, 4, 3 } } },
+    [COAST] = { "Gyöngyzátony", 7, 12, MOB_OLGA, 98, 44, 60,
+                { { MOB_REEF_CRAB, 2, 2, 4 }, { MOB_SPORE, 3, 3, 2 } } },
+    [FIRE] = { "Hamuföld", 10, 15, MOB_IGNAC, 134, 44, 70,
+               { { MOB_EMBER, 2, 3, 4 }, { MOB_LAVA_GIANT, 1, 1, 2 } } },
+    [ICE] = { "Fagyperem", 17, 23, MOB_DENES, 230, 44, 80,
+              { { MOB_LYNX, 1, 1, 5 }, { MOB_WARDEN_ICE, 1, 1, 3 } } },
+    [GROVE] = { "Spóraliget", 4, 9, MOB_KARCSI, 60, 50, 60,
+                { { MOB_SPORE, 3, 4, 3 }, { MOB_SLIME, 3, 4, 1 } } },
+    [CAVERN] = { "Harmadik Műszak", 6, 7, 0, 0, 0, 0, { { MOB_EMBER, 3, 3, 1 }, { MOB_MINE_BRUTE, 1, 1, 0 } } },
+    [SWAMP] = { "Csatornamocsár", 5, 9, MOB_NANDI, 60, 90, 30,
+                { { MOB_SLIME, 4, 5, 3 }, { MOB_SPORE, 2, 3, 2 } } },
+    [GRAVES] = { "Fizetős temető", 5, 9, MOB_VENDEL, 30, 100, 50, { { MOB_BONES, 2, 2, 1 } } },
+    [GEESE] = { "Libatelep", 4, 8, MOB_HEAD_GOOSE, 52, 124, 30, { { MOB_GOOSE, 4, 5, 1 } } },
+    [DARKWOOD] = { "Éjerdő", 12, 18, MOB_ALADAR, 52, 180, 130,
+                   { { MOB_SHADE, 2, 2, 4 }, { MOB_WOLF, 1, 1, 3 } } },
+    [LAVAFIELD] = { "Lángtorok", 16, 21, MOB_SARI, 166, 180, 130,
+                    { { MOB_MAGMA, 1, 2, 4 }, { MOB_EMBER, 3, 3, 2 } } },
+    [BLACK_ICE] = { "Feketejég", 20, 25, MOB_FLORIAN, 250, 180, 130,
+                    { { MOB_FROST, 2, 2, 4 }, { MOB_BONES, 2, 2, 2 } } },
+    [DREAM] = { "Túlfüst", 12, 17, MOB_OUT_OF_TUNE, 348, 82, 110,
+                { { MOB_WISP, 3, 4, 4 }, { MOB_WILD_PIANO, 1, 1, 2 } } },
+    [ASHTRAY] = { "Hamutál", 24, 32, MOB_SAMU, 348, 242, 110,
+                  { { MOB_STUB, 1, 1, 3 }, { MOB_MAGMA, 1, 2, 3 }, { MOB_EMBER, 3, 3, 2 } } },
+    [GOLDWOOD] = { "Aranyerdő", 13, 18, MOB_TIHAMER, 52, 330, 140,
+                   { { MOB_STUMP, 2, 3, 4 }, { MOB_WOLF, 1, 1, 3 } } },
+    [DESERT] = { "Szomjas-sivatag", 16, 22, MOB_FERENC, 160, 330, 140,
+                 { { MOB_SCORPION, 1, 1, 5 }, { MOB_BONES, 2, 2, 2 } } },
+    [JUNGLE] = { "Pöfetegdzsungel", 20, 27, MOB_PUKKANCS, 268, 330, 140,
+                 { { MOB_PUFFER, 2, 3, 4 }, { MOB_SPORE, 3, 4, 2 } } },
+    [DEPTHS] = { "Alvilág", 10, 18, MOB_OLD_BAT, 400, 410, 90,
+                 { { MOB_BAT, 4, 5, 4 }, { MOB_SPORE, 2, 3, 2 } } },
+    [ABYSS] = { "Tengerfenék", 18, 26, MOB_VAKSI, 568, 88, 90,
+                { { MOB_ANGLER, 1, 1, 4 }, { MOB_REEF_CRAB, 2, 3, 3 } } },
+    [HARTWOOD] = { "Szarvasliget", 10, 14, MOB_AGOSTON, 104, 162, 24,
+                   { { MOB_HART, 1, 2, 4 }, { MOB_LANTERN, 2, 3, 3 } } },
+    [AMBER] = { "Borostyánlépcső", 14, 18, MOB_BORBALA, 108, 226, 26,
+                { { MOB_SCARAB, 1, 2, 4 }, { MOB_SANDMAGE, 1, 1, 3 } } },
+    [STORMPEAK] = { "Vihartű", 18, 23, MOB_VIKTOR, 108, 266, 26,
+                    { { MOB_RIMEWOLF, 2, 3, 4 }, { MOB_THUNDERBIRD, 1, 1, 3 } } },
+};
+
+const Pack *region_pack(int area, int slot)
+{
+    if (area < 0 || area >= FIRST_HALL || slot < 0 || slot >= PACK_KINDS || !regions[area].packs[slot].kind)
+        return NULL;
+    return &regions[area].packs[slot];
+}
+
+int region_rare(int area)
+{
+    return area >= 0 && area < FIRST_HALL ? regions[area].rare : 0;
+}
+
+const char *region_name(int area)
+{
+    return area >= 0 && area < FIRST_HALL ? regions[area].name : NULL;
+}
+
+void region_levels(int area, int *low, int *high)
+{
+    bool known = region_name(area);
+    *low = known ? regions[area].low : 1;
+    *high = known ? regions[area].high : 1;
+}
+
+int region_level(int area, int x, int z)
+{
+    int low, high;
+    region_levels(area, &low, &high);
+    if (!region_name(area) || !regions[area].span)
+        return low;
+    int far = fx_length((x - regions[area].x) * 16, (z - regions[area].z) * 16) / 16;
+    return low + (high - low) * fx_clamp(far, 0, regions[area].span) / regions[area].span;
+}
+
+bool mob_rare(int kind) { return kind >= RARE_FIRST && kind <= RARE_LAST; }
+
+int mob_base(int kind)
+{
+    static const uint8_t like[] = {
+        MOB_WOLF, MOB_REEF_CRAB, MOB_LAVA_GIANT, MOB_WARDEN_ICE, MOB_SPORE, MOB_SLIME, MOB_BONES, MOB_GOOSE,
+        MOB_SHADE, MOB_MAGMA, MOB_FROST, MOB_WILD_PIANO, MOB_STUB, MOB_STUMP, MOB_SCORPION, MOB_PUFFER,
+        MOB_BAT, MOB_ANGLER, MOB_HART, MOB_SCARAB, MOB_THUNDERBIRD,
+    };
+    _Static_assert(sizeof(like) == RARE_LAST - RARE_FIRST + 1, "Minden ritkának kell egy faj");
+    return mob_rare(kind) ? like[kind - RARE_FIRST] : kind;
+}
+
+bool mob_social(int kind)
+{
+    switch (mob_base(kind))
+    {
+        case MOB_GOOSE: case MOB_BAT: case MOB_WISP: case MOB_SPORE: case MOB_BONES: case MOB_STUMP: case MOB_FROST:
+        case MOB_RIMEWOLF: case MOB_LANTERN:
+            return true;
+        default:
+            return false;
+    }
+}
+
+int mob_notice(int kind)
+{
+    switch (mob_base(kind))
+    {
+        case MOB_SLIME: return 40; // Lusta: szinte rá kell lépni
+        case MOB_WOLF: case MOB_LYNX: case MOB_ANGLER: case MOB_RIMEWOLF: case MOB_THUNDERBIRD: return 88;
+        case MOB_HART: return 40; // Legel, amíg nem zavarják
+        case MOB_REEF_CRAB: case MOB_PUFFER: case MOB_STUMP: case MOB_SCARAB: return 56;
+        case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: case MOB_STUB: case MOB_WILD_PIANO: return 72;
+        default: return 80;
+    }
+}
+
+int mob_roam(int kind)
+{
+    switch (mob_base(kind))
+    {
+        case MOB_WOLF: case MOB_LYNX: case MOB_SCORPION: case MOB_ANGLER: case MOB_HART: case MOB_THUNDERBIRD: return 80; // Magányos kóborlók
+        case MOB_SLIME: case MOB_BONES: return 26;
+        default: return 40;
+    }
+}

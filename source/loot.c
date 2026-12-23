@@ -93,7 +93,7 @@ void item_add_stats(const Item *item, Stats *stats)
     }
 }
 
-static int roll_rarity(Rng *rng, int min_rarity)
+int loot_rarity(Rng *rng, int min_rarity)
 {
     int total = 0;
     for (int i = min_rarity; i < content_rarity_count; i++)
@@ -108,8 +108,7 @@ static int roll_rarity(Rng *rng, int min_rarity)
 
 static bool can_drop(const ItemDef *item, const ClassDef *cls, int level)
 {
-    return (item->id < ITEM_ROOT || (item->id >= ITEM_BRASS_HEAD && !item_unique(item->id)))
-           && item->min_level <= level && class_can_use(cls, item);
+    return item_plain(item->id) && item->min_level <= level && class_can_use(cls, item);
 }
 
 bool loot_roll(Rng *rng, const MobDef *mob, int mob_level, int class_id,
@@ -145,7 +144,7 @@ bool loot_roll(Rng *rng, const MobDef *mob, int mob_level, int class_id,
             continue;
         if (pick-- == 0)
         {
-            item_make(rng, item->id, roll_rarity(rng, mob->min_rarity),
+            item_make(rng, item->id, loot_rarity(rng, mob->min_rarity),
                       mob_level, out);
             return true;
         }

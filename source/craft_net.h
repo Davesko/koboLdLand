@@ -4,6 +4,7 @@
 #ifndef CRAFT_NET_H
 #define CRAFT_NET_H
 
+#include "corpses.h"
 #include "net.h"
 #include "nodes.h"
 #include "stats.h"
@@ -29,7 +30,11 @@ typedef struct
     uint8_t taken[NODE_MAX / 8]; // Üres lelőhelyek bitjei
 } CraftView;
 
-#define HAUL_QUEUE 8
+// Amikor nincs mit adni: a játékos gépe ezekből ír üzenetet.
+// HAUL_KILL: nem holmi, az n a legyőzött faj, a mesterek küldetéseihez.
+enum { HAUL_KILL = 253, HAUL_NOTHING, HAUL_GONE };
+
+#define HAUL_QUEUE 16
 typedef struct
 {
     uint16_t node_rest[NODE_MAX]; // Másodperc az újratermésig
@@ -47,14 +52,15 @@ typedef struct
 #define ITEM_PRICE   10
 
 // PlayerPacket.work: mit csinál éppen a kobold, a társak is látják.
-enum { WORK_NONE, WORK_GATHER, WORK_CRAFT };
+// A felső négy bitje a teljes készlete, lásd sets.h.
+enum { WORK_NONE, WORK_GATHER, WORK_CRAFT, WORK_MASK = 15 };
 
 struct NetParty;
 struct NetReward;
 bool craft_act(struct NetParty *party, int i); // Igaz, ha az ő művelete volt
 void craft_tick(struct NetParty *party);
 void craft_leave(struct NetParty *party, int i);
-void craft_loot(struct NetParty *party, int i, int kind);
+void craft_haul(struct NetParty *party, int i, int kind, int n); // Sorba teszi, amit kapott
 void craft_boost(const CraftSeat *seat, Stats *stats);
 static inline bool craft_node_taken(const CraftView *view, int node)
 {

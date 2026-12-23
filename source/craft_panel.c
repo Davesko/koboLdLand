@@ -6,6 +6,7 @@
 #include "bag.h"
 #include "craft_game.h"
 #include "craft_work.h"
+#include "duties.h"
 #include "fx.h"
 #include "menu_style.h"
 #include "panel.h"
@@ -238,7 +239,7 @@ static int hue_color(RecipeHue hue)
 static const char *source_hint(const RecipeDef *r)
 {
     static const char *hints[] = { "A mester tanítja", "Ellenfelek tekercsében", "Elrejtett jegyzetben",
-                                   "Kísérletezd ki" };
+                                   "Kísérletezd ki", "A mester küldetése" };
     return hints[r->source];
 }
 
@@ -370,6 +371,7 @@ static void finish(Hero *h, int points)
         page = PAGE_DETAIL;
         return;
     }
+    duty_note(&craft_mine, DUTY_CRAFT, recipe, 1);
     if (result.item.base_id)
     {
         int slot = craft_free_slot(h);
