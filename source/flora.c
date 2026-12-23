@@ -260,6 +260,27 @@ static void small(PropId prop, int seed, int scenery, bool snowy, bool simple)
     }
 }
 
+// Az apró növény messziről: egyetlen, a kamera felé forduló lap.
+void flora_flat(PropId prop, int seed, int scenery, bool snowy, Flat *f)
+{
+    static const rgb caps[4] = { WHITE, RGB15(12, 31, 29), RGB15(31, 24, 10), RGB15(22, 18, 31) };
+    static const rgb heads[4] = { RGB15(31, 27, 9), RGB15(31, 13, 20), RGB15(16, 19, 31), RGB15(31, 30, 29) };
+    rgb green = leaf(scenery, seed);
+    int leaves = snowy ? TILE_SNOW_LEAVES : TILE_LEAVES;
+    switch (prop)
+    {
+        case PROP_BUSH:     *f = (Flat){ 15, 13 + seed % 6, 19, leaves, false, green }; break;
+        case PROP_FERN:     *f = (Flat){ 12, 9, 26, TILE_LEAVES, false, green }; break;
+        case PROP_FLOWERS:  *f = (Flat){ 6, 13, 24, TILE_PLAIN, false, gfx_mix(heads[seed & 3], RGB15(10, 22, 8), 10) }; break;
+        case PROP_REEDS:    *f = (Flat){ 8, 32, 12, TILE_LEAVES, false, gfx_mix(green, RGB15(28, 27, 12), 12) }; break;
+        case PROP_PEBBLES:  *f = (Flat){ 11, 5, 20, TILE_ROCK, false, stone_color(scenery) }; break;
+        case PROP_THORNS:   *f = (Flat){ 7, 22, 6, TILE_BARK, false, RGB15(19, 12, 12) }; break;
+        case PROP_STUMP:    *f = (Flat){ 11, 14, 27, TILE_BARK, false, WHITE }; break;
+        case PROP_MUSHROOM: *f = (Flat){ 7, 12, 14, TILE_CAP, true, caps[seed & 3] }; break;
+        default:            *f = (Flat){ 11, 8 + seed % 5, 14, TILE_STRAW, false, seed & 1 ? RGB15(20, 29, 9) : RGB15(29, 26, 10) }; break; // Vetés
+    }
+}
+
 bool flora_draw(PropId prop, int seed, int scenery, bool snowy, int frame, bool simple)
 {
     if (prop < PROP_ELDER_TREE || prop > PROP_ROCK_ARCH)

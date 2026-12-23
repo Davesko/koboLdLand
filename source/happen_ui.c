@@ -183,7 +183,7 @@ void happen_draw(const HostPacket *v, const Hero *hero, int frame)
 {
     const HappenView *e = &v->live.happen;
     int32_t x = e->x * 256, z = e->y * 256;
-    if (away(hero, e) > FX(16) || !gfx_visible(x, z, FX(3)))
+    if (away(hero, e) > gfx_sight || !gfx_visible(x, z, FX(3)))
         return;
     if (e->kind == HAPPEN_CARAVAN)
     {

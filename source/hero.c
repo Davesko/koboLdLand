@@ -342,6 +342,16 @@ void hero_draw(const Hero *hero, int frame)
         glEnd();
     }
 
+    if (!hero->mount && !hero->pose.roll && fx_beyond(hero->x - gfx_origin[0], hero->z - gfx_origin[2], FX(20)))
+    {
+        glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(4) | POLY_FOG);
+        glPushMatrix();
+        gfx_translate(hero->x, hero->y, hero->z);
+        glRotateYi(hero->yaw);
+        kobold_far(&hero->look, hero->equipment);
+        glPopMatrix(1);
+        return;
+    }
     if (hero->mount)
     {
         draw_rider(hero, frame);

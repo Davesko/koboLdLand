@@ -9,7 +9,7 @@
 #define TEX_H  32
 #define LINE_H 12     // Egy sor a peremével
 #define JOB_V  14     // A második sor a textúrán
-#define JOB_FAR FX(11) // A kamerától. Ennél messzebbről csak a név látszik
+#define FULL   FX(9)  // A kamerától. Ennél messzebb a tábla a távolsággal kicsinyedik
 
 // Egy elkészült felirat. Addig marad meg, amíg a helye másnak nem kell.
 typedef struct
@@ -18,6 +18,7 @@ typedef struct
     uint8_t name_w, job_w;
     bool stale, ready;
     int used; // Melyik képben kellett utoljára
+    int lift, shown; // Mennyivel csúszott a többi fölé, és melyik képben volt kint
 } Label;
 
 typedef struct
@@ -25,7 +26,7 @@ typedef struct
     int label, x, y, icon;
     int32_t depth;
     rgb name_tint, job_tint;
-    bool job, close;
+    bool close;
 } Plate;
 
 static Label labels[PLATES];
@@ -34,7 +35,7 @@ static int textures[PLATES];
 static bool made, colored[PLATES];
 static int first = -1; // Ennek a palettáján osztozik a többi
 static Plate plates[PLATES];
-static int count, clock_now = 1;
+static int count, clock_now = 1, written; // written: ebben a képben már készült egy új felirat
 
 // A betűk fehérek, körülöttük egy képpont sötét perem.
 static int write_line(uint8_t *to, int top, const char *text)
@@ -69,8 +70,10 @@ static int find(const char *name, const char *job)
             oldest = i;
     }
     Label *l = &labels[oldest];
-    if (l->used == clock_now)
+    if (l->used == clock_now || written == clock_now) // Egy képben egy új: a megírása drága
         return -1;
+    written = clock_now;
+    l->shown = 0;
     snprintf(l->name, sizeof(l->name), "%s", name);
     snprintf(l->job, sizeof(l->job), "%s", job);
     memset(canvas[oldest], 0, sizeof(canvas[0]));
@@ -85,23 +88,25 @@ void nameplate_add(const char *name, const char *job, int32_t x, int32_t y, int3
                    rgb name_tint, rgb job_tint, int icon, bool close)
 {
     Plate p = { .icon = icon, .name_tint = name_tint, .job_tint = job_tint, .close = close };
-    if (count == PLATES || !gfx_project(x, y, z, &p.x, &p.y, &p.depth) || p.x < -40 || p.x > 296 || p.y > 200)
+    if (count == PLATES || !gfx_project(x, y, z, &p.x, &p.y, &p.depth) || p.x < -64 || p.x > 320 || p.y > 200)
         return;
     p.label = find(name, job ? job : "");
     if (p.label < 0)
         return;
     labels[p.label].used = clock_now;
-    p.job = job && p.depth < JOB_FAR;
     int at = count++; // A legközelebbi elöl
     for (; at > 0 && plates[at - 1].depth > p.depth; at--)
         plates[at] = plates[at - 1];
     plates[at] = p;
 }
 
-static void line(const Plate *p, int y, int top, int w, rgb tint)
+static int scaled(int size, int32_t scale) { return (size * scale + FX_ONE / 2) >> 12; }
+
+static void line(const Plate *p, int y, int top, int w, int32_t scale, rgb tint)
 {
+    int wide = scaled(w, scale);
     gfx_color(tint, 31);
-    gfx_screen_quad(p->x - w / 2, y, w, LINE_H + 1, p->depth, 0, top, w, LINE_H + 1);
+    gfx_screen_quad(p->x - wide / 2, y, wide, scaled(LINE_H + 1, scale), p->depth, 0, top, w, LINE_H + 1);
 }
 
 void nameplate_draw(int frame, bool show)
@@ -109,40 +114,51 @@ void nameplate_draw(int frame, bool show)
     struct { int left, right, top, bottom; } taken[PLATES];
     int placed = 0;
     gfx_glow(true);
-    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(40));
+    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_NONE | POLY_ID(40) | POLY_FOG);
     for (int i = 0; show && i < count; i++)
     {
         const Plate *p = &plates[i];
-        const Label *l = &labels[p->label];
+        Label *l = &labels[p->label];
         if (!l->ready)
             continue;
+        int32_t scale = p->depth <= FULL ? FX_ONE : FX(9 * 64) / (p->depth >> 6);
         bool quest = p->icon == ICON_OFFER || p->icon == ICON_REWARD;
-        int text = p->job ? LINE_H * 2 : LINE_H, mark = !p->icon ? 0 : quest ? 18 : 10;
-        int w = p->job && l->job_w > l->name_w ? l->job_w : l->name_w, h = text + mark;
+        // A küldetés jele messziről is kivehető marad.
+        int size = !p->icon ? 0 : quest ? scaled(16, scale < FX(0.5) ? FX(0.5) : scale) : scaled(8, scale);
+        int row = scaled(LINE_H - 1, scale), text = row * (l->job_w ? 2 : 1) + 1, mark = size + (size >= 8 ? 2 : 0);
+        int w = scaled(l->job_w > l->name_w ? l->job_w : l->name_w, scale), h = text + mark;
         // Ha valaki nagyon közel áll, a táblája akkor is a képen marad.
-        int top = p->y - h < 1 ? 1 : p->y - h, left = p->x - w / 2;
-        // Aki messzebb van, annak a táblája a közelebbié fölé csúszik.
-        for (int k = 0; k < placed; k++)
+        int top = p->y - h < 1 && p->y > -40 ? 1 : p->y - h, left = p->x - w / 2, start = top;
+        // Aki messzebb van, annak a táblája a közelebbié fölé csúszik. A kicsik nem zavarnak.
+        for (int k = 0; k < placed && scale > FX(0.6); k++)
             if (left < taken[k].right && left + w > taken[k].left && top < taken[k].bottom && top + h > taken[k].top)
             {
                 top = taken[k].top - h;
                 k = -1;
             }
-        if (top < 0)
-            continue; // Nem fér ki, majd ha közelebb megyünk
-        taken[placed].left = left;
-        taken[placed].right = left + w;
-        taken[placed].top = top;
-        taken[placed++].bottom = top + h;
+        // Nem ugrik a helyére, hanem odacsúszik.
+        int lift = start - top;
+        if (l->shown == clock_now - 1)
+            lift = fx_clamp(lift, l->lift - 2, l->lift + 2);
+        l->lift = lift;
+        l->shown = clock_now;
+        if (scale > FX(0.6))
+        {
+            taken[placed].left = left;
+            taken[placed].right = left + w;
+            taken[placed].top = top;
+            taken[placed++].bottom = top + h;
+        }
+        top = start - lift;
 
         glBindTexture(0, textures[p->label]);
-        line(p, top + mark, 0, l->name_w, p->close ? RGB15(31, 27, 9) : p->name_tint);
-        if (p->job)
-            line(p, top + mark + LINE_H - 1, JOB_V, l->job_w, p->job_tint);
+        line(p, top + mark, 0, l->name_w, scale, p->close ? RGB15(31, 27, 9) : p->name_tint);
+        if (l->job_w)
+            line(p, top + mark + row, JOB_V, l->job_w, scale, p->job_tint);
         if (!p->icon)
             continue;
         gfx_atlas();
-        int size = quest ? 16 : 8, u = (p->icon - ICON_OFFER) & 1, v = (p->icon - ICON_OFFER) >> 1;
+        int u = (p->icon - ICON_OFFER) & 1, v = (p->icon - ICON_OFFER) >> 1;
         int bob = quest ? (sinLerp(frame * 240 & 32767) + FX_ONE) >> 12 : 0;
         gfx_color(p->icon == ICON_OFFER ? RGB15(31, 25, 5) : p->icon == ICON_REWARD ? RGB15(9, 31, 13)
                   : p->icon == ICON_SHOP ? RGB15(10, 26, 31) : WHITE, 31);

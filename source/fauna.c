@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "fauna.h"
 
 #include "content.h"

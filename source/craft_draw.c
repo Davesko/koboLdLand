@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "craft_draw.h"
 
 #include "baked.h"
@@ -9,7 +10,8 @@
 #include "ground.h"
 #include "world.h"
 
-#define SIGHT FX(9)
+#define LIVE  FX(9)  // Eddig mozog és csillog, messzebb egy kész lista
+#define PLAIN FX(22) // Innen az apró részei kimaradnak
 
 static void part(int x, int y, int z, int w, int h, int d, int top, int tile, rgb color)
 {
@@ -26,7 +28,8 @@ static void lit(int x, int y, int z, int w, int h, int d, int top, int tile, rgb
 static bool begin(int cell_x, int cell_z, int32_t from_x, int32_t from_z, int16_t yaw)
 {
     int32_t x = cell_x * FX_ONE + FX_ONE / 2, z = cell_z * FX_ONE + FX_ONE / 2;
-    if (fx_beyond(x - from_x, z - from_z, SIGHT) || fx_length(x - from_x, z - from_z) > SIGHT
+    if (fx_beyond(x - from_x, z - from_z, gfx_sight)
+        || (indoor(cell_z) && area_at(cell_x, cell_z).x != area_at(from_x >> 12, from_z >> 12).x)
         || !gfx_visible(x, z, FX(2)))
         return false;
     glPushMatrix();
@@ -189,7 +192,7 @@ static void draw_station(int prof, int frame)
 static void draw_gadget(const CraftSeat *seat, int32_t from_x, int32_t from_z, int frame)
 {
     int32_t x = seat->gadget_x * 256, z = seat->gadget_y * 256;
-    if (!seat->gadget || fx_length(x - from_x, z - from_z) > SIGHT)
+    if (!seat->gadget || fx_beyond(x - from_x, z - from_z, gfx_sight) || !gfx_visible(x, z, FX(2)))
         return;
     int32_t y = world_height(x, z);
     glPushMatrix();
@@ -227,29 +230,69 @@ static void draw_gadget(const CraftSeat *seat, int32_t from_x, int32_t from_z, i
     glPopMatrix(1);
 }
 
+// Messziről minden egyforma tárgynak közös a listája. Hamis, ha élőben kell rajzolni.
+static bool from_list(GfxList looks[2], int32_t x, int32_t z, int32_t from_x, int32_t from_z, bool *record)
+{
+    int32_t away = fx_length(x - from_x, z - from_z);
+    *record = false;
+    if (away < LIVE || !list_works())
+        return false;
+    GfxList *list = &looks[away > PLAIN];
+    if (!list_ready(list) || list->light != gfx_light())
+    {
+        *record = true;
+        gfx_smallest(away > PLAIN ? 3 : 0);
+        list_begin();
+        return false;
+    }
+    list_draw(list);
+    return true;
+}
+
+static void finish(GfxList looks[2], int32_t x, int32_t z, int32_t from_x, int32_t from_z)
+{
+    GfxList *list = &looks[fx_length(x - from_x, z - from_z) > PLAIN];
+    gfx_detail_all();
+    if (list_end(list))
+        list_draw(list);
+}
+
 void craft_draw_world(int32_t x, int32_t z, const CraftView *view, int frame)
 {
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(5) | POLY_FOG);
     for (int k = 0; k < station_count; k++)
         if (begin(stations[k].x, stations[k].z, x, z, 0))
         {
-            draw_station(stations[k].prof, frame);
+            static GfxList looks[PROF_COUNT + 1][2];
+            GfxList *look = looks[stations[k].prof % (PROF_COUNT + 1)];
+            int32_t sx = stations[k].x * FX_ONE + FX_ONE / 2, sz = stations[k].z * FX_ONE + FX_ONE / 2;
+            bool record;
+            if (!from_list(look, sx, sz, x, z, &record))
+                draw_station(stations[k].prof, frame);
+            if (record)
+                finish(look, sx, sz, x, z);
             glPopMatrix(1);
         }
     const Node *nodes = baked_nodes();
-    BAKED_NEAR(k, baked()->node_first, x >> 12, z >> 12, 24)
+    BAKED_NEAR(k, baked()->node_first, x >> 12, z >> 12, (gfx_sight >> 12) + 1)
     {
         const Node *n = &nodes[k];
         if (!begin(n->x, n->z, x, z, k * 5000 & 32767))
             continue;
         bool taken = craft_node_taken(view, k);
         glScalef32(FX(1.35), FX(1.35), FX(1.35));
-        draw_node(n, taken, frame);
+        static GfxList looks[GROUP_CHEST + 1][TIERS][2][2];
+        GfxList *look = looks[n->group & 15][n->tier & 3][taken];
+        int32_t nx = n->x * FX_ONE + FX_ONE / 2, nz = n->z * FX_ONE + FX_ONE / 2;
+        bool record;
+        if (!from_list(look, nx, nz, x, z, &record))
+            draw_node(n, taken, frame);
+        if (record)
+            finish(look, nx, nz, x, z);
         glPopMatrix(1);
         // Csillan egyet, hogy messziről is feltűnjön.
-        if (!taken && (frame + k * 17) % 90 == 0)
+        if (!taken && (frame + k * 17) % 90 == 0 && !fx_beyond(nx - x, nz - z, FX(16)))
         {
-            int32_t nx = n->x * FX_ONE + FX_ONE / 2, nz = n->z * FX_ONE + FX_ONE / 2;
             effects_rise(nx, world_height(nx, nz) + FX(0.5), nz, FX(0.3), 2, RGB15(31, 30, 18));
         }
     }
@@ -265,7 +308,7 @@ void craft_draw_corpses(int32_t from_x, int32_t from_z, const Corpse corpses[COR
     {
         const Corpse *c = &corpses[i];
         int32_t x = c->x * 256, z = c->y * 256;
-        if (!c->kind || fx_beyond(x - from_x, z - from_z, SIGHT) || !gfx_visible(x, z, FX(2)))
+        if (!c->kind || fx_beyond(x - from_x, z - from_z, gfx_sight) || !gfx_visible(x, z, FX(2)))
             continue;
         const CraftSeat *mine = &net_party()->craft.seats[net_local_slot()];
         if (mine->body && mine->body_x == c->x && mine->body_y == c->y)

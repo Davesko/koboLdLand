@@ -19,7 +19,6 @@
 #define FRESH      150       // Ennyi ideig tartozhat egy tárgy egy halálhoz
 #define PICK       FX(0.8)
 #define MAGPIE     FX(7)
-#define SEEN       FX(16)
 
 static struct
 {
@@ -296,7 +295,7 @@ void drops_draw(const Hero *hero, int frame)
 {
     for (int i = 0; i < LOOT_MAX; i++)
     {
-        if (!loot[i].item.base_id || fx_length(loot[i].x - hero->x, loot[i].z - hero->z) > SEEN)
+        if (!loot[i].item.base_id || fx_beyond(loot[i].x - hero->x, loot[i].z - hero->z, gfx_sight))
             continue;
         int age = loot[i].age < FALL ? loot[i].age : FALL;
         int32_t x = loot[i].from_x + (loot[i].x - loot[i].from_x) * age / FALL;

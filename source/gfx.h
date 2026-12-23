@@ -45,6 +45,7 @@ void gfx_translate(int32_t x, int32_t y, int32_t z); // Világkoordinátába tol
 // Látszhat-e, ami a hely körül margin sugarú körben van. A lista elemeit rajzolás
 // előtt érdemes vele kiszűrni. A gfx_set_view adja meg, honnan nézünk.
 #define GFX_FAR FX(44) // Kint eddig látni, a köd épp előtte zár
+extern int32_t gfx_sight; // Most eddig: zsúfolt helyen a köd közelebb jön, a world_draw állítja
 #define GFX_CLOSE FX(15) // Eddig pontosak a világ mezőin álló csúcsok (v16)
 void gfx_set_view(int32_t x, int32_t z, int16_t yaw);
 bool gfx_visible(int32_t x, int32_t z, int32_t margin);
@@ -78,6 +79,7 @@ void gfx_box(const Box *box, rgb tint);
 // modell nagyítása. A modell után vissza kell állítani: gfx_detail_all.
 void gfx_detail(int32_t x, int32_t z, int32_t size);
 void gfx_detail_all(void);
+void gfx_smallest(int half); // Ugyanez egy megadott mérettel, ha a lista több távolságra kell
 
 // A festett felszerelés rétege. Egy kobold öt tárgyának öt-öt oldala egy
 // textúrán van, lásd paint.h. A 0. szín átlátszó: alatta a tárgy anyaga látszik.

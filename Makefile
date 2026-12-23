@@ -184,7 +184,7 @@ DEPS		:= $(OBJS:.o=.d)
 # tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
 # könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
 # gyorsítótárban.
-ARM_MODULES	:= baked camera camps chart creature drawing effects fx gfx ground kobold kobold_head land list minimap nodes panel plan roads route shape slope ui voice ways world world_draw
+ARM_MODULES	:= baked camera camps chart creature drawing effects fx gfx ground kobold kobold_head herds land list minimap nodes panel plan roads route shape slope ui voice ways world world_draw
 
 $(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
 

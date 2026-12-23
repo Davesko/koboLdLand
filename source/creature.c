@@ -1,3 +1,4 @@
+#define GFX_LISTS
 #include "creature.h"
 
 #include "effects.h"
@@ -550,6 +551,20 @@ void creature_place(int index, int32_t *x, int32_t *z)
     *z = spots[index].z;
 }
 
+void creature_spot(int index, int32_t *x, int32_t *z, int16_t *yaw)
+{
+    creature_place(index, x, z);
+    *yaw = spots[index].yaw;
+}
+
+void creature_wake(int index, int kind, int32_t x, int32_t z, int16_t yaw)
+{
+    spots[index].x = x;
+    spots[index].z = z;
+    spots[index].yaw = yaw;
+    spots[index].kind = kind;
+}
+
 int32_t creature_height(int kind) { return bar_height(kind) * UNIT * 2; }
 
 #define ELITE_SIZE  FX(1.4)
@@ -702,6 +717,54 @@ void creature_corpse(int kind, bool elite, int32_t x, int32_t z, int32_t lift)
     glPopMatrix(1);
 }
 
+static bool floating(int kind)
+{
+    int base = mob_base(kind);
+    return base == MOB_THUNDERBIRD || base == MOB_LANTERN || base == MOB_SPORE || base == MOB_EMBER || base == MOB_WISP
+           || base == MOB_FROST;
+}
+
+// Messziről előre elkészített alakok: távolodva egyre kevesebb apró részlettel, a
+// lépés négy mozdulatával. Hamis, ha élőben kell megrajzolni.
+#define POSES 4
+#define READY FX(9)
+static bool ready_shape(int kind, int32_t x, int32_t z, int frame)
+{
+    static const uint8_t least[3] = { 2, 4, 7 };
+    static GfxList looks[256][3][POSES];
+    int32_t away = fx_length(x - gfx_origin[0], z - gfx_origin[2]);
+    if (away < READY || !list_works())
+        return false;
+    int step = away < FX(14) ? 0 : away < FX(20) ? 1 : 2, pose = step < 2 ? frame >> 4 & (POSES - 1) : 0;
+    GfxList *list = &looks[kind & 255][step][pose];
+    if (!list_ready(list) || list->light != gfx_light())
+    {
+        gfx_smallest(least[step]);
+        list_begin();
+        resident_draw(kind, false, pose << 4);
+        list_end(list);
+        gfx_detail_all();
+    }
+    if (!list_ready(list))
+        return false;
+    list_draw(list);
+    return true;
+}
+
+void creature_still(int kind, bool elite, int32_t x, int32_t z, int16_t yaw, int frame)
+{
+    glPolyFmt(SOLID);
+    glPushMatrix();
+    gfx_translate(x, world_height(x, z) + (floating(kind) ? FX(0.4) : 0), z);
+    glRotateYi(yaw);
+    if (elite)
+        glScalef32(ELITE_SIZE, ELITE_SIZE, ELITE_SIZE);
+    tinted = 0;
+    if (!ready_shape(kind, x, z, frame))
+        resident_draw(kind, false, frame);
+    glPopMatrix(1);
+}
+
 void creature_draw(const HostPacket *view, int index, const Camera *camera, bool target, int frame)
 {
     const ArenaMob *m = &view->mobs[index];
@@ -732,8 +795,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         z -= cosLerp(spots[index].yaw) * flash / 40;
     }
     int32_t y = world_height(x, z);
-    int base = mob_base(m->kind);
-    if (base == MOB_THUNDERBIRD || base == MOB_LANTERN || base == MOB_SPORE || base == MOB_EMBER || base == MOB_WISP || base == MOB_FROST)
+    if (floating(m->kind))
         y += FX(0.4) + sinLerp((frame * 320) & 32767) / 7; // Lebeg
     if (leaping(m) && m->warning <= LEAP_FLIGHT)
         y += m->warning * (LEAP_FLIGHT - m->warning) * FX(1.3) / (LEAP_FLIGHT * LEAP_FLIGHT / 4);
@@ -776,7 +838,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         brute(b, frame);
     else if (lord)
         hall_boss_shape(m, frame);
-    else
+    else if (tinted || m->warning || m->state & MOB_STUNNED || !ready_shape(m->kind, x, z, frame + index * 19))
         resident_draw(m->kind, m->warning, m->state & MOB_STUNNED ? index * 19 : frame + index * 19);
     glPopMatrix(1);
     gfx_detail_all();

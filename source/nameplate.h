@@ -1,5 +1,6 @@
-// Névtáblák a felső képernyőn: név, alatta a foglalkozás. Állandó méretűek, képpontra
-// igazítva, hogy a kis felbontáson is olvashatók legyenek, de a fal takarja őket.
+// Névtáblák a felső képernyőn: név, alatta a foglalkozás. Közel állandó méretűek, képpontra
+// igazítva, hogy a kis felbontáson is olvashatók legyenek. Messzebb a szereplővel együtt
+// kicsinyednek, így a ködig ott vannak, és nem bukkannak fel hirtelen. A fal takarja őket.
 // A rajzolás elején gyűlnek, a kép legvégén kerülnek ki egyszerre.
 
 #ifndef NAMEPLATE_H
@@ -7,7 +8,7 @@
 
 #include "gfx.h"
 
-#define PLATES 8 // Négy lakó, három társ, és egy ráadás
+#define PLATES 28 // Ennyi látszik egyszerre. Darabja 2 KB a textúrák tárából
 
 // Az x, y, z a fej teteje. A job lehet NULL. icon: ICON_ vagy 0. close: épp őt lehet megszólítani.
 void nameplate_add(const char *name, const char *job, int32_t x, int32_t y, int32_t z,

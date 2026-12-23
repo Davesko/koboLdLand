@@ -63,10 +63,21 @@ typedef struct
     uint8_t clock;
 } CampState;
 
+// Amit a többi gépnek tudnia kell a táborokról, lásd herds.c.
+typedef struct
+{
+    uint16_t camp[CAMP_SLOTS];      // Melyik tábor lakója a mob, 1-től, 0: egyiké sem
+    uint8_t member[CAMP_SLOTS / 2]; // Hányadik lakója, négy-négy biten
+    uint8_t mask, spare;            // A fallen tábor legyőzött lakói
+    uint16_t fallen;                // Sorban egy a megritkult közeli táborokból, 1-től
+} CampView;
+
 struct NetParty;
 
 int camp_count(void);
 const Camp *camp_at(int index);
+// Hol a helye a k. lakónak (1/16 mező), és elit-e.
+void camp_member(int camp, int k, int *x, int *y, bool *elite);
 int camp_slot(const struct NetParty *party, int camp, int member); // Hol áll a lakója, -1: nincs ébren
 
 void camps_reset(struct NetParty *party);

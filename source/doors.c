@@ -8,8 +8,6 @@
 #include "town.h"
 #include "world.h"
 
-#define SEEN FX(21)
-
 static int32_t middle(int cell) { return cell * FX_ONE + FX_ONE / 2; }
 
 const Passage *doors_here(int32_t x, int32_t z)
@@ -66,8 +64,8 @@ void doors_draw(int32_t x, int32_t z, int frame)
     {
         const Passage *g = &gates[i];
         int32_t gx = middle(g->x), gz = middle(g->z), dx = gx - x, dz = gz - z;
-        if (g->kind == PASS_FERRY || dx < -SEEN || dx > SEEN || dz < -SEEN || dz > SEEN
-            || indoor(g->z) != indoor(z >> 12) || fx_length(dx, dz) > SEEN)
+        if (g->kind == PASS_FERRY || fx_beyond(dx, dz, gfx_sight)
+            || indoor(g->z) != indoor(z >> 12) || !gfx_visible(gx, gz, FX(5)))
             continue;
         // Másik szoba kijárata nem látszhat át.
         if (indoor(g->z) && area_at(g->x, g->z).x != area_at(x >> 12, z >> 12).x)

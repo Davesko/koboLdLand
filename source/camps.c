@@ -13,7 +13,8 @@
 
 #define WAKE      (21 * 16)
 #define SLEEP     (26 * 16)
-#define UNSEEN    (17 * 16) // Ezen túl biztosan nem látszik
+#define UNSEEN    (17 * 16) // Ezen túl elaltatható: onnantól a herds.c rajzolja tovább
+#define GONE      (34 * 16) // Ezen túl már a ködben van, ott támadhat fel
 #define HELP      (7 * 16)
 #define LEASH     (13 * 16)
 #define LOSE      (11 * 16)
@@ -144,15 +145,27 @@ static int rare_guest(NetParty *p, const Camp *c)
     return kind;
 }
 
-static void wake_up(NetParty *p, int first, int camp)
+void camp_member(int camp, int k, int *x, int *y, bool *elite)
 {
     // A falka szorosan áll, a magának élők szétszórva.
     static const int8_t place[PACK_MAX][2] = { { 0, -10 }, { -10, 6 }, { 10, 7 }, { -4, 14 }, { 13, -9 } };
     const Camp *c = &camps[camp];
-    int rare = rare_guest(p, c), n = rare ? 1 : c->count, slot = first;
     int spread = c->count == 1 ? 0 : mob_social(c->kind) ? 2 : 4;
+    *x = c->x * 16 + 8 + place[k][0] * spread;
+    *y = c->z * 16 + 8 + place[k][1] * spread;
+    // Néhány tábornak elit vezére van, mindig ugyanazoknak: meg lehet jegyezni.
+    *elite = !k && (c->chief || (c->level >= 4 && !giant_kind(c->kind) && scramble(camp * 613 + 77) % 8 == 0));
+}
+
+static void wake_up(NetParty *p, int first, int camp)
+{
+    const Camp *c = &camps[camp];
+    int rare = rare_guest(p, c), n = rare ? 1 : c->count, slot = first;
     for (int k = 0; k < n; k++)
     {
+        int x, y;
+        bool elite;
+        camp_member(camp, k, &x, &y, &elite);
         if (p->camps.dead[camp] & 1 << k)
             continue;
         while (slot < CAMP_SLOTS && !camps_free(p, slot))
@@ -160,11 +173,10 @@ static void wake_up(NetParty *p, int first, int camp)
         if (slot >= CAMP_SLOTS)
             return;
         party_place_mob(p, slot, rare ? rare : c->kind, c->level + (rare || (c->chief && !k) ? 2 : k & 1),
-                        c->x * 16 + 8 + place[k][0] * spread, c->z * 16 + 8 + place[k][1] * spread);
+                        x, y);
         p->camps.camp[slot] = camp;
         p->camps.member[slot] = k;
-        // Néhány tábornak elit vezére van, mindig ugyanazoknak: meg lehet jegyezni.
-        if (!rare && !k && (c->chief || (c->level >= 4 && !giant_kind(c->kind) && scramble(camp * 613 + 77) % 8 == 0)))
+        if (!rare && elite)
             party_elite(p, slot);
         p->minds[slot].leashed = true;
         p->minds[slot].wait = rng_range(&p->rng, 20, 200);
@@ -278,7 +290,42 @@ void camps_return(NetParty *p, int first, int n)
             p->camps.camp[m] = -1;
 }
 
-void camps_tick(NetParty *p, bool dungeon)
+// Kiírja a csomagba, ki melyik tábor lakója, és sorban egyet a megritkult táborokból.
+static void show(NetParty *p)
+{
+    CampView *v = &p->view.camps;
+    int last = v->fallen - 1, next = -1, lowest = -1, turn = p->camps.clock % 6;
+    memset(v->camp, 0, sizeof(v->camp));
+    memset(v->member, 0, sizeof(v->member));
+    for (int m = 0; m < CAMP_SLOTS; m++)
+        if (p->camps.camp[m] >= 0)
+        {
+            v->camp[m] = p->camps.camp[m] + 1;
+            v->member[m / 2] |= p->camps.member[m] << m % 2 * 4;
+        }
+    if (turn) // Ritkábban vált, mint ahogy a csomagok mennek: mindegyik átér
+        return;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        if (!playing(p, i))
+            continue;
+        BAKED_NEAR(c, baked()->camp_first, p->view.players[i].x >> 4, p->view.players[i].y >> 4, 52)
+        {
+            if (!p->camps.dead[c])
+                continue;
+            if (lowest < 0 || c < lowest)
+                lowest = c;
+            if (c > last && (next < 0 || c < next))
+                next = c;
+        }
+    }
+    if (next < 0)
+        next = lowest;
+    v->fallen = next + 1;
+    v->mask = next < 0 ? 0 : p->camps.dead[next];
+}
+
+static void run(NetParty *p, bool dungeon)
 {
     CampState *s = &p->camps;
     int first = dungeon ? WAVE_COUNT : 0;
@@ -302,7 +349,7 @@ void camps_tick(NetParty *p, bool dungeon)
     {
         if (!s->timer[c] || --s->timer[c])
             continue;
-        if (!awake(p, c) && camp_distance(p, c, NULL) > UNSEEN * UNSEEN)
+        if (!awake(p, c) && camp_distance(p, c, NULL) > GONE * GONE)
             s->dead[c] = 0;
         else
             s->timer[c] = 1; // Amíg ott állnak, nem jelenik meg az orruk előtt
@@ -316,6 +363,12 @@ void camps_tick(NetParty *p, bool dungeon)
     int found = find_close(p, close);
     for (int i = 0; i < 4; i++)
         choose(p, first, close, found);
+}
+
+void camps_tick(NetParty *p, bool dungeon)
+{
+    run(p, dungeon);
+    show(p);
 }
 
 bool camps_room(NetParty *p, int first, int need, uint8_t slots[])
