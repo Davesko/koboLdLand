@@ -75,6 +75,86 @@ static bool off_stations(int x, int z, int range)
     return true;
 }
 
+// --- Pihenőhelyek ------------------------------------------------------------
+
+static Rest rests[256];
+static int rest_total;
+
+// Itt elfér a gazdája, és mellé is oda lehet állni.
+static bool good_rest(int x, int z)
+{
+    for (int i = -1; i <= 1; i++)
+        for (int k = -1; k <= 1; k++)
+            if (!dry(x + i, z + k))
+                return false;
+    return stands_free(x, z, FX(0.6)) && stands_free(x, z + 2, FX(0.3)) && dry(x, z + 2) && steepness(x, z) < FX(0.5)
+           && off_gates(x, z, 5) && off_stations(x, z, 5);
+}
+
+// A megadott hely körül a legközelebbi jó. A tűzhöz (fire) közel, de nem bele.
+static bool find_rest(int x, int z, int reach, int town)
+{
+    int best = 1 << 30;
+    Rest found = { 0 };
+    for (int nz = z - reach; nz <= z + reach; nz++)
+        for (int nx = x - reach; nx <= x + reach; nx++)
+        {
+            int d = distance2(x, z, nx, nz);
+            bool paved = world_ground(nx, nz) == GROUND_PATH;
+            d += town >= 0 && !paved ? 60 : 0; // A városban az utcán áll
+            if (d >= best || d < 6 || !good_rest(nx, nz))
+                continue;
+            best = d;
+            found = (Rest){ nx, nz, town };
+        }
+    if (best < 1 << 30)
+        rests[rest_total++] = found;
+    return best < 1 << 30;
+}
+
+static void find_rests(void)
+{
+    for (int i = 0; i < settlement_count; i++)
+    {
+        const Settlement *s = &settlements[i];
+        if (!find_rest(s->x + s->w / 2, s->z + s->h / 2, s->w < s->h ? s->w / 2 : s->h / 2, i))
+        {
+            fprintf(stderr, "Nincs hely a reptetőnek: %s\n", s->name);
+            exit(1);
+        }
+    }
+    for (int cz = 0; cz < PLAN_DEPTH / 8; cz++)
+        for (int cx = 0; cx < PLAN_WIDTH / 8; cx++)
+        {
+            int x, z, best = 1 << 30, fire_x = 0, fire_z = 0;
+            if (plan_site(cx, cz) != PLAN_INN)
+                continue;
+            land_from_layout(cx * 8 + 4, cz * 8 + 4, &x, &z);
+            for (int k = 0; k < 41 * 41; k++)
+            {
+                int nx = x + k % 41 - 20, nz = z + k / 41 - 20, d = distance2(x, z, nx, nz);
+                if (d >= best || world_prop(nx, nz) != PROP_CAMPFIRE)
+                    continue;
+                best = d;
+                fire_x = nx;
+                fire_z = nz;
+            }
+            if (best < 1 << 30)
+                find_rest(fire_x, fire_z, 9, -1);
+            else
+                fprintf(stderr, "Fogadó tűz nélkül: %d %d\n", x, z);
+        }
+}
+
+// Aki itt pihen vagy magához tér, azt nem várhatja ellenség.
+static bool off_rests(int x, int z, int range)
+{
+    for (int i = 0; i < rest_total; i++)
+        if (distance2(x, z, rests[i].x, rests[i].z) < range * range)
+            return false;
+    return true;
+}
+
 // --- Táborok -----------------------------------------------------------------
 
 enum { ROAD_CAMP = 6, ROAD_CLOSE = 3, APART = 9 };
@@ -122,7 +202,8 @@ static bool good_camp(int x, int z)
         || !dry(x, z) || sanctuary(habitat(x, z)) || !region_pack(habitat(x, z), 0))
         return false;
     // A kezdőhely, az átjárók és a műhelyek környéke szabad marad.
-    if (distance2(x, z, start_x >> 12, start_z >> 12) < 20 * 20 || !off_gates(x, z, indoor(z) ? 5 : 9) || !off_stations(x, z, 12))
+    if (distance2(x, z, start_x >> 12, start_z >> 12) < 20 * 20 || !off_gates(x, z, indoor(z) ? 5 : 9) || !off_stations(x, z, 12)
+        || !off_rests(x, z, 14))
         return false;
     for (int i = -2; i <= 2; i++)
         if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL
@@ -423,6 +504,7 @@ int main(int argc, char **argv)
 {
     world_init();
     nodes_init();
+    find_rests();
     find_camps();
     find_nodes();
     draw_globe();
@@ -431,6 +513,7 @@ int main(int argc, char **argv)
     out.magic = BAKED_MAGIC;
     out.node_count = node_total;
     out.camp_count = camp_total;
+    out.rest_count = rest_total;
     for (int b = 0, n = 0, c = 0; b <= BLOCKS; b++)
     {
         out.node_first[b] = n;
@@ -448,7 +531,8 @@ int main(int argc, char **argv)
     fwrite(&out, sizeof(out), 1, f);
     fwrite(nodes, sizeof(Node), (node_total + 1) & ~1, f);
     fwrite(camps, sizeof(Camp), camp_total, f);
+    fwrite(rests, sizeof(Rest), rest_total, f);
     fclose(f);
-    printf("%d lelőhely, %d tábor\n", node_total, camp_total);
+    printf("%d lelőhely, %d tábor, %d pihenőhely\n", node_total, camp_total, rest_total);
     return 0;
 }

@@ -3,6 +3,7 @@
 #include "lug.h"
 #include "maps.h"
 #include "packs.h"
+#include "rests.h"
 #include "sets.h"
 #include "search.h"
 #include "feats.h"
@@ -1160,6 +1161,7 @@ static void act(NetParty *p, int i)
     NetReward *r = &v->rewards[i];
     if(craft_act(p,i) || search_act(p,i)) return;
     if(a->action==TAVERN) { tavern_act(p,i,a->arg,a->arg2); return; }
+    if(a->action==REST) { rest_act(p,i,a->arg,a->arg2); return; }
     if(a->action==EVENT) { events_buy(p,i,a->arg); return; }
     if(a->action==TAME) { tame_catch(p,i); return; }
     if(a->action==MAP) { grades_ask_map(p,i,a->arg,a->arg2); return; }

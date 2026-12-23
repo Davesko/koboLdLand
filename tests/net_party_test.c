@@ -68,10 +68,20 @@ static int64_t far(int x, int y, int a, int b)
 }
 
 // Egy tábor, ahol ennyien laknak ebből a fajból.
+// Ugyanaz a sorsolás, amivel a camps.c vén vezért ad egy tábornak.
+static bool elder(int camp)
+{
+    uint32_t v = camp * 613 + 77;
+    v = (v ^ (v >> 15)) * 0x2c1b3c6du;
+    v = (v ^ (v >> 12)) * 0x297a2d39u;
+    return camp_at(camp)->level >= 4 && (v ^ (v >> 15)) % 8 == 0;
+}
+
 static int pack_of(int kind, int count)
 {
     for (int c = 0; c < camp_count(); c++)
-        if (camp_at(c)->kind == kind && camp_at(c)->count >= count && !camp_at(c)->chief && !indoor(camp_at(c)->z)) return c;
+        if (camp_at(c)->kind == kind && camp_at(c)->count >= count && !camp_at(c)->chief && !indoor(camp_at(c)->z)
+            && !elder(c)) return c;
     assert(!"Nincs ilyen tábor");
     return -1;
 }

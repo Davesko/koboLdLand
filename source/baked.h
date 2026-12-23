@@ -9,8 +9,9 @@
 #include "nodes.h"
 #include "plan.h"
 #include "regions.h"
+#include "rests.h"
 
-#define BAKED_MAGIC 0x33444c4bu
+#define BAKED_MAGIC 0x34444c4bu
 
 // A világ kicsinyített képe: mezője az elrendezés (plan.h) egy mezője, azaz 4,5 mező.
 enum { GLOBE_W = PLAN_WIDTH, GLOBE_D = PLAN_DEPTH };
@@ -27,15 +28,16 @@ static inline int globe_middle(int g) { return (g * 9 + 4) / 2; }
 typedef struct
 {
     uint32_t magic;
-    uint16_t node_count, camp_count;
+    uint16_t node_count, camp_count, rest_count, spare;
     uint16_t node_first[BLOCKS + 1], camp_first[BLOCKS + 1];
     uint8_t globe[GLOBE_D][GLOBE_W];
-    // Utána a Node és a Camp tömb.
+    // Utána a Node, a Camp és a Rest tömb.
 } Baked;
 
 const Baked *baked(void);
 const Node *baked_nodes(void);
 const Camp *baked_camps(void);
+const Rest *baked_rests(void);
 static inline uint8_t globe_at(int x, int z) // A világ mezőin, csak kültér
 {
     int a = globe_of(x), b = globe_of(z);

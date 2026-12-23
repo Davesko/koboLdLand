@@ -12,6 +12,7 @@
 #include "net_party.h"
 #include "paint.h"
 #include "panel.h"
+#include "rests.h"
 #include "pocket.h"
 #include "regions.h"
 #include "stable.h"
@@ -59,6 +60,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     book_mine = last.book;
     maps_mine = last.maps;
     ink_mine = last.ink;
+    rest_found = last.found[0] | 1; // A fővárosból mindig van járat
     paint_mine = last.paint;
     flock_mine = last.flock;
     den_mine = last.den;
@@ -120,6 +122,7 @@ static void snapshot(const Hero *h)
     now.book = book_mine;
     now.maps = maps_mine;
     now.ink = ink_mine;
+    now.found[0] = rest_found;
     now.paint = paint_mine;
     now.flock = flock_mine;
     now.den = den_mine;

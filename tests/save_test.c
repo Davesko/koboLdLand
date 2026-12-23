@@ -131,7 +131,7 @@ static uint32_t plain_crc(uint32_t crc, const uint8_t *p, int size)
 
 static void test_old_version(void)
 {
-    enum { HEAD = 16, OLD = sizeof(SaveHero) - 8 };
+    enum { HEAD = 16, OLD = sizeof(SaveHero) - 16 };
     static uint8_t file[HEAD + sizeof(SaveHero)];
     assert(save_open(folder));
     SaveHero h = kobold("Regi", CLASS_MAGE, 9);

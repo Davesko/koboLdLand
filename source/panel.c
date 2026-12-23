@@ -35,6 +35,7 @@
 #include "route.h"
 #include "stable.h"
 #include "tavern_ui.h"
+#include "wayhouse.h"
 #include "story.h"
 #include "town.h"
 #include "tree_panel.h"
@@ -1278,6 +1279,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";
         else if(task && party->hall.done<party->hall.need) text=task;
         else if(tavern_hint(hero)) text=tavern_hint(hero);
+        else if(wayhouse_hint(hero)) text=wayhouse_hint(hero);
         else if(den_hint(hero)) text=den_hint(hero);
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
         else if(happen_hint(hero,party)) text=happen_hint(hero,party);

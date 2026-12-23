@@ -47,6 +47,8 @@
 #include "route.h"
 #include "stable.h"
 #include "tavern_ui.h"
+#include "rests.h"
+#include "wayhouse.h"
 #include "signs.h"
 #include "sky.h"
 #include "world.h"
@@ -160,6 +162,7 @@ static void begin_play(void)
     for(int i=0;i<NET_MAX_PLAYERS;i++) positions[i]=(NetPosition){h->x>>8,h->z>>8};
 }
 
+static bool enemy_near(const Hero *h);
 // A párbeszéd elveszi a gombokat. Kétes esetben (csata) bezárul.
 static int talk(Hero *h,Input *input)
 {
@@ -212,6 +215,12 @@ static int talk(Hero *h,Input *input)
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && tavern_offer(h))
     {
         tavern_open();
+        input->pressed&=~KEY_A;
+        quiet=true;
+    }
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && !enemy_near(h) && !doors_here(h->x,h->z) && wayhouse_offer(h))
+    {
+        wayhouse_open(h);
         input->pressed&=~KEY_A;
         quiet=true;
     }
@@ -294,6 +303,7 @@ static void unlock(void)
 // Átlépés máshova: kapu, rév, társhoz vagy haza. Mezőben.
 static void jump(Hero *h,int x,int z)
 {
+    wayhouse_stop();
     ride_leave(h);
     h->x=x*FX_ONE+FX_ONE/2;
     h->z=z*FX_ONE+FX_ONE/2;
@@ -518,6 +528,26 @@ static void lay(int i)
     h->yaw=heroes[by].yaw+8192;
 }
 
+// Aki a vadonban egyedül esett el, a legközelebbi tűznél tér magához.
+static void wake_up(Hero *h,const HostPacket *v)
+{
+    static bool down;
+    const NetReward *r=&v->rewards[local];
+    if(!v->players[local].id || !r->progress.level) return;
+    if(!r->hp) { down=true; return; }
+    if(!down) return;
+    down=false;
+    if(r->hp<r->max_hp || indoor(h->z>>12)) return; // Felsegítették, vagy bent van
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
+        if(i!=local && mask&BIT(i) && fx_length(heroes[i].x-h->x,heroes[i].z-h->z)<FX(30)) return;
+    int at=rest_for(h->x>>12,h->z>>12);
+    if(at<0) return;
+    const Rest *rest=rest_at(at);
+    if(!story_may_enter(rest->x,rest->z)) return;
+    jump(h,rest->x,rest->z+2);
+    panel_notice("A legközelebbi tűznél tértél magadhoz");
+}
+
 static bool trial_held_here(const HostPacket *v) { return v->trial.captive==local+1; }
 
 static void update(Input input)
@@ -525,6 +555,8 @@ static void update(Input input)
     Hero *h=&heroes[local];
     const HostPacket *v=net_party();
     paint(h,&input);
+    wake_up(h,v);
+    if(rest_discover(h->x>>12,h->z>>12)) panel_notice("Új megálló a repülőjáraton!");
     if(v->players[local].id && !v->rewards[local].hp)
     {
         input=(Input){0};
@@ -657,7 +689,18 @@ static void update(Input input)
     }
     lock_target(h,&input);
     int32_t before_x=h->x,before_z=h->z;
-    int strike=hero_update(h,&input,&camera);
+    bool flight=wayhouse_flying();
+    int strike=flight?-1:hero_update(h,&input,&camera);
+    if(flight)
+    {
+        int stop=wayhouse_fly(h);
+        action=-1;
+        if(stop>=0)
+        {
+            jump(h,rest_at(stop)->x,rest_at(stop)->z+2);
+            panel_notice(settlements[rest_at(stop)->town].name);
+        }
+    }
     if(lug_work())
     {
         strike=-1;
@@ -682,13 +725,13 @@ static void update(Input input)
         world_push_out(&h->x,&h->z,FX(0.25));
     }
     // Úszva sem lehet megelőzni a történetet.
-    if(!story_may_enter(h->x>>12,h->z>>12) && story_may_enter(before_x>>12,before_z>>12))
+    if(!flight && !story_may_enter(h->x>>12,h->z>>12) && story_may_enter(before_x>>12,before_z>>12))
     {
         panel_locked(h->x>>12,h->z>>12,0);
         h->x=before_x;
         h->z=before_z;
     }
-    if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); den_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
+    if(!h->pose.roll && !h->aloft) { town_push_out(&h->x,&h->z); den_push_out(&h->x,&h->z); wayhouse_push_out(&h->x,&h->z); station_push(&h->x,&h->z); }
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
     if(action<0) action=strike;
     // Nyeregből nem lehet harcolni: a földön leszáll, a levegőben nem üt.
@@ -702,7 +745,7 @@ static void update(Input input)
     int aim_x=h->x>>8,aim_y=h->z>>8;
     spells_aim(panel_aim(h,&aim_x,&aim_y));
     net_aim(aim_x,aim_y);
-    world_stream(h->x,h->z,1);
+    world_stream(h->x,h->z,wayhouse_flying()?2:1);
     camera_update(&camera,h->x,h->y,h->z,title_camera()*(!!(input.held&KEY_L)-!!(input.held&KEY_R)));
     positions[local]=(NetPosition){h->x>>8,h->z>>8};
     net_pose(h->yaw,h->y>>6,h->pose.moving|(h->pose.charge>4?POSE_CHARGE:0)|(h->aloft?POSE_ALOFT:0)|(hall_gate_wish()?POSE_GROUP:0));
@@ -867,6 +910,7 @@ static void draw(void)
                 creature_draw(v,j,&camera,locked==j,frame);
         }
         town_draw(h->x,h->z,frame);
+        wayhouse_draw(h->x,h->z,frame);
         craft_draw_world(h->x,h->z,&v->craft,frame);
         craft_draw_corpses(h->x,h->z,v->corpses,frame);
         creature_ground(&v->boss,frame);

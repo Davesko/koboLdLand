@@ -46,6 +46,7 @@ enum
     CALLING, // arg: a kész lépés. A kasztot a gazda tudja, lásd calling.h
     MAP, // arg: egy kincses térkép szintje, arg2: a magja
     SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
+    REST, // arg: REST_, arg2: a járat célja. Lásd rests.h
     ACTION_END,
 };
 _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
