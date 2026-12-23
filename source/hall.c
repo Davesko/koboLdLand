@@ -86,11 +86,8 @@ void hall_begin(NetParty *p)
     p->hold = 0;
     if (hall < 0)
         return;
-    if (hall_present(p) < hall_players(hall))
-    {
-        h->goal = GOAL_WAIT;
+    if (!hall_present(p))
         return;
-    }
     h->goal = hall_goal(hall, p->view.wave);
     static const uint8_t need[] = { 0, 4, 12, HALL_POINTS, 5, 0 };
     h->need = need[h->goal];
@@ -135,11 +132,10 @@ static void step_runes(NetParty *p)
 bool hall_tick(NetParty *p)
 {
     HallView *h = &p->view.hall;
-    if (h->goal == GOAL_WAIT)
-        return false;
     if (h->done >= h->need)
         return true;
 
+    bool alone = hall_present(p) < 2;
     int held = 0; // Hány helyen áll valaki
     switch (h->goal)
     {
@@ -164,7 +160,9 @@ bool hall_tick(NetParty *p)
                 held |= standing(p, i, 0, 0, HOLD_R);
             break;
         case GOAL_PLATES:
-            h->taken = 0;
+            // Egyedül a kő égve marad, és a kettő közt kell futni.
+            if (!alone)
+                h->taken = 0;
             for (int k = 0; k < 2; k++)
             {
                 int x, z;
@@ -174,6 +172,12 @@ bool hall_tick(NetParty *p)
                         h->taken |= 1 << k;
             }
             held = h->taken == 3;
+            if (held && alone)
+            {
+                h->taken = 0;
+                h->done++;
+                held = 0;
+            }
             break;
     }
     if (held && ++p->hold >= COMBAT_FPS)
@@ -327,9 +331,8 @@ const char *hall_goal_text(const HallView *h)
             snprintf(text, sizeof(text), "Szedd össze %d/%d", h->done, h->need);
             return text;
         case GOAL_PLATES:
-            snprintf(text, sizeof(text), "Két kő, két kobold %d/%d", h->done, h->need);
+            snprintf(text, sizeof(text), "Mindkét kő égjen %d/%d", h->done, h->need);
             return text;
-        case GOAL_WAIT: return "Ide két kobold kell";
         default:        return NULL;
     }
 }

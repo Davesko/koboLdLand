@@ -51,6 +51,25 @@ is lecsendesedik. Nem számolt vele, hogy a világ is.
 Ami ettől jó: **igaza is van egy kicsit.** A végén nem az a kérdés, legyőzzük-e,
 hanem az, hogy ki mossa ki végre azt a kurva harmonikát.
 
+### A nyomozás, ahogy a játékban van
+
+A jelenetek: [dialogs.def](../content/dialogs.def), 30–46. A fő nyomok Bögre
+Mamánál vannak, mert minden új feladatért hozzá kell menni. A többi ráadás.
+
+| Leadott feladat | Mamánál | Máshol |
+| --- | --- | --- |
+| 4. Bányarém | Emlék: makulátlan csizma, csésze tea | |
+| 5. Fővámos | Valaki önként vámot fizetett, és nyugtát kért | Iktató Olga, Kifújt Etus |
+| 7. Vad zongora | Emlék: egy udvarias hang italra küldi az őröket | Lángos Atya |
+| 9. Csillagda | Tizenegy negyvenkettő. Ezt Vazul is tudta | Madame Puszedli |
+| 10. Dérkántor | Egy vendég megkérdezte, ez volt-e az utolsó szám | |
+| 11. Holdfaló | Emlék: a felmosós csendet kér a Lángtól | Csikkszedő Géza |
+| 13. Csikkgólemek | Emlék: Vazul az, és elhangzik a szó | Vazul bevallja |
+| 14. A Záróra | Vége: a számla nőtt | Vazul, Öreg Csikk, Tábortűz |
+
+**[JAVASLAT]** Vazult nem kell legyőzni. Kap egy szabadnapot, a szörny pedig a
+szó, amit kimondott: a Záróra.
+
 ## Hangnem
 
 **[ELDÖNTVE]** Nagyon durva, abszurd, felnőtteknek szóló humor, a Rick és Morty,
@@ -97,8 +116,8 @@ válasz csak ront rajta. Ezek az „Elkapott beszélgetések” a demóban.
   beszarik.
 - Egy szövegbuborék legfeljebb 90 karakter.
 
-**Szabály a csattanó miatt: Tiszta Vazul soha nem káromkodik.** A demo utolsó
-szava az első. Ha máshol is trágár, elveszik a nyom és a poén is.
+**Szabály a csattanó miatt: Tiszta Vazul soha nem káromkodik.** A főszál végén a
+legutolsó szava az első. Ha máshol is trágár, elveszik a nyom és a poén is.
 
 **Határok** (ettől még bármi lehet durva)
 
@@ -407,6 +426,6 @@ szól. Rendes harcnál marad a táj zenéje, csak a főellenségnek van csatazen
 ## Nyitott kérdések
 
 - Tetszik a csattanó, vagy legyen más a tettes?
-- Vazult a végén le kell győzni, vagy meg lehet egyezni vele?
+- Jó-e, hogy Vazullal a végén meg lehet egyezni? A játékban most így van.
 - Hol legyen a bordély, az elöljáróság és a trafik? Alsókortyban most csak a
   taverna járható be.
