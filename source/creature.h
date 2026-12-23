@@ -12,8 +12,8 @@ void creature_update(const HostPacket *view); // Simított helyek, képkockánk�
 void creature_place(int index, int32_t *x, int32_t *z); // Ahol most látszik
 void creature_spot(int index, int32_t *x, int32_t *z, int16_t *yaw);
 void creature_wake(int index, int kind, int32_t x, int32_t z, int16_t yaw); // Innen indul, ha most ébred
-// Alvó tábor lakója: mozdulatlan, előre elkészített alak.
-void creature_still(int kind, bool elite, int32_t x, int32_t z, int16_t yaw);
+// Alvó tábor lakója, messziről előre elkészített alakkal.
+void creature_still(int kind, bool elite, int32_t x, int32_t z, int16_t yaw, int frame);
 int32_t creature_height(int kind);
 void creature_part(int x, int y, int z, int w, int h, int d, int top, unsigned short color); // Egy doboz, a rajta lévő hatás színével
 // index: a mobs tömb eleme, target: be van célozva.

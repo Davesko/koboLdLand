@@ -724,32 +724,44 @@ static bool floating(int kind)
            || base == MOB_FROST;
 }
 
-void creature_still(int kind, bool elite, int32_t x, int32_t z, int16_t yaw)
+// Messziről előre elkészített alakok: távolodva egyre kevesebb apró részlettel, a
+// lépés négy mozdulatával. Hamis, ha élőben kell megrajzolni.
+#define POSES 4
+#define READY FX(9)
+static bool ready_shape(int kind, int32_t x, int32_t z, int frame)
 {
-    // Fajtánként három lista: közel minden részlete, messzebb egyre kevesebb.
-    static const uint8_t least[3] = { 0, 4, 7 };
-    static GfxList looks[256][3];
+    static const uint8_t least[3] = { 2, 4, 7 };
+    static GfxList looks[256][3][POSES];
     int32_t away = fx_length(x - gfx_origin[0], z - gfx_origin[2]);
-    int step = away < FX(12) ? 0 : away < FX(20) ? 1 : 2;
-    GfxList *list = &looks[kind & 255][step];
-    if (list_works() && (!list_ready(list) || list->light != gfx_light()))
+    if (away < READY || !list_works())
+        return false;
+    int step = away < FX(14) ? 0 : away < FX(20) ? 1 : 2, pose = step < 2 ? frame >> 4 & (POSES - 1) : 0;
+    GfxList *list = &looks[kind & 255][step][pose];
+    if (!list_ready(list) || list->light != gfx_light())
     {
         gfx_smallest(least[step]);
         list_begin();
-        resident_draw(kind, false, 0);
+        resident_draw(kind, false, pose << 4);
         list_end(list);
         gfx_detail_all();
     }
+    if (!list_ready(list))
+        return false;
+    list_draw(list);
+    return true;
+}
+
+void creature_still(int kind, bool elite, int32_t x, int32_t z, int16_t yaw, int frame)
+{
     glPolyFmt(SOLID);
     glPushMatrix();
     gfx_translate(x, world_height(x, z) + (floating(kind) ? FX(0.4) : 0), z);
     glRotateYi(yaw);
     if (elite)
         glScalef32(ELITE_SIZE, ELITE_SIZE, ELITE_SIZE);
-    if (list_ready(list))
-        list_draw(list);
-    else
-        resident_draw(kind, false, 0);
+    tinted = 0;
+    if (!ready_shape(kind, x, z, frame))
+        resident_draw(kind, false, frame);
     glPopMatrix(1);
 }
 
@@ -781,13 +793,6 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     {
         x -= sinLerp(spots[index].yaw) * flash / 40;
         z -= cosLerp(spots[index].yaw) * flash / 40;
-    }
-    // Messziről a nyugodt szörny is ugyanaz a kész alak, mint alva: a lépte onnan nem látszik.
-    if (!boss && !lord && !flash && !target && !m->warning && !m->state && m->hp == m->max_hp
-        && view->live.tame.slot != index + 1 && fx_beyond(x - gfx_origin[0], z - gfx_origin[2], FX(14)))
-    {
-        creature_still(m->kind, mob_elite(m), x, z, spots[index].yaw);
-        return;
     }
     int32_t y = world_height(x, z);
     if (floating(m->kind))
@@ -833,7 +838,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         brute(b, frame);
     else if (lord)
         hall_boss_shape(m, frame);
-    else
+    else if (tinted || m->warning || m->state & MOB_STUNNED || !ready_shape(m->kind, x, z, frame + index * 19))
         resident_draw(m->kind, m->warning, m->state & MOB_STUNNED ? index * 19 : frame + index * 19);
     glPopMatrix(1);
     gfx_detail_all();

@@ -219,6 +219,6 @@ void herds_draw(int frame)
             || risen(s->camp))
             continue;
         int sway = sinLerp((frame * 40 + i * 5003) & 32767) / 3; // Nézelődik
-        creature_still(s->kind, s->elite, s->x, s->z, s->yaw + sway);
+        creature_still(s->kind, s->elite, s->x, s->z, s->yaw + sway, frame + i * 19);
     }
 }
