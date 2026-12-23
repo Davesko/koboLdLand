@@ -68,7 +68,7 @@ int hall_present(const NetParty *p)
 
 static int center_x(const NetParty *p)
 {
-    return inner_x(p->spawn_x / 16, HALL_Z) * 16;
+    return inner_x(p->spawn_x / 16) * 16;
 }
 
 static bool standing(const NetParty *p, int i, int x, int z, int radius)

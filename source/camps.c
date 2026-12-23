@@ -42,7 +42,8 @@ static bool good_place(int x, int z)
 {
     int32_t start_x, start_z;
     world_start(&start_x, &start_z);
-    if (x < 5 || x >= REGION_WIDTH - 5 || z < 5 || z >= OUTDOOR_DEPTH - 5
+    Area area = area_at(x, z);
+    if (x < area.x + 5 || x >= area.x + area.w - 5 || z < area.z + 5 || z >= area.z + area.h - 5
         || sanctuary(habitat(x, z)))
         return false;
     // A kezdőhely és az átjárók környéke szabad marad.
@@ -60,7 +61,7 @@ static bool good_place(int x, int z)
 static void find_places(void)
 {
     // Kis helyek, amiket a rács kihagyna, de küldetés vezet oda.
-    static const uint8_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { 220, ROOM_Z } };
+    static const int16_t fixed[][2] = { { 11, 99 }, { 27, 147 }, { IN_ROOM(MINE, 7, 8) } };
     count = 0;
     for (int i = 0; i < 3; i++)
         camps[count++] = (Camp){ fixed[i][0], fixed[i][1], habitat(fixed[i][0], fixed[i][1]) };
@@ -354,13 +355,19 @@ static void patrol(NetParty *p, int j)
     }
 }
 
+static bool quick(int kind)
+{
+    return kind == MOB_LYNX || kind == MOB_WOLF || kind == MOB_GOOSE || kind == MOB_SHADE;
+}
+
 int mob_reach(int kind)
 {
     switch (kind)
     {
         case MOB_EMBER: case MOB_SPORE: return 68;
-        case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: return 36;
-        default: return boss_kind(kind) ? 55 : 27;
+        case MOB_WISP: case MOB_FROST: return 60;
+        default: if (giant_kind(kind)) return 36;
+            return boss_kind(kind) ? 55 : 27;
     }
 }
 
@@ -374,7 +381,7 @@ static void land(NetParty *p, int j)
         return;
     }
     // A nagyok körbe csapnak, a többi csak a célpontját üti.
-    bool sweep = m->kind == MOB_LAVA_GIANT || m->kind == MOB_WARDEN_ICE;
+    bool sweep = giant_kind(m->kind);
     int range = mob_reach(m->kind);
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
@@ -405,7 +412,7 @@ static void hunt(NetParty *p, int j)
         if (--m->warning == 0)
         {
             land(p, j);
-            p->swing[j] = m->kind == MOB_LYNX || m->kind == MOB_WOLF || m->kind == MOB_GOOSE ? 45 : 70;
+            p->swing[j] = quick(m->kind) ? 45 : 70;
         }
         return;
     }
@@ -445,8 +452,7 @@ static void hunt(NetParty *p, int j)
         return;
     }
     // A vadak gyorsak, a nagyok lassúak. A lassított minden második lépést kihagyja.
-    int pace = m->kind == MOB_WOLF || m->kind == MOB_LYNX || m->kind == MOB_GOOSE ? 1
-               : m->kind == MOB_LAVA_GIANT || m->kind == MOB_WARDEN_ICE ? 3 : 2;
+    int pace = quick(m->kind) ? 1 : giant_kind(m->kind) ? 3 : 2;
     if (fighter_speed_pct(enemy) < 100)
         pace *= 2;
     if ((v->sequence + j) % pace == 0)

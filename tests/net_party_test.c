@@ -298,12 +298,28 @@ int main(void)
         assert(world_stream(x,z,25)==0);
         world_push_out(&x,&z,FX(0.25));
         assert(near_gate(x>>12,z>>12)==&gates[i^1]);
-        assert(world_ground(x>>12,z>>12)!=GROUND_WATER);
+        GroundId ground=world_ground(x>>12,z>>12);
+        assert(ground!=GROUND_WATER && ground!=GROUND_LAVA);
+        assert(fx_length(x-gate->tx*FX_ONE-FX_ONE/2,z-gate->tz*FX_ONE-FX_ONE/2)<FX(1.2));
     }
     assert(resident(habitat(108,44),0)==MOB_REEF_CRAB);
     assert(resident(habitat(172,44),2)==MOB_LAVA_GIANT);
     assert(resident(habitat(260,44),2)==MOB_WARDEN_ICE);
-    assert(sanctuary(habitat(148,43)) && sanctuary(habitat(28,ROOM_SPOT)));
+    assert(sanctuary(habitat(148,43)) && sanctuary(habitat(TAVERN_X,TAVERN_Z)));
+    assert(resident(habitat(58,203),0)==MOB_SHADE && resident(habitat(166,203),0)==MOB_MAGMA);
+    assert(resident(habitat(362,72),2)==MOB_WILD_PIANO && resident(habitat(362,233),1)==MOB_STUB);
+    for(int i=0;i<settlement_count;i++)
+        assert(sanctuary(habitat(settlements[i].x+settlements[i].w/2-1,settlements[i].z+settlements[i].h/2-1)));
+    // A világok közt nincs gyalogút, és a szobák fala is megállít.
+    for(int k=0;k<ROOM_COUNT;k++) {
+        Area a=area_at(32*k+1,ROOM_TOP+1);
+        int32_t x=(a.x+a.w+3)*FX_ONE,z=(a.z+a.h/2)*FX_ONE;
+        world_push_out(&x,&z,FX(0.25));
+        assert(x<(a.x+a.w)*FX_ONE);
+    }
+    int32_t edge_x=FX(310),edge_z=FX(80);
+    world_push_out(&edge_x,&edge_z,FX(0.25));
+    assert(edge_x>REALM_X*FX_ONE);
     for(int z=0;z<OUTDOOR_DEPTH;z+=8)
         for(int x=0;x<REGION_WIDTH;x+=8)
         {
@@ -461,15 +477,32 @@ int main(void)
         }
         assert(pulses>3 && party.enemy[m].hp<hp);
     }
-    int tx=156,tz=ROOM_SPOT;
+    int tx=OBSERVATORY_X,tz=OBSERVATORY_Z-1;
     waypoint(52,44,&tx,&tz);
     assert(tx==94 && tz==44);
-    tx=156; tz=ROOM_SPOT;
+    tx=OBSERVATORY_X; tz=OBSERVATORY_Z-1;
     waypoint(134,44,&tx,&tz);
     assert(tx==198 && tz==44);
-    tx=156; tz=ROOM_SPOT;
+    tx=OBSERVATORY_X; tz=OBSERVATORY_Z-1;
     waypoint(230,44,&tx,&tz);
     assert(tx==244 && tz==43);
+    // Túlfüstbe a közeli portál visz, onnan haza az, amelyik közelebb ér ki.
+    tx=348; tz=82;
+    waypoint(68,48,&tx,&tz);
+    assert(tx==44 && tz==85);
+    tx=50; tz=236;
+    waypoint(360,72,&tx,&tz);
+    assert(tx==451 && tz==34);
+    tx=348; tz=242;
+    waypoint(68,48,&tx,&tz);
+    assert(tx==94 && tz==44);
+    HostPacket team={0};
+    team.players[0].id=team.players[2].id=1;
+    team.rewards[1].journal.stage[LINE_MAIN]=9; // Nincs ott, nem számít
+    team.rewards[2].journal.stage[LINE_MAIN]=5;
+    assert(party_story(&team)==5);
+    assert(story_need(68,48)==0 && story_need(148,43)==4 && story_need(244,43)==8);
+    assert(story_need(OBSERVATORY_X,OBSERVATORY_Z)==8 && story_need(TAVERN_X,TAVERN_Z)==0);
     // Végigvisz minden csarnokot: feladat, őrség, főellenség, jutalom.
     for(int d=0;d<HALL_COUNT;d++) {
         static const int top[]={18,23,28,21,25,30,20,24,50};
@@ -543,7 +576,7 @@ int main(void)
         int cls=CLASS_WARRIOR+w-ITEM_SPEAR;
         int range=w==ITEM_SPEAR?40:w==ITEM_HAMMER?20:70;
         party_init(&party,77+w);
-        solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=220*16,.y=ROOM_SPOT*16};
+        solo[0]=(PlayerPacket){.id=1,.class_id=cls,.zone=2,.weapon=w,.x=(ROOM_MINE*32+7)*16,.y=(ROOM_TOP+9)*16};
         for(int t=0;t<20;t++) party_tick(&party,solo);
         int e=0; // A Harmadik Műszak csapata
         while(party.camps.active[e]!=2) e++;

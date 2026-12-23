@@ -116,14 +116,12 @@ static void test_places(void)
                 met = true;
         }
         CHECK(met || !npc->name[0], npc->name);
-        if (npc->talk[0][0])
-            continue;
-
         // Akinek csak jelenete van, a történet végén se némuljon el.
         CHECK(town_here(npc), npc->name);
-        CHECK(!near_gate(npc->x, npc->z), npc->name);
-        if (npc->shape == LOOK_NONE)
+        // Titok lehet hordóban is, de a lakó szabad helyen áll.
+        if (npc->shape == LOOK_NONE || npc->shape == LOOK_HARMONICA)
             continue;
+        CHECK(npc->talk[0][0] || !near_gate(npc->x, npc->z), npc->name);
         int32_t x = npc->x * FX_ONE + FX_ONE / 2, z = npc->z * FX_ONE + FX_ONE / 2, px = x, pz = z;
         world_stream(x, z, 25);
         world_push_out(&px, &pz, FX(0.25));
@@ -196,7 +194,7 @@ static void test_flow(void)
     CHECK(!town_here(bodog), "Bódog még a bányában van");
     packet.rewards[0].journal.stage[LINE_MAIN] = 4;
     CHECK(town_here(bodog), "Bódog kiszabadult");
-    town_draw(28 * FX_ONE, 212 * FX_ONE, 0);
+    town_draw(TAVERN_X * FX_ONE, (TAVERN_Z - 2) * FX_ONE, 0);
 }
 
 int main(void)

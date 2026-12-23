@@ -148,6 +148,8 @@ typedef struct NetParty {
 
 int bond_level(int bond);
 bool boss_kind(int kind); // Egy csarnok ura
+bool giant_kind(int kind); // Nagy testű: lassú, körbe csap
+int party_story(const HostPacket *v); // A legelőrébb járó játékos főszála nyitja a világot
 bool party_newer(uint16_t next, uint16_t old);
 void party_init(NetParty *party, uint32_t seed);
 void party_tick(NetParty *party, const PlayerPacket inputs[NET_MAX_PLAYERS]);

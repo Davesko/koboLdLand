@@ -119,6 +119,29 @@ static void emit_from_props(int32_t x, int32_t z, int frame)
                 if (turn % 14 == 0)
                     smoke(px, FX(0.9), pz, RGB15(21, 26, 21), 900);
             }
+            else if (prop == PROP_VENT && turn % 5 == 0)
+            {
+                // Időnként kitör.
+                bool burst = (turn & 255) < 50;
+                spawn((Particle){ px + spread(400), FX(0.8), pz + spread(400), spread(20), burst ? 130 : 45,
+                                  spread(20), burst ? 1500 : 800, 6, 40, 0, burst ? FLAME : SMOKE,
+                                  burst ? WHITE : RGB15(20, 17, 17) });
+            }
+            else if (prop == PROP_HEARTH && turn % 9 == 0)
+                spawn((Particle){ px + spread(900), FX(0.35), pz + FX(0.3), 0, 40, 6, 900, -28, 26, 0, FLAME, WHITE });
+            else if (prop == PROP_LAVAFALL && turn % 7 == 0)
+                spawn((Particle){ px + spread(1800), FX(0.3), pz + FX(0.4), spread(30), 90, 20, 240, -2, 40, 0,
+                                  SPARK, RGB15(31, 17, 4) });
+            else if (prop == PROP_BUTT && turn % 40 == 0)
+                smoke(px, world_height(px, pz) + FX(2.8), pz, RGB15(23, 22, 22), 700);
+            else if (prop == PROP_CATHEDRAL && turn % 18 == 0)
+                smoke(px + (frame & 16 ? FX(3.3) : -FX(3.3)), FX(8.5), pz + FX(2.8), RGB15(24, 22, 22), 1400);
+            else if (prop == PROP_TALL_HOUSE && turn % 32 == 0)
+                smoke(px + FX(0.7), FX(4), pz - FX(0.3), RGB15(22, 24, 25), 700);
+            else if ((prop == PROP_SMOKE_GATE || prop == PROP_EMBER_GATE) && turn % 6 == 0)
+                spawn((Particle){ px + spread(4000), world_height(px, pz) + FX(1.6) + spread(4000), pz, 0, 25, 30,
+                                  260, -3, 60, 0, SPARK,
+                                  prop == PROP_EMBER_GATE ? RGB15(31, 16, 4) : RGB15(22, 15, 31) });
             else if (prop == PROP_HOUSE && turn % 24 == 0)
                 smoke(px + FX(0.62), FX(2.4), pz - FX(0.37), RGB15(22, 24, 25), 700);
             else if (prop == PROP_BIG_MUSHROOM && turn % 40 == 0)
@@ -131,14 +154,31 @@ static void emit_from_props(int32_t x, int32_t z, int frame)
 
 void effects_update(int32_t x, int32_t z, int frame)
 {
-    if(!indoor(z>>12) && frame%5==0 && x>=FX(128))
+    int at=mood(x>>12,z>>12);
+    if(frame%5==0 && at!=MOOD_CLEAR && at<MOOD_ROOM)
     {
         int px=x+spread(FX(5)),pz=z+spread(FX(5));
         int y=world_height(px,pz);
-        if(x>=FX(224))
-            spawn((Particle){px,y+FX(3.2),pz,31,-121,17,185,0,96,0,SPARK,RGB15(25,29,31)});
-        else if(x<FX(200))
-            spawn((Particle){px,y+240,pz,19,78,15,205,-1,96,0,SPARK,RGB15(31,13,3)});
+        switch(at)
+        {
+            case MOOD_ICE: case MOOD_BLACK: // Hó
+                spawn((Particle){px,y+FX(3.2),pz,31,-121,17,185,0,96,0,SPARK,RGB15(25,29,31)});
+                break;
+            case MOOD_NIGHT: // Szentjánosbogár
+                spawn((Particle){px,y+FX(0.8)+spread(FX(0.5)),pz,spread(30),spread(12),spread(30),190,0,90,0,
+                                 SPARK,RGB15(20,31,9)});
+                break;
+            case MOOD_SMOKE: // Felfelé szálló, elfelejtett füst
+                if(frame%15==0) smoke(px,y+200,pz,RGB15(24,19,29),900);
+                else spawn((Particle){px,y+FX(0.4),pz,0,40,0,170,0,110,0,SPARK,RGB15(25,17,31)});
+                break;
+            case MOOD_ASHTRAY: // Hulló hamu
+                if(frame%10) spawn((Particle){px,y+FX(3.2),pz,18,-70,9,210,0,130,0,SPARK,RGB15(17,15,15)});
+                // fallthrough
+            default: // Szikra
+                spawn((Particle){px,y+240,pz,19,78,15,205,-1,96,0,SPARK,RGB15(31,13,3)});
+                break;
+        }
     }
     // Két képkockánként elég átnézni a környéket.
     if (frame % 2 == 0)

@@ -43,15 +43,6 @@ static const Place places[] = {
 };
 #define PLACE_COUNT ((int)(sizeof(places) / sizeof(places[0])))
 
-static const Place *place_at(int x, int z)
-{
-    for (int i = 0; i < PLACE_COUNT; i++)
-        if ((unsigned)(x - places[i].x) < (unsigned)places[i].w
-            && (unsigned)(z - places[i].z) < (unsigned)places[i].h)
-            return &places[i];
-    return NULL;
-}
-
 static const char *const map_rows[] = {
 #define WORLD_ROW(row) row,
 #include "world.def"
@@ -60,6 +51,17 @@ static const char *const map_rows[] = {
 
 #define PIECE_COUNT ((int)(sizeof(pieces) / sizeof(pieces[0])))
 #define MAP_ROWS    ((int)(sizeof(map_rows) / sizeof(map_rows[0])))
+
+// Darabonként a rajta fekvő hely sorszáma + 1. A helyek széle 8-cal osztható.
+static uint8_t place_grid[WORLD_END / CHUNK_CELLS][REGION_WIDTH / CHUNK_CELLS];
+
+static const Place *place_at(int x, int z)
+{
+    if ((unsigned)x >= REGION_WIDTH || (unsigned)z >= WORLD_END)
+        return NULL;
+    int i = place_grid[z / CHUNK_CELLS][x / CHUNK_CELLS];
+    return i ? &places[i - 1] : NULL;
+}
 
 // A betöltött darabok gyűrűje. 5x5 kell belőle, a maradék tartalék.
 #define CACHE_SIZE 8
@@ -127,57 +129,48 @@ GroundId world_ground(int x, int z)
     const Piece *piece;
     switch (letter_at(x, z, &piece))
     {
-        case 'Q': case 'Z': case 'G': case 'I': case 'N': case 'J':
+        case 'Q': case 'Z': case 'G': case 'I': case 'N': case 'J': case 'a': case 'k':
+        case 'f': case 'n': case 'x': case '%': case 'z': case 't': case 'e':
             return on_path(x, z) ? GROUND_PATH : piece->ground;
-        case 'p':
-        case 'F':
+        case 'p': case 'F': case 'g':
             return GROUND_PATH;
-        case 'w':
+        case 'w': case 's':
             return GROUND_WATER;
         case 'b':
             return GROUND_BRIDGE;
-        case 'L':
+        case 'L': case 'l':
             return GROUND_LAVA;
         default:
             return piece->ground;
     }
 }
 
+// A pieces.def és a places.def betűi. Ami nincs itt, az csak talaj.
+static const uint8_t prop_of[128] = {
+    ['T'] = PROP_TREE, ['m'] = PROP_MUSHROOM, ['M'] = PROP_BIG_MUSHROOM, ['R'] = PROP_ROCK,
+    ['H'] = PROP_HOUSE, ['K'] = PROP_TENT, ['F'] = PROP_CAMPFIRE, ['D'] = PROP_DUMMY,
+    ['E'] = PROP_MINE, ['O'] = PROP_BEACON, ['U'] = PROP_TABLE, ['S'] = PROP_SHELF,
+    ['B'] = PROP_HALL, ['X'] = PROP_BOAT, ['V'] = PROP_TOWER, ['W'] = PROP_WALL,
+    ['Q'] = PROP_LAMP, ['Z'] = PROP_STALL, ['G'] = PROP_WELL, ['I'] = PROP_PILLAR,
+    ['N'] = PROP_BOARD, ['J'] = PROP_BARREL, ['C'] = PROP_CROP, ['Y'] = PROP_FENCE,
+    ['A'] = PROP_GRAVE, ['*'] = PROP_CRYSTAL, ['P'] = PROP_PRIVY, ['&'] = PROP_PIANO,
+    ['n'] = PROP_SOLID, ['c'] = PROP_CATHEDRAL, ['g'] = PROP_ARCH, ['k'] = PROP_STATUE,
+    ['f'] = PROP_FOUNTAIN, ['h'] = PROP_TALL_HOUSE, ['q'] = PROP_BARREL_HOUSE,
+    ['o'] = PROP_BOOT_HOUSE, ['a'] = PROP_AQUEDUCT, ['s'] = PROP_SHIP, ['i'] = PROP_WINDMILL,
+    ['j'] = PROP_CRANE, ['t'] = PROP_DEAD_TREE, ['e'] = PROP_EYE_FLOWER, ['r'] = PROP_RIBS,
+    ['y'] = PROP_SPIRE, ['v'] = PROP_VENT, ['l'] = PROP_LAVAFALL, ['z'] = PROP_BUTT,
+    ['d'] = PROP_DRIFT, ['x'] = PROP_SMOKE_GATE, ['%'] = PROP_EMBER_GATE,
+    ['='] = PROP_BAR, ['#'] = PROP_BOOKS, ['!'] = PROP_HEARTH, ['^'] = PROP_CHANDELIER,
+    ['@'] = PROP_ALTAR, ['_'] = PROP_PEW, ['|'] = PROP_COLUMN, ['?'] = PROP_ROULETTE,
+    ['$'] = PROP_SLOTS, ['~'] = PROP_CURTAIN, [','] = PROP_STOOL, [';'] = PROP_PLANT,
+    ['+'] = PROP_ANVIL, ['>'] = PROP_TELESCOPE, ['<'] = PROP_CART, ['/'] = PROP_BED,
+    [':'] = PROP_RUG, ['('] = PROP_TUB,
+};
+
 PropId world_prop(int x, int z)
 {
     const Piece *piece;
-    switch (letter_at(x, z, &piece))
-    {
-        case 'T': return PROP_TREE;
-        case 'm': return PROP_MUSHROOM;
-        case 'M': return PROP_BIG_MUSHROOM;
-        case 'R': return PROP_ROCK;
-        case 'H': return PROP_HOUSE;
-        case 'K': return PROP_TENT;
-        case 'F': return PROP_CAMPFIRE;
-        case 'D': return PROP_DUMMY;
-        case 'E': return PROP_MINE;
-        case 'O': return PROP_BEACON;
-        case 'U': return PROP_TABLE;
-        case 'S': return PROP_SHELF;
-        case 'B': return PROP_HALL;
-        case 'X': return PROP_BOAT;
-        case 'V': return PROP_TOWER;
-        case 'W': return PROP_WALL;
-        case 'Q': return PROP_LAMP;
-        case 'Z': return PROP_STALL;
-        case 'G': return PROP_WELL;
-        case 'I': return PROP_PILLAR;
-        case 'N': return PROP_BOARD;
-        case 'J': return PROP_BARREL;
-        case 'C': return PROP_CROP;
-        case 'Y': return PROP_FENCE;
-        case 'A': return PROP_GRAVE;
-        case '*': return PROP_CRYSTAL;
-        case 'P': return PROP_PRIVY;
-        case '&': return PROP_PIANO;
-        default:  return PROP_NONE;
-    }
+    return prop_of[letter_at(x, z, &piece) & 127];
 }
 
 const char *world_place_name(int x, int z)
@@ -283,13 +276,17 @@ void world_init(void)
     for (int i = 0; i < PIECE_COUNT; i++)
         by_letter[pieces[i].letter & 127] = &pieces[i];
     map_columns = (int)strlen(map_rows[0]);
+    for (int i = 0; i < PLACE_COUNT; i++)
+        for (int z = places[i].z; z < places[i].z + places[i].h; z += CHUNK_CELLS)
+            for (int x = places[i].x; x < places[i].x + places[i].w; x += CHUNK_CELLS)
+                place_grid[z / CHUNK_CELLS][x / CHUNK_CELLS] = i + 1;
     memset(coast,0,sizeof(coast));
     for(int z=0;z<OUTDOOR_DEPTH;z++)
         for(int x=0;x<REGION_WIDTH;x++)
         {
             int a=x/8,b=z/8;
             char c=piece_at(a,b)->letter;
-            if(!strchr("nsfrdagh.ceomxSOQKMFWXYZN",c)) continue;
+            if(!strchr("nsfrdagh.ceomxSOQKMFWXYZN1267893#$&*=<",c)) continue;
             int edge=1+(hash(x/3,z/3)%3);
             int dx=x%8, dz=z%8;
             if((dx<edge && piece_at(a-1,b)->letter=='l') ||
@@ -362,37 +359,37 @@ int32_t world_height(int32_t x, int32_t z)
     return north + fx_mul(south - north, tz);
 }
 
-static int32_t prop_radius(PropId prop)
+static const int16_t radii[PROP_COUNT] = {
+    [PROP_TREE] = FX(0.25), [PROP_BIG_MUSHROOM] = FX(0.35), [PROP_ROCK] = FX(0.5),
+    [PROP_HOUSE] = FX(1.4), [PROP_TENT] = FX(0.8), [PROP_CAMPFIRE] = FX(0.35),
+    [PROP_DUMMY] = FX(0.3), [PROP_MINE] = FX(1.3), [PROP_BEACON] = FX(0.35),
+    [PROP_TABLE] = FX(0.58), [PROP_SHELF] = FX(0.48), [PROP_HALL] = FX(2.1),
+    [PROP_BOAT] = FX(1.4), [PROP_TOWER] = FX(0.75), [PROP_WALL] = FX(0.5),
+    [PROP_LAMP] = FX(0.12), [PROP_STALL] = FX(0.6), [PROP_WELL] = FX(0.55),
+    [PROP_PILLAR] = FX(0.6), [PROP_BOARD] = FX(0.4), [PROP_BARREL] = FX(0.3),
+    [PROP_FENCE] = FX(0.4), [PROP_GRAVE] = FX(0.3), [PROP_CRYSTAL] = FX(0.35),
+    [PROP_PRIVY] = FX(0.5), [PROP_PIANO] = FX(0.6),
+    [PROP_SOLID] = FX(0.6), [PROP_CATHEDRAL] = FX(2.2), [PROP_STATUE] = FX(0.9),
+    [PROP_FOUNTAIN] = FX(1.3), [PROP_TALL_HOUSE] = FX(1.4), [PROP_BARREL_HOUSE] = FX(1.3),
+    [PROP_BOOT_HOUSE] = FX(1.3), [PROP_AQUEDUCT] = FX(0.4), [PROP_SHIP] = FX(1.7),
+    [PROP_WINDMILL] = FX(0.9), [PROP_CRANE] = FX(0.6), [PROP_DEAD_TREE] = FX(0.25),
+    [PROP_RIBS] = FX(0.3), [PROP_SPIRE] = FX(0.55), [PROP_VENT] = FX(0.45),
+    [PROP_LAVAFALL] = FX(0.6), [PROP_BUTT] = FX(0.5), [PROP_SMOKE_GATE] = FX(0.4),
+    [PROP_EMBER_GATE] = FX(0.4), [PROP_BAR] = FX(0.5), [PROP_BOOKS] = FX(0.5),
+    [PROP_HEARTH] = FX(0.7), [PROP_ALTAR] = FX(0.9), [PROP_PEW] = FX(0.4),
+    [PROP_COLUMN] = FX(0.4), [PROP_ROULETTE] = FX(0.8), [PROP_SLOTS] = FX(0.45),
+    [PROP_CURTAIN] = FX(0.4), [PROP_STOOL] = FX(0.2), [PROP_PLANT] = FX(0.3),
+    [PROP_ANVIL] = FX(0.45), [PROP_TELESCOPE] = FX(1.0), [PROP_CART] = FX(0.55),
+    [PROP_BED] = FX(0.6), [PROP_TUB] = FX(0.7),
+};
+
+int world_prop_half(PropId prop)
 {
     switch (prop)
     {
-        case PROP_TREE:         return FX(0.25);
-        case PROP_BIG_MUSHROOM: return FX(0.35);
-        case PROP_ROCK:         return FX(0.5);
-        case PROP_HOUSE:        return FX(1.4);
-        case PROP_TENT:         return FX(0.8);
-        case PROP_CAMPFIRE:     return FX(0.35);
-        case PROP_DUMMY:        return FX(0.3);
-        case PROP_MINE:         return FX(1.3);
-        case PROP_BEACON:       return FX(0.35);
-        case PROP_TABLE:        return FX(0.58);
-        case PROP_SHELF:        return FX(0.48);
-        case PROP_HALL:         return FX(2.1);
-        case PROP_BOAT:         return FX(1.4);
-        case PROP_TOWER:        return FX(0.75);
-        case PROP_WALL:         return FX(0.5);
-        case PROP_LAMP:         return FX(0.12);
-        case PROP_STALL:        return FX(0.6);
-        case PROP_WELL:         return FX(0.55);
-        case PROP_PILLAR:       return FX(0.6);
-        case PROP_BOARD:        return FX(0.4);
-        case PROP_BARREL:       return FX(0.3);
-        case PROP_FENCE:        return FX(0.4);
-        case PROP_GRAVE:        return FX(0.3);
-        case PROP_CRYSTAL:      return FX(0.35);
-        case PROP_PRIVY:        return FX(0.5);
-        case PROP_PIANO:        return FX(0.6);
-        default:                return 0;
+        case PROP_CATHEDRAL: return 4;
+        case PROP_HALL: return 2;
+        default: return radii[prop] >= FX(1.2) ? 1 : 0;
     }
 }
 
@@ -403,7 +400,7 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
     {
         for (int cx = cell_x - 2; cx <= cell_x + 2; cx++)
         {
-            int32_t limit = prop_radius(world_prop(cx, cz));
+            int32_t limit = radii[world_prop(cx, cz)];
             if (limit == 0)
                 continue;
             limit += radius;
@@ -422,15 +419,11 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
             *z += dz * (limit - distance) / distance;
         }
     }
-    *x = fx_clamp(*x, FX_ONE, (world_width() - 1) * FX_ONE);
-    if(indoor(*z>>12))
-    {
-        int cx=inner_x(*x>>12,*z>>12)*FX_ONE,cz=inner_z(*z>>12)*FX_ONE;
-        int half=in_hall(*z>>12)?FX(11.35):FX(3.35);
-        *x=fx_clamp(*x,cx-half,cx+half);
-        *z=fx_clamp(*z,cz-half,cz+half);
-    }
-    else *z=fx_clamp(*z,FX_ONE,FX(OUTDOOR_DEPTH-1));
+    // Se falon, se a másik világba nem lehet átsétálni.
+    Area area = area_at(*x >> 12, *z >> 12);
+    int32_t edge = indoor(*z >> 12) ? FX(0.65) : FX_ONE;
+    *x = fx_clamp(*x, area.x * FX_ONE + edge, (area.x + area.w) * FX_ONE - edge);
+    *z = fx_clamp(*z, area.z * FX_ONE + edge, (area.z + area.h) * FX_ONE - edge);
 }
 
 bool world_find_target(int32_t x, int32_t z, int32_t range, int32_t *tx, int32_t *tz)
