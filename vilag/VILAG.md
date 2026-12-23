@@ -156,7 +156,7 @@ fajtájuk van, és mindegyik biztos benne, hogy a másik kettő bűzlik:
 | **Fagyperem** (33–50) | Az idő telik, csak a Nagy Buli nem ér véget | Mindenki ugyanazt a táncot járja, és könyörögnek, hogy hagyja abba a zenekar |
 
 A világ folyamatos, a kontinensek közt **révek** járnak. A jelenlegi próbában mindhárom
-bejárható 10. szinten. A szintek a végleges játékra szólnak.
+bejárható szinttől függetlenül. A szintek a végleges játékra szólnak.
 
 ### Koboldtábor, ahol a játék indul
 

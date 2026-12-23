@@ -19,8 +19,6 @@
 #define CHARGE_MAX (HOLD_FRAMES + PERFECT_FRAMES + 1)
 #define BODY       FX(0.25)
 
-#define START_LEVEL 10 // Próbaérték, hogy mind a négy képesség nyitva legyen
-
 void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, KoboldLook look)
 {
     memset(hero, 0, sizeof(*hero));
@@ -30,20 +28,7 @@ void hero_init(Hero *hero, int32_t x, int32_t z, int16_t yaw, int class_id, Kobo
     hero->yaw = yaw;
     hero->look = look;
     hero->progress.class_id = class_id;
-    hero->potions = 5;
     hero->bag_size = BAG_SIZE;
-}
-
-static int next_usable(const Hero *hero, SlotId slot, int after)
-{
-    const ClassDef *cls = content_class(hero->progress.class_id);
-    for (int i = 0; i < content_item_count; i++)
-    {
-        const ItemDef *item = &content_items[i];
-        if (item->slot == slot && item->id > after && class_can_use(cls, item))
-            return item->id;
-    }
-    return 0;
 }
 
 void hero_stats(const Hero *hero, const Item *item, Stats *out)
@@ -62,38 +47,28 @@ static void refresh_stats(Hero *hero)
     fighter_set_stats(&hero->fighter, &stats, hero->progress.level);
 }
 
-void hero_equip_class(Hero *hero, int class_id, Rng *rng)
+_Static_assert(SAVE_BAG == BAG_MAX, "A táska mérete a mentés része");
+
+void hero_load(Hero *hero, const SaveHero *saved)
 {
-    progress_init(&hero->progress, class_id);
-    hero->progress.level = START_LEVEL;
-
-    memset(hero->equipment, 0, sizeof(hero->equipment));
-    for (int slot = 0; slot < SLOT_COUNT; slot++)
-    {
-        int base = next_usable(hero, slot, 0);
-        if (base)
-            item_make(rng, base, (slot + class_id) % 5, START_LEVEL, &hero->equipment[slot]);
-    }
-
-    SkillBook book;
-    skill_defaults(&book, &hero->skills, &hero->progress);
+    const Carry *c = &saved->carry;
+    hero->look = hero_look(saved->look);
+    hero->progress = (Progress){ c->class_id, c->level, c->xp };
+    hero->potions = c->potions;
+    hero->bag_size = saved->bag_size;
+    memcpy(hero->equipment, saved->equipment, sizeof(hero->equipment));
+    memcpy(hero->bag, saved->bag, sizeof(hero->bag));
+    for (int i = 0; i < SKILL_SLOTS; i++)
+        hero->skills.id[i] = c->bar[i];
 
     Stats stats;
     hero_stats(hero, NULL, &stats);
     fighter_init(&hero->fighter, &stats, hero->progress.level);
 }
 
-void hero_fill_bag(Hero *hero, Rng *rng)
+KoboldLook hero_look(int look)
 {
-    memset(hero->bag, 0, sizeof(hero->bag));
-    for (int i = 0; i < 14; i++)
-    {
-        const ItemDef *item = &content_items[rng_range(rng, 0, ITEM_AMULET - 1)];
-        // Az első nyolcat biztosan felveheti.
-        while (i < 8 && !class_can_use(content_class(hero->progress.class_id), item))
-            item = &content_items[rng_range(rng, 0, ITEM_AMULET - 1)];
-        item_make(rng, item->id, i % 5, START_LEVEL, &hero->bag[i]);
-    }
+    return (KoboldLook){ look / 72 % 3, look / 6 % 3, look % 6, look / 18 % 4 };
 }
 
 int hero_item_level(const Item *item)

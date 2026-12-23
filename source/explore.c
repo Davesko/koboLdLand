@@ -2,6 +2,10 @@
 #include <nds.h>
 #include "arena_creator.h"
 #include "beasts.h"
+#include "autosave.h"
+#include "campfire.h"
+#include "disk.h"
+#include "name_entry.h"
 #include "lobby.h"
 #include "menu_style.h"
 #include "town.h"
@@ -31,64 +35,86 @@
 #include "regions.h"
 
 #include "title.h"
-enum Screen { TITLE, CREATE, INTRO, LOBBY, PLAY };
+enum Screen { TITLE, CAMP, CREATE, NAMING, DELETING, INTRO, LOBBY, PLAY };
 static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
 static Camera camera;
-static Rng rng;
 static int frame,local,locked=-1,hold_x;
 static uint32_t mask;
 static NetPosition positions[NET_MAX_PLAYERS];
 static int32_t home_x,home_z;
 
-static KoboldLook decode(int look)
+// Egy társ koboldja a csomagból: a fegyvere, és ami a többi tárgyából látszik.
+static void outfit(Hero *h,const PlayerPacket *a,int rarity,int slot)
 {
-    return (KoboldLook){(look/72)%3,(look/6)%3,look%6,(look/18)%4};
+    if (!content_class(a->class_id) || !content_item(a->weapon)) return;
+    h->look=hero_look(a->look);
+    memcpy(h->equipment,net_worn(slot),sizeof(h->equipment));
+    h->equipment[SLOT_WEAPON]=(Item){.base_id=a->weapon,.rarity=rarity,.level=1};
 }
 
-static void outfit(Hero *h,PlayerPacket a,int rarity)
+// Menüháttér: a készülő kobold a kezdő felszerelésében.
+static void preview(Hero *h)
 {
-    if (!content_class(a.class_id) || !content_item(a.weapon)) return;
-    h->look=decode(a.look);
-    if (!h->progress.level || h->progress.class_id!=a.class_id)
-    {
-        hero_equip_class(h,a.class_id,&rng);
-        h->equipment[SLOT_HEAD]=(Item){0};
-    }
-    Item *item=&h->equipment[SLOT_WEAPON];
-    if(item->base_id!=a.weapon || item->rarity!=rarity)
-        item_make(&rng,a.weapon,rarity,10,item);
-}
-
-static void start(void)
-{
+    static PlayerPacket shown;
     PlayerPacket a=selection();
-    local=scene==PLAY?net_local_slot():0;
+    if(h->equipment[SLOT_WEAPON].base_id && a.class_id==shown.class_id && a.weapon==shown.weapon && a.look==shown.look) return;
+    shown=a;
+    SaveHero fresh;
+    save_new(&fresh,"Kobold\0",a.class_id,a.weapon,a.look);
+    hero_load(h,&fresh);
+}
+
+static void jump(Hero *h,int x,int z);
+
+static void reset(void)
+{
     mask=1u<<local;
     locked=-1;
-    panel_close();
+    while(panel_close()) {}
     panel_changed();
-    world_stream(home_x,home_z,WORLD_ALL);
     effects_init();
     spells_init();
-    for(int i=0;i<NET_MAX_PLAYERS;i++)
-    {
-        int32_t x=home_x+(scene==PLAY?i*FX(0.65):0);
-        hero_init(&heroes[i],x,home_z,scene==PLAY?16384:0,a.class_id,decode(a.look));
-        positions[i]=(NetPosition){x>>8,home_z>>8};
-    }
-    Hero *h=&heroes[local];
-    outfit(h,a,0);
-    craft_work_init();
-    stable_init();
     drops_init();
-    if(scene==PLAY)
-    {
-        hero_fill_bag(h,&rng);
-        for(int i=5;i<BAG_MAX;i++) h->bag[i]=(Item){0};
-        net_gear(h->equipment,false);
-    }
+}
+
+// A címképernyő és a karakterkészítő színpada
+static void stage(void)
+{
+    local=0;
+    reset();
+    sky_init();
+    world_stream(home_x,home_z,WORLD_ALL);
+    Hero *h=&heroes[0];
+    hero_init(h,home_x,home_z,0,selection().class_id,(KoboldLook){0});
+    preview(h);
     camera_init(&camera,h->x,h->y,h->z,16384);
+}
+
+static void sit_down(int slot)
+{
+    local=0;
+    reset();
+    campfire_open(slot);
+    sky_set(3);
+    int32_t x,y,z;
+    world_stream(FX(44),FX(48),WORLD_ALL);
+    campfire_camera(&camera,&x,&y,&z);
+    hero_init(&heroes[0],x,z,0,0,(KoboldLook){0});
+}
+
+static void begin_play(void)
+{
+    local=net_local_slot();
+    reset();
+    sky_init();
+    int x=home_x>>12,z=home_z>>12;
+    Hero *h=&heroes[local];
+    for(int i=0;i<NET_MAX_PLAYERS;i++) hero_init(&heroes[i],home_x,home_z,16384,0,(KoboldLook){0});
+    autosave_begin(h,&x,&z);
+    net_gear(h->equipment,false);
+    jump(h,x,z);
+    for(int i=0;i<NET_MAX_PLAYERS;i++) positions[i]=(NetPosition){h->x>>8,h->z>>8};
 }
 
 // A párbeszéd elveszi a gombokat. Kétes esetben (csata) bezárul.
@@ -107,6 +133,13 @@ static int talk(Hero *h,Input *input)
         return -1;
     }
     if(h->aloft) return -1;
+    if(panel_chest())
+    {
+        if(!npc || npc->trade!=TRADE_CHEST || input->pressed&KEY_B) panel_close();
+        input->pressed&=~(KEY_A|KEY_B);
+        input->held&=~(KEY_A|KEY_B);
+        return -1;
+    }
     if(town_talking())
     {
         if(npc && (input->pressed&KEY_B) && town_skip()) panel_changed();
@@ -119,9 +152,7 @@ static int talk(Hero *h,Input *input)
     {
         for(int i=0;i<MOB_COUNT;i++)
             if(v->mobs[i].hp && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
-        panel_close();
-        town_open(npc);
-        panel_changed();
+        panel_talk(npc);
         input->held&=~KEY_A;
         input->pressed&=~KEY_A;
     }
@@ -318,7 +349,7 @@ static void update(Input input)
                 h->pose.charge=0;
                 break;
             case PANEL_LOOK: case PANEL_CLASS:
-                panel_close(); panel_notice("Külső a főmenüben"); break;
+                panel_close(); panel_notice("Ezt a születésedkor eldöntötted"); break;
             default: break;
         }
         net_gear(h->equipment,memcmp(&before,&h->equipment[0],sizeof(Item))!=0);
@@ -374,8 +405,9 @@ static void update(Input input)
         Hero *other=&heroes[i];
         const PlayerPacket *a=&v->players[i];
         const NetReward *r=&v->rewards[i];
-        if(i!=local) outfit(other,*a,r->rarity);
-        if(i==local && a->id)
+        if(i!=local) outfit(other,a,r->rarity,i);
+        // Szint nélkül a gazda épp nem lát minket: marad, ami volt.
+        if(i==local && a->id && r->progress.level)
         {
             static uint16_t last;
             static uint8_t casts,events;
@@ -394,7 +426,14 @@ static void update(Input input)
             Item *w=&h->equipment[0];
             if(w->base_id==a->weapon && w->rarity<r->rarity)
             {
-                if(item_valid(&a->hand)) *w=a->hand;
+                if(item_valid(&a->hand)) { *w=a->hand; net_gear(h->equipment,true); }
+                panel_changed();
+            }
+            if(r->progress.level>h->progress.level)
+            {
+                panel_notice(r->progress.level%2?"Szintet léptél!":"Szintlépés: új pont a Tudás fülön!");
+                sfx_play(SFX_BLESS,0);
+                effects_burst(h->x,h->y+FX(0.8),h->z,RGB15(31,26,8));
                 panel_changed();
             }
             h->progress=r->progress;
@@ -429,6 +468,7 @@ static void update(Input input)
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
     }
     craft_work_update(h,local);
+    autosave_tick(h);
     spells_update(v,heroes,local);
 }
 
@@ -451,7 +491,8 @@ static void draw(void)
     camera_apply(&shaken,h->x,h->y,h->z);
     sky_draw(&camera);
     world_draw(&camera);
-    for(int i=0;i<NET_MAX_PLAYERS;i++)
+    if(scene==CAMP || scene==DELETING) campfire_draw(frame);
+    else for(int i=0;i<NET_MAX_PLAYERS;i++)
     {
         Hero *other=&heroes[i];
         if(!(mask&BIT(i)) || fx_length(other->x-h->x,other->z-h->z)>FX(15)) continue;
@@ -487,74 +528,155 @@ static void draw(void)
     }
     world_draw_water(&camera,frame);
     effects_draw();
-    if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); }
+    if(scene==PLAY) { craft_draw_gather(frame); spells_draw(h,frame); autosave_draw(); }
     glFlush(GL_WBUFFERING);
+}
+
+static void draw_intro(void)
+{
+    panel_begin("A Részeg Vakond","");
+    card(7,31,242,121,INK);
+    label(16,42,GOLD,"Bögre Mama");
+    label(16,62,PAPER,"Kilenc napja alszol az asztalom alatt.");
+    label(16,77,PAPER,"A Lángmag darabokban. Az ablak is.");
+    label(16,92,PAPER,"A két zongorával 3412 garas lesz.");
+    label(16,115,MINT,"Első nyom");
+    label(16,131,PAPER,"Mama a Részeg Vakondban vár rád.");
+    card(8,161,240,26,GOLD);
+    ui_text_center(128,168,"A   Felkelés",NIGHT,false);
+}
+
+static bool multiplayer;
+
+static void go(enum Screen next)
+{
+    bool camp=scene==CAMP || scene==DELETING;
+    scene=next;
+    if(next==CAMP && !camp) sit_down(campfire_slot());
+    else if(next==PLAY) begin_play();
+    else if(camp && next!=CAMP && next!=DELETING) stage();
+}
+
+// A kiválasztott karakterrel indul: egyedül rögtön, haverokkal a csapatkereső után.
+static void set_out(void)
+{
+    autosave_pick(campfire_slot());
+    go(multiplayer?LOBBY:PLAY);
+}
+
+static void menu(const Input *input)
+{
+    bool back=(input->pressed&KEY_B) || ((input->pressed&KEY_TOUCH) && input->touch_y>=160);
+    switch(scene)
+    {
+        case TITLE:
+        {
+            int mode=title_update(input);
+            if(mode<0) break;
+            multiplayer=mode==1;
+            creator_open();
+            go(save_count()?CAMP:CREATE);
+            break;
+        }
+        case CAMP:
+            switch(campfire_update(input))
+            {
+                case CAMP_PLAY: set_out(); break;
+                case CAMP_NEW: creator_open(); go(CREATE); break;
+                case CAMP_DELETE: name_open_match(save_hero(campfire_slot())->name); go(DELETING); break;
+                case CAMP_BACK: go(TITLE); break;
+                default: break;
+            }
+            break;
+        case CREATE:
+            if((input->pressed&KEY_B) && creator_first()) go(save_count()?CAMP:TITLE);
+            else if(arena_creator_update(input)) { name_open(); go(NAMING); }
+            break;
+        case NAMING:
+        {
+            NameResult result=name_update(input);
+            if(result==NAME_BACK) go(CREATE);
+            if(result!=NAME_DONE) break;
+            PlayerPacket a=selection();
+            SaveHero fresh;
+            int slot=save_free();
+            save_new(&fresh,name_value(),a.class_id,a.weapon,a.look);
+            save_write(slot,&fresh);
+            campfire_open(slot);
+            go(INTRO);
+            break;
+        }
+        case DELETING:
+        {
+            NameResult result=name_update(input);
+            if(result==NAME_DONE) save_delete(campfire_slot());
+            if(result==NAME_TYPING) break;
+            campfire_open(campfire_slot());
+            if(save_count()) go(CAMP);
+            else go(TITLE);
+            break;
+        }
+        case INTRO:
+            if(input->pressed&(KEY_A|KEY_TOUCH)) set_out();
+            break;
+        case LOBBY:
+            if(net_state()==NET_OFF && back) go(CAMP);
+            else if(lobby_update(input)) go(PLAY);
+            break;
+        case PLAY: break;
+    }
+}
+
+static void draw_menu(const Input *input)
+{
+    Hero *h=&heroes[0];
+    if(scene!=CAMP && scene!=DELETING)
+    {
+        if(scene==LOBBY) hero_load(h,save_hero(campfire_slot()));
+        else preview(h);
+        if(scene==CREATE)
+            h->yaw+=!!(input->held&KEY_R)*180-!!(input->held&KEY_L)*180;
+        camera.z=h->z+FX(2.15);
+        camera.y=h->y+FX(1.05);
+    }
+    switch(scene)
+    {
+        case TITLE: title_draw(); break;
+        case CAMP: campfire_panel(); break;
+        case CREATE: arena_preview(); break;
+        case NAMING: case DELETING: name_draw(); break;
+        case INTRO: draw_intro(); break;
+        default: lobby_draw(); break;
+    }
+    ui_flush();
 }
 
 void explore_run(void)
 {
+    disk_open();
     world_init();
     world_start(&home_x,&home_z);
     route_init();
-    rng_init(&rng,1977);
-    sky_init();
-    start();
+    stage();
     title_init();
     sfx_init();
-    bool multiplayer=false;
     Input input={0};
     for(;;)
     {
         cothread_yield_irq(IRQ_VBLANK);
         input_update(&input);
         net_update();
-        bool back=(input.pressed&KEY_B) || ((input.pressed&KEY_TOUCH) && input.touch_y>=160);
         title_music(scene!=PLAY);
-        if(scene==TITLE) {
-            int mode=title_update(&input);
-            if(mode>=0) {
-                multiplayer=mode==1;
-                scene=CREATE;
-            }
-        }
-        else if(scene==CREATE)
+        if(scene!=PLAY)
         {
-            if((input.pressed&KEY_B) && creator_first()) scene=TITLE;
-            else if(arena_creator_update(&input)) scene=INTRO;
-        }
-        else if(scene==INTRO)
-        {
-            if(input.pressed&KEY_B) scene=CREATE;
-            else if(input.pressed&(KEY_A|KEY_TOUCH)) {
-                PlayerPacket a=selection();
-                net_character(a.class_id,a.weapon,a.look);
-                scene=multiplayer?LOBBY:PLAY;
-                if(scene==PLAY) { start(); input=(Input){0}; }
-            }
-        }
-        else if(scene==LOBBY)
-        {
-            if(net_state()==NET_OFF && back) scene=TITLE;
-            else
-            {
-                if(net_state()==NET_OFF)
-                {
-                    PlayerPacket a=selection();
-                    net_character(a.class_id,a.weapon,a.look);
-                }
-                if(lobby_update(&input))
-                {
-                    scene=PLAY;
-                    start();
-                    input=(Input){0};
-                }
-            }
+            menu(&input);
+            if(scene==PLAY) input=(Input){0};
         }
         else if((input.pressed&KEY_START) && !panel_close())
         {
+            autosave_now(&heroes[local]);
             net_leave();
-            scene=TITLE;
-            start();
+            go(CAMP);
         }
         if(scene==PLAY)
         {
@@ -562,32 +684,7 @@ void explore_run(void)
             panel_draw(heroes,NET_MAX_PLAYERS,local);
             sky_update();
         }
-        else
-        {
-            Hero *h=&heroes[0];
-            outfit(h,selection(),0);
-            if(scene==CREATE)
-                h->yaw+=!!(input.held&KEY_R)*180-!!(input.held&KEY_L)*180;
-            camera.z=h->z+FX(2.15);
-            camera.y=h->y+FX(1.05);
-            if(scene==TITLE) title_draw();
-            else if(scene==CREATE) arena_preview();
-            else if(scene==INTRO)
-            {
-                panel_begin("A Részeg Vakond","01 / 01");
-                card(7,31,242,121,INK);
-                label(16,42,GOLD,"Bögre Mama");
-                label(16,62,PAPER,"Kilenc napja alszol az asztalom alatt.");
-                label(16,77,PAPER,"A Lángmag darabokban. Az ablak is.");
-                label(16,92,PAPER,"A két zongorával 3412 garas lesz.");
-                label(16,115,MINT,"Első nyom");
-                label(16,131,PAPER,"Mama a Részeg Vakondban vár rád.");
-                card(8,161,240,26,GOLD);
-                ui_text_center(128,168,"A   Felkelés",NIGHT,false);
-            }
-            else lobby_draw();
-            ui_flush();
-        }
+        else draw_menu(&input);
         effects_update(heroes[local].x,heroes[local].z,frame);
         draw();
         frame++;

@@ -41,6 +41,7 @@ typedef struct
     bool airborne;
     bool swimming;
     bool riding;        // Nyeregben ül
+    bool sitting;
 } KoboldPose;
 
 #define ATTACK_FRAMES 18

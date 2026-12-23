@@ -38,6 +38,8 @@ static void begin(int players, const int *classes, int seed)
     memset(in, 0, sizeof(in));
     party_init(&party, seed);
     for (int i = 0; i < players; i++)
+        party_welcome(&party, i, &(Carry){ .level = 10, .potions = 5, .garas = 30 });
+    for (int i = 0; i < players; i++)
         join(i, classes[i], BOSS_HOME_X - 24 + 24 * i, BOSS_HOME_Y + 70);
 }
 

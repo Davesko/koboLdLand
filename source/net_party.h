@@ -4,6 +4,7 @@
 #include "net.h"
 #include "boss.h"
 #include "camps.h"
+#include "carry.h"
 #include "craft_net.h"
 #include "hall.h"
 #include "journal.h"
@@ -33,8 +34,6 @@ enum
     ACTION_END,
 };
 
-#define START_GARAS  60000 // Próbaérték: mindent ki lehessen próbálni
-#define GARAS_MAX    65000
 #define DRINK_PRICE  25
 #define DRINK_MAX    9
 #define UPGRADE_PRICE(rarity) (150 << (rarity)) // A következő ritkaságig
@@ -78,6 +77,7 @@ typedef struct {
     uint8_t craft;        // Mesterség + rang * 16
     uint8_t work;         // WORK_
     uint8_t arg, arg2;    // A mesterségek műveleteihez, lásd craft_net.c
+    uint8_t part, piece[PIECE]; // A karakter egy darabja, lásd carry.h
 } PlayerPacket;
 
 typedef struct {
@@ -120,7 +120,7 @@ typedef struct {
     CraftView craft; // Negyedik rész
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 84, "PlayerPacket");
+_Static_assert(sizeof(PlayerPacket) == 88, "PlayerPacket");
 
 // Kilőtt, de még be nem csapódott támadás.
 typedef struct {
@@ -140,6 +140,9 @@ typedef struct NetParty {
     uint8_t blow;  // Hányadik csapásnál tart a főellenség
     uint8_t calls; // Hányszor hívott már segítséget
     bool open, wiped;
+    Carry carry[NET_MAX_PLAYERS];    // Ezzel a karakterrel érkezik
+    bool ready[NET_MAX_PLAYERS];     // A carry érvényes
+    PieceBox boxes[NET_MAX_PLAYERS]; // Csatlakozó: ebből áll össze a carry
     Item gifts[NET_MAX_PLAYERS][4]; // Sorban, egyenként jutnak el a játékoshoz
     uint8_t gift_wait[NET_MAX_PLAYERS];
     uint16_t pet_clock[NET_MAX_PLAYERS];
@@ -166,6 +169,11 @@ bool giant_kind(int kind); // Nagy testű: lassú, körbe csap
 int party_story(const HostPacket *v); // A legelőrébb járó játékos főszála nyitja a világot
 bool party_newer(uint16_t next, uint16_t old);
 void party_init(NetParty *party, uint32_t seed);
+// A helyi játékos karaktere. A csatlakozókét a tick rakja össze a darabokból:
+// amíg nincs meg, nem kerülnek be a játékba.
+void party_welcome(NetParty *party, int i, const Carry *carry);
+// Az i. játékos mostani állása. Hamis, ha még nincs bent.
+bool party_carry(const HostPacket *view, int i, Carry *out);
 void party_tick(NetParty *party, const PlayerPacket inputs[NET_MAX_PLAYERS]);
 int party_smooth(int current, int target);
 int arena_weapon(int class_id, int index);
@@ -182,7 +190,10 @@ bool party_give(NetParty *party, int i, const Item *item); // Hamis, ha még sok
 // Az i. játékos bombája: a célpontra vagy előre, cast a rajzolt kép.
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
-void net_character(int class_id, int weapon, int look);
+// A választott karakter. A seed a véletlen magja, minden induláskor más legyen.
+void net_character(const char name[8], int look, const Item *weapon, const Carry *carry, uint32_t seed);
+const Carry *net_carry(void);        // A saját állásom, az utolsó, amit a gazda visszaigazolt
+const Item *net_worn(int slot);      // Egy társ viselt tárgyainak képe, SLOT_COUNT darab
 void net_gear(const Item *items, bool swapped);
 void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool change_zone);

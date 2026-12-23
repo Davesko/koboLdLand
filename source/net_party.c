@@ -9,6 +9,7 @@
 #define TOUGH_PCT      400 // A content életéhez képest
 #define MOB_ATTACK_PCT 180
 #endif
+#define EASY_LEVEL     8   // Ezalatt szintenként enyhébbek
 #define PERFECT_POWER  330
 
 bool party_newer(uint16_t next, uint16_t old)
@@ -95,8 +96,14 @@ void party_add_mob(NetParty *p, int slot, int kind, int level, int x, int y)
     stats_for_mob(def, level, &stats);
     // Hogy legyen idő jelezni, kitérni és egymásra építeni.
     int tough = boss_kind(kind) ? TOUGH_PCT * 3/4 : giant_kind(kind) ? TOUGH_PCT / 2 : TOUGH_PCT;
+    int fierce = boss_kind(kind) ? 130 : MOB_ATTACK_PCT;
+    if (level < EASY_LEVEL) // A kezdő még csak egy képességet ismer
+    {
+        tough -= tough * (EASY_LEVEL - level) * 5/100;
+        fierce -= fierce * (EASY_LEVEL - level) * 6/100;
+    }
     stats.value[STAT_HP] = stats.value[STAT_HP] * tough / 100;
-    stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * (boss_kind(kind) ? 130 : MOB_ATTACK_PCT) / 100;
+    stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * fierce / 100;
     if (count > 1)
         stats.value[STAT_HP] += stats.value[STAT_HP] * (count - 1) / 2;
     party_remove_mob(p, slot);
@@ -231,6 +238,66 @@ void party_init(NetParty *p, uint32_t seed)
     camps_reset(p);
 }
 
+void party_welcome(NetParty *p, int i, const Carry *carry)
+{
+    p->carry[i] = *carry;
+    p->ready[i] = true;
+}
+
+bool party_carry(const HostPacket *v, int i, Carry *out)
+{
+    const NetReward *r = &v->rewards[i];
+    if (!v->players[i].id || !r->progress.level)
+        return false;
+    memset(out, 0, sizeof(*out));
+    out->xp = r->progress.xp;
+    out->garas = r->garas;
+    out->bond = v->bond;
+    out->class_id = r->progress.class_id;
+    out->level = r->progress.level;
+    out->potions = r->potions;
+    out->kills = r->kills;
+    memcpy(out->bar, r->bar, sizeof(out->bar));
+    memcpy(out->rank, r->rank, sizeof(out->rank));
+    out->journal = r->journal;
+    return true;
+}
+
+// Új játékos a mentett állásával. Hamis, amíg az nem érkezett meg egészben.
+static bool arrive(NetParty *p, int i, const PlayerPacket *a)
+{
+    NetReward *r = &p->view.rewards[i];
+    if (!p->ready[i])
+    {
+        piece_add(&p->boxes[i], a->part, a->piece);
+        if (!piece_carry(&p->boxes[i], &p->carry[i]))
+            return false;
+    }
+    Carry c = p->carry[i];
+    p->ready[i] = false;
+    p->boxes[i] = (PieceBox){ 0 };
+    carry_clean(&c, a->class_id);
+
+    p->view.players[i] = *a;
+    *r = (NetReward){ .progress = { c.class_id, c.level, c.xp }, .garas = c.garas,
+                      .potions = c.potions, .kills = c.kills, .journal = c.journal };
+    if (c.bond > p->view.bond)
+        p->view.bond = c.bond;
+    memset(p->gifts[i], 0, sizeof(p->gifts[i]));
+    craft_leave(p, i);
+    if (item_valid(&a->hand) && a->hand.base_id == a->weapon)
+        p->weapons[i] = a->hand;
+    else
+        item_make(&p->rng, a->weapon, RARITY_COMMON, c.level, &p->weapons[i]);
+    r->rarity = p->weapons[i].rarity;
+    memcpy(p->books[i].rank, c.rank, sizeof(c.rank));
+    p->bars[i] = (SkillBar){ 0 };
+    for (int k = 0; k < SKILL_SLOTS; k++)
+        p->bars[i].id[k] = c.bar[k];
+    equip(p, i, true);
+    return true;
+}
+
 void party_mana(NetParty *p, int i, int pct)
 {
     Fighter *hero = &p->heroes[i];
@@ -341,7 +408,7 @@ static void reward_party(NetParty *p, int j)
         {
             ++r->rarity;
             Item old = p->weapons[i];
-            item_make(&p->rng, p->view.players[i].weapon, r->rarity, 10, &p->weapons[i]);
+            item_make(&p->rng, p->view.players[i].weapon, r->rarity, r->progress.level, &p->weapons[i]);
             item_keep_extras(&p->weapons[i], &old);
             equip(p,i,false);
         }
@@ -354,7 +421,7 @@ static void reward_party(NetParty *p, int j)
         if (r->kills < 3)
             ++r->kills;
     }
-    if(together && p->view.bond<999) p->view.bond+=boss_kind(kind) || kind==MOB_MINE_BRUTE?10:1;
+    if(together && p->view.bond<BOND_MAX) p->view.bond+=boss_kind(kind) || kind==MOB_MINE_BRUTE?10:1;
 }
 
 static int dist(int x, int y, int a, int b)
@@ -1042,9 +1109,14 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     HostPacket *v = &p->view;
     ++v->sequence;
     bool request[NET_MAX_PLAYERS] = {false};
-    bool change = in[0].zone && in[0].zone <= 2 && v->zone != in[0].zone;
+    // A helyszínt a gazda választja. Ha elment, a magára maradt társ.
+    int lead = 0;
+    while (lead < NET_MAX_PLAYERS - 1 && !in[lead].id)
+        ++lead;
+    int zone = in[lead].zone;
+    bool change = zone && zone <= 2 && v->zone != zone;
     if (change)
-        v->zone = in[0].zone;
+        v->zone = zone;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
         PlayerPacket a = in[i], *old = &v->players[i];
@@ -1059,21 +1131,21 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             *r = (NetReward){0};
             memset(p->gifts[i],0,sizeof(p->gifts[i]));
             craft_leave(p,i);
+            if (!a.id) // Elment, a helyére más jöhet
+            {
+                p->boxes[i] = (PieceBox){ 0 };
+                p->ready[i] = false;
+            }
             continue;
         }
         if (old->id != a.id)
         {
-            *old = a;
-            *r = (NetReward){0};
-            progress_init(&r->progress, a.class_id);
-            r->progress.level = 10;
-            r->potions=5;
-            r->garas=START_GARAS;
-            memset(p->gifts[i],0,sizeof(p->gifts[i]));
-            craft_leave(p,i);
-            item_make(&p->rng, a.weapon, RARITY_COMMON, 10, &p->weapons[i]);
-            skill_defaults(&p->books[i], &p->bars[i], &r->progress);
-            equip(p, i, true);
+            if (!arrive(p, i, &a))
+            {
+                *old = (PlayerPacket){0};
+                *r = (NetReward){0};
+                continue;
+            }
         }
         else
         {

@@ -3,10 +3,10 @@
 // MAGIC varázsfegyver; JEWEL gyűrű, amulett; TEMPLE szentelt holmi; ALL minden.
 // Minden boltban tíz tárgy van, a szintek egyenletesen nőnek a két határ közt.
 
-SHOP(0,  SMITHY,       "Kovács",              SMITH,  4,  14)
-SHOP(1,  TAILOR,       "Szabó",               CLOTH,  4,  14)
-SHOP(2,  BOWYER,       "Íjász",               BOWS,   4,  14)
-SHOP(3,  MAGIC,        "Varázsbolt",          MAGIC,  4,  14)
+SHOP(0,  SMITHY,       "Kovács",              SMITH,  1,  14)
+SHOP(1,  TAILOR,       "Szabó",               CLOTH,  1,  14)
+SHOP(2,  BOWYER,       "Íjász",               BOWS,   1,  14)
+SHOP(3,  MAGIC,        "Varázsbolt",          MAGIC,  1,  14)
 SHOP(4,  JEWELER,      "Ékszerész",           JEWEL,  8,  16)
 SHOP(5,  CATHEDRAL,    "Kegytárgyak",         TEMPLE, 6,  16)
 SHOP(6,  FIRE_SMITH,   "Üstvárosi kovács",    SMITH,  9,  18)

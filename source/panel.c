@@ -8,6 +8,8 @@
 #include <string.h>
 
 #include "bag.h"
+#include "chest.h"
+#include "names.h"
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "drops.h"
@@ -50,7 +52,7 @@ static struct
 } ring[RING_MAX];
 static int ring_count;
 
-static bool bag_shown;
+static bool bag_shown, chest_shown;
 static enum { ATLAS_CLOSED, ATLAS_LOCAL, ATLAS_WORLD } atlas_open; // Nagy térkép
 static int active_tab=-1, tracked, detail=-1;
 static int atlas_realm=-1;       // A világtérképen másik világ, -1: ahol vagyok
@@ -114,6 +116,7 @@ void panel_changed(void)
 {
     changed = true;
     bag_changed();
+    chest_changed();
 }
 
 void panel_signal(const char *text)
@@ -141,16 +144,34 @@ static bool plan_here(int x,int z);
 void panel_world(void)
 {
     if(atlas_open==ATLAS_WORLD) { panel_close(); return; }
-    if(craft_panel_busy() || town_talking() || market_shown()) return;
+    if(craft_panel_busy() || town_talking() || market_shown() || chest_shown) return;
     if(active_tab>=0) panel_close();
     atlas_open=ATLAS_WORLD;
     atlas_realm=-1;
     changed=true;
 }
 
+int panel_tracked(void) { return tracked; }
+void panel_track(int line) { tracked = line; }
+bool panel_chest(void) { return chest_shown; }
+
+bool panel_talk(const Npc *npc)
+{
+    panel_close();
+    if (npc->trade != TRADE_CHEST)
+        town_open(npc);
+    else if (chest_open())
+        chest_shown = true;
+    else
+        panel_notice("A ládát újabb játék mentette");
+    panel_changed();
+    return true;
+}
+
 bool panel_close(void)
 {
     if (market_close()) { changed=true; return true; }
+    if (chest_shown) { chest_shown=false; changed=true; return true; }
     if (town_close()) { changed=true; return true; }
     if (atlas_open) { atlas_open=ATLAS_CLOSED; changed=true; return true; }
     if (active_tab<0) return false;
@@ -233,7 +254,7 @@ int panel_aim(const Hero *hero, int *x, int *y)
 }
 
 // Harc közben a gazda nem engedi átrendezni a képességeket.
-static bool fighting(void)
+bool panel_fighting(void)
 {
     const HostPacket *v = net_party();
     const PlayerPacket *a = &v->players[net_local_slot()];
@@ -253,7 +274,7 @@ static bool fighting(void)
 
 static PanelAction study(int action, int *index)
 {
-    if (fighting())
+    if (panel_fighting())
     {
         panel_notice("Harcban nem lehet");
         sure = false;
@@ -304,11 +325,17 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     {
         market_close();
         town_close();
+        chest_shown = false;
         return touch_tab(fx_clamp((x - 3) / 50, 0, TAB_COUNT - 1));
     }
     if (market_shown())
     {
         market_touch(hero, x, y);
+        return PANEL_NONE;
+    }
+    if (chest_shown)
+    {
+        chest_touch(hero, x, y);
         return PANEL_NONE;
     }
     if (town_talking())
@@ -408,7 +435,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     {
         if(y>=132 && near_gate(hero->x>>12,hero->z>>12)) return PANEL_PASSAGE;
         const Npc *npc=town_near(hero->x>>12,hero->z>>12);
-        if(y>=132 && npc) { town_open(npc); changed=true; return PANEL_NONE; }
+        if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
         if(y>=132) touch_tab(TAB_QUESTS);
         else
         {
@@ -1355,10 +1382,20 @@ static void book(const Hero *hero,int local)
             const NetReward *other=&v->rewards[i];
             card(7,y,242,29,i==local?DEEP:INK);
             if(!v->players[i].id) { label(15,y+9,MUTE,"Szabad hely"); continue; }
+            char name[NAME_TEXT];
+            name_text(v->players[i].name,name);
+            label(15,y+4,PAPER,name);
+            int after=21+ui_text_width(name);
             snprintf(buf,sizeof(buf),"%s %d.",class_name(other->progress.class_id),other->progress.level);
-            label(15,y+4,PAPER,buf);
+            label(after,y+4,MINT,buf);
+            after+=6+ui_text_width(buf);
             int craft=i==local?craft_mine.prof|craft_mine.rank<<4:v->players[i].craft;
-            if(craft&15) label(21+ui_text_width(buf),y+4,GOLD,craft_title(craft&15,craft>>4));
+            if(craft&15) {
+                // A hosszú név mellé csak a mesterség fér ki.
+                const char *title=craft_title(craft&15,craft>>4);
+                if(after+ui_text_width(title)>246) title=craft_prof_name(craft&15);
+                if(after+ui_text_width(title)<=246) label(after,y+4,GOLD,title);
+            }
             if(!other->hp) snprintf(buf,sizeof(buf),"Elterült! Felsegítés: %d%%",other->lift*100/LIFT_FRAMES);
             else snprintf(buf,sizeof(buf),"HP %d/%d    MP %d/%d",other->hp,other->max_hp,other->mana,other->max_mana);
             label(15,y+16,other->hp?MINT:ROSE,buf);
@@ -1387,8 +1424,8 @@ static void book(const Hero *hero,int local)
         label(12,91,BLUE,"Repülő hátas: B emelkedik, Y ereszkedik");
         label(12,105,MINT,"Nagy varázslat: ikon, aztán a térkép");
         label(12,117,MINT,"Lelőhely, láda: A, majd a zöldben újra A");
-        label(12,130,GOLD,"START a harctéren kilép.");
-        label(12,141,MUTE,"A próba nem ment az SD-kártyára.");
+        label(12,130,GOLD,"START: mentés és kilépés");
+        label(12,141,save_ready()?MUTE:ROSE,save_ready()?"Magától ment, ha új cuccod vagy szinted van.":"Nincs SD-kártya: semmi nem marad meg!");
     }
 }
 
@@ -1612,6 +1649,8 @@ void panel_draw(const Hero heroes[], int count, int local)
     {
         if(all || clock_frames%10==0) market_draw(&heroes[local]);
     }
+    else if (chest_shown)
+        chest_draw(&heroes[local]);
     else if(town_talking())
     {
         if(all || clock_frames%10==0) town_panel(local);
