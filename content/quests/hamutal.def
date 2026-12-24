@@ -1,0 +1,140 @@
+// Hamutál: a totális kiütés. Itt nyomták el az istenek a csikkjeiket, meg magukat is.
+
+// --- Kiégett istenek ---
+QUEST(385, 43, "Kiégett Kronosz", "Kiégett Kronosz", 0, "Egy isten feküdne", "Kronosz az idő ura volt. Most szabin van.",
+      "Szedd össze Kronosz hat elhagyott óráját!", COINS, PICK(ROUND, 6, "Isteni zsebóra", 350, 238))
+SAY("Kiégett Kronosz", "Én teremtettem az időt. Aztán rájöttem, hogy akkor délutánonként is dolgozni kell.")
+SAY("Te", "És abbahagytad?")
+SAY("Kiégett Kronosz", "Lefeküdtem egy percre. Az volt a jégkorszak. Hozd ide az óráimat, ketyegnek valahol.")
+DONE()
+SAY("Kiégett Kronosz", "Köszönöm. Mind mást mutat. Ez itt azt mutatja, hogy éhes vagyok. Ez pontos.")
+
+QUEST(386, 44, "Kiégett Kronosz", "Nihil Natasa", 385, "Istennőnek szól", "Natasa a semmi istennője. Nem érdekli.",
+      "Vidd el Natasának a meghívót!", COINS, TALK("Isteni meghívó"))
+SAY("Kiégett Kronosz", "Összehívnám a régi istencsapatot. Utoljára az özönvíznél dolgoztunk együtt. Jó buli volt.")
+SAY("Te", "Kit hívjak meg?")
+SAY("Kiégett Kronosz", "Natasát. Ő a semmi istennője. Semmit se csinál, de azt tökéletesen.")
+DONE()
+SAY("Nihil Natasa", "Meghívó. Hm. Nem megyek. Nem is maradok. Tedd oda, ahol nincs asztal.")
+SAY("Te", "Ez igen vagy nem?")
+SAY("Nihil Natasa", "Mindegy. De van süti?")
+
+QUEST(387, 45, "Nihil Natasa", "Nihil Natasa", 386, "Süti a semmihez", "Ha isten megy vendégségbe, visz valamit.",
+      "Süss valamit a semmiből!", DRINKS, PLAY(MIX, 356, 236))
+SAY("Nihil Natasa", "Süteményt kéne vinnem. A receptem: semmi, egy csipet semmi, és negyven perc sütés.")
+SAY("Te", "És ezt ki eszi meg?")
+SAY("Nihil Natasa", "Senki. Szereti. Keverd ki te, én addig nézem a falat. Ha volna.")
+DONE()
+SAY("Nihil Natasa", "Ez... finom. Fura. Érzek valamit. Vedd vissza. Nem. Hagyd itt. Csss.")
+
+QUEST(388, 47, "Nihil Natasa", "Kiégett Kronosz", 387, "Régi hívek", "Az istenek hívei múmiák. Még mindig várnak.",
+      "Oszlass fel hét Göngyölt múmiát!", COINS, KILL(MUMMY, 7, 368, 214))
+SAY("Nihil Natasa", "Vannak még híveink. Háromezer éve állnak sorba egy áldásért. Kicsit kiszáradtak.")
+SAY("Te", "Miért nem áldjátok meg őket?")
+SAY("Nihil Natasa", "Elfogyott. Küldd őket haza. Kedvesen. Vagy ahogy szoktad.")
+DONE()
+SAY("Kiégett Kronosz", "Elmentek a hívek? Végre letehetem a glóriát! Négykilós az a vacak, a nyakam meg kész van.")
+
+QUEST(389, 49, "Kiégett Kronosz", "Nihil Natasa", 388, "A túlbuzgó isten", "Az egyik isten nem égett ki. Baj van.",
+      "Állítsd meg a buzgó istent!", CHOICE, SUMMON(GARGOYLE, 362, 252))
+SAY("Kiégett Kronosz", "Jött egy fiatal isten. Lelkes. Új világot akar teremteni. HÉTFŐ REGGELRE. Állítsd le!")
+SAY("Te", "Nem lenne jobb hagyni?")
+SAY("Kiégett Kronosz", "Táblázatot is hozott, fiam. Határidőkkel. Ez már nem teremtés, ez projekt.")
+DONE()
+SAY("Nihil Natasa", "Leállt? Szegény. Leült mellém. Most ketten nézzük a semmit. Egész jó társaság.")
+SAY("Te", "Akkor ő is kiégett.")
+SAY("Nihil Natasa", "Nem. Megérkezett.")
+
+// --- A világ legnagyobb csikkje ---
+QUEST(390, 43, "Csikkmérő Márk", "Csikkmérő Márk", 0, "Mérőszalag, kétszáz méter", "Márk megméri a csikket. A szalag rövid.",
+      "Járd körbe a mérőpontokat!", COINS, TRAIL(butt_walk))
+SAY("Csikkmérő Márk", "Itt van valahol a világ legnagyobb csikkje! Rekord! Csak előbb meg kell mérni a hamutálat!")
+SAY("Te", "És én mit fogjak?")
+SAY("Csikkmérő Márk", "A szalag végét. Fuss vele a négy ponthoz! Ne engedd el, mert visszacsap, és az fáj!")
+DONE()
+SAY("Csikkmérő Márk", "Négy pont, kétszáz kör, egy sérv. Az eredmény: NAGY. Írom is a könyvbe!")
+
+QUEST(391, 44, "Csikkmérő Márk", "Csikkmérő Márk", 390, "Hitelesítő minta", "A gólemek rekordcsikkből vannak.",
+      "Szerezz öt filtert a Csikkgólemektől!", COINS, DROP(STUB, 5, "Isteni filter", 372, 236))
+SAY("Csikkmérő Márk", "Bizonyíték kell a bizottságnak! A bizottság én vagyok, de szigorú!")
+SAY("Te", "Milyen bizonyíték?")
+SAY("Csikkmérő Márk", "Filter a gólemekből! Egyetlen isten szívta mind! Micsoda tüdő!")
+DONE()
+SAY("Csikkmérő Márk", "Eredeti! Mentolos! Háromezer éves! Beleszívtam. Láttam a születésemet. Rövid volt.")
+
+QUEST(392, 46, "Csikkmérő Márk", "Csikkszedő Géza", 391, "Szakvélemény", "Géza a szakma nagy öregje. Ő dönt.",
+      "Vidd el Gézának a filtert!", COINS, TALK("Rekordfilter"))
+SAY("Csikkmérő Márk", "A rekordhoz szakértő kell! Géza hatvan éve szed csikket. Szagról megmondja az évjáratot!")
+SAY("Te", "És te mivel mérsz?")
+SAY("Csikkmérő Márk", "Lelkesedéssel!")
+DONE()
+SAY("Csikkszedő Géza", "Hm. Hamuhegyi. Napos oldal. Bal kézzel sodorták, és haragban nyomták el.")
+SAY("Te", "Ez mind a szagából?")
+SAY("Csikkszedő Géza", "Nem. Rá van írva a papírra.")
+
+QUEST(393, 48, "Csikkszedő Géza", "Csikkmérő Márk", 392, "Még parázslik", "A nagy csikk nem aludt ki. Jönnek a gyújtók.",
+      "Verj vissza tíz Elszabadult öngyújtót!", COINS, DEFEND(LIGHTER, 10, 347, 246))
+SAY("Csikkszedő Géza", "A nagy csikk vége még meleg. Ha a gyújtók odaérnek, az egész hamutál rágyújt.")
+SAY("Te", "És az baj?")
+SAY("Csikkszedő Géza", "Benne állunk, fiam. A tálban. Mi vagyunk a hamu.")
+DONE()
+SAY("Csikkmérő Márk", "Megvédted a rekordot! És a lakosságot is, de az nem fér a könyvbe.")
+
+QUEST(394, 50, "Csikkmérő Márk", "Csikkszedő Géza", 393, "Az Örök Csikk", "A legnagyobb csikk felállt, és tüzet kér.",
+      "Nyomd el az Örök Csikket!", CHOICE, SUMMON(STUB, 338, 262), GROUP)
+SAY("Csikkmérő Márk", "Megtaláltam! Nyolcvanméteres! Ráírtam, hogy REKORD, erre felállt, és tüzet kért!")
+SAY("Te", "Mit mondtál neki?")
+SAY("Csikkmérő Márk", "Hogy leszoktam. Megsértődött. Nyomd el, de csak többen, mert egyedül ő nyom el téged!")
+DONE()
+SAY("Csikkszedő Géza", "Hetven éve várok erre. Az utolsó slukk maradéka. Megfelezzük?")
+SAY("Te", "Te is érzed?")
+SAY("Csikkszedő Géza", "Persze. Ez a világ vége. Jó hosszú volt, nem?")
+
+// --- Különállók ---
+QUEST(395, 43, "Hamvas Hedvig", "Hamvas Hedvig", 0, "Portörlés", "Hedvig boltjában a por visszaport.",
+      "Kapj el hat Porsárkányt!", COINS, KILL(DRAGONET, 6, 372, 206))
+SAY("Hamvas Hedvig", "Letöröltem a port. Összeszedte magát, szárnyat növesztett, és visszajött a haverjaival.")
+SAY("Te", "Mit csináljak velük?")
+SAY("Hamvas Hedvig", "Rázd ki őket az ablakon! De a nagyapámat ne! Ő az a szürke. Mind szürke. Kérdezz rá!")
+DONE()
+SAY("Hamvas Hedvig", "Nagyapa itt van a polcon, jól van. Te pedig kaptál egy hamutartót. Benne lakunk, értem én.")
+
+QUEST(396, 44, "Csikkszedő Géza", "Csikkszedő Géza", 0, "Patkányverseny", "A patkányok is szedik a csikket. Jobban.",
+      "Győzz le hét Csatornapatkányt!", COINS, KILL(RAT, 7, 364, 226))
+SAY("Csikkszedő Géza", "A patkányok megszervezték magukat. Műszakban szedik a csikket. Mosolyognak közben.")
+SAY("Te", "Talán tanulhatnál tőlük.")
+SAY("Csikkszedő Géza", "Tanultam! Megharaptak! Zavard el őket, mielőtt nyugdíjpénztáruk lesz!")
+DONE()
+SAY("Csikkszedő Géza", "Enyém a terep! Hoztak egy ajándékkosarat búcsúzóul. Istenem, milyen profik voltak.")
+
+QUEST(397, 45, "Nihil Natasa", "Nihil Natasa", 0, "Gyertya a semminek", "Natasának gyertyát gyújtottak. Zavarja.",
+      "Fújj el hat Gyászgyertyát!", DRINKS, KILL(CANDLE, 6, 416, 279))
+SAY("Nihil Natasa", "Valaki gyertyát gyújtott a tiszteletemre. Most fény van. Látszanak a dolgok. Undorító.")
+SAY("Te", "Elfújjam?")
+SAY("Nihil Natasa", "Ha épp arra jársz. Ha nem, akkor is. Nekem mindegy. De siess.")
+DONE()
+SAY("Nihil Natasa", "Sötét. Csodás. Majdnem mosolyogtam. Ne terjeszd.")
+
+QUEST(398, 46, "Hamvas Hedvig", "Hamvas Hedvig", 395, "Hamuból cserép", "A lávakígyók kiégetik az edényt. Ingyen.",
+      "Szerezz öt parázspikkelyt a kígyóktól!", COINS, DROP(MAGMA, 5, "Parázspikkely", 378, 222))
+SAY("Hamvas Hedvig", "Hamuból csinálok bögrét. De kemence nincs, csak magmakígyó. Az meg sértődékeny kemence.")
+SAY("Te", "A pikkelye elég?")
+SAY("Hamvas Hedvig", "Öt darab, és egy hétig fűtök vele. Ha megsimogatod, tízet ad. Ne simogasd meg.")
+DONE()
+SAY("Hamvas Hedvig", "Kész a bögre! Repedt, ferde, és fekete. A 'Világ legjobb nagypapája' felirat nem fért rá.")
+
+QUEST(399, 47, "Kiégett Kronosz", "Kiégett Kronosz", 0, "Megállt idő", "Kronosz elrontotta a tegnapot. Javítani lusta.",
+      "Tekerd vissza az idő zárját!", COINS, PLAY(LOCK, 347, 231))
+SAY("Kiégett Kronosz", "Tegnap ráültem a tegnapra. Azóta beragadt. Vidd ezt a kulcsot, és rázd meg kicsit.")
+SAY("Te", "Ez egy konzervnyitó.")
+SAY("Kiégett Kronosz", "Az is a kulcs egy fajtája. Teremtettem már rosszabbal is. Láttál kacsacsőrű emlőst?")
+DONE()
+SAY("Kiégett Kronosz", "Kattant! Megy tovább az idő. Sajnos. Ébressz fel ezer év múlva!")
+
+QUEST(400, 48, "Hamvas Hedvig", "Hamvas Hedvig", 398, "Aláírás hamuba", "Az istenek nem hagytak nyomot. Mi fogunk.",
+      "Rajzolj rúnákat a hamuba!", DRINKS, PLAY(RUNE, 340, 235))
+SAY("Hamvas Hedvig", "Mindenki elmegy innen, és csak hamu marad. Írjunk bele valamit, amíg meleg!")
+SAY("Te", "Mit írjak?")
+SAY("Hamvas Hedvig", "Valami örökkévalót. De röviden, mert mindjárt fúj a szél.")
+DONE()
+SAY("Hamvas Hedvig", "'ITT VOLTUNK, JÓ VOLT.' Szép. Na, itt a szél. Mindegy. Mi tudjuk.")

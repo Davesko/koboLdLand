@@ -1,0 +1,145 @@
+// Tengerfenék: a füsttől itt mindenki énekel. Rímben könyörögnek, rímben káromkodnak.
+
+// --- A víz alatti zenekar ---
+QUEST(313, 35, "Buborék Barnabás", "Buborék Barnabás", 0, "Kóruspróba", "Barnabás karmester. A kórus halakból áll.",
+      "Hozz vissza hat hangjegyet a hínárból!", COINS, PICK(PAPER, 6, "Ázott hangjegy", 566, 90))
+SAY("Buborék Barnabás", "Jöjj el, idegen, a víz alá, a halam hamis, a fene belé!")
+SAY("Te", "Te mindig énekelsz?")
+SAY("Buborék Barnabás", "Itt mindenki dalol, fiam, ez a módi! A kottám meg elúszott, az a kis ronda!")
+DONE()
+SAY("Te", "Itt a hat hangjegy. A francba, én is... érzem, hogy jön... egy refrén, amit nem lehet.")
+SAY("Buborék Barnabás", "Engedd ki, barátom, ne tartsd bent! A visszatartott rím bélgázként megy szét!")
+
+QUEST(314, 36, "Buborék Barnabás", "Buborék Barnabás", 313, "Az ütőszekció", "A rákok dobolnának, ha nem csípnének.",
+      "Fegyelmezz meg hat Zátonyollót!", COINS, KILL(REEF_CRAB, 6, 552, 72))
+SAY("Buborék Barnabás", "A rák a dobos, de nincs neki üteme, csíp, mint a fene, és nincs neki füle!")
+SAY("Te", "Mit tegyek velük, te vízi poéta?")
+SAY("Buborék Barnabás", "Ezt nevezem! Már rímel a fejed! Verd bele a négynegyedet!")
+DONE()
+SAY("Buborék Barnabás", "Hallod ezt, te! Csitt-csatt, csitt-csatt! Ollóval verik, és egy se kap hátba!")
+SAY("Te", "Ez nem rímelt.")
+SAY("Buborék Barnabás", "Művészi szabadság. Kuss.")
+
+QUEST(315, 38, "Buborék Barnabás", "Kagyló Klára", 314, "A díva", "Klára a kagylójában duzzog. Bársonyon.",
+      "Vidd el Klárának a felkérést!", COINS, TALK("Felkérés, hajlongva"))
+SAY("Buborék Barnabás", "Kell egy szoprán, egy csoda, egy díva! Klára az, csak sértett, és be van csukva!")
+SAY("Te", "Mivel sértetted meg?")
+SAY("Buborék Barnabás", "Azt mondtam rá, hogy MEZZO. Három éve volt. Vidd el neki ezt a levelet, és hajolj meg!")
+DONE()
+SAY("Kagyló Klára", "Mezzo? MEZZO?! Lááá! Hallod ezt a lát? A hajók elsüllyednek, ha kicsit is rátolok!")
+SAY("Te", "Hallom. Vérzik a fülem.")
+SAY("Kagyló Klára", "Végre egy értő közönség!")
+
+QUEST(316, 40, "Kagyló Klára", "Buborék Barnabás", 315, "Magas cé", "Klára hangjához hangolt csövek kellenek.",
+      "Hangold be a víziorgona sípjait!", DRINKS, PLAY(PIPES, 559, 79))
+SAY("Kagyló Klára", "Fellépek, ha lesz orgona, hatalmas! A síp, ami van, csak hörög, és hatásvadász!")
+SAY("Te", "Megcsinálom. És ne énekelj, amíg benne vagyok a csőben.")
+SAY("Kagyló Klára", "Ígérem, drágám, csak halkan dúúúdolok!")
+DONE()
+SAY("Buborék Barnabás", "Zúg az orgona, reng a fenék! Mármint a tengeré, ne nézz úgy, te szemét!")
+
+QUEST(317, 43, "Buborék Barnabás", "Kagyló Klára", 316, "A nagykoncert", "Telt ház. A cápák is vettek jegyet.",
+      "Tartsd távol a tíz cápát a színpadtól!", CHOICE, DEFEND(SHARK, 10, 569, 80))
+SAY("Buborék Barnabás", "Ma este lesz a nagy koncert, a premier! Csak a cápa az első sort elnyeli!")
+SAY("Te", "A közönséget?")
+SAY("Buborék Barnabás", "Jegyük van, sajnos, a tizedik sorba, de azt mondják, hogy finom az első sorka!")
+DONE()
+SAY("Kagyló Klára", "Hat visszataps! Három ájulás! Egy polip nyolc karral tapsolt, micsoda hangzás!")
+SAY("Te", "És a cápák?")
+SAY("Kagyló Klára", "Sírtak, drágám. A sós vízben ezt csak egy igazi művész veszi észre.")
+
+// --- A medúzakrimi ---
+QUEST(318, 36, "Felügyelő Fülöp", "Felügyelő Fülöp", 0, "Ki csípte meg a bárót?", "Egy medúza eltűnt. Átlátszó ügy.",
+      "Hallgass ki hat Ernyős medúzát!", COINS, KILL(JELLY, 6, 564, 104))
+SAY("Felügyelő Fülöp", "Egy bűntény, egy hulla, egy rejtély a mélyben! Megcsípték a bárót, a fenekén, éppen!")
+SAY("Te", "A gyanúsítottak?")
+SAY("Felügyelő Fülöp", "A medúzák, mind! De átlátszó a trükkjük! Vagyis ŐK átlátszóak. Ez a nehéz bennük.")
+DONE()
+SAY("Te", "Kihallgattam hatot. Mindegyik azt mondta: 'blub'.")
+SAY("Felügyelő Fülöp", "Blub! Szóval összebeszéltek! Ennyi egyforma vallomás nem lehet véletlen!")
+
+QUEST(319, 38, "Felügyelő Fülöp", "Felügyelő Fülöp", 318, "Fantomkép, átlátszóból", "A tettes láthatatlan. Le kell rajzolni.",
+      "Készíts képet a tettesről!", DRINKS, PLAY(FACE, 575, 80))
+SAY("Felügyelő Fülöp", "Egy szemtanú látta, a sötétben, a tettest! Rajzold le nekem, de finoman kezdjed!")
+SAY("Te", "Ha egyszer átlátszó, mit rajzoljak?")
+SAY("Felügyelő Fülöp", "Amit mögötte látni! Ezt a szakmában HÁTTÉRMUNKÁNAK hívják! Ha!")
+DONE()
+SAY("Felügyelő Fülöp", "Ez a szem! Ez a száj! Ez az ajtókilincs! Ez az én irodám! A tettes nálam volt!")
+
+QUEST(320, 40, "Felügyelő Fülöp", "Süllyedt Szabolcs", 319, "A koronatanú", "Szabolcs kapitány mindent látott. Alulról.",
+      "Vidd el az idézést Szabolcsnak!", COINS, TALK("Vizes idézés"))
+SAY("Felügyelő Fülöp", "Van egy hajós, ki hat éve lent ül a roncsban. Ő mindent látott, mert nincs dolga ottan.")
+SAY("Te", "Miért nem kérdezted meg eddig?")
+SAY("Felügyelő Fülöp", "Mert basszus. És én a basszustól mindig elsírom magam, a francba!")
+DONE()
+SAY("Süllyedt Szabolcs", "Hajóm lement, én is vele, a bárót meg ismerem: ő ÜLT RÁ a medúzára, énszerintem.")
+SAY("Te", "Szóval nem is volt bűntény.")
+SAY("Süllyedt Szabolcs", "Egy segg volt csak, meg egy medúza, meg egy szék. Hány tragédia kezdődött így, de szép!")
+
+QUEST(321, 42, "Süllyedt Szabolcs", "Felügyelő Fülöp", 320, "Az igazi áldozat", "A medúza a sértett. És dühös.",
+      "Nyugtasd meg a megsértett medúzát!", CHOICE, SUMMON(JELLY, 584, 88))
+SAY("Süllyedt Szabolcs", "A medúza lapos lett, a szíve is lapos! Most bosszút esküszik, és akkora, mint a hajós!")
+SAY("Te", "Mint a hajó?")
+SAY("Süllyedt Szabolcs", "A rím kedvéért mondtam hajóst. De igen. Mint a hajó. Szaladj!")
+DONE()
+SAY("Felügyelő Fülöp", "Az ügy lezárva, a báró a hibás! Három napig ülhet! De puhán, mert még nagyon fájdalmas!")
+
+// --- Különállók ---
+QUEST(322, 35, "Süllyedt Szabolcs", "Süllyedt Szabolcs", 0, "Hat éve ülök itt", "Szabolcs hajóján lyuk van. A közepén.",
+      "Keress öt deszkát a hajóhoz!", COINS, PICK(CRATE, 5, "Hajódeszka", 577, 82))
+SAY("Süllyedt Szabolcs", "Elsüllyedt a hajóm, de a kapitány marad! Csak hát unom már, és a seggem is lapos a padtól!")
+SAY("Te", "Ez az utolsó nem rímelt.")
+SAY("Süllyedt Szabolcs", "Hat év, barátom. Hat év. Elfogyott. Hozz deszkát!")
+DONE()
+SAY("Süllyedt Szabolcs", "Befoltoztam! Vízhatlan! Már csak a tengert kell kimerni belőle!")
+
+QUEST(323, 36, "Kagyló Klára", "Kagyló Klára", 0, "Fényt a dívára!", "Klárát nem világítja senki. Ez tűrhetetlen.",
+      "Szerezz öt lámpást a Lámpáshalaktól!", COINS, DROP(ANGLER, 5, "Hallámpás", 548, 84))
+SAY("Kagyló Klára", "Sötét van, drágám, a színpad üres! Kell reflektor, sok, és mindegyik engem keressen!")
+SAY("Te", "A lámpáshalak odaadják?")
+SAY("Kagyló Klára", "Nem, de ne mondd, hogy én küldtelek! Mondd, hogy a művészet!")
+DONE()
+SAY("Kagyló Klára", "Ragyogok! Lááátod? Ez a jobbik oldalam! Mind a kettő az!")
+
+QUEST(324, 37, "Felügyelő Fülöp", "Felügyelő Fülöp", 0, "Kilenc szökött kanna", "A teáskannák alibije forró.",
+      "Kapj el hat Sípoló teáskannát!", COINS, KILL(TEAPOT, 6, 576, 100))
+SAY("Felügyelő Fülöp", "Víz alatt forrnak, hát kérdem én, hogyan? Ez fizikailag bűn, és illetlen, nagyon!")
+SAY("Te", "Letartóztassam a fizikát?")
+SAY("Felügyelő Fülöp", "Kezdd a kannákkal, a fizika megszökött!")
+DONE()
+SAY("Felügyelő Fülöp", "A kannák beismerték! Hidegen forrnak, csak hogy feltűnjenek! Szánalmas művészlelkek!")
+
+QUEST(325, 38, "Süllyedt Szabolcs", "Süllyedt Szabolcs", 322, "Kincs a fenéken", "A ládák is énekelnek. Fogakkal.",
+      "Hallgattass el hat Harapós ládát!", DRINKS, KILL(MIMIC, 6, 550, 98))
+SAY("Süllyedt Szabolcs", "A rakományom ládái most a hajóm körül dalolnak, gyere közelebb, gyere, és leharapnak!")
+SAY("Te", "Ez csapdadal.")
+SAY("Süllyedt Szabolcs", "Tudom, fiam. Én írtam a szöveget. Még ezer évig megy majd a rádióban.")
+DONE()
+SAY("Süllyedt Szabolcs", "Csend a rakományban, és béke a mélyben. Csak a fülemben maradt a refrén. Örökre, értem?")
+
+QUEST(326, 39, "Kagyló Klára", "Kagyló Klára", 323, "Szakáll a kagylón", "Klárát benőtte a moszat. Koncert előtt!",
+      "Súrold le Klára kagylóját!", COINS, PLAY(SCRUB, 563, 87))
+SAY("Kagyló Klára", "Nézz rám, zöld vagyok, moszatos, borzas! Egy díva nem lehet szőrös és kosz... mos!")
+SAY("Te", "Kosz-mos?")
+SAY("Kagyló Klára", "Súrolj, ne kritizálj!")
+DONE()
+SAY("Kagyló Klára", "Fényes vagyok, csodás, gyöngyházas! Egy hal nekem úszott, olyan voltam, mint a házfal!")
+
+QUEST(327, 41, "Süllyedt Szabolcs", "Süllyedt Szabolcs", 325, "Morze a mélyből", "Valaki felel Szabolcs vészjelére. Kopog.",
+      "Fejtsd meg a kopogást a lámpákkal!", DRINKS, PLAY(LAMP, 580, 79))
+SAY("Süllyedt Szabolcs", "Hat éve küldöm a vészjelet az éjbe, és tegnap valaki kopogott, végre!")
+SAY("Te", "Mit kopogott?")
+SAY("Süllyedt Szabolcs", "Azt nem tudom, mert sírtam, és elszámoltam! Ismételd el lámpákkal!")
+DONE()
+SAY("Te", "Azt írta: 'KÉRLEK, NE KOPOGJ, ALSZOM.'")
+SAY("Süllyedt Szabolcs", "Válaszolt! Van valakim! Holnap is felkeltem!")
+
+QUEST(328, 44, "Kagyló Klára", "Buborék Barnabás", 0, "Ellenszoprán", "A mélyben valaki magasabbat énekel.",
+      "Némítsd el a mélység szopránját!", CHOICE, SUMMON(ANGLER, 542, 88), GROUP)
+SAY("Kagyló Klára", "Egy hang a mélyből, magasabb, mint enyém! Ez vagy egy szörny, vagy egy nagyobb egyéniség!")
+SAY("Te", "És ha tényleg jobb nálad?")
+SAY("Kagyló Klára", "AKKOR VIGYÉL BARÁTOKAT!")
+DONE()
+SAY("Buborék Barnabás", "Egy óriás lámpáshal volt, a mélység csillaga! Miért ölted meg, te vaddisznó maga?!")
+SAY("Te", "Klára kérte.")
+SAY("Buborék Barnabás", "Ja. Akkor nem láttam semmit, tra-la-la.")

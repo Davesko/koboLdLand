@@ -1,5 +1,6 @@
 #include "talk.h"
 
+#include <nds.h>
 #include <string.h>
 
 #include "menu_style.h"
@@ -11,7 +12,9 @@ static int line = -1, previous = -1; // Sorszám a dialog_lines-ban, -1: nincs
 
 bool talk_start(int quest, bool done)
 {
-    line = dialog_find(quest, done);
+    // A szöveg csak DSi módban van a memóriában (dialog_text.twl.c). DS módban a küldetés
+    // ablaka a történetet és a célt írja ki, párbeszéd nélkül is játszható.
+    line = isDSiMode() ? dialog_find(quest, done) : -1;
     previous = -1;
     return line >= 0;
 }

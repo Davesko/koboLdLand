@@ -560,9 +560,12 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 | 35-44 | Pöfetegdzsungel, Tengerfenék, Fagyperem | Közös gombatudat; éneklés; hallgatás |
 | 43-50 | Feketejég, Hamutál | Szellemek; teljes kiütés |
 
-- **Kész [KIPRÓBÁLÁS ALATT]:** kilenc vidék a 27. szintig (152 küldetés) és hat dungeon két-két
-  küldetése. A 26-50. szint vidékei, a kasztok és a mesterségek történetei, végül az 50.
-  szint utáni tartalom külön lépésekben jön.
+- **Kész [KIPRÓBÁLÁS ALATT]:** mind a tizenhét vidék (280 küldetés) és mind a tizenkét dungeon
+  két-két küldetése. A kasztok és a mesterségek történetei, végül az 50. szint utáni
+  tartalom külön lépésekben jön.
+- **DS mód:** a párbeszédek szövege a DSi többletmemóriájában van (`source/dialog_text.twl.c`),
+  mert a DS mód memóriája betelt. DS módban a küldetések ugyanúgy mennek, de párbeszéd
+  helyett csak a történet és a cél sora látszik.
 - **Dungeonküldetések:** a térkép a kapuhoz visz. Naponta az első győzelem minden dungeonben
   nagy bónusz: a következő szint 45%-a és garas, a kapu ki is írja (`source/daily.c`). A nap
   a gép órája szerint éjfélkor vált. A magas szintű karakter a gyenge dungeonben ehhez képest keveset kap.

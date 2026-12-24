@@ -40,6 +40,14 @@ static bool in_region(int region, int x, int z)
          : region == REGIO_POCKET ? area == GREEN
          : region == REGIO_ASH ? area == FIRE
          : region == REGIO_DEEP ? area == DEPTHS
+         : region == REGIO_DESERT ? area == DESERT
+         : region == REGIO_LAVA ? area == LAVAFIELD
+         : region == REGIO_SMOKE ? area == DREAM
+         : region == REGIO_JUNGLE ? area == JUNGLE
+         : region == REGIO_ABYSS ? area == ABYSS
+         : region == REGIO_ICE ? area == ICE
+         : region == REGIO_BLACK ? area == BLACK_ICE
+         : region == REGIO_ASHTRAY ? area == ASHTRAY
          : area == AMBER || area == STORMPEAK;
 }
 

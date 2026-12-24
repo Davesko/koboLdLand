@@ -1,0 +1,148 @@
+// Szomjas-sivatag: a délibáb. A füsttől itt mindenki lát valamit, ami nincs ott.
+
+// --- A nem létező kincs ---
+QUEST(217, 26, "Délibáb Dezső", "Délibáb Dezső", 0, "Térkép a semmihez", "Dezső térképet rajzolt egy álmáról.",
+      "Szedd össze a térkép öt darabját!", COINS, PICK(PAPER, 5, "Térképdarab", 158, 372))
+SAY("Délibáb Dezső", "Láttam! Aranyhegy, pálmák, és egy medence, amiben én fürdök! Itt volt a térkép is!")
+SAY("Te", "És most hol van?")
+SAY("Délibáb Dezső", "Elfújta a szél. Az legalább igazi szél volt. Azt hiszem.")
+DONE()
+SAY("Te", "Ezen a térképen csak egy nyíl van, meg az, hogy TOVÁBB.")
+SAY("Délibáb Dezső", "Ez a legpontosabb térkép, amit valaha rajzoltam!")
+
+QUEST(218, 27, "Délibáb Dezső", "Délibáb Dezső", 217, "X jelöli a helyet", "Az X egy skorpió hátán van.",
+      "Ölj meg hat Homokskorpiót!", DRINKS, KILL(SCORPION, 6, 162, 338))
+SAY("Délibáb Dezső", "Megvan az X! Csak folyton arrébb megy. Mert egy skorpió hátára festettem.")
+SAY("Te", "Miért festetted egy skorpióra?")
+SAY("Délibáb Dezső", "Akkor még sziklának tűnt! Nézd meg mindegyiket, valamelyik az!")
+DONE()
+SAY("Te", "Hat skorpió. Mindegyiken X volt.")
+SAY("Délibáb Dezső", "Hat kincs! Gazdag vagyok! Hatszorosan nem létezően gazdag!")
+
+QUEST(219, 29, "Délibáb Dezső", "Vizes Vendel", 218, "Befektető kerestetik", "A kincshez ásó kell. Az ásóhoz hitel.",
+      "Vidd el az ajánlatot Vendelnek!", COINS, TALK("Befektetési ajánlat"))
+SAY("Délibáb Dezső", "Vendel gazdag. Vizet árul egy sivatagban. Ajánld fel neki a kincsem felét!")
+SAY("Te", "A nem létező kincsed felét.")
+SAY("Délibáb Dezső", "A nagyobbik felét!")
+DONE()
+SAY("Vizes Vendel", "Fél nem létező kincs? Cserébe adok egy fél nem létező ásót. Üzletember vagyok.")
+SAY("Te", "És a vized is olyan?")
+SAY("Vizes Vendel", "Csssss. Az a homokom. De nagyon folyékonyan adom elő.")
+
+QUEST(220, 31, "Vizes Vendel", "Délibáb Dezső", 219, "Tükör a homokban", "Vendel délibábot is árul. Kilóra.",
+      "Kösd össze a délibáb pontjait!", COINS, PLAY(STARS, 186, 373))
+SAY("Vizes Vendel", "Gyártok neki egy kincset. Délibábból. Pár fénypont, egy kis hőség, és boldog lesz.")
+SAY("Te", "Ez csalás.")
+SAY("Vizes Vendel", "Ez vendéglátás! Kösd össze a pontokat, mielőtt a nap odébb megy!")
+DONE()
+SAY("Délibáb Dezső", "OTT VAN! LÁTOD? Az aranyhegy! És integet! A medencében már ülök is!")
+SAY("Te", "Dezső, az csak...")
+SAY("Délibáb Dezső", "Csodálatos, ugye? Mondd, hogy te is látod!")
+
+QUEST(221, 34, "Délibáb Dezső", "Délibáb Dezső", 220, "A kincs őre", "Dezső odament a délibábhoz. Az visszaharapott.",
+      "Hívd elő a kincs őrét a dűnéknél!", CHOICE, SUMMON(SHARK, 204, 372))
+SAY("Délibáb Dezső", "Odanyúltam az aranyhoz, és megharapott. A nem létező dolgok nem harapnak! Igaz?")
+SAY("Te", "Hadd lássam a kezed. Ez egy homokcápa foga.")
+SAY("Délibáb Dezső", "Szóval valami TÉNYLEG van ott! Életemben először igazam van! Menj, nézd meg!")
+DONE()
+SAY("Te", "Egy homokcápa volt. A gyomrában tényleg volt egy láda. Benne egy tükör.")
+SAY("Délibáb Dezső", "Egy tükör? Ki az a jóképű, napszúrásos fickó benne?")
+SAY("Te", "A kincs, Dezső. A kincs te vagy.")
+SAY("Délibáb Dezső", "Fogd be, mert sírok, és Vendel felszámolja a vizet.")
+
+// --- A nagy pálmafarablás ---
+QUEST(222, 27, "Csali Csilla", "Csali Csilla", 0, "A terv", "Csilla kirabolja a szultánt. Mindenkinek elmondja.",
+      "Járd be a palota körüli utat!", COINS, TRAIL(heist_walk))
+SAY("Csali Csilla", "Halkan. Én vagyok a sivatag legtitkosabb rablója. Ezt a hátamra is ráírtam.")
+SAY("Te", "Látom. És mit rablunk?")
+SAY("Csali Csilla", "A szultán kincstárát. Járd körbe a palotát, mintha turista lennél. Bámészkodj hülyén!")
+DONE()
+SAY("Te", "Bejártam. Az őr megkérdezte, én vagyok-e az a rabló, akit várnak.")
+SAY("Csali Csilla", "Várnak minket! Remek. Akkor nem kell kopogni.")
+
+QUEST(223, 28, "Csali Csilla", "Teve Teodóra", 222, "Menekülő teve", "Menekülni gyors teve kell. Vagy bármilyen.",
+      "Kérj kölcsön tevét Teodórától!", COINS, TALK("Teveigénylés"))
+SAY("Csali Csilla", "Kell egy menekülő állat. Teodórának van tevéje. Írtam egy igénylést, három példányban.")
+SAY("Te", "A 'cél' rovatba azt írtad: BŰNCSELEKMÉNY.")
+SAY("Csali Csilla", "Nem hazudok hivatalos papíron. Rabló vagyok, nem állat.")
+DONE()
+SAY("Teve Teodóra", "Tevét rabláshoz? Azt nem adok. Kiránduláshoz viszont igen.")
+SAY("Te", "Akkor kirándulunk. Gyorsan. Zsákokkal.")
+SAY("Teve Teodóra", "Szép idő lesz hozzá. Gömböc a neve. Lassú, de nagyon sértődékeny.")
+
+QUEST(224, 30, "Csali Csilla", "Csali Csilla", 223, "Álcázási gyakorlat", "Csilla kaktusznak öltözik. A kaktuszok örülnek.",
+      "Vágj ki hat Ölelő kaktuszt!", DRINKS, KILL(CACTUS, 6, 198, 354))
+SAY("Csali Csilla", "Kaktuszjelmezben fogunk belopózni. Kipróbáltam. Az igaziak megöleltek. Nézd a hátam!")
+SAY("Te", "Olyan, mint egy sündisznó.")
+SAY("Csali Csilla", "Három randit is kaptam. Vágd ki őket, mielőtt bemutatnak a szüleiknek!")
+DONE()
+SAY("Csali Csilla", "Köszönöm. Az egyiknek azért írok majd. Nem mindennap ölelik meg az embert.")
+
+QUEST(225, 32, "Csali Csilla", "Csali Csilla", 224, "A nagy pillanat", "Ma éjjel. A páncélszekrény. Ne tüsszents!",
+      "Tekerd ki a kincstár zárját!", COINS, PLAY(CRACK, 178, 370))
+SAY("Csali Csilla", "Itt az idő! Én elterelem az őrt. Megkérdezem, boldog-e. Az órákig tart.")
+SAY("Te", "Én meg kinyitom a széfet.")
+SAY("Csali Csilla", "Ha riadó van, kiabáld, hogy MIAÚ! Akkor azt hiszik, hogy egy macska rabol.")
+DONE()
+SAY("Te", "Kinyitottam. Üres. Volt benne egy papír: 'Már elvittük. Üdv, a tavalyi rablók.'")
+SAY("Csali Csilla", "Az ÉN VOLTAM! Tavaly már kiraboltam! Elfelejtettem! Akkor hol a zsákmány?!")
+
+QUEST(226, 34, "Csali Csilla", "Szomjas Szultán", 225, "Visszarablás", "Csilla megtalálta a zsákmányt. Az őrök is.",
+      "Tartsd fel a tíz múmiaőrt!", CHOICE, DEFEND(MUMMY, 10, 170, 386))
+SAY("Csali Csilla", "Megvan! A saját párnámban volt! Szörnyű lelkiismerettel. Vissza akarom adni.")
+SAY("Te", "Akkor adjuk vissza.")
+SAY("Csali Csilla", "A szultán múmiaőrei nem tudják, mi az, hogy visszaadni. Állítsd meg őket az úton!")
+DONE()
+SAY("Szomjas Szultán", "Visszahoztátok? Ezt a rengeteg hordót? Pont most lett helyem nélkülük!")
+SAY("Te", "Nem örülsz?")
+SAY("Szomjas Szultán", "Kinevezem Csillát kincstárnoknak. Úgyis csak ő tudja, hol van bármi.")
+
+// --- Különállók ---
+QUEST(227, 26, "Teve Teodóra", "Teve Teodóra", 0, "Két púp között", "Gömböc teve depressziós. Leeresztett a púpja.",
+      "Verj ritmust, amitől a teve felvidul!", DRINKS, PLAY(DRUM, 158, 382))
+SAY("Teve Teodóra", "Gömböc nem eszik, nem köp, nem rúg. Aggódom. Pedig reggel is szóltam hozzá csúnyán.")
+SAY("Te", "Mi vidítaná fel?")
+SAY("Teve Teodóra", "Régen rezesbandában dobolt. Verj neki valami lassút, amire lehet szenvedni!")
+DONE()
+SAY("Teve Teodóra", "Leköpött! Egyenesen a szemembe! Meggyógyult az én kis drágám!")
+
+QUEST(228, 28, "Vizes Vendel", "Vizes Vendel", 0, "Csomagolt szomjúság", "A korsók megszomjaztak, és elszöktek.",
+      "Törj össze hat Szomjas korsót!", COINS, KILL(MUG, 6, 167, 400))
+SAY("Vizes Vendel", "A korsóim rájöttek, hogy üresek. Azóta isznak. Mindenkiből.")
+SAY("Te", "Mondtad nekik, hogy vizet tettél beléjük?")
+SAY("Vizes Vendel", "Hazudtam a saját korsóimnak. Nem vagyok rá büszke. Törd össze a bizonyítékot!")
+DONE()
+SAY("Vizes Vendel", "Kár értük. De nézd a jó oldalát: a cserép is eladható. Régiség lesz belőle.")
+
+QUEST(229, 29, "Száraz Szilvi", "Száraz Szilvi", 0, "Az utolsó csepp", "Szilvi hordója üres. A csapja is.",
+      "Szerelj össze csővezetéket a tóhoz!", COINS, PLAY(PIPES, 163, 372))
+SAY("Száraz Szilvi", "Kész, vége. Elfogyott a sör. Tegnap a vendégek a pultot nyalták.")
+SAY("Te", "És a tó a főtéren?")
+SAY("Száraz Szilvi", "Víz. Igen, tudom, milyen mélyre süllyedtünk. Kösd rá a csapot, és ne szólj senkinek!")
+DONE()
+SAY("Száraz Szilvi", "Azt mondják, ez a legtisztább sör, amit valaha ittak. Halízű utóíz, elegáns.")
+
+QUEST(230, 30, "Alkudozó Ali", "Alkudozó Ali", 0, "Leértékelt orrszarvú", "Ali orrszarvút árult. Az reklamál.",
+      "Állíts meg öt Kohóorrszarvút!", COINS, KILL(RHINO, 5, 152, 343))
+SAY("Alkudozó Ali", "Eladtam tíz orrszarvút ugyanannak a vevőnek. Orrszarvúnak. Most kérik a pénzüket.")
+SAY("Te", "Orrszarvúnak adtál el orrszarvút?")
+SAY("Alkudozó Ali", "Féláron! Jó üzlet volt! Győzd meg őket, hogy a garancia lejárt!")
+DONE()
+SAY("Alkudozó Ali", "Nyugtát is kaptál? Nem? Akkor sose történt meg. Kérsz egy orrszarvút?")
+
+QUEST(231, 32, "Pergő Pongrác", "Pergő Pongrác", 0, "A legélesebb homok", "Pongrác pengéjéhez sárkánypor kell.",
+      "Szerezz négy marék port a Porsárkányoktól!", DRINKS, DROP(DRAGONET, 4, "Sárkánypor", 164, 405))
+SAY("Pergő Pongrác", "A homok csak karcol. De a sárkánypor! Az VÁG. Tegnap elvágta a mondatom köz")
+SAY("Te", "Közepén?")
+SAY("Pergő Pongrác", "Ne fejezd be helyettem, abból is lefaragott! Hozz négy marékkal!")
+DONE()
+SAY("Pergő Pongrác", "Tökéletes. Ezzel a karddal a levegőt is fel lehet szeletelni. Kérsz egy szeletet?")
+
+QUEST(232, 36, "Szikkadt Szerafin", "Szikkadt Szerafin", 0, "Esőtánc, felnőtteknek", "Szerafin imája meghallgattatott. Rossz helyen.",
+      "Győzd le az ősi keselyűt a dűnéknél!", CHOICE, SUMMON(VULTURE, 206, 390), GROUP)
+SAY("Szikkadt Szerafin", "Harminc éve imádkozom esőért. Tegnap végre lehullott valami az égből.")
+SAY("Te", "Eső?")
+SAY("Szikkadt Szerafin", "Egy keselyű. Akkora, mint a templom. Most várja, hogy én is lehulljak. Hozz segítséget!")
+DONE()
+SAY("Szikkadt Szerafin", "Meghalt? És nézd, egy csepp! Egy valódi csepp az égből! ...Ez nem eső volt.")
+SAY("Te", "Nem. Az a keselyű búcsúja volt.")

@@ -46,6 +46,18 @@ Cseppfalván Fejjel Lefelé Frigyes, a falat bámuló Barlangi Benedek, Irattár
 elveszett gondolatok őre, és Spóra Soma. A Borostyánlépcsőn Tegnapi Tódor és Jövendő
 Julis, a Vihartűn Villám Vilmos és Viharvert Vanda.
 
+**Új lakók a 26-50. szint vidékein:** Szárazkúton Délibáb Dezső, a rossz rabló Csali Csilla,
+Teve Teodóra és a homokot vízként áruló Vizes Vendel. Vulkánszájban a vulkánugró Zuhanó
+Zoli, a versenybíró Perzselt Petra, a sárkányba szerelmes Randizó Rudolf és a kocsmáros
+Olvadt Olivér. Az Utolsó Slukknál Elfelejtett Elek, Zongorás Zsuzsa, Álomcsősz Ábel.
+Pöfetegfalván Expedíció Ede és borzalmas levese, Mi Mónika (többes számban beszél),
+Micélium Misi, akinek a fejében Béla is lakik, és Térkép Tamara. A Tengerfenéken mindenki
+rímel: Buborék Barnabás karmester, Kagyló Klára díva, Felügyelő Fülöp, Süllyedt Szabolcs
+kapitány. Dértoronyban a világvégét unó Csillagász Csaba és Unott Ursula, meg Hallgatag
+Hedda. Az Utolsó Tükörnél Házibuli Henrik (a bulija 1200 éve tart, és szabadulna), Kísértet
+Kornélia, és Matróz Manó, aki nem tudja, hogy meghalt. Csikkperemen Kiégett Kronosz, az idő
+ura, Nihil Natasa, a semmi istennője, és Csikkmérő Márk.
+
 ## Hangnem
 
 **[ELDÖNTVE]** Nagyon durva, abszurd, felnőtteknek szóló humor, a Rick és Morty,

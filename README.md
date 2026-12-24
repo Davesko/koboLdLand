@@ -211,22 +211,13 @@ A térkép lila pontja világeseményt jelez.
 
 A város kapuin belül a kaput vagy ajtót a kerek térkép alatti szalag nevezi meg:
 nyomd meg az A-t, vagy érintsd meg a szalagot, és átlépsz. Magától semmi nem visz
-át. Ha ellenfél van a közelben, az A üt, ilyenkor csak az érintés működik. Ami zárva van, arra kiírja, hány főküldetés hiányzik.
+át. Ha ellenfél van a közelben, az A üt, ilyenkor csak az érintés működik.
 
-| Mi nyílik | Ennyi leadott főküldetés után |
-| --- | --- |
-| Hamuföld (rév) és az Éjerdő | 4 |
-| Füstkapu: Túlfüst | 5 |
-| Lángtorok | 7 |
-| Fagyperem (rév) | 8 |
-| Feketejég | 9 |
-| Parázskapu: a Hamutál | 11 |
-
-Ugyanígy nyílik az Alvilág és a Tengerfenék (3), az Aranyerdő (5), a
-Szomjas-sivatag (7) és a Pöfetegdzsungel (9).
+Minden vidék az első perctől nyitva áll, a térkép az ajánlott szintet írja ki. DS módban a
+küldetések párbeszéd nélkül mennek, csak a történet és a cél látszik.
 
 Füstkapu áll az Adósnegyedben és Lidércfalván, Parázskapu a Vulkánszájban és az
-Utolsó Tükörnél. A csapatból a legelőrébb járó játékos állása számít.
+Utolsó Tükörnél.
 
 A világ három kontinens. Nyugaton Zöldhon, az Éjerdő, az Aranyerdő és a
 Pöfetegdzsungel, keleten Hamuföld, a Lángtorok és a Szomjas-sivatag, északon

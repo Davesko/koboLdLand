@@ -55,6 +55,12 @@ static const int16_t slow_race[][2] = { { 251, 124 }, { 257, 130 }, { 262, 122 }
 
 // A leves útja a Borostyánlépcsőn.
 static const int16_t soup_trail[][2] = { { 109, 242 }, { 112, 236 }, { 104, 240 }, { 108, 246 } };
+// A turista sétája a szultáni palota körül.
+static const int16_t heist_walk[][2] = { { 178, 366 }, { 188, 374 }, { 171, 377 }, { 159, 371 } };
+// Az expedíció táborhelyei Pöfetegfalvától keletre.
+static const int16_t lost_party[][2] = { { 282, 452 }, { 288, 442 }, { 288, 428 }, { 274, 424 } };
+// A Hamutál mérőpontjai Csikkperem körül.
+static const int16_t butt_walk[][2] = { { 347, 220 }, { 364, 236 }, { 348, 254 }, { 330, 236 } };
 
 static Quest quests[] = {
 #include "quests/all.def"
@@ -87,7 +93,8 @@ const char *region_title(int region)
 {
     static const char *const names[REGIOS] = {
         "Zöldhon", "Szarvasliget", "Dérfalva", "Éjerdő", "Aranyerdő", "Zsebváros", "Hamuföld", "Alvilág",
-        "Borostyánlépcső", [REGIO_HALLS] = "Dungeon",
+        "Borostyánlépcső", "Szomjas-sivatag", "Lángtorok", "Túlfüst", "Pöfetegdzsungel", "Tengerfenék",
+        "Fagyperem", "Feketejég", "Hamutál", [REGIO_HALLS] = "Dungeon",
     };
     return (unsigned)region < REGIOS && names[region] ? names[region] : "";
 }
