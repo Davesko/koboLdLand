@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "calling.h"
+#include "daily.h"
 #include "content.h"
 #include "craft_work.h"
 #include "folk.h"
@@ -19,6 +19,7 @@
 #include "market.h"
 #include "marks.h"
 #include "menu_style.h"
+#include "orders.h"
 #include "nameplate.h"
 #include "panel.h"
 #include "regions.h"
@@ -364,7 +365,7 @@ Npc npcs[] = {
       { { "Ez a prizma hét színre bont.", "Engem kettőre bontott." },
         { "Belenéztem a fénybe.", "Visszanézett, és ő pislogott előbb." },
         { "A nyolcadik szín a barna.", "Senki nem akarja elfogadni." } } },
-    { "Hatszoros Hugó", IN_ROOM(GUILD, 11, 6), KOBOLD(SHAGGY, MOHAWK, 5, 1, ITEM_MAIL_BODY, ITEM_CLOTH_HEAD), 0, TRADE_CALLING, -1,
+    { "Hatszoros Hugó", IN_ROOM(GUILD, 11, 6), KOBOLD(SHAGGY, MOHAWK, 5, 1, ITEM_MAIL_BODY, ITEM_CLOTH_HEAD), 0, TRADE_NONE, -1,
       { { "Mind a hat kasztot kitanultam.", "Mind a hatból kirúgtak." },
         { "Hat oklevelem van. Az egyik", "még meg is van." },
         { "Kasztot nem választ az ember.", "Rajta marad, mint a szag." } } },
@@ -763,6 +764,66 @@ Npc npcs[] = {
       { { "AZ ISTENEK ma nem fogadnak.", "Tegnap se akartak." },
         { "NE HAMUZZ a padlóra! A", "padló hamu." },
         { "REKORDKÍSÉRLET vasárnap.", "Hozz nagy hamutartót!" } } },
+
+    // A kasztok mesterei Alsókortyban
+    { "Pofon Piusz", 59, 41, KOBOLD(HORNED, BEANIE, 1, 3, ITEM_PLATE_BODY, 0), 0, TRADE_NONE, -1,
+      { { "Béke veled! Állj egy kicsit", "közelebb, balra. Tökéletes." },
+        { "A tenyerem a szívem. Csak", "gyorsabb." },
+        { "Bocsánatot kérek. Előre.", "" } } },
+    { "Céltalan Celeszta", 84, 41, KOBOLD(EARED, DREADS, 4, 0, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), 0, TRADE_NONE, -1,
+      { { "Ki az? A hordó? Szervusz,", "hordó!" },
+        { "Nem vagyok vak. A világ van", "rossz helyen." },
+        { "Láttál egy nyilat? Kicsit", "öregebb, felfelé tart." } } },
+    { "Láng Leopold", 61, 52, KOBOLD(SHAGGY, MOHAWK, 5, 1, ITEM_CLOTH_BODY, 0), 0, TRADE_NONE, -1,
+      { { "Van tüzed? Nekem van.", "A hátamon. Oltsd el, kérlek." },
+        { "A füst nem árt. Csak én", "ártok, általában." },
+        { "Tudomány az, ami másodszorra", "is felrobban." } } },
+    { "Dobos Dorottya", 82, 52, KOBOLD(SHAGGY, DREADS, 2, 2, ITEM_LEATHER_BODY, ITEM_CLOTH_HEAD), 0, TRADE_NONE, -1,
+      { { "Ülj le! Oda ne, ott ül", "a dédnagybátyám." },
+        { "Dédi üzeni, hogy sovány vagy.", "Bocs, csak közvetítek." },
+        { "A halál nem a vége. Vasárnap", "akkor is ebéd van." } } },
+    { "Senki Szabolcs", 58, 48, KOBOLD(EARED, BEANIE, 0, 2, ITEM_CLOTH_BODY, ITEM_LEATHER_HEAD), 0, TRADE_NONE, -1,
+      { { "Te... engem nézel? Biztos,", "hogy nem a falat?" },
+        { "Itt se vagyok. Ezt írd le,", "hogy később elhiggyem." },
+        { "Tegnap szavaztunk rólam.", "Tartózkodtam." } } },
+    { "Gránit Gréta", 85, 48, KOBOLD(HORNED, DREADS, 3, 2, ITEM_PLATE_BODY, ITEM_PLATE_HEAD), 0, TRADE_NONE, -1,
+      { { "Állj. Jó. Továbbmehetsz.", "Szeretem ezt mondani." },
+        { "A fal a legjobb barát. Mindig", "ott van, és nem kérdez." },
+        { "Kilencszáz év, és egyszer se", "ültem le. Fáj is." } } },
+
+    // Városi mesterek: naponta egy megrendelés minden mesterséghez
+    { "Kovakő Kunó", 58, 239, KOBOLD(HORNED, MOHAWK, 2, 1, ITEM_LEATHER_BODY, 0), 0, TRADE_ORDERS, -1,
+      { { "Az árnyéknak is kell csizma.", "Bal lábas." },
+        { "Éjjel dolgozunk. Nappal félünk", "attól, mit csináltunk." },
+        { "Megrendelés van. Kérdés nincs.", "Így szoktuk." } } },
+    { "Mázas Margit", 53, 359, KOBOLD(SHAGGY, BEANIE, 4, 3, ITEM_CLOTH_BODY, ITEM_CLOTH_HEAD), 0, TRADE_ORDERS, -1,
+      { { "Ami nem ehető, azt bevonjuk", "karamellel." },
+        { "Kóstold meg a kalapácsot!", "Na? Diós." },
+        { "Sietős a munka, ebédig kész", "kell lennie. Reggeliig is." } } },
+    { "Fogaskerék Frici", 155, 45, KOBOLD(EARED, MOHAWK, 1, 0, ITEM_LEATHER_BODY, ITEM_LEATHER_HEAD), 0, TRADE_ORDERS, -1,
+      { { "Tízből kilenc gépem működik.", "A tizedik a tető volt." },
+        { "Kell egy alkatrész. Nem tudom,", "mihez. Majd ahhoz." },
+        { "Ha ketyeg, jó. Ha nem ketyeg,", "fuss." } } },
+    { "Fércelt Ferenc", 98, 126, KOBOLD(HORNED, BEANIE, 5, 2, ITEM_CLOTH_BODY, 0), 0, TRADE_ORDERS, -1,
+      { { "Minden zsebben van egy üzlet.", "A tiédben is, megnéztem." },
+        { "Névtelen a megrendelő. Szőrös", "a keze, ennyit mondok." },
+        { "Számla nincs. Cérna van.", "" } } },
+    { "Homokóra Hajna", 163, 380, KOBOLD(EARED, DREADS, 3, 1, ITEM_LEATHER_BODY, ITEM_CLOTH_HEAD), 0, TRADE_ORDERS, -1,
+      { { "Az időm homok. A kenyerem is.", "A szendvicsem is." },
+        { "Hozz valamit, ami nem pereg!", "Könyörgök." },
+        { "Kétszer mérek, aztán", "összeomlik." } } },
+    { "Izzó Izidor", 166, 240, KOBOLD(SHAGGY, MOHAWK, 0, 3, ITEM_MAIL_BODY, 0), 0, TRADE_ORDERS, -1,
+      { { "Ezt puszta kézzel csináltam.", "Azóta kampóm van." },
+        { "Nem kell kesztyű! Kesztyű a", "gyávák keze!" },
+        { "Meleg munka. A hideget", "hagytam a feleségemre." } } },
+    { "Zúzmara Zelma", 246, 38, KOBOLD(HORNED, DREADS, 4, 2, ITEM_MAIL_BODY, ITEM_CLOTH_HEAD), 0, TRADE_ORDERS, -1,
+      { { "... Megrendelés. ... Ott a", "papír. ... Köszönöm." },
+        { "Kalapálni csak halkan.", "Párnával." },
+        { "A jég a legtürelmesebb", "anyag. Utánam." } } },
+    { "Kalapos Kelemen", 260, 455, KOBOLD(EARED, BEANIE, 2, 3, ITEM_CLOTH_BODY, ITEM_LEATHER_HEAD), 0, TRADE_ORDERS, -1,
+      { { "Mi rendeljük, te hozod. A mi", "az én vagyok. Még." },
+        { "A gomba nem szög, de tarts", "ott neki egy percet." },
+        { "Nem kalap ez. A fejem.", "Nőtt." } } },
 };
 const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 
@@ -866,6 +927,9 @@ static const uint8_t *tasks(void)
     uint32_t sum = 2166136261u ^ my_level();
     for (unsigned i = 0; i < sizeof(Journal) / 4; i++)
         sum = (sum ^ ((const uint32_t *)&journal_mine)[i]) * 16777619u;
+    int cls = reward(net_local_slot())->progress.class_id;
+    sum = (sum ^ cls) * 16777619u;
+    journal_be(cls);
     if (sum == seen)
         return found;
     seen = sum;
@@ -896,12 +960,6 @@ const char *town_role(const Npc *npc)
         return "? Jutalom";
     if (task == TASK_OFFERED)
         return "! Küldetés";
-    if (npc->trade == TRADE_CALLING)
-    {
-        const Progress *p = &reward(net_local_slot())->progress;
-        return calling_ready(&calling_mine, p->class_id) ? "? Jutalom"
-               : calling_offered(&calling_mine, p->class_id, p->level) ? "! Küldetés" : folk_job(npc->name);
-    }
     const char *job = folk_job(npc->name);
     return job ? job : "Beszéd";
 }
@@ -932,7 +990,7 @@ bool town_goal(int slot, int x, int z, int *to_x, int *to_z)
     {
         if (quests_goal(slot, to_x, to_z))
             return true;
-        if (q->kind == Q_EVENT)
+        if (q->kind >= Q_EVENT)
             return false; // Majd ha lesz esemény
         host = town_find(q->giver); // Kísérni innen kell
     }
@@ -1113,24 +1171,25 @@ static void next_task(void)
         open = NULL;
 }
 
-// A kasztküldetés elvállalása vagy leadása. Hamis, ha nincs mit.
-static bool calling_talk(void)
+// Hányadik városi mester: ennyiedik bit a napi leadások közt.
+static int city_of(const Npc *npc)
 {
-    const Progress *p = &reward(net_local_slot())->progress;
-    if (calling_ready(&calling_mine, p->class_id))
+    int city = 0;
+    for (const Npc *n = npcs; n < npc; n++)
+        city += n->trade == TRADE_ORDERS;
+    return city;
+}
+
+static void order_talk(void)
+{
+    int city = city_of(open), day = daily_today(), skill = craft_mine.skill;
+    if (!order_ready(city, day, &craft_mine))
+        open = NULL;
+    else if (!net_craft_busy() && order_finish(city, day, &craft_mine))
     {
-        // Az egyedi tárgy ne a földre essen: előbb legyen helye.
-        if (calling_room && !net_craft_busy())
-        {
-            net_craft_action(CALLING, calling_mine.step, 0);
-            calling_finish(&calling_mine, p->class_id);
-        }
-        return true;
+        net_craft_action(ORDER, skill / 10, 0);
+        panel_changed();
     }
-    if (!calling_offered(&calling_mine, p->class_id, p->level))
-        return false;
-    calling_mine.taken = 1;
-    return true;
 }
 
 int town_confirm(void)
@@ -1196,8 +1255,11 @@ int town_confirm(void)
         mafia_ui_open(family, true);
         return -1;
     }
-    if (open->trade == TRADE_CALLING && calling_talk())
+    if (open->trade == TRADE_ORDERS)
+    {
+        order_talk();
         return -1;
+    }
     if (master(open->trade))
     {
         craft_master_accept(open->trade - TRADE_MASTER);
@@ -1251,7 +1313,7 @@ static void draw_prize(int y, const Item *item, bool chosen, bool mine)
 static void quest_reward(const Quest *q, char *out, int size)
 {
     snprintf(out, size, "+%d XP   +%d garas%s", prize_xp(q), prize_garas(q),
-             q->prize == PRIZE_CHOICE ? "   választható tárgy" : q->prize == PRIZE_DRINKS ? "   +2 ital" : "");
+             q->prize == PRIZE_CHOICE ? "   választható tárgy" : q->prize == PRIZE_GIFT ? "   kaszttárgy" : q->prize == PRIZE_DRINKS ? "   +2 ital" : "");
 }
 
 void town_panel(int local)
@@ -1337,39 +1399,30 @@ void town_panel(int local)
         label(12, 98, MUTE, trust <= TRUST_FEUD ? "Nála lehet békét venni." : "Munka, védelem, feketepiac.");
         button = "A   Üzletről lenne szó";
     }
-    else if (open->trade == TRADE_CALLING)
+    else if (open->trade == TRADE_ORDERS)
     {
-        const Progress *p = &r->progress;
-        const CallingDef *def = calling_def(p->class_id, calling_mine.step);
-        bool done = calling_ready(&calling_mine, p->class_id), offered = calling_offered(&calling_mine, p->class_id, p->level);
-        if (!def)
+        int city = city_of(open), day = daily_today();
+        Order order = order_at(city, day, &craft_mine);
+        label(12, 66, GOLD, "A mai megrendelés");
+        if (!craft_mine.prof)
         {
-            label(12, 70, GOLD, "Kitanultad a kasztodat.");
-            label(12, 86, MINT, "Nálam eddig ez senkinek nem jött össze.");
+            label(12, 82, PAPER, "Előbb tanulj ki egy mesterséget!");
+            label(12, 98, MUTE, "Alsókortyban hét mester is tanít.");
         }
-        else if (!calling_mine.taken && !offered)
+        else if (order_done(city, day) || !order.count)
         {
-            label(12, 70, GOLD, def->title);
-            snprintf(text, sizeof(text), "Gyere vissza a %d. szinten.", calling_level(calling_mine.step));
-            label(12, 86, MINT, text);
+            label(12, 82, MINT, "Mára ennyi volt, kösz!");
+            label(12, 98, MUTE, "Holnap megint kell valami.");
         }
         else
         {
-            card(4, 25, 248, 34, SLATE);
-            label(12, 30, PAPER, def->story[0]);
-            label(12, 43, PAPER, def->story[1]);
-            snprintf(text, sizeof(text), "%d / %d", calling_mine.step + 1, CALLING_STEPS);
-            label(12, 66, GOLD, def->title);
-            label(244 - ui_text_width(text), 66, MUTE, text);
-            calling_goal(def, first, sizeof(first));
-            snprintf(text, sizeof(text), "%s %s", first, ui_name(calling_target(def)));
-            label(12, 82, MINT, text);
-            if (calling_mine.taken && !done)
-                snprintf(second, sizeof(second), "%d / %d", calling_mine.count, def->count);
-            else
-                calling_reward(p->class_id, calling_mine.step, second, sizeof(second));
-            label(12, 98, GOLD, second);
-            button = done ? calling_room ? "A   Kész, itt vagyok" : "Tele a táskád" : offered ? "A   Elvállalom" : "A   Megyek már";
+            int have = craft_have(&craft_mine, order.kind);
+            bool done = have >= order.count;
+            snprintf(text, sizeof(text), "%d / %d  %s", have > order.count ? order.count : have, order.count, ui_name(craft_kind_name(order.kind)));
+            label(12, 82, done ? MINT : PAPER, text);
+            snprintf(text, sizeof(text), "+%d garas  XP  +1 szint", order_garas(craft_mine.skill));
+            label(12, 98, GOLD, text);
+            button = done ? "A   Tessék, itt van" : "A   Szerzek";
         }
     }
     else if (master(open->trade))

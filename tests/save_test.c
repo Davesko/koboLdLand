@@ -109,11 +109,11 @@ static void test_pocket(void)
     h.junk[JUNK_BOOT] = 200;
     h.junk[JUNK_END - 1] = 9; // Nincs ilyen limlom
     h.duty = (Duty){ .step = 77, .taken = 1 };
-    h.calling = (Calling){ .step = 200, .taken = 1 };
+    h.orders = (Orders){ .day = 777, .done = 5 };
     assert(save_write(4, &h) && save_open(folder));
     const SaveHero *back = save_hero(4);
     assert(back->junk[JUNK_BOOT] == STACK_MAX && !back->junk[JUNK_END - 1] && !back->duty.step && !back->duty.taken);
-    assert(!back->calling.step && !back->calling.taken);
+    assert(back->orders.day == 777 && back->orders.done == 5);
     assert(save_delete(4));
 }
 

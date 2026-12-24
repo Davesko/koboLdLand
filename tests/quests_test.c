@@ -30,7 +30,7 @@ static bool dry(int x, int z)
 static bool in_region(int region, int x, int z)
 {
     int area = habitat(x, z);
-    if (area == TOWN || area == CAVERN)
+    if (area == TOWN || area == CAVERN || region == REGIO_CLASS)
         return true;
     return region == REGIO_GREEN ? area == GREEN || area == GROVE || area == GEESE || area == SWAMP || area == GRAVES || area == COAST
          : region == REGIO_HART ? area == HARTWOOD
@@ -54,7 +54,7 @@ static bool in_region(int region, int x, int z)
 static void test_table(void)
 {
     static bool seen[QUEST_MAX];
-    int kinds[Q_EVENT + 1] = { 0 }, games = 0;
+    int kinds[Q_KINDS] = { 0 }, games = 0;
     for (int i = 0; i < quest_count; i++)
     {
         const Quest *q = quest_at(i);
@@ -70,7 +70,7 @@ static void test_table(void)
         CHECK((q->kind == Q_PICK) <= (q->count + 3 <= 16), "tizenhat bitben fér el a holmi");
         if (q->mob)
             CHECK(content_mob(q->mob), q->title);
-        if (q->kind == Q_TALK || q->kind == Q_RUSH || q->kind == Q_EVENT || q->hall)
+        if (q->kind == Q_TALK || q->kind == Q_RUSH || q->kind >= Q_EVENT || q->hall)
             continue;
         for (int step = 0; step < (q->kind == Q_TRAIL ? q->count : 1); step++)
         {
@@ -107,7 +107,7 @@ static void test_table(void)
         }
     }
     printf("%d küldetés, %d kisjátékos\n", quest_count, games);
-    for (int k = 0; k <= Q_EVENT; k++)
+    for (int k = 0; k < Q_KINDS; k++)
         CHECK(kinds[k] || k == Q_VISIT, "minden feladatfajta előfordul");
 }
 
@@ -129,7 +129,7 @@ static void test_log(void)
                 case Q_KILL: case Q_DROP: journal_kill(&j, q->mob, turn * 2654435761u); break;
                 case Q_SKIN: if (!journal_solve(&j, slot)) journal_kill(&j, q->mob, 0); break;
                 case Q_PLAY: journal_solve(&j, slot); break;
-                case Q_EVENT: journal_event(&j); break;
+                case Q_EVENT: case Q_CAST: case Q_COMBO: case Q_DODGE: case Q_BREAK: journal_note(&j, q->kind); break;
                 case Q_DEFEND: case Q_SUMMON: j.log[slot].state |= LOG_BUSY; journal_kill(&j, q->mob, 0); break;
                 default: journal_add(&j, slot, 1); break;
             }

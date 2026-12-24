@@ -222,3 +222,21 @@ FOLK(MAN,     "Matróz Manó",          "Kísértethajós",        NULL, 130, 98
 FOLK(ELDER,   "Kiégett Kronosz",      "Az idő ura, szabin",   NULL, 106, 106, 88, 23, 7)
 FOLK(WHISPER, "Nihil Natasa",         "A semmi istennője",    NULL, 160, 113, 135, 2, 5)
 FOLK(KOBOLD,  "Csikkmérő Márk",       "Rekordhitelesítő",     NULL, 244, 113, 107, 28, 4)
+
+// A kasztok mesterei Alsókortyban
+FOLK(BRUTE,   "Pofon Piusz",          "Harcosok mestere",     NULL, 90, 97, 122, 20, 1)
+FOLK(ELDER,   "Céltalan Celeszta",    "Vadászok mestere",     NULL, 88, 122, 84, 11, 18)
+FOLK(NOBLE,   "Láng Leopold",         "Mágusok mestere",      NULL, 134, 120, 99, 1, 2)
+FOLK(WOMAN,   "Dobos Dorottya",       "Sámánok mestere",      NULL, 240, 114, 80, 7, 2)
+FOLK(WHISPER, "Senki Szabolcs",        "Árnyékpengék mestere", NULL, 180, 115, 79, 26, 18)
+FOLK(BRUTE,   "Gránit Gréta",         "Rúnavárak mestere",    NULL, 76, 102, 79, 18, 18)
+
+// Városi mesterek
+FOLK(MAN,     "Kovakő Kunó",          "Lidércfalva mestere",  NULL, 102, 106, 125, 4, 17)
+FOLK(WOMAN,   "Mázas Margit",         "Aranyág mestere",      NULL, 200, 124, 111, 17, 26)
+FOLK(KOBOLD,  "Fogaskerék Frici",     "Üstváros mestere",     NULL, 176, 94, 96, 11, 3)
+FOLK(WHISPER, "Fércelt Ferenc",       "Zsebváros mestere",    NULL, 180, 92, 79, 19, 6)
+FOLK(WOMAN,   "Homokóra Hajna",       "Szárazkút mestere",    NULL, 248, 122, 126, 24, 10)
+FOLK(BRUTE,   "Izzó Izidor",          "Vulkánszáj mestere",   NULL, 98, 125, 130, 11, 9)
+FOLK(ELDER,   "Zúzmara Zelma",        "Dértorony mestere",    NULL, 110, 99, 103, 2, 18)
+FOLK(NOBLE,   "Kalapos Kelemen",      "Pöfetegfalva mestere", NULL, 196, 121, 135, 28, 10)

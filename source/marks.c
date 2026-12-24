@@ -82,9 +82,9 @@ const char *mark_trade_text(int trade)
         return shops[ware(trade)];
     if (trade >= TRADE_FAMILY)
         return "Maffiafőnök: munka, védelem, üzlet.";
-    if (trade == TRADE_CALLING)
-        return "Kasztmester: a kasztod küldetései.";
-    if (trade > TRADE_MASTER && trade < TRADE_CALLING)
+    if (trade == TRADE_ORDERS)
+        return "Városi mester: naponta egy megrendelés.";
+    if (trade > TRADE_MASTER && trade < TRADE_ORDERS)
         return "Mester: mesterséget és recepteket tanít.";
     switch (trade)
     {

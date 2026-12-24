@@ -239,6 +239,7 @@ static void test_quests(void)
     for (int left = quest_count, guard = 0; left && guard < 99; guard++)
         for (int i = 0; i < quest_count; i++)
         {
+            journal_be(r->progress.class_id = 1 + guard % 6); // Mindegyik kaszt története sorra kerül
             const Quest *q = quest_at(i);
             const Npc *giver = find(q->giver), *taker = find(q->taker);
             r->progress.level = 50;
@@ -263,7 +264,7 @@ static void test_quests(void)
             CHECK(slot >= 0, q->title);
             if (slot < 0)
                 return;
-            if (journal_need(q) && q->kind != Q_EVENT)
+            if (journal_need(q) && q->kind < Q_EVENT)
                 CHECK(town_goal(slot, giver->x, giver->z, &x, &z), q->title);
             journal_mine.log[slot].count = journal_need(q);
             CHECK(town_task(taker) == TASK_READY && town_role(taker)[0] == '?', q->title);

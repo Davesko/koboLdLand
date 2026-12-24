@@ -534,12 +534,19 @@ változtatja meg, nem csak a számokat (`content/powers.def`).
 
 ### Kasztküldetések [KIPRÓBÁLÁS ALATT]
 
-Mind a hat kasztnak saját, hatlépéses küldetéssora van (`content/callings.def`), a
-Céhházban Hatszoros Hugótól, az 5., 12., 18., 25., 32. és 40. szinttől. A kaszt
-játékmódjára épülnek: megadott képesség, kombó, kitérés vagy félbeszakítás kell
-hozzájuk. A harmadik lépés egy hősi ékszert, a hatodik egy legendás fegyvert ad saját
-képességgel. Ez a tizenkét tárgy sehonnan máshonnan nem szerezhető meg, és csak a
-saját kaszt viselheti. Az állása a Napló „Kaszt" sorában látszik.
+Mind a hat kasztnak saját, kilencrészes története és mestere van (`content/quests/kasztok.def`).
+Hatszoros Hugó a Céhházban ajánlólevelet ad, onnantól az alsókortyi mester folytatja, az 5.
+szinttől a 42.-ig. Csak a saját kaszt veheti fel, pontosan az ajánlott szinttől. A feladatok a
+kaszt játékmódjára épülnek: képességek, kombó, kitérés, félbeszakítás, érintős játékok,
+csarnokok. A negyedik rész hősi ékszert, a kilencedik legendás fegyvert ad saját képességgel.
+Ez a tizenkét tárgy sehonnan máshonnan nem szerezhető meg. Az állása a Napló „Kaszt" sorában
+látszik, a gombja a térképen megmutatja a következő szereplőt.
+
+### Városi megrendelések [KIPRÓBÁLÁS ALATT]
+
+Alsókortyon kívül nyolc városban van egy mester (`source/orders.c`), aki naponta egy
+megrendelést ad a játékos saját mesterségéhez: egy ismert recept készletét vagy anyagát kéri.
+A bére a következő szint XP-jének 6%-a, garas és egy mesterségszint, városonként naponta egyszer.
 
 ### Küldetések [ELDÖNTVE]
 
@@ -561,8 +568,8 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 | 43-50 | Feketejég, Hamutál | Szellemek; teljes kiütés |
 
 - **Kész [KIPRÓBÁLÁS ALATT]:** mind a tizenhét vidék (280 küldetés) és mind a tizenkét dungeon
-  két-két küldetése. A kasztok és a mesterségek történetei, végül az 50. szint utáni
-  tartalom külön lépésekben jön.
+  két-két küldetése, a hat kaszt (54 küldetés) és a hét mesterség története. Az 50. szint
+  utáni tartalom külön lépésben jön.
 - **DS mód:** a párbeszédek szövege a DSi többletmemóriájában van (`source/dialog_text.twl.c`),
   mert a DS mód memóriája betelt. DS módban a küldetések ugyanúgy mennek, de párbeszéd
   helyett csak a történet és a cél sora látszik.

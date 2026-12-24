@@ -33,6 +33,10 @@ Journal journal_mine;
 #define DEFEND(kind_, n, px, pz) .kind = Q_DEFEND, .mob = MOB_##kind_, .count = n, AT(px, pz)
 #define SUMMON(kind_, px, pz) .kind = Q_SUMMON, .mob = MOB_##kind_, .count = 1, AT(px, pz)
 #define EVENT() .kind = Q_EVENT, .count = 1
+#define CAST(n) .kind = Q_CAST, .count = n
+#define COMBO(n) .kind = Q_COMBO, .count = n
+#define DODGE(n) .kind = Q_DODGE, .count = n
+#define BREAK(n) .kind = Q_BREAK, .count = n
 #define GROUP .group = true
 #define HALL(n) .hall = (n) + 1
 
@@ -62,6 +66,9 @@ static const int16_t lost_party[][2] = { { 282, 452 }, { 288, 442 }, { 288, 428 
 // A Hamutál mérőpontjai Csikkperem körül.
 static const int16_t butt_walk[][2] = { { 347, 220 }, { 364, 236 }, { 348, 254 }, { 330, 236 } };
 
+// Merre repült Celeszta nyila a várostól délre.
+static const int16_t arrow_path[][2] = { { 66, 90 }, { 72, 72 }, { 84, 78 }, { 82, 86 } };
+
 static Quest quests[] = {
 #include "quests/all.def"
 };
@@ -87,14 +94,15 @@ const Quest *quest_def(int id)
     return id > 0 && id < QUEST_MAX && index[id] ? &quests[index[id] - 1] : NULL;
 }
 
-int quest_region(int id) { return id >= QUEST_HALLS ? REGIO_HALLS : (id - 1) / QUEST_BLOCK; }
+int quest_class(int id) { return id >= QUEST_CLASSES ? (id - QUEST_CLASSES) / CLASS_STEPS + 1 : 0; }
+int quest_region(int id) { return id >= QUEST_CLASSES ? REGIO_CLASS : id >= QUEST_HALLS ? REGIO_HALLS : (id - 1) / QUEST_BLOCK; }
 
 const char *region_title(int region)
 {
     static const char *const names[REGIOS] = {
         "Zöldhon", "Szarvasliget", "Dérfalva", "Éjerdő", "Aranyerdő", "Zsebváros", "Hamuföld", "Alvilág",
         "Borostyánlépcső", "Szomjas-sivatag", "Lángtorok", "Túlfüst", "Pöfetegdzsungel", "Tengerfenék",
-        "Fagyperem", "Feketejég", "Hamutál", [REGIO_HALLS] = "Dungeon",
+        "Fagyperem", "Feketejég", "Hamutál", [REGIO_HALLS] = "Dungeon", [REGIO_CLASS] = "Kaszt",
     };
     return (unsigned)region < REGIOS && names[region] ? names[region] : "";
 }
@@ -202,9 +210,23 @@ int journal_used(const Journal *j)
 
 bool journal_done(const Journal *j, int id) { return id > 0 && id < QUEST_MAX && j->done[id >> 5] >> (id & 31) & 1; }
 
+static int owner;
+void journal_be(int class_id) { owner = class_id; }
+
+int journal_calling(const Journal *j, int class_id)
+{
+    int first = QUEST_CLASSES + (class_id - 1) * CLASS_STEPS;
+    for (int id = first; class_id > 0 && id < first + CLASS_STEPS; id++)
+        if (quest_def(id) && !journal_done(j, id))
+            return id;
+    return 0;
+}
+
 bool journal_offered(const Journal *j, int id, int level)
 {
     const Quest *q = quest_def(id);
+    if (q && quest_class(id) && ((owner && quest_class(id) != owner) || level < q->level))
+        return false;
     return q && level + 4 >= q->level && !journal_done(j, id) && journal_slot(j, id) < 0 && (!q->after || journal_done(j, q->after));
 }
 
@@ -321,13 +343,13 @@ int journal_visit(Journal *j, int x, int z)
     return changed;
 }
 
-int journal_event(Journal *j)
+int journal_note(Journal *j, int kind)
 {
     int changed = 0;
     for (int i = 0; i < LOG_ROOM; i++)
     {
         const Quest *q = journal_at(j, i);
-        if (q && q->kind == Q_EVENT && journal_add(j, i, 1))
+        if (q && q->kind == kind && journal_add(j, i, 1))
             changed |= 1 << i;
     }
     return changed;

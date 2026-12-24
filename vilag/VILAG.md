@@ -376,27 +376,35 @@ A boltosok és kocsmárosok a `source/town.c`-ben vannak, mind egy szóból él�
 **Miért libák a behajtók?** Mert a verőlegényeket le lehetett itatni. A liba
 józanul is ilyen.
 
-### A kasztmester
+### A kasztok mesterei
 
-**Hatszoros Hugó** a Céhház pultja mellett ül. Azt állítja, mind a hat kasztban
-mester volt, egyszerre. Mindenből kirúgták, a papírja mindről megvan. Kasztonként
-hat ügye van (`content/callings.def`), és a végén odaadja azt az egy fegyvert, amit
-annak idején ő maga sem mert elővenni.
+**Hatszoros Hugó** a Céhház pultja mellett ül. Mind a hat kasztot kitanulta, és mind a
+hatból kirúgták. Ajánlólevelet ír ahhoz, akinél ő maga megbukott. A kasztok történetei:
+`content/quests/kasztok.def`.
+
+| Mester | Kaszt | Mit akar |
+| --- | --- | --- |
+| **Pofon Piusz** | Harcos | Megtalálni a Tökéletes Pofont, ami után mindkét fél bocsánatot kér |
+| **Céltalan Celeszta** | Vadász | Megkeresni a nyilat, amit harminc éve kilőtt, és még repül |
+| **Láng Leopold** | Mágus | Az Örök Lángot, ami mindig elsőre gyullad |
+| **Dobos Dorottya** | Sámán | Egy asztalhoz ültetni az élő és a haragban lévő halott rokonait |
+| **Senki Szabolcs** | Árnyékpenge | Meglepetésbulit magának, úgy, hogy ne tudjon róla |
+| **Gránit Gréta** | Rúnavár | Megtudni, mi van az ajtó mögött, amit kilencszáz éve őriz |
 
 ### A mesterek ügyei
 
 Mindegyik mesternek nyolclépéses küldetéssora van (`content/duties.def`), a saját
 bajáról:
 
-| Mester | Mit akar | A végén |
+| Mester | Mi a baja | A végén |
 | --- | --- | --- |
-| **Doktor Bugyborék** | Igazi diplomát | Feneketlen lombik |
-| **Süket Kázmér** | Hallani még egyszer a saját kalapácsát. Végig ordít | Vasfő gyűrűje |
-| **Öltés Rozi** | Befejezni a menyasszonyi ruhát valakinek, aki már nincs | Aranytű |
-| **Véső Ödön** | Megfejteni egy szent követ, ami végül étlap | Beszélő tábla |
-| **Csillogó Barna** | Visszalopni, amit egyszer ellopott | Gyémántkéz gyűrűje |
-| **Zaftos Gizi** | Olyat főzni, amit valaki kétszer is kér | Nagy Fakanál |
-| **Nyolcujjú Edit** | Gépet, ami visszaadja a két ujját | Zsebgépezet |
+| **Doktor Bugyborék** | Egyetlen betege van, Rezső, a páfrány | Feneketlen lombik |
+| **Süket Kázmér** | Kardot rendeltek tőle, ő kádat hallott. Végig ordít | Vasfő gyűrűje |
+| **Öltés Rozi** | Sapkát varr a holdnak, mert kopasz és fázik | Aranytű |
+| **Véső Ödön** | Megtalálta a világ első viccét, de hiányzik a poén | Beszélő tábla |
+| **Csillogó Barna** | Hamisítana, de minden hamisítványa igazi lesz | Gyémántkéz gyűrűje |
+| **Zaftos Gizi** | Ottót neveli, a kovászt, akinek véleménye van | Nagy Fakanál |
+| **Nyolcujjú Edit** | Önjáró hamutartót épít, és az megszökik | Zsebgépezet |
 
 ### Akiket név szerint ismernek
 

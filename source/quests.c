@@ -108,7 +108,25 @@ void quests_kill(int kind)
     }
 }
 
-void quests_event(void) { progress_all(journal_event(&journal_mine)); }
+void quests_note(int kind)
+{
+    int bits = journal_note(&journal_mine, kind);
+    // Harc közben elég minden ötödiknél szólni.
+    for (int i = 0; i < LOG_ROOM; i++)
+        if (bits >> i & 1 && kind != Q_EVENT && !journal_ready(&journal_mine, i) && journal_mine.log[i].count % 5)
+            bits &= ~(1 << i);
+    progress_all(bits);
+}
+
+void quests_fought(int event)
+{
+    if (event == EVENT_COMBO || event == EVENT_TEAM || event == EVENT_FUSE)
+        quests_note(Q_COMBO);
+    else if (event == EVENT_DODGE)
+        quests_note(Q_DODGE);
+    else if (event == EVENT_BREAK)
+        quests_note(Q_BREAK);
+}
 
 void quests_solve(int slot)
 {
@@ -145,7 +163,7 @@ bool quests_claim(int slot, int pick)
         return false;
     Item item;
     // A választott tárgy ne a földre essen.
-    if (prize_item(journal_at(&journal_mine, slot), net_party()->rewards[net_local_slot()].progress.class_id, pick, &item) && !calling_room)
+    if (prize_item(journal_at(&journal_mine, slot), net_party()->rewards[net_local_slot()].progress.class_id, pick, &item) && !craft_bag_room)
     {
         panel_notice("Tele a táskád, a jutalom nem fér bele");
         return false;
@@ -189,7 +207,7 @@ static void follow_mates(void)
             const Quest *q = quest_def(id);
             bool fresh = now[i] & OUTFIT_READY && mates[k][i] == id;
             mates[k][i] = now[i];
-            if (!fresh || !q || slot < 0 || q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_RUSH
+            if (!fresh || !q || slot < 0 || q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_RUSH || quest_class(id)
                 || journal_mine.log[slot].count >= journal_need(q))
                 continue;
             journal_add(&journal_mine, slot, q->count);
@@ -440,6 +458,7 @@ void quests_update(Hero *h)
     static uint8_t clock, second;
     const HostPacket *v = net_party();
     daily_update();
+    journal_be(v->rewards[net_local_slot()].progress.class_id);
     for (int i = 0; i < MOB_COUNT; i++)
     {
         const ArenaMob *m = &v->mobs[i];
@@ -508,6 +527,8 @@ bool quests_goal(int slot, int *x, int *z)
     if (!q || q->kind == Q_TALK || q->kind == Q_RUSH)
         return false;
     if (q->kind == Q_ESCORT && !(journal_mine.log[slot].state & LOG_BUSY))
+        return false;
+    if (q->kind > Q_EVENT)
         return false;
     if (q->kind == Q_EVENT)
     {

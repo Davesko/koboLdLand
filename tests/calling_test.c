@@ -4,87 +4,98 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "calling.h"
 #include "content.h"
 #include "drop_table.h"
 #include "duties.h"
+#include "journal.h"
 #include "loot.h"
 #include "net_party.h"
+#include "orders.h"
 #include "packs.h"
+#include "prizes.h"
 #include "shops.h"
 #include "skills.h"
 
-static int letters(const char *text) // Az ékezetes betű is egy
-{
-    int n = 0;
-    for (; *text; text++)
-        n += (*text & 0xc0) != 0x80;
-    return n;
-}
-
 static void test_lines(void)
 {
+    static Journal j;
     for (int cls = 1; cls <= content_class_count; cls++)
     {
-        int gifts = 0;
-        calling_mine = (Calling){ 0 };
-        for (int s = 0; s < CALLING_STEPS; s++)
+        int gifts = 0, first = QUEST_CLASSES + (cls - 1) * CLASS_STEPS;
+        memset(&j, 0, sizeof(j));
+        for (int s = 0; s < CLASS_STEPS; s++)
         {
-            const CallingDef *d = calling_def(cls, s);
-            char text[96];
-            assert(d && d->class_id == cls && d->count);
-            assert(!s || calling_level(s) > calling_level(s - 1));
-            if (d->type == CALLING_KILL)
+            const Quest *q = quest_def(first + s);
+            assert(q && quest_class(q->id) == cls && quest_region(q->id) == REGIO_CLASS);
+            assert(q->after == (s ? first + s - 1 : 0) && journal_calling(&j, cls) == q->id);
+            assert(!s || q->level > quest_def(q->id - 1)->level);
+            // Csak a kasztjának, és csak az ajánlott szinttől.
+            journal_be(cls % content_class_count + 1);
+            assert(!journal_offered(&j, q->id, LEVEL_MAX));
+            journal_be(cls);
+            assert(!journal_offered(&j, q->id, q->level - 1));
+            int slot = journal_take(&j, q->id, q->level);
+            assert(slot >= 0);
+            if (q->kind >= Q_CAST)
             {
-                const MobDef *mob = content_mob(d->what);
-                assert(mob && mob_base(d->what) == d->what && mob->min_level <= calling_level(s));
-            }
-            else if (d->type == CALLING_CAST)
-            {
-                const SkillDef *skill = content_skill(d->what);
-                assert(skill && skill->class_id == cls && skill->level <= calling_level(s));
+                for (int k = 0; k < q->count; k++)
+                {
+                    assert(!journal_ready(&j, slot) && !journal_note(&j, q->kind == Q_CAST ? Q_COMBO : Q_CAST));
+                    assert(journal_note(&j, q->kind) == 1 << slot);
+                }
             }
             else
-                assert(!d->what);
-            assert(letters(d->title) <= 28 && letters(d->story[0]) <= 44 && letters(d->story[1]) <= 44);
-            calling_goal(d, text, sizeof(text));
-            assert(letters(text) + letters(calling_target(d)) < 44);
-            calling_reward(cls, s, text, sizeof(text));
-            assert(letters(text) < 46);
-
-            assert(!calling_offered(&calling_mine, cls, calling_level(s) - 1));
-            assert(calling_offered(&calling_mine, cls, calling_level(s)));
-            calling_note(cls, d->type, d->what); // Elvállalás előtt nem számít
-            assert(!calling_mine.count);
-            calling_mine.taken = 1;
-            calling_note(cls, d->type, d->what + 1);
-            assert(!calling_mine.count && !calling_ready(&calling_mine, cls));
-            for (int k = 0; k < d->count + 3; k++)
-                calling_note(cls, d->type, d->what);
-            assert(calling_mine.count == d->count && calling_ready(&calling_mine, cls));
-
-            int prize = calling_prize(cls, s);
-            if (prize)
+                journal_add(&j, slot, q->count);
+            assert(journal_ready(&j, slot));
+            Item item;
+            if (q->prize == PRIZE_GIFT)
             {
-                const ItemDef *item = content_item(prize);
                 gifts++;
-                assert(item && item_calling(prize) && item->min_level <= calling_level(s));
+                assert(prize_item(q, cls, 0, &item) && !prize_item(q, cls, 1, &item));
+                prize_item(q, cls, 0, &item);
+                const ItemDef *def = content_item(item.base_id);
+                assert(item_calling(item.base_id) && item_valid(&item) && def->min_level <= q->level);
+                assert(!prize_item(q, cls % content_class_count + 1, 0, &item));
                 for (int k = 0; k < content_class_count; k++)
-                    assert(class_can_use(&content_classes[k], item) == (content_classes[k].id == cls));
+                    assert(class_can_use(&content_classes[k], def) == (content_classes[k].id == cls));
             }
-            calling_finish(&calling_mine, cls);
-            assert(calling_mine.step == s + 1 && !calling_mine.taken && !calling_mine.count);
+            assert(journal_claim(&j, slot) == q);
         }
-        assert(gifts == 2 && !calling_def(cls, CALLING_STEPS));
-        assert(!calling_offered(&calling_mine, cls, LEVEL_MAX));
+        assert(gifts == 2 && !journal_calling(&j, cls));
     }
-    // A csapatkombó is kombó, a rablás semmi.
-    calling_mine = (Calling){ .step = 2, .taken = 1 };
-    assert(calling_def(CLASS_MAGE, 2)->type == CALLING_COMBO);
-    calling_event(CLASS_MAGE, EVENT_TEAM);
-    calling_event(CLASS_MAGE, EVENT_COMBO);
-    calling_event(CLASS_MAGE, EVENT_ROB);
-    assert(calling_mine.count == 2);
+    journal_be(0);
+}
+
+// A városi megrendelés: ugyanaznap ugyanaz, naponta városonként egyszer.
+static void test_orders(void)
+{
+    int asked = 0;
+    for (int prof = 1; prof < PROF_COUNT; prof++)
+        for (int skill = 1; skill <= SKILL_CAP; skill += 13)
+        {
+            Craft c = { 0 };
+            craft_choose(&c, prof);
+            c.rank = 3;
+            c.skill = skill;
+            for (int i = 0; i < craft_recipe_count(prof); i++)
+                if (craft_recipe(prof, i)->source == FROM_TEACH && craft_recipe(prof, i)->skill <= skill)
+                    craft_learn(&c, i);
+            for (int city = 0; city < 8; city++)
+            {
+                int day = 20000 + skill;
+                Order a = order_at(city, day, &c), b = order_at(city, day, &c);
+                assert(a.kind == b.kind && a.count == b.count && a.count > 0 && a.count <= craft_stack(a.kind));
+                assert(strcmp(craft_kind_name(a.kind), "?") && !order_ready(city, day, &c) && !order_finish(city, day, &c));
+                craft_add(&c, a.kind, a.count);
+                int before = c.skill;
+                assert(order_finish(city, day, &c) && order_done(city, day) && !order_done(city, day + 1));
+                assert(c.skill == before + (before < SKILL_CAP) && !order_finish(city, day, &c));
+                asked++;
+            }
+        }
+    Craft none = { 0 };
+    assert(!order_at(0, 1, &none).count);
+    printf("%d megrendelés rendben\n", asked);
 }
 
 static void test_only_here(void)
@@ -121,6 +132,7 @@ static void test_only_here(void)
 int main(void)
 {
     test_lines();
+    test_orders();
     test_only_here();
     puts("A kasztküldetések próbája sikerült.");
 }

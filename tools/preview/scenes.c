@@ -18,7 +18,6 @@
 #include "target.h"
 #include "chart.h"
 #include "blackjack.h"
-#include "calling.h"
 #include "casino_draw.h"
 #include "casino_ui.h"
 #include "poker.h"
@@ -414,23 +413,24 @@ static void events(void)
     hall_gate_close();
 }
 
-// A kasztmester ablaka, és a hat kaszt a küldetéssor fegyverével.
+// A városi mester ablaka, és a hat kaszt a küldetéssor fegyverével.
 static void callings(void)
 {
     const Npc *hugo = npcs;
-    while (hugo->trade != TRADE_CALLING)
+    while (hugo->trade != TRADE_ORDERS)
         hugo++;
+    craft_mine = (Craft){ 0 };
+    craft_choose(&craft_mine, PROF_COOK);
     packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 41, 0 };
-    calling_mine = (Calling){ .step = CALLING_STEPS - 1 };
     town_open(hugo);
     town_panel(0);
-    sub("kaszt_ablak");
+    sub("megrendeles");
     town_close();
-    calling_mine = (Calling){ 0 };
+    hugo = town_find("Pofon Piusz");
     stand(hugo->x, hugo->z + 1);
     look_at(hero.x, hero.z, FX(4), FX(6));
     town_draw(hero.x, hero.z, 20);
-    save("kaszt_hugo");
+    save("kaszt_mester");
 
     // A Szörnykönyv lapja és a zsákmánylista.
     at(68, 48);
@@ -659,7 +659,6 @@ static void panels(void)
     at(68, 48);
     packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 26, 0 };
     packet.rewards[0].hp = packet.rewards[0].max_hp = 500;
-    calling_mine = (Calling){ .step = 2, .taken = 1, .count = 3 };
     craft_mine.prof = PROF_SMITH;
     heroes[0] = hero;
     panel_changed();

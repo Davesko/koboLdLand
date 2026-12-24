@@ -7,18 +7,28 @@
 int prize_xp(const Quest *q)
 {
     // A szint egy része, a többit a harc, a dungeonök és minden más adja.
-    static const uint8_t pct[] = { 26, 28, 42 };
+    static const uint8_t pct[] = { 26, 28, 42, 50 };
     int level = q->level < LEVEL_MAX ? q->level : LEVEL_MAX - 1;
     return (int)xp_to_next(level) * (pct[q->prize] + (q->group ? 12 : 0)) / 100;
 }
 
-int prize_garas(const Quest *q) { return (20 + q->level * 8) * (q->prize == PRIZE_CHOICE ? 2 : 1); }
+int prize_garas(const Quest *q) { return (20 + q->level * 8) * (q->prize == PRIZE_GIFT ? 4 : q->prize == PRIZE_CHOICE ? 2 : 1); }
 int prize_drinks(const Quest *q) { return q->prize == PRIZE_DRINKS ? 2 : 0; }
 
 bool prize_item(const Quest *q, int class_id, int k, Item *out)
 {
     // Kasztfegyver vagy a fő páncélja, aztán egy másik helyre való, végül ékszer.
     const ClassDef *cls = content_class(class_id);
+    if (q->prize == PRIZE_GIFT && !k && cls && quest_class(q->id) == class_id)
+    {
+        // A történet vége a legendás fegyver, a közepe az ékszer.
+        bool last = (q->id - QUEST_CLASSES) % CLASS_STEPS == CLASS_STEPS - 1;
+        Rng rng;
+        rng_init(&rng, q->id * 7919u);
+        item_make(&rng, (last ? ITEM_CALL_WARRIOR : ITEM_CALL_WARRIOR_JEWEL) + class_id - 1,
+                  last ? RARITY_LEGENDARY : RARITY_HEROIC, q->level, out);
+        return true;
+    }
     if (q->prize != PRIZE_CHOICE || (unsigned)k >= PRIZE_ITEMS || !cls)
         return false;
     Rng rng;
