@@ -1,8 +1,10 @@
 #include "ways.h"
 
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "baked.h"
 #include "fx.h"
 #include "plan.h"
 
@@ -11,7 +13,7 @@
 #define FINE   32   // A tárolt pontok egy mezőn belüli finomsága
 #define REACH  5    // Ennyi tervrajzmezőre ér el egy szakasz hatása
 #define BENDS  5    // Egy ív ennyi egyenes szakaszból áll
-#define WAY_MAX  9000
+#define WAY_MAX  WAY_PIECES
 
 typedef struct
 {
@@ -25,6 +27,8 @@ static Way *list;
 static uint16_t *seen;
 static int first[GRID_D * GRID_W + 1]; // Darabonként a seen tömb része
 static int count;
+static const uint8_t (*levels)[2]; // NULL: még nincsenek kiszámolva
+static bool chosen;
 
 typedef struct { int u, v; } Point; // 1/256 mező
 
@@ -249,8 +253,83 @@ void ways_init(void (*place)(int, int, int, int, int *, int *))
     }
     free(nodes);
     free(fill);
+    if (!chosen)
+        levels = count == baked()->level_count ? baked()->levels : NULL;
     Way *fit = realloc(list, (count + 1) * sizeof(*list));
     list = fit ? fit : list;
+}
+
+int ways_count(void) { return count; }
+
+WayPiece ways_piece(int i)
+{
+    const Way *w = &list[i];
+    return (WayPiece){ w->x * (256 / FINE), w->z * (256 / FINE), (w->x + w->dx) * (256 / FINE), (w->z + w->dz) * (256 / FINE), w->width * 16, w->kind };
+}
+
+void ways_use(const uint8_t (*to)[2], int number)
+{
+    levels = number == count ? to : NULL;
+    chosen = true;
+}
+
+// Az x, z ponttól a szakasz távolságának négyzete, 1/32 mező. t: hol van rajta a legközelebbi pont, 0-256.
+static int32_t apart(const Way *w, int x, int z, int *t)
+{
+    int px = x - w->x, pz = z - w->z, dot = px * w->dx + pz * w->dz, len = w->dx * w->dx + w->dz * w->dz;
+    *t = 0;
+    if (dot > 0 && len)
+    {
+        *t = dot >= len ? 256 : len > 1 << 22 ? dot / (len >> 8) : dot * 256 / len;
+        px -= w->dx * *t >> 8;
+        pz -= w->dz * *t >> 8;
+    }
+    return px * px + pz * pz;
+}
+
+static int nominal(int32_t d) { return fx_sqrt_int(d * 64) * 9 / 2; } // 1/32 tervrajzmezőből 1/256 világmező
+
+int ways_level(int u, int v, int32_t *level)
+{
+    enum { MOST = 24, REACHED = 120 * 120, SOFT = 5 * 5 };
+    int cx = u >> 11, cz = v >> 11, number = 0, edge = WAY_FAR;
+    if (!levels || (unsigned)cx >= GRID_W || (unsigned)cz >= GRID_D)
+        return WAY_FAR;
+    int x = u * FINE / 256, z = v * FINE / 256;
+    int32_t best = REACHED;
+    struct { int32_t d, h; } near[MOST];
+    for (int i = first[cz * GRID_W + cx]; i < first[cz * GRID_W + cx + 1]; i++)
+    {
+        const Way *w = &list[seen[i]];
+        int t;
+        if (w->kind == WAY_RIVER)
+            continue;
+        int32_t d = apart(w, x, z, &t);
+        if (d >= REACHED)
+            continue;
+        int off = nominal(d) - w->width * 16;
+        edge = off < edge ? off : edge;
+        best = d < best ? d : best;
+        if (number < MOST)
+        {
+            near[number].d = d;
+            near[number++].h = levels[seen[i]][0] * 256 + (levels[seen[i]][1] - levels[seen[i]][0]) * t;
+        }
+    }
+    // A közeliek súlyozott átlaga: elágazásnál és két út közt sem törik meg.
+    int32_t sum = 0, weight = 0, limit = best * 2 + SOFT;
+    for (int i = 0; i < number; i++)
+        if (near[i].d < limit)
+        {
+            int32_t part = (limit - near[i].d) * 64 / limit + 1;
+            part *= part;
+            sum += near[i].h * (part >> 4 ? part >> 4 : 1);
+            weight += part >> 4 ? part >> 4 : 1;
+        }
+    if (!weight)
+        return WAY_FAR;
+    *level = sum / weight * 2; // 1/8 * 1/256 mezőből 20.12
+    return edge;
 }
 
 void ways_near(int u, int v, WayNear *out)
@@ -269,14 +348,8 @@ void ways_near(int u, int v, WayNear *out)
     for (int i = first[cz * GRID_W + cx]; i < first[cz * GRID_W + cx + 1]; i++)
     {
         const Way *w = &list[seen[i]];
-        int px = x - w->x, pz = z - w->z, dot = px * w->dx + pz * w->dz, len = w->dx * w->dx + w->dz * w->dz, t = 0;
-        if (dot > 0 && len)
-        {
-            t = dot >= len ? 256 : len > 1 << 22 ? dot / (len >> 8) : dot * 256 / len;
-            px -= w->dx * t >> 8;
-            pz -= w->dz * t >> 8;
-        }
-        int32_t d = px * px + pz * pz;
+        int t;
+        int32_t d = apart(w, x, z, &t);
         if (d >= best[w->kind])
             continue;
         best[w->kind] = d;
@@ -286,5 +359,5 @@ void ways_near(int u, int v, WayNear *out)
     }
     for (int k = 0; k < WAY_KINDS; k++)
         if (best[k] < 170 * 170)
-            out->far[k] = fx_sqrt_int(best[k] * 64) * 9 / 2; // 1/32 tervrajzmezőből 1/256 világmező
+            out->far[k] = nominal(best[k]);
 }

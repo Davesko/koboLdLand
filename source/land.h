@@ -36,4 +36,9 @@ void land_from_layout(int px, int pz, int *x, int *z);
 // Milyen messze van az út vagy ösvény közepe, mezőben. 99: a közelben nincs.
 int land_road(int x, int z);
 
+// A make bake segédei. A gyűrött sík pontja fél mezőben mért helyen, 1/256 tervrajzmező.
+// Igaz, ha a hely kézi rajzon áll.
+bool land_sheet(int hx, int hz, int *u, int *v);
+bool land_wet(int x, int z); // Víz vagy láva volna itt, ha nem menne arra út vagy híd
+
 #endif

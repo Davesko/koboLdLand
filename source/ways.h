@@ -20,4 +20,14 @@ typedef struct
 void ways_init(void (*place)(int cx, int cz, int u, int v, int *su, int *sv));
 void ways_near(int u, int v, WayNear *out);
 
+// Az utak és ösvények kiegyenlített magassága a közelben, 20.12. Visszaadja, mennyire
+// messze van az útpálya széle, 1/256 világmező; WAY_FAR: nincs ilyen út a közelben.
+int ways_level(int u, int v, int32_t *level);
+
+// A make bake számolja ki a magasságokat (tools/lay.c): addig a táj lejtőin futnak.
+typedef struct { int u0, v0, u1, v1; int width; WayKind kind; } WayPiece; // A sík 1/256 mezőin, width: fél szélesség, 1/256 világmező
+int ways_count(void);
+WayPiece ways_piece(int i);
+void ways_use(const uint8_t (*levels)[2], int count);
+
 #endif

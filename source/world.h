@@ -151,7 +151,7 @@ int32_t world_climb(int32_t x, int32_t z, int32_t dx, int32_t dz);
 int32_t world_downhill(int32_t x, int32_t z, int32_t *dx, int32_t *dz);
 const char *world_place_name(int cell_x, int cell_z);
 
-int32_t world_height(int32_t x, int32_t z); // A járható felszín
+int32_t world_height(int32_t x, int32_t z); // A járható felszín, hídnál a pályája
 int32_t world_rough(int32_t x, int32_t z);  // Ugyanaz, de a még be nem töltött tájon is tudja, nagyjából
 void world_push_out(int32_t *x, int32_t *z, int32_t radius); // Tárgyakból kitol
 bool world_free(int32_t x, int32_t z, int32_t radius);        // Semmi sem áll ott útban

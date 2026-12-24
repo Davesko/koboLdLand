@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridges.h"
 #include "fx.h"
 #include "land.h"
 #include "look.h"
@@ -65,12 +66,16 @@ const char *world_place_name(int x, int z)
     return town && town->w < 100 ? town->name : plan_name(px, pz);
 }
 
+static int32_t bed(int32_t x,int32_t z); // A talaj, a híd alatt is
+
 // Hegyi ugrópont és lebegő udvarok. Alattuk a felszín is járható.
 SkyIsle sky_isles[SKY_COUNT]={{98,20,9},{106,24,12},{218,18,11},{87,14,12}}; // Induláskor kerülnek a világ mezőire
 
 int32_t world_floor(int32_t x,int32_t z,int32_t feet)
 {
     int32_t ground=world_height(x,z);
+    // A magas híd alatt át lehet úszni.
+    if(world_ground(x>>12,z>>12)==GROUND_BRIDGE && feet<ground-FX(1)) return bed(x,z);
     for(int i=0;i<SKY_COUNT;i++)
     {
         SkyIsle p=sky_isles[i];
@@ -178,7 +183,10 @@ static void chunk_finish(Chunk *chunk)
         {
             int around = wet[z][x] + wet[z][x + 1] + wet[z + 1][x] + wet[z + 1][x + 1];
             int a = x / 2, b = z / 2, c = (x + 1) / 2, d = (z + 1) / 2;
-            out[z][x] = around == 4 ? FX(-1.2) : around ? FX(-0.45)
+            // Az út a parton és a hídfőnél is a maga magasságán fut, nem lejt a víz alá.
+            bool paved = cells[z][x].ground == GROUND_PATH || cells[z][x + 1].ground == GROUND_PATH
+                         || cells[z + 1][x].ground == GROUND_PATH || cells[z + 1][x + 1].ground == GROUND_PATH;
+            out[z][x] = around == 4 ? FX(-1.2) : around && !paved ? FX(-0.45)
                         : (high[b][a] + high[b][c] + high[d][a] + high[d][c]) / 4;
         }
     chunk->base = out[0][0];
@@ -221,6 +229,7 @@ void world_init(void)
             abort();
     done_x = -1;
     memset(cache, 0, cache_size * cache_size * sizeof(Chunk));
+    bridges_init();
     regions_init();
     for (int i = 0; i < SKY_COUNT && !moved; i++)
     {
@@ -380,10 +389,12 @@ int world_stream(int32_t x, int32_t z, int budget)
 
 int32_t world_height(int32_t x, int32_t z)
 {
-    int cell_x = x >> 12, cell_z = z >> 12;
-    if (world_ground(cell_x, cell_z) == GROUND_BRIDGE)
-        return FX(0.12);
+    return world_ground(x >> 12, z >> 12) == GROUND_BRIDGE ? bridges_deck(x, z, FX(0.12)) : bed(x, z);
+}
 
+static int32_t bed(int32_t x, int32_t z)
+{
+    int cell_x = x >> 12, cell_z = z >> 12;
     const Chunk *chunk = world_chunk(cell_x >> 3, cell_z >> 3);
     if (!chunk)
         return 0;
