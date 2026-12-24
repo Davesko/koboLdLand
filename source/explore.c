@@ -1,4 +1,5 @@
 #include "explore.h"
+#include "emote.h"
 #include "lug.h"
 #include "maps.h"
 #include "sing.h"
@@ -116,9 +117,14 @@ static void preview(Hero *h)
         h->look=*look;
         h->equipment[SLOT_HEAD]=(Item){0}; // Ne takarja a haját
         shown.weapon=0;
+        creator_mood(&h->pose);
         return;
     }
-    if(h->equipment[SLOT_WEAPON].base_id && a.class_id==shown.class_id && a.weapon==shown.weapon && !memcmp(look,&styled,sizeof(styled))) return;
+    if(h->equipment[SLOT_WEAPON].base_id && a.class_id==shown.class_id && a.weapon==shown.weapon && !memcmp(look,&styled,sizeof(styled)))
+    {
+        creator_mood(&h->pose);
+        return;
+    }
     shown=a;
     styled=*look;
     save_new(&fresh,"Kobold\0",a.class_id,a.weapon,look);
@@ -329,7 +335,7 @@ static void work(Hero *h,Input *input,int *action)
         else *action=DRINK;
     }
     net_craft(craft_mine.prof,craft_mine.rank,
-              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:lug_work()?lug_work():sing_work());
+              craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:lug_work()?lug_work():emote_dancing()?WORK_DANCE:sing_work());
 }
 
 #define LOCK_FAR   FX(10)
@@ -931,6 +937,13 @@ static void update(Input input)
             else other->pose.charge=other->pose.charge>4?other->pose.charge-4:0; // Az ütése kicsit később ér ide
         }
         other->trip=v->craft.seats[i].trip;
+        {
+            int work=a->work&WORK_MASK;
+            bool dances=i==local?emote_dancing():work==WORK_DANCE;
+            bool busy=i==local?craft_gather.node>=0 || craft_panel_busy() || lug_work() || sing_work() || town_talking() || locked>=0
+                              :(work && work!=WORK_DANCE) || a->lock;
+            emote_update(&other->pose,&other->look,i,other->x,other->y,other->z,other->yaw,dances,busy);
+        }
         stable_follow(other,i,walking(i));
         craft_draw_trip(other,frame);
         if(r->flash==8 && other->pose.attack<ATTACK_FRAMES-8) other->pose.attack=ATTACK_FRAMES;
@@ -1116,7 +1129,7 @@ static void menu(const Input *input)
             }
             break;
         case CREATE:
-            if((input->pressed&KEY_B) && creator_first()) go(save_count()?CAMP:TITLE);
+            if(creator_left(input)) go(save_count()?CAMP:TITLE);
             else if(arena_creator_update(input))
             {
                 if(!creator_restyling()) { name_open(); go(NAMING); break; }
@@ -1124,6 +1137,7 @@ static void menu(const Input *input)
                 same=*save_hero(campfire_slot());
                 same.look=*creator_look();
                 same.style=LOOK_CHOSEN;
+                same.carry.breed=look_breed(&same.look);
                 save_write(campfire_slot(),&same);
                 go(CAMP);
             }

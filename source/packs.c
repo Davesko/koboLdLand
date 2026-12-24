@@ -256,3 +256,14 @@ bool giant_kind(int kind)
     kind=mob_base(kind);
     return kind==MOB_LAVA_GIANT || kind==MOB_WARDEN_ICE || kind==MOB_WILD_PIANO || kind==MOB_STUB;
 }
+
+bool mob_cold(int kind)
+{
+    switch (mob_habits(kind))
+    {
+        case MOB_FROST: case MOB_LYNX: case MOB_WARDEN_ICE: case MOB_RIMEWOLF: case MOB_CANTOR:
+            return true;
+        default:
+            return mob_base(kind) == MOB_PENGUIN || mob_base(kind) == MOB_WALRUS;
+    }
+}

@@ -8,6 +8,7 @@
 #include "content.h"
 #include "fx.h"
 #include "land.h"
+#include "look.h"
 #include "packs.h"
 #include "regions.h"
 #include "world.h"
@@ -35,6 +36,7 @@ Journal journal_mine;
 #define GROUP .group = true
 
 #define SAY(who, text)
+#define KIN(breed, who, text)
 #define STAGE(text)
 #define DONE()
 #define QUEST(id_, level_, giver_, taker_, after_, title_, story_, goal_, prize_, ...) \
@@ -54,6 +56,7 @@ static Quest quests[] = {
 #include "quests/all.def"
 };
 #undef SAY
+#undef KIN
 #undef STAGE
 #undef DONE
 #undef QUEST
@@ -192,6 +195,19 @@ bool journal_ready(const Journal *j, int slot)
 {
     const Quest *q = journal_at(j, slot);
     return q && !(j->log[slot].state & LOG_FAILED) && j->log[slot].count >= journal_need(q);
+}
+
+int journal_head(int id, int breed)
+{
+    // A párbeszédben a KIN() sor mondja el, miért.
+    static const uint8_t knack[][2] = {
+        { 39, BREED_HORNED }, { 34, BREED_HORNED }, { 29, BREED_HORNED }, { 2, BREED_SHAGGY }, { 49, BREED_SHAGGY },
+        { 64, BREED_SHAGGY }, { 6, BREED_EARED }, { 3, BREED_EARED }, { 59, BREED_EARED },
+    };
+    for (unsigned i = 0; i < sizeof(knack) / sizeof(knack[0]); i++)
+        if (knack[i][0] == id && knack[i][1] == breed)
+            return quest_def(id)->count / 2;
+    return 0;
 }
 
 int journal_take(Journal *j, int id, int level)

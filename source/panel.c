@@ -1,5 +1,7 @@
 #include "panel.h"
 #include "baked.h"
+#include "breeds.h"
+#include "emote.h"
 #include "land.h"
 #include "load.h"
 #include "regions.h"
@@ -627,6 +629,14 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
                 changed=true;
                 return PANEL_NONE;
             }
+            if(y>=121 && x>=184)
+            {
+                // A tánca a jel: a társak innen tudják, hogy gyülekező van.
+                emote_dance();
+                panel_close();
+                if(emote_dancing()) panel_notice(emote_dance_name(net_party()->rewards[net_local_slot()].breed));
+                return PANEL_NONE;
+            }
             if(y>=121 && x>=128) { panel_close(); return PANEL_HOME; }
             if(y>=26 && row<NET_MAX_PLAYERS && row!=net_local_slot() && net_party()->players[row].id)
             {
@@ -1024,8 +1034,10 @@ static void find_signs(int at_x,int at_z)
     {
         const Node *n=node_at(i);
         if(!chart_sees(SEE_EVENT) || abs(n->x-at_x)>NEAR || abs(n->z-at_z)>NEAR || craft_node_taken(&v->craft,i)) continue;
-        bool chest=n->group==GROUP_CHEST && stable_mine.pet==PET_MOLE && !pal_rest(v->live.pals[net_local_slot()]); // A vakond kiszagolja
-        if(!chest && !craft_master_of(craft_mine.prof,n->group)) continue;
+        int kin=v->rewards[net_local_slot()].breed;
+        // A vakond kiszagolja, a Nagyfülű hallja a zárját.
+        bool chest=n->group==GROUP_CHEST && (kin==BREED_EARED || (stable_mine.pet==PET_MOLE && !pal_rest(v->live.pals[net_local_slot()])));
+        if(!chest && !craft_master_of(craft_mine.prof,n->group) && !(kin==BREED_HORNED && n->group==GROUP_HERB)) continue;
         add_sign(n->x,n->z,PIN_NODE,chest?UI_RED:BLUE);
     }
     for(int i=0;i<town_count;i++)
@@ -1206,7 +1218,7 @@ static void draw_map(const Hero heroes[], int count, int local, bool all)
         minimap_point(happen->x*256,happen->y*256,&x,&z);
         int d=fx_length(x,z);
         if(d>MAP_RADIUS-4) { x=x*(MAP_RADIUS-4)/d; z=z*(MAP_RADIUS-4)/d; }
-        if(here.x==there.x && here.z==there.z) map_pin(PIN_DOT,PLUM,x,z);
+        if((here.x==there.x && here.z==there.z) || v->rewards[local].breed==BREED_EARED) map_pin(PIN_DOT,PLUM,x,z);
     }
     draw_signs(sign_gates,sign_count);
     if(all || --goal<0) goal=MAP_GOAL-1;
@@ -1708,8 +1720,10 @@ static void book(const Hero *hero,int local)
         label(13,125,GOLD,buf);
         snprintf(buf,sizeof(buf),"Titkok %d / %d",town_secrets(),town_secret_count());
         label(13,138,MUTE,buf);
-        card(128,121,121,31,GOLD);
-        ui_text_center(188,131,"Haza Alsókortyba",NIGHT,false);
+        card(128,121,53,31,GOLD);
+        ui_text_center(154,131,"Haza",NIGHT,false);
+        card(184,121,65,31,emote_dancing()?DEEP:SLATE);
+        ui_text_center(216,131,"Bulijel",emote_dancing()?MINT:PAPER,false);
     }
     if(active_tab==TAB_MENU)
     {

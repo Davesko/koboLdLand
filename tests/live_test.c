@@ -176,6 +176,7 @@ static void test_powers(void)
     assert(lost(m) > 0 && lost(m + 1) > 0 && lost(m + 2) > 0);
 
     setup(ITEM_FANG);
+    party.view.rewards[0].breed = BREED_SHAGGY; // A Szarvas a végén még öklel is
     m = camp_mobs();
     roll(0);
     tick(10);

@@ -128,6 +128,7 @@ int quests_take(int id)
     int slot = journal_take(&journal_mine, id, level());
     if (slot < 0)
         return -1;
+    journal_mine.log[slot].count = journal_head(id, net_party()->rewards[net_local_slot()].breed);
     const Quest *q = quest_def(id);
     snprintf(message, sizeof(message), "Új küldetés: %s", q->title);
     panel_notice(message);

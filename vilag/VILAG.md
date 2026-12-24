@@ -7,77 +7,35 @@ Ez a világ közös leírása: hangulat, helyek, szereplők, humor. A demo tört
 isznak, bordélyba járnak és tavernákban buliznak. Ami nincs külön jelölve, az itt
 **[JAVASLAT]**.
 
-**Figyelem: a teljes történet le van írva, a csattanóval együtt.**
+## Az alapötlet: a Nagy Füst
 
-## Az alapötlet
+Ősi füst sodródik a világ fölött. Senki nem tudja, ki gyújtotta meg, és aki elindult megnézni,
+az út közben leült. Minden tájon más fű nő belőle, ezért minden tájon másképp vannak elszállva
+az emberek. Nincs válság, nincs világmentés: ez a hétköznap, és mindenki halálosan komolyan veszi.
 
-Egy egész nép ébred másnaposan, és senki nem emlékszik rá, ki a fasz törte össze
-a világot.
+| Vidék | Mit tesz ott a füst | Miről szólnak a küldetései |
+| --- | --- | --- |
+| Zöldhon | Nevetős | Falusi hülyeségek, eltűnt kecske, elszabadult süti, gúnárügyek |
+| Szarvasliget | Mindenki a fákkal beszél | Sértődött fák, két szekta, agancsverseny |
+| Dérfalva | Nagyon lelassulsz | Hóember-szakszervezet, a világ leglassabb versenye |
+| Éjerdő | Paranoia | Horror, ahol mindenki mindenkitől fél |
+| Aranyerdő | Falánkság | Szüret, sütőverseny, mókusmaffia |
+| Zsebváros | Összeesküvés | Három család, kettős ügynökök |
+| Hamuföld | Túlpörgés | Őrült találmányok |
+| Alvilág | Mély filozofálás | Denevérbölcsek, elveszett gondolatok |
+| Borostyánlépcső, Vihartű | Időzavar | Jósok, tegnapi levelek, viharvadászat |
+| Szomjas-sivatag | Délibáb | Nem létező kincsek és egy rablás |
+| Lángtorok | Túl sok önbizalom | Extrém sport a vulkánon, randi a sárkánnyal |
+| Túlfüst | Lebegés | Elfelejtett tárgyak, elvadult zongorák, álomvadászat |
+| Pöfetegdzsungel | Eggyé válsz a gombákkal | Expedíció, kommuna, közös tudat |
+| Tengerfenék | Mindenki énekel | Víz alatti zenekar, medúzakrimi |
+| Fagyperem | Filozofikus hallgatás | Csillagászok, akik unottan várják a világ végét |
+| Feketejég | Szellemeket látsz | Kísértethajók, végtelen házibuli |
+| Hamutál | Totális kiütés | Kiégett istenek, a világ legnagyobb csikkje |
 
-A koboldok mélyen a föld alatt őrizték a **Lángmagot**, ami melegen és életben
-tartja a világot. Ez szent feladat volt. A gyakorlatban arról gyújtottak
-rá, és aki részeg volt, lehúgyozta.
-
-A **Nagy Buli** éjszakáján a Lángmag darabokra tört, és a szilánkjai szétszóródtak
-a három kontinensen. Ahol földet értek, ott minden megbolondult.
-
-A játékosok aznap éjjel **a Lángmag őrei** voltak. Csak egy italra ugrottak el.
-
-**A tűz megmaradt, csak rágyújtani nem lehet róla.** A tábortűz melegít, a kohó
-olvaszt, a parázsördög megéget, de a cigi egyiktől sem gyullad meg. A tűz megsértődött.
-A koboldok ezért hideg cigit rágnak, és naponta tízszer újra megpróbálják. A demo
-végén az első rendes rágyújtás ünnep.
-
-> **Kobold:** Miért nem gyújtod meg a cigimet?!
->
-> **Tábortűz:** Kérdezd meg a Lángmagot! Ja nem, bocs, AZT ELTÖRTÉTEK!
-
-### Mi hajtja a történetet
-
-- **Minden szilánk egy emlék.** Aki megtalálja, lát egy darabot a Nagy Buliból.
-  A történet egy nyomozás a saját másnaposságunk után.
-- **A számla.** A buli számláját a játékosok nevére írták. A nagy cél a világ
-  megmentése, a napi cél a kocsmaszámla törlesztése. Ezért farmolunk.
-
-### A csattanó
-
-A Lángmagot **Tiszta Vazul**, a köztiszteletben álló elöljáró törte szét. Ő volt
-az egyetlen józan kobold azon az éjszakán, ezért ő az egyetlen, aki emlékszik.
-
-Nem gonosz, csak nagyon fáradt. Harminc éve ő mossa fel mások hányását. Azt
-akarta, hogy egyszer legyen **záróra**. Azt hitte, ha a Láng kisebb lesz, a népe
-is lecsendesedik. Nem számolt vele, hogy a világ is.
-
-Ami ettől jó: **igaza is van egy kicsit.** A végén nem az a kérdés, legyőzzük-e,
-hanem az, hogy ki mossa ki végre azt a kurva harmonikát.
-
-De honnan jött az ötlet? A végén derül ki: Vazul fülébe **a Záróra** súgta. Nem ő
-találta ki, ő csak kimondta.
-
-### A történet, ahogy a játékban van
-
-A feladatok: [story.def](../content/story.def), a jelenetek:
-[dialogs.def](../content/dialogs.def). Hat fejezet, mind más műfaj, de a vicc ugyanaz.
-
-1. **Másnap (Zöldhon).** Nyomozás a saját másnaposságunk után. A szilánkok makulátlan
-   csizmát és egy csésze teát mutatnak. Valaki önként fizetett vámot, két példányban.
-   A végén a Gúnár könyve: elégetjük, vagy mindenki fizessen?
-2. **Akik nem alszanak (Éjerdő, Aranyerdő).** Rémmese, amiben mindenki csak fáradt. Az
-   Ősfa hatszáz éve vár egy válaszra, a Holdfaló pedig megette a levelet.
-3. **Leállás (Hamuföld, Lángtorok).** A kohó sztrájkol, **Sztrájkoló Sanyi** szervezi.
-   Lángos Atya lerajzoltatja a tettest, és a képen Vazul van. Mire megszólalnánk, elszökik
-   egy szilánkkal. Kocogva.
-4. **A nagy rablás (Szomjas-sivatag).** A szilánk a szultán kincstárában van. A csapat a
-   Piros Kaszinóból kerül ki: **Krupié Kornél**, **Alkudozó Ali**, **Szikkadt Szerafin**.
-5. **Szent Vazul (Pöfetegdzsungel).** A **Tisztaság Rendje** istenként imádja, mert
-   felmosott. **Hívő Huba** a leghívebb. Vazul rettenetesen szégyelli.
-6. **Az utolsó kör (Fagyperem, Feketejég).** Minden óra 11:42-n áll. Vazul előrement, hogy
-   egyedül hozza rendbe. Kiderül, ki súgta neki az ötletet, és jön a szörny, amit
-   kimondott: a Záróra.
-
-**A döntések.** Fejezetenként egy, elnéző vagy szigorú. A többség dönti el a véget: Vazul
-szabadnapot kap, vagy mától ő szervezi az összes bulit. A jelenetek a korábbi
-döntésekre is visszautalnak.
+**Így épül fel egy vidék:** 2-3 rövid küldetéssor (4-6 rész) más-más szereplőktől, és 5-8
+különálló. Egy sor egyetlen hülye bajról szól, ami részenként rosszabb lesz. Vidékek közt
+nincs közös szál, bármelyik sorrendben játszható.
 
 ## Hangnem
 
@@ -120,13 +78,12 @@ válasz csak ront rajta. Ezek az „Elkapott beszélgetések” a demóban.
 - **Undorító és szent egyszerre.** A világot megmentő ereklye egy bányászból jön
   ki. Mindenki tudja. Mindenki rágyújt róla.
 - **A gagek visszatérnek és rosszabbodnak:** a nedves harmonika, a kecske, a
-  csónak, a játékos anyja, a számla.
+  csónak, a játékos anyja.
 - **Egyszer-kétszer legyen valami őszinte.** Négy másodpercig. Aztán valaki
   beszarik.
 - Egy szövegbuborék legfeljebb 90 karakter.
 
-**Szabály a csattanó miatt: Tiszta Vazul soha nem káromkodik.** A főszál végén a
-legutolsó szava az első. Ha máshol is trágár, elveszik a nyom és a poén is.
+**Tiszta Vazul soha nem káromkodik.** Ő az egyetlen, és nagyon fáradt tőle.
 
 **Határok** (ettől még bármi lehet durva)
 
@@ -156,7 +113,7 @@ fajtájuk van, és mindegyik biztos benne, hogy a másik kettő bűzlik:
 
 **Szokások**
 
-- Köszönés: „Van tüzed?” A Nagy Buli óta a válasz: „Volt, bazmeg.”
+- Köszönés: „Van tüzed?” A válasz: „Volt, bazmeg.”
 - Búcsú: „Írd a többihez.”
 - Szabadon káromkodnak, egyetlen szó kivételével. A „záróra” annyira trágár,
   hogy a kocsmából is kidobnak érte.
@@ -177,11 +134,11 @@ fajtájuk van, és mindegyik biztos benne, hogy a másik kettő bűzlik:
 
 ## Helyek
 
-| Kontinens | Mi történt vele a szilánktól | Mitől vicces |
+| Kontinens | Milyen | Mitől vicces |
 | --- | --- | --- |
-| **Zöldhon** (1–20) | Az élet túlburjánzott, a bulimaradék is életre kelt | Vidéki káosz, mindenki rokon és mindenki tartozik |
-| **Hamuföld** (18–35) | A Láng munkakedve szállt mindenkibe, senki nem bír leállni | Lemegy a nap, de senki nem ismeri el. Aki ásít, azt hazaküldik szégyenében |
-| **Fagyperem** (33–50) | Az idő telik, csak a Nagy Buli nem ér véget | Mindenki ugyanazt a táncot járja, és könyörögnek, hogy hagyja abba a zenekar |
+| **Zöldhon** (1–20) | Az élet túlburjánzott, a kidobott kaja is életre kelt | Vidéki káosz, mindenki rokon és mindenki tartozik |
+| **Hamuföld** (18–35) | Túlpörögnek tőle, senki nem bír leállni | Lemegy a nap, de senki nem ismeri el. Aki ásít, azt hazaküldik szégyenében |
+| **Fagyperem** (33–50) | Az idő telik, csak a buli nem ér véget | Mindenki ugyanazt a táncot járja, és könyörögnek, hogy hagyja abba a zenekar |
 
 A világ három nagy földrész, köztük tenger: nyugaton Zöldhon, az Éjerdő, az Aranyerdő és
 a Pöfetegdzsungel, keleten Hamuföld, a Lángtorok és a Szomjas-sivatag, északon Fagyperem
@@ -308,7 +265,7 @@ utánoznak, a szövegükben se legyen ilyen.
 
 ## Főellenségek
 
-Mindegyik lenyelt, felvett vagy elrakott egy szilánkot, és attól lett ilyen.
+Mindegyik túl sokat szívott a saját vidéke füstjéből, és attól lett ilyen.
 A szörny mindig egy kicsi, emberi baj, óriásira nőve.
 
 ### Bányarém (Harmadik Műszak)
@@ -354,7 +311,7 @@ Hat kalapácsa volt, mind elhagyta. A hetediket keresi.
 
 ### Dérkántor (Dérkripta)
 
-A Nagy Buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki nem tapsolt.
+Egy régi buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki nem tapsolt.
 
 > **Dérkántor:** ÉS MÉG EGYSZER A REFRÉNT!
 >
@@ -376,8 +333,7 @@ A Nagy Buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki n
 | --- | --- | --- | --- |
 | **Bögre Mama** | A Részeg Vakond kocsmárosa | Hogy egyszer valaki fizessen | Anyáskodva káromkodik, semmin nem lepődik meg |
 | **Madame Puszedli** | A Bársony Vakondtúrás szóvivője | Csendes estét és pontos könyvelést | Elegáns, udvarias, egy mondattal megöl |
-| **Tiszta Vazul** | Elöljáró, titokban a tettes | Rendet, és hogy ne kelljen félnie a haragtól | Kedves, teát kínál, **soha nem káromkodik** |
-| **Szent Vazul, Fáradt Vazul** | Ugyanő, szökésben: a dzsungelben isten, északon már csak fáradt | Hogy ne térdeljenek a frissen felmosott padlóra | Még mindig nem káromkodik. Egyszer majd |
+| **Tiszta Vazul** | Elöljáró | Rendet, és hogy ne kelljen félnie a haragtól | Kedves, teát kínál, **soha nem káromkodik** |
 | **Sztrájkoló Sanyi** | A kohó főszervezője | Szünetet. Aztán még egyet | Rekedten kiabál, a suttogást is |
 | **Hívő Huba** | A Tisztaság Rendjének híve | Egyszer megérinteni a szent felmosót | Áhítattal suttog a takarításról |
 | **Pernye Bódog** | Bányamester, később a Bányarém | Hogy valaki aláírja a jelenléti ívét | Lelkiismeretes, összeszorított foggal és mással |
@@ -442,7 +398,7 @@ valaki egyszer azt mondta nekik, hogy ők a főnökök.
 
 ### A négy készlet
 
-A főellenségek a Nagy Buli munkaruháit őrzik: a **Kidobó** (lemez), a **Behajtó**
+A főellenségek kocsmai munkaruhákat őriznek: a **Kidobó** (lemez), a **Behajtó**
 (lánc), az **Éjszakás** (bőr) és a **Füstpap** (szövet) holmiját. Aki mind a négy
 darabot viseli, a készlet színében húz csíkot guruláskor.
 
@@ -519,6 +475,5 @@ szól. Rendes harcnál marad a táj zenéje, csak a főellenségnek van csatazen
 ## Nyitott kérdések
 
 - Tetszik a csattanó, vagy legyen más a tettes?
-- Jó-e, hogy Vazullal a végén meg lehet egyezni? A játékban most így van.
 - Hol legyen a bordély, az elöljáróság és a trafik? Alsókortyban most csak a
   taverna járható be.

@@ -307,13 +307,13 @@ void hall_strike(NetParty *p)
         }
         fighter_hit(&p->rng, &p->enemy[0], hero, 125);
         if (m->kind == MOB_ECHO && h->blow == BLOW_BELT)
-            fighter_add_status(hero, STATUS_SLOW, 25, 72);
+            party_ail(p, i, STATUS_SLOW, 25, 72);
         if (m->kind == MOB_BRINE)
-            fighter_add_status(hero, STATUS_POISON, 5, 120);
+            party_ail(p, i, STATUS_POISON, 5, 120);
         if (m->kind == MOB_PRISM && h->blow == BLOW_MARKS)
             hero->mana = hero->mana > 12 ? hero->mana - 12 : 0;
         if (m->kind == MOB_MOTHER)
-            fighter_add_status(hero, STATUS_POISON, 4, 180);
+            party_ail(p, i, STATUS_POISON, 4, 180);
         if (m->kind == MOB_CANTOR)
             hero->mana = hero->mana > 9 ? hero->mana - 9 : 0;
         if (m->kind == MOB_MOON)

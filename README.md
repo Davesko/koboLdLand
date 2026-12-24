@@ -62,7 +62,7 @@ rádióval vagy a kóddal van-e a baj.
 | Mappa | Tartalom |
 | --- | --- |
 | `source/` | C kód |
-| `vilag/` | A világ és a demo története |
+| `vilag/` | A világ leírása |
 | `content/` | Játékadatok: kasztok, tárgyak, mobok ([leírás](content/README.md)) |
 | `tests/` | A játékszabályok tesztje (`make test`) |
 | `tools/preview/` | Képernyőképek a saját gépen, BlocksDS nélkül |
@@ -130,9 +130,8 @@ Y a következő lap, X véletlen koboldot dob.
 A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal indulhatsz. A Haverokkal menüben X a gazda, Y a keresés.
 
 - D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT világtérkép, L + SELECT napszak.
-- A tájakat a főszál nyitja. A próba idejére az új kobold 60 000 garassal indul. Az
-  L + R + SELECT minden kaput kinyit, és a hátasokhoz sem kell szint, még egyszer
-  visszaadja a zárakat.
+- Minden táj nyitva áll, a térkép az ajánlott szintet írja. A próba idejére az új kobold
+  60 000 garassal indul.
 - L + R + START bekapcsolja a terhelésmérőt az alsó képernyőn: a legnehezebb kép ideje,
   hány kép késett az utolsó másodpercben, mennyire van tele a rajzoló, és mennyit spórol
   a játék. Ugyanígy kapcsol ki.
@@ -188,8 +187,7 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
 - START bezárja a megnyitott fület. A harci nézetből START ment és kilép a
   tábortűzhöz. Ha a gazda kiesik, egyedül folytatod onnan, ahol tartottál.
 
-A tömörített nyitány és a három szál a világterv próbaváltozata. A teljes történet
-a vilag/DEMO.md-ben található. A táska 20 férőhelyes, szabómunkával 40-ig nő. Minden legyőzött Bányarém
+A küldetések vidékenként a `content/quests/` alatt vannak. A táska 20 férőhelyes, szabómunkával 40-ig nő. Minden legyőzött Bányarém
 egy fokozattal fejleszti a fegyvert. Az ellenfelek
 állandó táborokban élnek, egyszerre legfeljebb négy csapat ébren.
 A csoport együtt utazzon.

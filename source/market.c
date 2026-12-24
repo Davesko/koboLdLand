@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "bag.h"
+#include "breeds.h"
 #include "craft_panel.h"
 #include "feed.h"
 #include "flock.h"
@@ -72,6 +73,7 @@ int market_preview(void)
     return market_shown() && !selling && !shop() && !paints() && !bags() && !tools() ? animal() : 0;
 }
 
+static int cost(const Item *item) { return shop_cost(open, net_party()->rewards[net_local_slot()].breed, item); }
 static int purse(void) { return net_party()->rewards[net_local_slot()].garas; }
 
 // Minden boltban kapható a következő méretű táska. A szabó receptje ugyanezt adja olcsóbban.
@@ -103,7 +105,7 @@ static void buy_sack(Hero *hero, int k)
     else if (!net_craft_busy())
     {
         net_craft_action(PAY, sacks[k].price & 255, sacks[k].price >> 8);
-        hero->bag_size = sacks[k].size;
+        hero->bag_size = breed_bag(look_breed(&hero->look), sacks[k].size);
         feed_from(bags() ? "Batyus Böbe" : shop_name(open));
         feed_add(sacks[k].name, 1, OVER_GOLD);
         sfx_play(SFX_BLESS, 0);
@@ -122,7 +124,7 @@ static void buy(const Hero *hero)
         return;
     if (item->level > hero->progress.level)
         panel_notice("Ehhez még fejlődnöd kell");
-    else if (purse() < shop_price(item))
+    else if (purse() < cost(item))
         panel_notice("Nincs elég garas");
     else if (!room)
         panel_notice("Tele a táska");
@@ -370,8 +372,8 @@ static void draw_shop(const Hero *hero)
         bag_icon(item, x + 1, y + 1);
         snprintf(text, sizeof(text), "%d", item->level);
         ui_text(x + 26, y + 6, text, young ? UI_RED : UI_GREEN, true);
-        snprintf(text, sizeof(text), "%d", shop_price(item));
-        ui_text_center(x + 20, y + 24, text, shop_price(item) <= purse() ? UI_GOLD : UI_RED, true);
+        snprintf(text, sizeof(text), "%d", cost(item));
+        ui_text_center(x + 20, y + 24, text, cost(item) <= purse() ? UI_GOLD : UI_RED, true);
         if (young)
             ui_darken(x + 1, y + 4, 24, 20);
     }
@@ -408,8 +410,8 @@ static void draw_shop(const Hero *hero)
         else if (x < 120)
             offer_stat(hero, item, STAT_HP, "Élet", x);
     }
-    snprintf(text, sizeof(text), "A   Megveszem: %d garas", shop_price(item));
-    button(text, item->level <= hero->progress.level && shop_price(item) <= purse());
+    snprintf(text, sizeof(text), "A   Megveszem: %d garas", cost(item));
+    button(text, item->level <= hero->progress.level && cost(item) <= purse());
 }
 
 static void price_tag(int right, int y, int price)

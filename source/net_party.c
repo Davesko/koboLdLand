@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "breeds.h"
 #include "drop_table.h"
 #include "lug.h"
 #include "maps.h"
@@ -67,6 +68,7 @@ static void equip(NetParty *p, int i, bool reset)
         gear.value[k]=p->view.players[i].gear[k];
     item_add_stats(&p->weapons[i], &gear);
     stats_for_player(progress, &gear, &stats);
+    breed_stats(p->view.rewards[i].breed, &stats);
     talents_stats(&p->books[i], progress->class_id, &stats);
     craft_boost(&p->view.craft.seats[i], &stats);
     if (!reset)
@@ -152,6 +154,29 @@ void party_remove_mob(NetParty *p, int slot)
         for (int k = 0; k < SHOTS; k++)
             if (p->shots[i][k].target == slot)
                 p->shots[i][k].frames = 0;
+}
+
+// A Szarvas a gurulása végén felöklel valakit.
+static void butt(NetParty *p, int i)
+{
+    const PlayerPacket *a = &p->view.players[i];
+    if (p->view.rewards[i].breed != BREED_HORNED || !fighter_alive(&p->heroes[i]))
+        return;
+    int best = BREED_BUTT * BREED_BUTT, found = -1;
+    for (int j = 0; j < MOB_COUNT; j++)
+    {
+        const ArenaMob *m = &p->view.mobs[j];
+        int d = m->hp && !mob_peaceful(m->kind) ? fx_span2(a->x, a->y, m->x, m->y) : best;
+        if (d < best)
+            best = d, found = j;
+    }
+    if (found >= 0)
+        party_harm(p, i, found, 45);
+}
+
+void party_ail(NetParty *p, int i, StatusId status, int value, int frames)
+{
+    fighter_add_status(&p->heroes[i], status, value, breed_ail(p->view.rewards[i].breed, frames));
 }
 
 bool party_scald(NetParty *p, int i, int pct)
@@ -1362,7 +1387,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         else
             echo_tick(p,i);
         if (r->potion_wait) --r->potion_wait;
-        if (r->evade) --r->evade;
+        if (r->evade && !--r->evade) butt(p,i);
         if (r->flash) --r->flash;
         if (p->cooldown[i]) --p->cooldown[i];
         if (p->dodge[i]) --p->dodge[i];

@@ -21,5 +21,7 @@ const char *shop_name(int shop);
 int shop_ware(int shop); // WARE_: mit árul
 Item shop_item(int shop, int slot);
 int shop_price(const Item *item);
+int shop_kin(int shop);                    // Melyik nép fővárosában van (BREED_), vagy -1
+int shop_cost(int shop, int breed, const Item *item); // Az otthoni boltban a nép tagjának olcsóbb
 
 #endif

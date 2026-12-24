@@ -54,7 +54,7 @@ static int shop_of(const Rest *r, int index)
 {
     static const uint8_t early[] = { SHOP_SMITHY, SHOP_TAILOR, SHOP_BOWYER, SHOP_MAGIC };
     int level = region_level(habitat(r->x, r->z), r->x, r->z);
-    return level < 8 ? early[index % 4] : level < 13 ? SHOP_FIRE_GOODS : level < 20 ? SHOP_HUT : SHOP_EMBER_SHOP;
+    return level < 8 ? early[index % 4] : level < 13 ? SHOP_FIRE_GOODS : level < 20 ? SHOP_ICE_SMITH : SHOP_EMBER_SHOP;
 }
 
 static void pick(Hero *hero, int id)

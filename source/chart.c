@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "baked.h"
+#include "breeds.h"
 #include "craft_work.h"
 #include "folk.h"
 #include "ink.h"
@@ -16,6 +17,7 @@
 #include "menu_style.h"
 #include "minimap.h"
 #include "names.h"
+#include "packs.h"
 #include "panel.h"
 #include "nodes.h"
 #include "regions.h"
@@ -78,11 +80,12 @@ static const struct { const char *name; uint8_t icon, color; } filters[ROWS] = {
     { "Dungeon", MARK_SKULL, PLUM }, { "Csapat", MARK_MATE, MINT }, { "Esemény", MARK_STAR, ROSE } };
 
 // A nagy tájak közepe. A rajzon van megadva, a világbelit a places_init számolja.
-static struct { const char *name; int16_t x, z; } lands[] = {
-    { "Zöldhon", 68, 48 }, { "Hamuföld", 148, 48 }, { "Fagyperem", 244, 48 },
-    { "Éjerdő", 51, 236 }, { "Lángtorok", 168, 240 }, { "Feketejég", 240, 226 },
-    { "Aranyerdő", 52, 372 }, { "Szomjas-sivatag", 172, 372 }, { "Pöfetegdzsungel", 268, 452 },
-    { "Szarvasliget", 104, 176 }, { "Borostyánlépcső", 108, 240 }, { "Vihartű", 108, 280 } };
+static struct { const char *name; int16_t x, z; uint8_t low, high; } lands[] = {
+    { "Zöldhon", 68, 48, 1, 9 }, { "Hamuföld", 148, 48, 17, 27 }, { "Fagyperem", 244, 48, 35, 44 },
+    { "Éjerdő", 51, 236, 9, 18 }, { "Lángtorok", 168, 240, 26, 36 }, { "Feketejég", 240, 226, 43, 50 },
+    { "Aranyerdő", 52, 372, 9, 18 }, { "Szomjas-sivatag", 172, 372, 26, 36 }, { "Pöfetegdzsungel", 268, 452, 35, 44 },
+    { "Szarvasliget", 104, 176, 1, 9 }, { "Borostyánlépcső", 108, 240, 17, 27 }, { "Vihartű", 108, 280, 17, 27 },
+    { "Dérfalva", 251, 116, 1, 9 } };
 #define LANDS (int)(sizeof(lands) / sizeof(lands[0]))
 // Világonként egy hely, amiről a területe kiderül.
 static int16_t spots[5][2] = { { 68, 48 }, { REALM_X + 20, 20 }, { REALM_X + 20, REALM_TWO + 20 },
@@ -765,6 +768,11 @@ static void collect(const Hero *hero)
                      bits & 1 ? "Haragszanak rád" : bits & 8 ? "Barátok" : "Üzletelő banda", false),
                   "Maffia járőr: üzletelni vagy verekedni lehet.");
         }
+    int kin = v->rewards[net_local_slot()].breed;
+    // A Nagyfülű a ritka szörnyeket is meghallja.
+    for (int i = 0; i < MOB_COUNT && kin == BREED_EARED && state == WORLD; i++)
+        if (v->mobs[i].hp && mob_rare(v->mobs[i].kind) && within(full, v->mobs[i].x / 16, v->mobs[i].y / 16))
+            about(add_mark(v->mobs[i].x / 16, v->mobs[i].y / 16, MARK_STAR, GOLD, "Ritka szörny", NULL, false), "Hallod, ahogy szuszog.");
     // A saját mesterségem lelőhelyei, ha már elég nagy a kép hozzá.
     if (step > 128)
         return;
@@ -773,8 +781,13 @@ static void collect(const Hero *hero)
     {
         const Node *n = node_at(i);
         if (within(full, n->x, n->z) && on_chart(point_x(n->x), point_y(n->z))
-            && craft_master_of(craft_mine.prof, n->group) && !craft_node_taken(&v->craft, i))
-            about(add_mark(n->x, n->z, MARK_GEM, BLUE, craft_kind_name(craft_gathered(n->group, n->tier)), NULL, false), "Lelőhely: a mesterségedhez gyűjtheted.");
+            && !craft_node_taken(&v->craft, i))
+        {
+            if (n->group == GROUP_CHEST && kin == BREED_EARED)
+                about(add_mark(n->x, n->z, MARK_GEM, ROSE, "Láda", NULL, false), "Hallod, ahogy nyikorog a zárja.");
+            else if (n->group < GATHER_GROUPS && (craft_master_of(craft_mine.prof, n->group) || (kin == BREED_HORNED && n->group == GROUP_HERB)))
+                about(add_mark(n->x, n->z, MARK_GEM, BLUE, craft_kind_name(craft_gathered(n->group, n->tier)), NULL, false), "Lelőhely, itt gyűjthetsz.");
+        }
     }
 }
 
@@ -1044,7 +1057,14 @@ void chart_drag(const Input *input)
 }
 
 // Egy sor a helyek listáján. A nevet NULL-lal adja vissza, ha nincs annyi.
-typedef struct { const char *name; int x, z, icon, color; const char *about; } Place;
+typedef struct { const char *name; int x, z, icon, color; const char *about; uint8_t low, high; } Place;
+
+// Zöld: nekem való. Piros: korai még. Szürke: kinőttem.
+static int level_color(int low, int high)
+{
+    int mine = net_party()->rewards[net_local_slot()].progress.level;
+    return mine + 2 < low ? ROSE : mine > high ? MUTE : MINT;
+}
 
 static bool place_at(const Hero *hero, int index, Place *out)
 {
@@ -1053,7 +1073,8 @@ static bool place_at(const Hero *hero, int index, Place *out)
         int r = realm_shown(hero);
         if (!r && index < LANDS)
         {
-            *out = (Place){ lands[index].name, lands[index].x, lands[index].z, -1, MINT, NULL };
+            *out = (Place){ .name = lands[index].name, .x = lands[index].x, .z = lands[index].z, .icon = -1, .color = level_color(lands[index].low, lands[index].high),
+                            .low = lands[index].low, .high = lands[index].high };
             return true;
         }
         index -= r ? 0 : LANDS;
@@ -1062,7 +1083,7 @@ static bool place_at(const Hero *hero, int index, Place *out)
             const Settlement *s = &settlements[i];
             if (realm(s->x, s->z) == r && !index--)
             {
-                *out = (Place){ s->name, s->x + s->w / 2, s->z + s->h / 2, -1, PAPER, NULL };
+                *out = (Place){ s->name, s->x + s->w / 2, s->z + s->h / 2, -1, PAPER, NULL, 0, 0 };
                 return true;
             }
         }
@@ -1089,7 +1110,7 @@ static bool place_at(const Hero *hero, int index, Place *out)
             if (icon < 0 || !chart_sees(kind))
                 continue;
             best = far;
-            *out = (Place){ npcs[i].name, x, z, icon, color, mark_trade_text(npcs[i].trade) };
+            *out = (Place){ npcs[i].name, x, z, icon, color, mark_trade_text(npcs[i].trade), 0, 0 };
         }
         if (best == 1 << 30)
             return false;
@@ -1383,6 +1404,22 @@ static void draw_marks(const Hero heroes[], int count, int local, int tracked)
             if (within(full, x, z) && on_chart(point_x(x), point_y(z)))
                 chart_text(point_x(x), point_y(z) + 4, s->name, PAPER);
         }
+    // Messziről minden vidék ajánlott szintje.
+    for (int i = 0; i < LANDS && state == WORLD && step > 512; i++)
+        if (within(full, lands[i].x, lands[i].z) && on_chart(point_x(lands[i].x), point_y(lands[i].z)))
+        {
+            char levels[12];
+            snprintf(levels, sizeof(levels), "%d-%d", lands[i].low, lands[i].high);
+            chart_text(point_x(lands[i].x), point_y(lands[i].z) + 6, levels, level_color(lands[i].low, lands[i].high));
+        }
+    static const uint8_t far[5][2] = { { 0 }, { 26, 36 }, { 43, 50 }, { 17, 27 }, { 35, 44 } };
+    if (state == WORLD && realm_shown(h))
+    {
+        const uint8_t *band = far[realm_shown(h)];
+        char levels[32];
+        snprintf(levels, sizeof(levels), "Ajánlott szint: %d-%d", band[0], band[1]);
+        chart_text(CHART_X + CHART_W / 2, CHART_Y + 4, levels, level_color(band[0], band[1]));
+    }
     draw_goal(h, local, tracked);
     int x = h->x >> 12, z = h->z >> 12, first = mark_count;
     if (state == WORLD)
@@ -1507,6 +1544,12 @@ static void draw_side(const Hero *h)
         while (left + ui_text_width(name) > SIDE_X + SIDE_W && (cut = strrchr(name, ' ')))
             *cut = 0;
         label(left, y, target ? GOLD : p.icon >= 0 ? PAPER : p.color, name);
+        if (p.high)
+        {
+            snprintf(name, sizeof(name), "%d-%d", p.low, p.high);
+            if (left + ui_text_width(p.name) + ui_text_width(name) < SIDE_X + SIDE_W - 2)
+                label(SIDE_X + SIDE_W - 3 - ui_text_width(name), y, p.color, name);
+        }
     }
     if (page || place_at(h, NAMES, &p))
     {

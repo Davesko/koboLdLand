@@ -94,6 +94,7 @@ int look_scale(int size); // SIZES közül: százalék
 void look_clean(KoboldLook *look);        // Hibás érték helyett az első
 KoboldLook look_first(void);              // Ezzel nyílik a karakterkészítő
 KoboldLook look_random(Rng *rng);
+void look_step(KoboldLook *look, int option, int d);   // A fajtájának járó következő érték
 KoboldLook look_legacy(int old);          // Az 1. játékváltozatok egybájtos külseje
 
 // A városlakók néhány szóval leírt külseje, a többit a sorszámuk adja.

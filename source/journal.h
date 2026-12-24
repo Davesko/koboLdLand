@@ -86,6 +86,7 @@ bool journal_done(const Journal *j, int id);
 bool journal_offered(const Journal *j, int id, int level); // Most elvállalható
 int journal_need(const Quest *q);
 bool journal_ready(const Journal *j, int slot);
+int journal_head(int id, int breed);                 // Ennyivel indul az, akinek a népe ért hozzá
 int journal_take(Journal *j, int id, int level);     // Az új helye, vagy -1: nem lehet, vagy tele a napló
 void journal_drop(Journal *j, int slot);
 const Quest *journal_claim(Journal *j, int slot);    // Leadja. NULL, ha még nincs kész

@@ -186,6 +186,15 @@ void look_set_breed(KoboldLook *look, int kind)
         look->ears = ears[kind];
 }
 
+void look_step(KoboldLook *look, int option, int d)
+{
+    int kind = look_breed(look), count = look_options[option].count;
+    uint8_t *value = look_field(look, option);
+    do
+        *value = (*value + count + d) % count;
+    while (!look_fits(kind, option, *value));
+}
+
 static void breed(KoboldLook *look, int kind)
 {
     look->horns = kind == BREED_HORNED ? HORNS_SHORT : HORNS_NONE;

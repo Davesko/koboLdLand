@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "breeds.h"
 #include "casino_ui.h"
 #include "chart.h"
 #include "craft_panel.h"
@@ -120,7 +121,7 @@ static void snapshot(const Hero *h)
     now.carry = *net_carry();
     int garas = now.carry.garas + craft_owed(); // Amit már eladott, de a gazda még nem könyvelt el
     now.carry.garas = garas > GARAS_MAX ? GARAS_MAX : garas;
-    now.bag_size = h->bag_size;
+    now.bag_size = breed_sack(h->bag_size);
     now.secrets = town_memory();
     now.tracked = panel_tracked();
     now.map_hidden = chart_hidden();

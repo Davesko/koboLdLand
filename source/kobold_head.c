@@ -698,9 +698,7 @@ void kobold_head(const KoboldLook *look, const Item *head)
         draw_horns(look);
         return;
     }
-    // A szarv a legtöbb sisak alól kilóg, a csúcsos kalapból nem.
-    if (def->kind != KIND_CLOTH && look->horns != HORNS_ROW && look->horns != HORNS_CROWN)
-        draw_horns(look);
+    draw_horns(look); // A fajta jele: a sisakot is átfúrja
     Gear g = gear_of(head);
     switch (def->kind)
     {

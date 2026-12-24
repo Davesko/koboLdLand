@@ -271,6 +271,7 @@ void party_gain(NetParty *party, int i, int xp, int garas);
 void party_throw(NetParty *party, int i, int cast, int radius, int power);
 bool party_scald(NetParty *party, int i, int pct); // Az élete százaléka. Hamis, ha kigurult előle
 void party_harm(NetParty *party, int i, int mob, int power); // Mint a robbanás, egy ellenfélre
+void party_ail(NetParty *party, int i, StatusId status, int value, int frames); // Rossz hatás egy játékoson
 void party_blast(NetParty *party, int i, int x, int y, int radius, int power, StatusId status, int value, int frames);
 // A választott karakter. A seed a véletlen magja, minden induláskor más legyen.
 void net_character(const char name[8], const KoboldLook *look, const Item *weapon, const Carry *carry, uint32_t seed);

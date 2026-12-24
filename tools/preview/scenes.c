@@ -56,7 +56,6 @@
 #include "minimap.h"
 #include "panel.h"
 #include "save.h"
-#include "story.h"
 #include "tips.h"
 #include "ui.h"
 #include "menu_style.h"
@@ -70,7 +69,7 @@
 
 // --- Amit a játék többi részétől kapnának ----------------------------------
 
-bool talk_start(const char *who, int stage, bool again) { (void)who; (void)stage; (void)again; return false; }
+bool talk_start(int quest, bool done) { (void)quest; (void)done; return false; }
 bool talk_active(void) { return false; }
 const DialogLine *talk_line(void) { return NULL; }
 void voice_say(const char *who, const char *text) { (void)who; (void)text; }
@@ -78,9 +77,9 @@ bool talk_next(void) { return false; }
 void talk_end(void) { }
 void talk_draw(const char *title) { (void)title; }
 int spells_flash(int mob) { (void)mob; return 0; }
-bool story_open(const Passage *gate) { (void)gate; return true; }
 const Outfit *net_outfit(int slot) { static Outfit none; (void)slot; return &none; }
 void net_den(int host, const DenLook *look) { (void)host; (void)look; }
+void net_quests(const uint16_t *list) { (void)list; }
 void net_mate(int species, int hue, int level) { (void)species; (void)hue; (void)level; }
 
 const Passage *doors_here(int32_t x, int32_t z) { (void)x; (void)z; return NULL; }
@@ -97,8 +96,6 @@ uint8_t *save_chest_art(int index) { static uint8_t art[4096]; (void)index; retu
 bool save_chest_ok(void) { return true; }
 bool save_chest_write(void) { return true; }
 int sky_phase(void) { return 1; }
-int story_stage(void) { return STAGES; }
-bool story_may_enter(int x, int z) { (void)x; (void)z; return true; }
 
 extern HostPacket packet;
 void save(const char *name);
@@ -568,59 +565,50 @@ static void hud(void)
     overlay_show(false);
 }
 
-// A főszál megbízója az adott feladatnál, a jelenete után.
-static void quest_giver(int stage, int count, const char *file)
+// A karakterkészítő felső képe: a három nép a saját kapuja előtt.
+static void stage_views(void)
 {
-    Journal *j = &packet.rewards[0].journal;
-    *j = (Journal){ 0 };
-    j->stage[LINE_MAIN] = stage;
-    if (count)
+    static const char *const names[] = { "keszito_fent_szarvas", "keszito_fent_bozontos", "keszito_fent_nagyfulu" };
+    int32_t x, z;
+    for (int i = 0; i < BREED_COUNT; i++)
     {
-        journal_take(j, LINE_MAIN);
-        j->count[LINE_MAIN] = journal_current(j, LINE_MAIN)->count;
+        world_home(i, &x, &z);
+        stand(x >> 12, z >> 12);
+        look_at(hero.x, hero.z, FX(1.05), FX(2.15));
+        KoboldLook look = look_folk(i, i, i * 2, i);
+        kobold_draw(&look, (Item[SLOT_COUNT]){ [SLOT_WEAPON] = { .base_id = ITEM_AXE } }, &(KoboldPose){ 0 }, hero.x, world_height(hero.x, hero.z), hero.z, 0, 0);
+        save(names[i]);
     }
-    for (int i = 0; i < town_count; i++)
-        if (town_here(&npcs[i]) && town_line(&npcs[i], j) == LINE_MAIN)
-        {
-            panel_talk(&npcs[i]);
-            town_skip();
-            break;
-        }
-    static Hero heroes[NET_MAX_PLAYERS];
-    heroes[0] = hero;
-    panel_changed();
-    panel_draw(heroes, 1, 0, 0);
-    sub(file);
-    while (panel_close()) {}
 }
 
-// Új feladat, döntés, és a szalag, ha a társ elvállalt valamit.
-static void story(void)
+// Egy vidék megbízója, a hirdetőtábla és a tele napló.
+static void quests_shown(void)
 {
     sing_update(&packet.boss, false);
     static Hero heroes[NET_MAX_PLAYERS];
-    at(68, 48);
-    packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 10, 0 };
+    packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 5, 0 };
     packet.rewards[0].hp = packet.rewards[0].max_hp = 200;
-    quest_giver(0, 0, "tortenet_elso");
-    quest_giver(CH_NIGHT - 1, 1, "tortenet_dontes");
-    quest_giver(CH_ICE - 1, 1, "tortenet_dontes_5");
-    packet.rewards[0].journal = (Journal){ .stage = { CH_NIGHT } };
-    packet.rewards[1].journal = (Journal){ .stage = { CH_NIGHT } };
-    journal_take(&packet.rewards[1].journal, LINE_MAIN);
-    packet.players[0].id = 1;
-    at(76, 60);
-    packet.players[0].x = hero.x >> 8;
-    packet.players[0].y = hero.z >> 8;
-    packet.players[1] = packet.players[0];
-    packet.players[1].id = 2;
+    journal_mine = (Journal){ 0 };
+    at(68, 48);
     heroes[0] = hero;
+    bool board = false, folk = false;
+    for (int i = 0; i < town_count && !(board && folk); i++)
+    {
+        bool *done = npcs[i].trade == TRADE_BOARD ? &board : &folk;
+        if (*done || !town_task(&npcs[i]))
+            continue;
+        *done = true;
+        town_open(&npcs[i]);
+        town_panel(0);
+        sub(done == &board ? "kuldetes_tabla" : "kuldetes_ablak");
+        town_close();
+    }
+    for (int i = 0, n = 0; i < quest_count && n < 9; i++)
+        n += journal_take(&journal_mine, quest_at(i)->id, 5) >= 0;
     panel_changed();
-    for (int i = 0; i < 400; i++) // Míg a korábbi üzenetek lejárnak
-        panel_draw(heroes, 1, 0, 0);
-    sub("tortenet_kozos");
-    packet.players[1] = (PlayerPacket){ 0 };
-    packet.rewards[1].journal = packet.rewards[0].journal = (Journal){ 0 };
+    panel_draw(heroes, 1, 0, 0);
+    sub("kuldetes_korong");
+    journal_mine = (Journal){ 0 };
 }
 
 // Futás és fordulás közben a kerek térkép rétege végig ugyanaz, mint ha frissen készülne.
@@ -690,7 +678,7 @@ static void panels(void)
     touch(110, 170);
     panel_draw(heroes, 1, 0, 0);
     sub("naplo");
-    touch(100, 26 + 16 * LINES + 5);
+    touch(100, 30);
     panel_draw(heroes, 1, 0, 0);
     sub("naplo_kaszt");
     touch(110, 170);
@@ -989,8 +977,8 @@ static void families(void)
     jobs_ui_offer(&hero);
     choice_draw();
     sub("megbizas_ajanlat");
-    errand_roll(&rng, at_x, at_z, 20, 99, &errand_mine);
-    job_roll(&rng, JOB_CARRY, at_x, at_z, 20, 99, &ties_mine.job);
+    errand_roll(&rng, at_x, at_z, 20, &errand_mine);
+    job_roll(&rng, JOB_CARRY, at_x, at_z, 20, &ties_mine.job);
     jobs_ui_open();
     choice_draw();
     sub("megbizas_munkaim");
@@ -1017,16 +1005,13 @@ static void families(void)
 // A Főtér a történet végén: ég a Lángoszlop.
 static void pillar(void)
 {
-    int stage = packet.rewards[0].journal.stage[LINE_MAIN];
     packet.players[0].id = 1;
-    packet.rewards[0].journal.stage[LINE_MAIN] = STAGES;
     at(70, 43); // Az oszlop mellett
     for (int f = 0; f < 200; f++)
         effects_update(hero.x, hero.z, f);
     look_at(hero.x, hero.z, FX(7), FX(13));
     effects_draw();
     save("langoszlop");
-    packet.rewards[0].journal.stage[LINE_MAIN] = stage;
 }
 
 void scenes(void)
@@ -1034,7 +1019,6 @@ void scenes(void)
     world_init();
     world_draw_init();
     nodes_init();
-    journal_init();
     town_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
     if (getenv("CSAK_FA"))
@@ -1079,7 +1063,8 @@ void scenes(void)
     casino();
     beasts();
     events();
-    story();
+    stage_views();
+    quests_shown();
     turning_map();
     panels();
 }

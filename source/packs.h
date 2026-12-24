@@ -29,6 +29,7 @@ int mob_habits(int kind);  // Melyik régi faj módjára harcol és mozog
 int mob_base(int kind);    // A ritkák alakja és faja, a többinél önmaga
 bool giant_kind(int kind); // Nagy testű: lassú, körbe csap
 bool mob_rare(int kind);
+bool mob_cold(int kind);     // Fagyos: a Bozontos bundája véd ellene
 bool mob_peaceful(int kind); // Vad: sosem támad, elfut
 bool mob_social(int kind); // Segít a közelben lévő fajtársának
 int mob_notice(int kind);  // Ennyiről veszi észre a játékost, 1/16 mező

@@ -21,6 +21,8 @@ typedef struct KoboldPose
     bool riding;        // Nyeregben ül
     bool sitting;
     bool fallen;        // Elterülve fekszik
+    uint8_t emote;      // EMOTE_, lásd emote.h
+    uint16_t beat;      // Hányadik képkockája tart
 } KoboldPose;
 
 #define ATTACK_FRAMES 18

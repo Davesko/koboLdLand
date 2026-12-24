@@ -12,6 +12,8 @@
 // Alatta a felvétel párbeszéde, a DONE() után a leadásé:
 // SAY(ki, mit)   Legfeljebb 90 karakter. A játékos neve "Te".
 // STAGE(szöveg)  Leírás, nem mondja senki.
+// KIN(nép, ki, mit)  Mint a SAY, de csak a HORNED, SHAGGY vagy EARED játékos látja. Ha a népe
+//   előnnyel is indul (journal_head), itt mondja el, miért.
 // Csak magyar betű és ASCII jel lehet benne: nincs magyar idézőjel és gondolatjel.
 
 #include "zoldhon.def"

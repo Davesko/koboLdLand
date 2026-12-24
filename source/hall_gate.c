@@ -77,7 +77,7 @@ bool hall_gate_key(const Input *input)
 void hall_gate_draw(void)
 {
     static const char *lines[2][4] = {
-        { "Egyedül is megy.", "Gyengébb főellenség,", "a főszál halad vele.", "Nincs boss-zsákmány." },
+        { "Egyedül is megy.", "Gyengébb főellenség,", "tapasztalat jár érte.", "Nincs boss-zsákmány." },
         { "Kettőtől négy főig.", "Foglyot ejt, varázsol,", "négy perc után bőszül.", "Nevesített tárgyak!" },
     };
     const MobDef *boss = content_mob(hall_boss(hall()));

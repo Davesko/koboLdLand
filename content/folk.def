@@ -104,7 +104,7 @@ FOLK(NOBLE,   "Selyem Szidónia",   "Selyemzokni-főnök",   NULL,        228,  
 FOLK(KOBOLD,  "Ponyva Pongrác",    "Feketepiacos",        NULL,        158, 122, 132, 20,  5)
 FOLK(ELDER,   "Vaksi Tanú",        "Nem látott semmit",   NULL,        186, 126,  84,  4, 27)
 
-// A főszál szereplői
+// A három kezdővidék és a régi történet szereplői
 FOLK(BRUTE,   "Sztrájkoló Sanyi",  "Főszervező",          NULL,        126,  96, 130, 28,  0)
 FOLK(WHISPER, "Hívő Huba",         "A Tisztaság híve",    NULL,        192, 120,  84,  2, 14)
 

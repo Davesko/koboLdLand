@@ -441,7 +441,7 @@ Npc npcs[] = {
       { { "Kocsma nincs, a fák nem engedték.", "Tűz van, én vagyok, meg a hordó." },
         { "Makksör. Az első korty makk,", "a második már te vagy a makk." },
         { "Csendesebben, a bokor alszik.", "Tegnap sokat ivott." } } },
-    { "Tompa Titusz", 102, 178, KOBOLD(HORNED, MOHAWK, 3, 0, ITEM_LEATHER_BODY, 0), 0, TRADE_SHOP + SHOP_SMITHY, -1,
+    { "Tompa Titusz", 102, 178, KOBOLD(HORNED, MOHAWK, 3, 0, ITEM_LEATHER_BODY, 0), 0, TRADE_SHOP + SHOP_HART, -1,
       { { "Fakard nincs. Megkérdeztem a fát,", "és nemet mondott." },
         { "Vasat árulok, mert a vas nem beszél.", "Na, ez itt egyszer köhintett." },
         { "Tompa? Az csak a nevem.", "Meg a kések. Meg tegnap én is." } } },
@@ -506,7 +506,40 @@ static const NetReward *reward(int local)
     return &net_party()->rewards[local];
 }
 
-static const char *const *greeting(const Npc *npc) { return npc->talk[(visits[npc - npcs] + 2) % 3]; }
+// Amit a lakók a népünkről mondanak, minden negyedik köszönéskor. Soronként: idegentől, sajáttól.
+static const char *const *greeting(const Npc *npc)
+{
+    static const char *const jokes[BREED_COUNT][6][2] = {
+        [BREED_HORNED] = {
+            { "Szép agancs! Rátehetem a kalapom?", "Köszi. Meg a kabátom is." },
+            { "Vigyázz az ajtóval, szarvas!", "A múltkor vitted a keretet is." },
+            { "Fogja az a szarv az adást?", "Mert nálam sehol nincs térerő." },
+            { "Szia, tesó! Vakarjuk össze?", "Csak a szarvunkat. Haverok közt." },
+            { "Hallottad, mit mondott a tölgy?", "Semmit. De ahogy mondta!" },
+            { "Agancstestvér! Neked olcsóbb.", "A fáknak drágább, tudják, miért." },
+        },
+        [BREED_SHAGGY] = {
+            { "Szia! Vagy ez a hátad?", "Fordulj meg, ha szemből állsz." },
+            { "Ne a szőnyegre ülj, bozontos!", "Múltkor kiporoltunk." },
+            { "Van egy kis süti a bundádban.", "Meg egy kanál. Az az enyém." },
+            { "Tesó! Cseréljünk bolhát!", "Az enyém már tud integetni." },
+            { "Fázol? Én sem. Soha.", "Néha azért panaszkodom, udvariasságból." },
+            { "Bozontos a bozontosnak bolhája.", "Vagyis ölelj meg, te állat!" },
+        },
+        [BREED_EARED] = {
+            { "Nem kiabálok, jó? Látom a füled.", "SZIA! Bocs, megszokás." },
+            { "Ha fúj a szél, te hova érsz?", "Kérdem, mert hoznál dohányt." },
+            { "Hallottad, mit mondtam rólad?", "Persze hogy hallottad. Bocsánat." },
+            { "Pszt! Hallod? Én is. Mi volt az?", "Ja, csak a gyomrom." },
+            { "Fülestárs! Suttogok, úgyis érted:", "a sör ma langyos." },
+            { "Te is hallod a szomszédot?", "Harminc éve ugyanazt a viccet meséli." },
+        },
+    };
+    int at = npc - npcs, seen = visits[at], mine = reward(net_local_slot())->breed;
+    if (seen < 2 || (seen + at) % 4 || mine >= BREED_COUNT)
+        return npc->talk[(seen + 2) % 3];
+    return jokes[mine][(npc->breed == mine ? 3 : 0) + (seen / 4 + at) % 3];
+}
 
 const Npc *town_find(const char *name)
 {
@@ -728,6 +761,7 @@ static void open_page(void)
     if (!id || (slot >= 0 && !done) || heard[done][id >> 5] >> (id & 31) & 1)
         return;
     heard[done][id >> 5] |= 1u << (id & 31);
+    dialog_listen(reward(net_local_slot())->breed);
     if (talk_start(id, done))
         speak();
 }

@@ -14,6 +14,7 @@ typedef struct
 {
     uint16_t quest;
     bool done;           // A leadásé
+    uint8_t kin;         // Csak ez a nép hallja: BREED_ + 1, 0: mindenki
     const char *speaker; // NULL: leírás
     const char *text;
 } DialogLine;
@@ -21,6 +22,7 @@ typedef struct
 extern const DialogLine dialog_lines[];
 extern const int dialog_line_count;
 
+void dialog_listen(int breed);         // Ki hallgatja, BREED_. Amíg nem tudni (-1), minden sor látszik
 int dialog_find(int quest, bool done); // Az első sora, vagy -1
 int dialog_next(int line);             // A következő sor, vagy -1, ha vége
 

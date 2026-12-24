@@ -1,4 +1,5 @@
 #include "camps.h"
+#include "breeds.h"
 #include "fx.h"
 
 #include <stdlib.h>
@@ -610,7 +611,7 @@ static void land(NetParty *p, int j)
             fighter_add_status(&p->enemy[j], STATUS_STUN, 0, 40);
             continue;
         }
-        fighter_hit(&p->rng, &p->enemy[j], hero, feat_lit(p, j) ? 170 : 100);
+        fighter_hit(&p->rng, &p->enemy[j], hero, breed_frost(v->rewards[i].breed, mob_cold(m->kind), feat_lit(p, j) ? 170 : 100));
         feat_hit(p, j, i);
         if (grade_rule(p, RULE_VAMPIRE) && j < WAVE_COUNT && !feat_lit(p, j))
             fighter_heal(&p->enemy[j], p->enemy[j].stats.value[STAT_HP] / 12);
@@ -712,6 +713,10 @@ static void hunt(NetParty *p, int j)
         }
         else if (!p->swing[j])
             feat_windup(p, j, target);
+        // A Nagyfülű előbb meghallja: neki tovább látszik a jelzés.
+        if (m->warning && m->warning == m->span && m->span < HOWL_SPAN - BREED_HEAR && m->span != FUSE_SPAN
+            && m->span + BREED_HEAR != FUSE_SPAN && v->rewards[target].breed == BREED_EARED)
+            m->warning = m->span += BREED_HEAR;
         return;
     }
     // A vadak gyorsak, a nagyok lassúak. A lassított minden második lépést kihagyja.
