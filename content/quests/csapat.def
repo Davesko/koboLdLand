@@ -4,7 +4,7 @@
 
 // --- Feketejég: az afterparty ---
 QUEST(433, 50, "Házibuli Henrik", "Házibuli Henrik", 0, "Az afterparty", "A buli véget ért. Henrik szerint ez csak a szünet.",
-      "Tarts fel tizennyolc hívatlan csontvázat!", DRINKS, DEFEND(BONES, 18, 247, 227), GROUP)
+      "Védd meg a pultot tizennyolc csontváztól!", DRINKS, DEFEND(BONES, 18, 247, 227), GROUP, THING(DEEJAY, "Az afterparty pultja"))
 SAY("Házibuli Henrik", "Ezerkétszáz év után vége lett. Három percig bírtam. AFTERPARTY! Kidobó kell. Több.")
 SAY("Te", "Hányan jönnek?")
 SAY("Házibuli Henrik", "Meghívtam tízet. Tizennyolc jött, és azt mondják, ők hozták a jeget. Mi JÉGEN állunk!")
@@ -12,7 +12,7 @@ DONE()
 SAY("Házibuli Henrik", "Most már csak a hangulat hiányzik. Meg a zene. Meg az élők. De a hely megvan!")
 
 QUEST(434, 50, "Házibuli Henrik", "Kísértet Kornélia", 433, "Három DJ, egy pult", "Mind a három DJ fő műsoridőt kapott.",
-      "Húzd ki mindhárom DJ-t a konnektorból!", COINS, SUMMONS(FROST, 3, 252, 212), GROUP)
+      "Húzd ki a pultot, győzd le mindhárom DJ-t!", COINS, SUMMONS(FROST, 3, 252, 212), GROUP, THING(DEEJAY, "Három DJ pultja"))
 SAY("Házibuli Henrik", "Kis baj van. Három DJ-t hívtam, és mindnek azt mondtam, hogy ő az igazi.")
 SAY("Te", "Egyszerre játszanak?")
 SAY("Házibuli Henrik", "Három különböző számot. Együtt kiadják a világvégét. Refrénnel! Hozz haverokat is!")
@@ -31,7 +31,7 @@ SAY("Házibuli Henrik", "HATÁROZATLAN! Ez a legszebb szó! Kornélia is lejött
 
 // --- Hamutál: istenek csoportterápián ---
 QUEST(436, 50, "Nihil Natasa", "Nihil Natasa", 0, "Csoportterápia", "Három isten egy körben. Senki nem kezdi.",
-      "Nyugtass meg három istent!", DRINKS, SUMMONS(GARGOYLE, 3, 362, 252), GROUP)
+      "Kezdd el a terápiát, győzz le három istent!", DRINKS, SUMMONS(GARGOYLE, 3, 362, 252), GROUP, THING(ALTAR, "Terápiás oltár"))
 SAY("Nihil Natasa", "Csoportterápiát tartok kiégett isteneknek. Hárman jöttek. Ne menj be egyedül, kérlek!")
 SAY("Te", "Mi a baj velük?")
 SAY("Nihil Natasa", "Mindegyik azt hiszi, ő teremtette a többit. És mindegyiknek van bizonyítéka.")
@@ -39,7 +39,7 @@ DONE()
 SAY("Nihil Natasa", "Sírtak? Szép. Az egyik bevallotta, hogy a szúnyog az övé volt. Nagy lépés ez.")
 
 QUEST(437, 50, "Nihil Natasa", "Kiégett Kronosz", 436, "Dohányzó szünet", "Az istenek rágyújtanának. A gyújtók fellázadtak.",
-      "Verj vissza tizennyolc öngyújtót!", COINS, DEFEND(LIGHTER, 18, 347, 246), GROUP)
+      "Védd meg a csikket tizennyolc öngyújtótól!", COINS, DEFEND(LIGHTER, 18, 347, 246), GROUP, THING(BUTT, "A rekordcsikk"))
 SAY("Nihil Natasa", "Szünetet adtam. Mind rá akart gyújtani, és az öngyújtók azt mondták: elég volt.")
 SAY("Te", "Felmondtak?")
 SAY("Nihil Natasa", "Szakszervezetet alapítottak. Tizennyolcan. Lángolnak az ügyért.")
@@ -47,7 +47,7 @@ DONE()
 SAY("Kiégett Kronosz", "Megvan a tüzem? Köszönöm. Ez most egy örökkévalóság volt. És én TUDOM, mennyi az.")
 
 QUEST(438, 50, "Kiégett Kronosz", "Nihil Natasa", 437, "Három utolsó slukk", "Az istenek három csikket nyomtak el. Rosszul.",
-      "Nyomd el mind a három Örök Csikket!", CHOICE, SUMMONS(STUB, 3, 338, 262), GROUP)
+      "Pöcköld meg a csikket, nyomd el mind a hármat!", CHOICE, SUMMONS(STUB, 3, 338, 262), GROUP, THING(BUTT, "Az Örök Csikk"))
 SAY("Kiégett Kronosz", "Elszívtuk. Letettük. Mind a három felállt. Isten csikkje nem alszik el csak úgy.")
 SAY("Te", "Miért nem tapostátok el?")
 SAY("Kiégett Kronosz", "Tízezer éve papucsban vagyok. Menjetek többen, és vastag talppal!")
@@ -57,7 +57,7 @@ SAY("Nihil Natasa", "Tessék, ezt az egyik hagyta itt neked. Azt mondta, te vagy
 
 // --- Tengerfenék: ráadás ---
 QUEST(439, 50, "Buborék Barnabás", "Buborék Barnabás", 0, "Jegyüzérek", "A ráadásra elfogyott a jegy. A cápáknál van mind.",
-      "Tarts fel tizennyolc jegyüzért!", DRINKS, DEFEND(SHARK, 18, 569, 80), GROUP)
+      "Védd meg a színpadot tizennyolc jegyüzértől!", DRINKS, DEFEND(SHARK, 18, 569, 80), GROUP, THING(STAGE, "Koncertszínpad"))
 SAY("Buborék Barnabás", "A nagykoncert óta mindenki ráadást követel. A cápák felvásárolták az összes jegyet!")
 SAY("Te", "Mennyiért adják?")
 SAY("Buborék Barnabás", "Egy lábért. Nem a hosszmértékért. Szedjetek vissza annyit, ahányan csak vagytok!")
@@ -65,7 +65,7 @@ DONE()
 SAY("Buborék Barnabás", "Nálam vannak a jegyek! Kicsit rágottak. A kórus meghatódott. Vagy csak sós a víz.")
 
 QUEST(440, 50, "Buborék Barnabás", "Kagyló Klára", 439, "Vokáltrió", "Klára mögé háttérénekes kell. Hárman is jönnének.",
-      "Hallgasd meg a három óriásmedúzát!", COINS, SUMMONS(JELLY, 3, 584, 88), GROUP)
+      "Kopogj a kagylón, győzz le három medúzát!", COINS, SUMMONS(JELLY, 3, 584, 88), GROUP, THING(SHELL, "Zengő kagyló"))
 SAY("Buborék Barnabás", "Klára háttérvokált kért. Három medúza jelentkezett. Együtt énekelnek. Együtt CSÍPNEK.")
 SAY("Te", "Mit kell néznem?")
 SAY("Buborék Barnabás", "Ha hamisak, szólj nekik! Ha tiszták, akkor is, mert Klára azt utálja a legjobban.")
@@ -84,7 +84,7 @@ SAY("Buborék Barnabás", "Megremegett a tenger! Ez volt a legszebb ráadás! N�
 
 // --- Szomjas-sivatag: a kétszeres rablás ---
 QUEST(442, 50, "Csali Csilla", "Csali Csilla", 0, "Főpróba, őrökkel", "Csilla visszarabolja, amit visszaraboltak tőle.",
-      "Állj ki tizennyolc múmiaőrt!", DRINKS, DEFEND(MUMMY, 18, 170, 386), GROUP)
+      "Védd meg a kincset tizennyolc múmiaőrtől!", DRINKS, DEFEND(MUMMY, 18, 170, 386), GROUP, THING(TREASURE, "Visszarabolt kincs"))
 SAY("Csali Csilla", "Új terv! Mindent ugyanúgy, de TÖBBEN. A hátamra már az is rá van írva, mikor kezdjük.")
 SAY("Te", "Az őrök is el tudják olvasni?")
 SAY("Csali Csilla", "Ők javították ki benne a helyesírást. Tizennyolcan. Most jönnek próbálni.")
@@ -92,7 +92,7 @@ DONE()
 SAY("Csali Csilla", "Kiváló főpróba! Az őrök szerint is feszesebb lett a második felvonás.")
 
 QUEST(443, 50, "Csali Csilla", "Szomjas Szultán", 442, "Légi megfigyelés", "Három ősi keselyű köröz a palota fölött.",
-      "Szedd le a három ősi keselyűt!", COINS, SUMMONS(VULTURE, 3, 206, 390), GROUP)
+      "Üsd meg a totemet, győzz le három keselyűt!", COINS, SUMMONS(VULTURE, 3, 206, 390), GROUP, THING(TOTEM, "Esőtotem"))
 SAY("Csali Csilla", "A szultán légi megfigyelést rendelt. Három ősi keselyű. Mindent látnak, és megjegyeznek.")
 SAY("Te", "Hogy kerüljük ki őket?")
 SAY("Csali Csilla", "Sehogy. Kiverjük őket az égből. Hívd a haverjaidat, ez hárman is sok!")
@@ -101,7 +101,7 @@ SAY("Szomjas Szultán", "Te szedted le a keselyűimet? Hála az égnek! Három h
 SAY("Szomjas Szultán", "Mondd meg annak a lánynak, hogy a kulcs a lábtörlő alatt van. Unatkozom.")
 
 QUEST(444, 50, "Szomjas Szultán", "Csali Csilla", 443, "A homok három réme", "A szultán élvezni akarja a rablást. Tétet emel.",
-      "Győzd le a homok három rémét!", CHOICE, SUMMONS(SHARK, 3, 204, 372), GROUP)
+      "Nyúlj a kincshez, győzd le a három rémet!", CHOICE, SUMMONS(SHARK, 3, 204, 372), GROUP, THING(TREASURE, "Átkozott kincs"))
 SAY("Szomjas Szultán", "Tudok a rablásról. IMÁDOM. De túl könnyű volt. Beeresztettem három homokcápát.")
 SAY("Te", "Három homokcápát? A saját kertedbe?")
 SAY("Szomjas Szultán", "Van nézőtér is! Ha nyertek, vigyétek a kincset. Ha nem, a cápák viszik a lábatokat.")

@@ -15,7 +15,7 @@
 #include "sfx.h"
 #include "world.h"
 
-#define REACH FX(2.4)
+#define REACH QUEST_REACH
 
 // Amivel éppen dolgozik. slot: hely a naplóban, vagy SEARCH_BODY: egy elit zsebei.
 typedef struct
@@ -74,15 +74,6 @@ static bool job_here(const Hero *h, SpotJob *out)
     return false;
 }
 
-static bool enemy_near(const Hero *h)
-{
-    const HostPacket *v = net_party();
-    for (int i = 0; i < MOB_COUNT; i++)
-        if (v->mobs[i].hp && !fx_beyond(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z, FX(5)))
-            return true;
-    return false;
-}
-
 bool quest_work_input(const Hero *h, const Input *input)
 {
     if (!quest_game_shown())
@@ -90,11 +81,8 @@ bool quest_work_input(const Hero *h, const Input *input)
         SpotJob found;
         if (!(input->pressed & KEY_A) || h->pose.charge || report.tries || !job_here(h, &found))
             return false;
-        if (panel_fighting() || enemy_near(h))
-        {
-            panel_notice("Előbb rázd le a többit");
-            return true;
-        }
+        if (quests_threat(h))
+            return false; // Ilyenkor az A üt. A felirat szól, hogy előbb velük kell végezni
         job = found;
         // A küldetésé a vidékével nehezedik, nem velem.
         int level = job.elite ? h->progress.level : journal_at(&journal_mine, job.slot)->level;
@@ -151,17 +139,26 @@ static void send_report(void)
     }
 }
 
+const char *quest_work_name(int game)
+{
+    static const char *const names[TASK_COUNT] = {
+        "Munka", "Súrolás", "Kiolvasztás", "Csontok összerakása", "Zár felnyitása", "Megnyúzás", "Sorompó festése", "Lopakodás",
+        "Összerakás", "Körbevilágítás", "Arc összerakása", "Dobolás", "Hangolás", "Csövek bekötése", "Egyensúlyozás", "Főzés",
+        "Széf feltörése", "Rúnavésés", "Csillagok kötése", "Betűfestés" };
+    return names[(unsigned)game < TASK_COUNT ? game : 0];
+}
+
 const char *quest_work_hint(const Hero *h)
 {
-    static const char *const names[2][TASK_COUNT] = {
-        { "", "A: Gatyahalászat", "A: Szív kiolvasztása", "A: Csontok összerakása", "A: Bőrönd felnyitása",
-          "A: Megnyúzás", "A: Sorompó festése", "A: Kulcs kicsenése",
-          "A: Emlék kirakása", "A: Körbevilágítás", "A: Fantomkép", "A: Dobolás", "A: Hangolás", "A: Csövek bekötése",
-          "A: Tálca felvétele", "A: Főzés", "A: Széf feltörése", "A: Rúnavésés", "A: Csillagok kötése", "A: Hamisítás" },
-        { "", "A: Mit evett meg?", "A: Fagyott zsebek", "A: Csontleltár", "A: Ládája felnyitása", "A: Megnyúzás" },
-    };
+    static const char *const pockets[TASK_COUNT] = { "", "Mit evett meg?", "Fagyott zsebek", "Csontleltár", "Ládája felnyitása", "Megnyúzás" };
+    static char text[48];
     SpotJob found;
-    return !report.tries && job_here(h, &found) ? names[found.elite][found.game] : NULL;
+    if (report.tries || !job_here(h, &found))
+        return NULL;
+    if (quests_threat(h))
+        return "Előbb rázd le a szörnyeket!";
+    snprintf(text, sizeof(text), "A: %s", found.elite && pockets[found.game] ? pockets[found.game] : quest_work_name(found.game));
+    return text;
 }
 
 void quest_work_update(void) { send_report(); }
@@ -215,14 +212,17 @@ void quest_work_draw(const Hero *h, const Camera *camera, int frame)
         center(slot, &x, &z);
         if (!in_view(h, x, z))
             continue;
-        if (q->game == TASK_SNEAK)
+        if (q->game == TASK_SNEAK && q->prop == THING_SLEEPER)
             quest_draw_sleeper(x, world_height(x, z), z, fx_heading(h->x - x, h->z - z), frame);
-        else if (frame % 24 == 0 && !quest_game_shown())
-            effects_rise(x, world_height(x, z) + FX(0.5), z, FX(0.5), 2, RGB15(31, 27, 10));
     }
     draw_barriers(h);
     if (quest_game_shown())
-        quest_draw_clue(quest_game_clue(), job.x, world_height(job.x, job.z), job.z, camera->yaw, frame);
+    {
+        // A tárgy elé kerül, hogy ne lógjanak egymásba.
+        int32_t near = job.elite || job.kind ? 0 : FX(1.1);
+        quest_draw_clue(quest_game_clue(), job.x - fx_mul(sinLerp(camera->yaw), near), world_height(job.x, job.z),
+                        job.z - fx_mul(cosLerp(camera->yaw), near), camera->yaw, frame);
+    }
 }
 
 void quest_work_camera(const Hero *h, Camera *camera, int32_t *x, int32_t *y, int32_t *z)
@@ -231,7 +231,7 @@ void quest_work_camera(const Hero *h, Camera *camera, int32_t *x, int32_t *y, in
     int32_t dx = job.x - h->x, dz = job.z - h->z;
     int16_t yaw = (fx_beyond(dx, dz, FX(0.3)) ? fx_heading(dx, dz) : camera->yaw) + 8192;
     int32_t s = sinLerp(yaw), c = cosLerp(yaw);
-    int32_t back = world_clear_view(job.x, job.z, -s, -c, FX(3.4));
+    int32_t back = world_clear_view(job.x, job.z, -s, -c, job.kind ? FX(3.4) : FX(4.5));
     if (back < FX(1.6))
         back = FX(1.6);
     *x = job.x;

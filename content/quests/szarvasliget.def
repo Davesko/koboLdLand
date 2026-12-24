@@ -2,7 +2,7 @@
 
 // --- A sértődött fák ---
 QUEST(25, 1, "Motyogó Matild", "Motyogó Matild", 0, "Négy sértett fa", "Négy fa nem beszél senkivel. Hangosan.",
-      "Hallgasd meg mind a négy fát!", COINS, TRAIL(angry_trees))
+      "Hallgasd meg mind a négy fát!", COINS, TRAIL(angry_trees), THING(BARK, "Sértett fa"))
 SAY("Motyogó Matild", "Pszt! Hallod?")
 SAY("Te", "Nem hallok semmit.")
 SAY("Motyogó Matild", "Na, pont ez az! Négy fa megsértődött, és tüntetően hallgat.")
@@ -27,7 +27,7 @@ SAY("Te", "Szívet véstél magadnak magadról?!")
 SAY("Agancs Aurél", "Hosszú kapcsolat. Vannak benne hullámvölgyek. Jól van, bocsánatot kérek a fáktól.")
 
 QUEST(27, 3, "Agancs Aurél", "Motyogó Matild", 26, "Bocsánat, kéregre", "Aurél nem tud fául. Te sem.",
-      "Vésd fel a bocsánatkérést!", DRINKS, PLAY(RUNE, 96, 170))
+      "Vésd a bocsánatkérést a tölgy kérgébe!", DRINKS, PLAY(RUNE, 96, 170), THING(BARK, "Sértett tölgy"))
 SAY("Agancs Aurél", "Írd meg helyettem! Az agancsom túl szép a fizikai munkához.")
 SAY("Te", "Mit írjak?")
 SAY("Agancs Aurél", "Hogy sajnálom. De úgy, hogy érezzék: azért jól nézett ki.")
@@ -37,7 +37,7 @@ STAGE("A fák megremegnek. Egy makk a fejedre esik. Aztán még harminc.")
 SAY("Motyogó Matild", "Ez a megbocsátás! Vagy a gyilkossági kísérlet. Fául ugyanaz a szó.")
 
 QUEST(28, 5, "Motyogó Matild", "Motyogó Matild", 27, "Törpék fűrésszel", "Kerti törpék jönnek padot csinálni.",
-      "Állíts meg nyolc favágó törpét!", CHOICE, DEFEND(GNOME, 8, 109, 184))
+      "Védd meg a tölgyet nyolc favágó törpétől!", CHOICE, DEFEND(GNOME, 8, 109, 184), THING(BARK, "Rettegő tölgy"))
 SAY("Motyogó Matild", "A fák suttogják, hogy délről jönnek. Kicsik, dühösek, és kerti bútort akarnak.")
 SAY("Te", "Törpék?")
 SAY("Motyogó Matild", "Nyolcan. Fűrésszel. A legnagyobbik tölgy már elájult. Állj elé!")
@@ -77,7 +77,7 @@ SAY("Te", "Azt írta: dobbal.")
 SAY("Dühöngő Dorka", "Helyes. Érvekkel úgyse megy neki.")
 
 QUEST(32, 5, "Dühöngő Dorka", "Dühöngő Dorka", 31, "Hitvita dobbal", "Aki kiesik a ritmusból, az eretnek.",
-      "Dobold le Kelement a tisztáson!", DRINKS, PLAY(DRUM, 108, 184))
+      "Dobold le Kelement az erdei dobokon!", DRINKS, PLAY(DRUM, 108, 184), THING(DRUMS, "Erdei dobok"))
 SAY("Dühöngő Dorka", "Te fogsz dobolni értem. Az én kezem túl dühös, átüti a bőrt.")
 SAY("Te", "De én nem is hiszek az Egyenes Ágban.")
 SAY("Dühöngő Dorka", "Nem baj, a dob se. Ott a hangszer a tűznél. Üsd, mint aki jól tudja!")
@@ -87,7 +87,7 @@ SAY("Te", "Akkor béke van?")
 SAY("Dühöngő Dorka", "Dehogy! Most közösen haragszunk valakire. Az sokkal jobb!")
 
 QUEST(33, 7, "Dühöngő Dorka", "Kérges Kelemen", 32, "A közös isten", "Mindkét szekta ugyanazt a szarvast imádja.",
-      "Hívd elő az Ősagancsost az erdőn!", CHOICE, SUMMON(HART, 100, 166))
+      "Hívd az Ősagancsost az oltárnál, és győzd le!", CHOICE, SUMMON(HART, 100, 166), THING(ALTAR, "Agancsos oltár"))
 SAY("Dühöngő Dorka", "Kiderült, hogy mindkét hit istene ugyanaz a szarvas. Az északi erdőben lakik.")
 SAY("Te", "Ez csodálatos! Összehozott titeket!")
 SAY("Dühöngő Dorka", "Nem! Tegnap megette a kápolnát. Kelemenét is. Verd meg, és mondd meg neki, hogy szeretjük!")
@@ -99,7 +99,7 @@ SAY("Kérges Kelemen", "Leírni! Mindenki írja le! Kaporral!")
 
 // --- Az agancsverseny ---
 QUEST(34, 3, "Agancs Aurél", "Agancs Aurél", 0, "Toboz az agancsra", "A tavalyi győztes dísze már nem divat.",
-      "Gyűjts öt díszes tobozt!", COINS, PICK(ROUND, 5, "Toboz", 104, 184))
+      "Gyűjts öt díszes tobozt!", COINS, PICK(CONE, 5, "Toboz", 104, 184))
 SAY("Agancs Aurél", "Holnap agancsverseny! Vagy ma. A lényeg, hogy csupasz ággal ki nem állok.")
 SAY("Te", "Mi kell rá?")
 SAY("Agancs Aurél", "Toboz. Idén a toboz a divat. Tavaly a mókus volt, de azok visszaszóltak.")
@@ -109,7 +109,7 @@ SAY("Agancs Aurél", "Öt gyönyörű toboz! Ez az egyik mozog.")
 SAY("Te", "Az a tavalyi divat.")
 
 QUEST(35, 4, "Agancs Aurél", "Agancs Aurél", 34, "Fényes legyen", "Az agancs matt. Ez Aurélnak gyász.",
-      "Fényezd ki az agancsot a víznél!", COINS, PLAY(SCRUB, 100, 176))
+      "Fényezd ki az agancsot a mosdótálnál!", COINS, PLAY(SCRUB, 100, 176), THING(ANTLER, "Aurél agancsa"))
 SAY("Agancs Aurél", "Fényezni kell. Levettem, itt van. Ne kérdezd, hogy veszi le az ember.")
 SAY("Te", "Hogy veszi le az ember?")
 SAY("Agancs Aurél", "Csavarmenet. De ha bárkinek elmondod, meghalok. Szégyenemben. Rajtad.")
@@ -136,7 +136,7 @@ SAY("Te", "Öt versenyző visszalépett. Vízszintesen.")
 SAY("Agancs Aurél", "Tehát egyedül maradtam a mezőnyben? Ez szoros lesz.")
 
 QUEST(38, 8, "Agancs Aurél", "Agancs Aurél", 37, "A nagy pózolás", "A döntőben az számít, ki néz szebben.",
-      "Vágd a győztes arcot a színpadon!", CHOICE, PLAY(FACE, 106, 166))
+      "Vágd a győztes arcot a színpadi tükörnél!", CHOICE, PLAY(FACE, 106, 166), THING(MIRROR, "Színpadi tükör"))
 SAY("Agancs Aurél", "Eljött a döntő. Nekem agancsom van, neked arcod. Együtt egy teljes versenyző vagyunk.")
 SAY("Te", "Mit kell csinálnom?")
 SAY("Agancs Aurél", "Állj mögém, és vágj olyan arcot, mintha most nyertünk volna. Aztán nyerünk.")

@@ -25,7 +25,7 @@ Journal journal_mine;
 #define KILL(kind_, n, px, pz) .kind = Q_KILL, .mob = MOB_##kind_, .count = n, AT(px, pz)
 #define DROP(kind_, n, what, px, pz) .kind = Q_DROP, .mob = MOB_##kind_, .count = n, .thing = what, AT(px, pz)
 #define SKIN(kind_, n, play, px, pz) .kind = Q_SKIN, .mob = MOB_##kind_, .count = (n) + 1, .game = TASK_##play, AT(px, pz)
-#define PICK(form, n, what, px, pz) .kind = Q_PICK, .shape = SHAPE_##form, .count = n, .thing = what, AT(px, pz)
+#define PICK(form, n, what, px, pz) .kind = Q_PICK, .prop = THING_##form, .count = n, .thing = what, AT(px, pz)
 #define PLAY(play, px, pz) .kind = Q_PLAY, .count = 1, .game = TASK_##play, AT(px, pz)
 #define TALK(what) .kind = Q_TALK, .thing = what
 #define RUSH(what, tens) .kind = Q_RUSH, .count = tens, .thing = what
@@ -38,6 +38,7 @@ Journal journal_mine;
 #define COMBO(n) .kind = Q_COMBO, .count = n
 #define DODGE(n) .kind = Q_DODGE, .count = n
 #define BREAK(n) .kind = Q_BREAK, .count = n
+#define THING(what, name) .prop = THING_##what, .thing = name
 #define GROUP .group = true
 #define HALL(n) .hall = (n) + 1
 
@@ -128,6 +129,68 @@ static void nearest_camp(int kind, int *x, int *z)
     }
 }
 
+static bool open_ground(int x, int z);
+static void place(Quest *q);
+
+// A lakók helye: a town modul mondja meg. Mellettük az A gomb a beszélgetésé.
+static bool (*folk_near)(int x, int z, int reach);
+void journal_folk(bool (*near)(int x, int z, int reach)) { folk_near = near; }
+
+static bool standing(const Quest *q) { return !q->hall && (q->kind == Q_PLAY || q->kind == Q_DEFEND || q->kind == Q_SUMMON); }
+
+// Egy korábbi küldetés tárgya áll itt. Csak a közeliek helyét számolja ki.
+static bool crowded(const Quest *q, int x, int z)
+{
+    for (Quest *other = quests; other < q; other++)
+    {
+        int a = other->x, b = other->z;
+        if (!standing(other))
+            continue;
+        if (!other->placed)
+        {
+            land_from_plan(other->x, other->z, &a, &b);
+            if (apart(a, b, x, z) > 18 * 18)
+                continue;
+            place(other);
+        }
+        if (apart(other->x, other->z, x, z) < 5 * 5)
+            return true;
+    }
+    return false;
+}
+
+// Elfér-e itt egy nagyobb tárgy, és körbe lehet-e járni.
+static bool roomy(const Quest *q, int x, int z)
+{
+    int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2, wx = px, wz = pz;
+    if ((folk_near && folk_near(x, z, 5)) || crowded(q, x, z))
+        return false;
+    world_push_out(&px, &pz, FX(1.1));
+    if (px != wx || pz != wz)
+        return false;
+    for (int b = -1; b <= 1; b++)
+        for (int a = -1; a <= 1; a++)
+            if (!open_ground(x + a, z + b))
+                return false;
+    return true;
+}
+
+// A tervrajz pontja körül a legközelebbi hely, ahol a tárgya nem lóg bele semmibe.
+#define SHIFT 9
+static void make_room(const Quest *q, int *x, int *z)
+{
+    int best = 1 << 30, from_x = *x, from_z = *z;
+    for (int ring = 0; ring <= SHIFT && ring * ring <= best; ring++) // Kifelé haladva, amíg lehet jobb
+        for (int b = -ring; b <= ring; b++)
+            for (int a = -ring; a <= ring; a += b == -ring || b == ring ? 1 : ring ? 2 * ring : 1)
+                if (a * a + b * b < best && roomy(q, from_x + a, from_z + b))
+                {
+                    best = a * a + b * b;
+                    *x = from_x + a;
+                    *z = from_z + b;
+                }
+}
+
 // A táborokat végignézni drága: csak akkor teszi a helyére, amikor először kell.
 static void place(Quest *q)
 {
@@ -142,6 +205,8 @@ static void place(Quest *q)
     }
     else if (q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_SKIN)
         nearest_camp(q->mob, &x, &z);
+    else if (q->kind != Q_PICK)
+        make_room(q, &x, &z);
     q->x = x;
     q->z = z;
     q->placed = true;
@@ -168,7 +233,7 @@ static bool open_ground(int x, int z)
     return px == wx && pz == wz && g != GROUND_WATER && g != GROUND_LAVA && world_prop(x, z) == PROP_NONE && !near_gate(x, z);
 }
 
-void quest_item_spot(const Quest *q, int k, int *x, int *z)
+static void find_item(const Quest *q, int k, int *x, int *z)
 {
     // Aranymetszés szerint körben: sosem egymáson, és mindig ugyanott.
     static const int8_t round[16][2] = { { 10, 0 }, { -7, 7 }, { 1, -10 }, { 6, 8 }, { -10, -2 }, { 8, -5 }, { -3, 9 }, { -4, -9 },
@@ -180,11 +245,38 @@ void quest_item_spot(const Quest *q, int k, int *x, int *z)
         const int8_t *way = round[(k + turn * 3) & 15];
         *x = at_x + way[0] * far / 10;
         *z = at_z + way[1] * far / 10;
-        if (open_ground(*x, *z))
+        if (open_ground(*x, *z) && !(folk_near && folk_near(*x, *z, 3)))
             return;
     }
     *x = at_x;
     *z = at_z;
+}
+
+// Képkockánként kérik, ezért a legutóbbi pár küldetését megjegyzi.
+void quest_item_spot(const Quest *q, int k, int *x, int *z)
+{
+    static struct { uint16_t id, known; int16_t at[16][2]; } seen[4];
+    static int next;
+    int i = 0;
+    while (i < 4 && seen[i].id != q->id)
+        i++;
+    if (i == 4)
+    {
+        i = next;
+        next = (next + 1) % 4;
+        seen[i].id = q->id;
+        seen[i].known = 0;
+    }
+    k &= 15;
+    if (!(seen[i].known >> k & 1))
+    {
+        find_item(q, k, x, z);
+        seen[i].at[k][0] = *x;
+        seen[i].at[k][1] = *z;
+        seen[i].known |= 1 << k;
+    }
+    *x = seen[i].at[k][0];
+    *z = seen[i].at[k][1];
 }
 
 // --- A napló -------------------------------------------------------------------

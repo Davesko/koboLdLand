@@ -2,7 +2,7 @@
 
 // --- Az eltűnt kecske ---
 QUEST(1, 1, "Bögre Mama", "Bögre Mama", 0, "Hol a kecske?", "Mama kecskéje kiment a mosdóba. Kedden.",
-      "Kövesd a patanyomokat!", COINS, TRAIL(goat_tracks))
+      "Kövesd a patanyomokat!", COINS, TRAIL(goat_tracks), THING(TRACKS, "Patanyom"))
 SAY("Bögre Mama", "Na, felkeltél! Akkor te vagy a legjózanabb a teremben. Gratulálok, nyomozó vagy.")
 SAY("Te", "Mit nyomozok?")
 SAY("Bögre Mama", "Eltűnt a kecském. Kedden kiment pisilni, és nem jött vissza.")
@@ -54,7 +54,7 @@ SAY("Te", "Befelé?! Mikor?")
 SAY("Álmos Benő", "Kedden. Öt perccel azután, hogy kiment. Azt mondta, elfelejtette, minek.")
 
 QUEST(5, 3, "Álmos Benő", "Bögre Mama", 4, "Kecske az asztal alatt", "A kecske végig a kocsma körül bujkált.",
-      "Lopakodj fel a kecske búvóhelyére!", CHOICE, PLAY(SNEAK, 72, 72))
+      "Lopakodj oda az alvó kecske asztalához!", CHOICE, PLAY(SNEAK, 72, 72), THING(GOAT, "A kecske asztala"))
 SAY("Álmos Benő", "Szóval bent van a faluban. A Lánghajlék tere felől hallom a rágást.")
 SAY("Te", "Akkor odamegyek és hazaviszem.")
 SAY("Álmos Benő", "Lábujjhegyen! Ha megijed, meghal. Vagyis úgy tesz. De nagyon hitelesen.")
@@ -69,7 +69,7 @@ SAY("Bögre Mama", "Mindegy. Most már kettő van. Válassz valamit a talált t�
 
 // --- Az elszabadult süti ---
 QUEST(6, 2, "Kovász Karcsi", "Kovász Karcsi", 0, "Futó keksz", "Karcsi a füvet tette a tésztába. Mindet.",
-      "Fogj össze hat kekszet!", DRINKS, PICK(ROUND, 6, "Futó keksz", 82, 86))
+      "Fogj össze hat kekszet!", DRINKS, PICK(COOKIE, 6, "Futó keksz", 82, 86))
 SAY("Kovász Karcsi", "Csukd be az ajtót! Megint kiszökik egy!")
 SAY("Te", "Egy micsoda?")
 SAY("Kovász Karcsi", "Keksz. Új recept. Nevetőfű, vaj, meg egy kis ősi varázslat a zsák aljáról.")
@@ -102,7 +102,7 @@ STAGE("Öreg Csikk lassan hátradől. A pipája magától gyullad meg.")
 SAY("Öreg Csikk", "Látom az unokáimat. Pedig nincs is gyerekem. Mondd meg Karcsinak: tízből tizenegy.")
 
 QUEST(9, 5, "Öreg Csikk", "Kovász Karcsi", 8, "Ellenrecept", "A kelt tésztát csak kiütni lehet.",
-      "Keverd ki az ellenreceptet a tónál!", DRINKS, PLAY(MIX, 34, 104))
+      "Keverd ki az ellenreceptet a tóparti üstben!", DRINKS, PLAY(MIX, 34, 104), THING(CAULDRON, "Tóparti üst"))
 SAY("Öreg Csikk", "Ide figyelj, fiam. Vagy lányom. Vagy süti. A tészta anyja még él odakint.")
 SAY("Te", "Milyen anyja?")
 SAY("Öreg Csikk", "A Nagy Kelt. Ennek só kell, ecet, és egy csipet józanság. Olyan nekem nincs.")
@@ -113,7 +113,7 @@ SAY("Te", "Az a józanság.")
 SAY("Kovász Karcsi", "Borzalmas. Tökéletes lesz.")
 
 QUEST(10, 6, "Kovász Karcsi", "Kovász Karcsi", 9, "A Nagy Kelt", "A tészták anyja a mezőn dagad.",
-      "Öntsd ki az ecetet, és verd le!", CHOICE, SUMMON(SLIME, 46, 104))
+      "Öntsd az ecetet a teknőbe, és verd le!", CHOICE, SUMMON(SLIME, 46, 104), THING(DOUGH, "Dagasztóteknő"))
 SAY("Kovász Karcsi", "Ott dagad a mező közepén. Mire odaérsz, lehet, hogy már kerület.")
 SAY("Te", "Van gyenge pontja?")
 SAY("Kovász Karcsi", "Ha megszurkálod, összeesik. Mint minden tésztám, kurva életbe.")
@@ -125,7 +125,7 @@ SAY("Kovász Karcsi", "Reggelre kifli kell. Na, válassz valamit, ezek kisültek
 
 // --- Gá ---
 QUEST(11, 4, "Kampó", "Kampó", 0, "Gá.", "Gá, gá. Gá gá gá.",
-      "Gá! (Kövesd a tollakat délnek.)", COINS, TRAIL(feathers))
+      "Gá! (Kövesd a tollakat délnek.)", COINS, TRAIL(feathers), THING(FEATHER, "Kitépett toll"))
 SAY("Kampó", "Gá.")
 SAY("Te", "Te vagy a behajtó? Nem tartozom semmivel.")
 SAY("Kampó", "Gá. Gá gá. GÁ.")
@@ -159,7 +159,7 @@ SAY("Kampó", "GÁÁÁÁ!")
 STAGE("Kampó előveszi az aktatáskáját. Kinyitja. Üres. Becsukja. Ez a háború.")
 
 QUEST(14, 7, "Kampó", "Kampó", 13, "A Libatelep ostroma", "A törpék jönnek a tojásokért. Gá!",
-      "Védd meg a Libatelepet nyolc törpétől!", COINS, DEFEND(GNOME, 8, 44, 140))
+      "Védd meg a libafészket nyolc törpétől!", COINS, DEFEND(GNOME, 8, 44, 140), THING(NEST, "Libafészek"))
 SAY("Kampó", "Gá. Gá gá gá gá!")
 SAY("Te", "Szóval ma jönnek beszedni. És én álljam el az utat.")
 SAY("Kampó", "Gá.")
@@ -171,7 +171,7 @@ SAY("Kampó", "Gá!")
 SAY("Te", "Ne ölelj meg, azzal a csőrrel ne!")
 
 QUEST(15, 8, "Kampó", "Kampó", 14, "A Főadószedő", "A törpék főnöke egy bérgúnárt fogadott.",
-      "Hívd ki a bérgúnárt a telepnél!", CHOICE, SUMMON(GOOSE, 44, 146))
+      "Üsd meg a gongot, és verd le a bérgúnárt!", CHOICE, SUMMON(GOOSE, 44, 146), THING(GONG, "Kihívó gong"))
 SAY("Kampó", "Gá. Gá... gá.")
 SAY("Te", "A sógorod?! A törpéknek dolgozik a saját sógorod?")
 SAY("Kampó", "Gá.")
@@ -188,7 +188,7 @@ SAY("Kampó", "Gá.")
 
 // --- Magányos dolgok ---
 QUEST(16, 1, "Szotyis Terka", "Szotyis Terka", 0, "A beszélő gomba", "Terka árui elszöktek a pultról.",
-      "Szedj össze négy zsák gombát!", COINS, PICK(SACK, 4, "Gombászsák", 58, 85))
+      "Szedj össze négy zsák gombát!", COINS, PICK(SHROOMS, 4, "Gombászsák", 58, 85))
 SAY("Szotyis Terka", "Kifutott alólam a készlet! Szó szerint, a gombák zsákostul mentek el.")
 SAY("Te", "És miért mentek el?")
 SAY("Szotyis Terka", "Mert meghallották az akciós árat. Négy zsákkal voltak, hozd vissza őket.")
@@ -208,7 +208,7 @@ SAY("Rekedt Tódor", "Tökéletes. A részeg jobban ég.")
 STAGE("Pukkan egyet. Tódornak már bajusza sincs. Boldog.")
 
 QUEST(18, 5, "Részletes Lajos", "Részletes Lajos", 0, "Lajos költözik", "Lajos a Vámháznál akar új életet kezdeni.",
-      "Kísérd el Lajost a Vámházhoz!", COINS, ESCORT(RAT, 68, 105))
+      "Kísérd el Lajost a Vámházhoz!", COINS, ESCORT(RAT, 68, 105), THING(FLAG, "Vámház"))
 SAY("Részletes Lajos", "Elég volt! Új életet kezdek. Részletre. Kísérj el a Vámházig!")
 SAY("Te", "Mi van a Vámháznál?")
 SAY("Részletes Lajos", "Senki, aki ismer. A patkányok kivételével. Nekik is lógok.")
@@ -219,7 +219,7 @@ SAY("Te", "Hiszen most vittelek oda! Új életet kezdtél!")
 SAY("Részletes Lajos", "Megvolt. Fél óra volt, nagyon szép. Aztán ott is megtaláltak.")
 
 QUEST(19, 7, "Harangozó Piri", "Harangozó Piri", 0, "Asztmás orgona", "Az orgona sípjai a mezőn pihennek.",
-      "Hangold be a sípokat a téren!", DRINKS, PLAY(TUNE, 84, 78))
+      "Hangold be az orgona sípjait a téren!", DRINKS, PLAY(TUNE, 84, 78), THING(ORGAN, "Asztmás orgona"))
 SAY("Harangozó Piri", "Az orgona köhög. Kivittem a sípjait a térre, hadd szellőzzenek.")
 SAY("Harangozó Piri", "Most hangolni kéne őket. Nekem nincs hallásom, a harang elvitte.")
 DONE()
@@ -227,7 +227,7 @@ SAY("Te", "Behangoltam. Egy nyugdíjas táncra perdült, aztán leült, és azó
 SAY("Harangozó Piri", "MIT MONDASZ? TÁNC? Vasárnap van, fiam!")
 
 QUEST(20, 8, "Füstös Mariska", "Füstös Mariska", 0, "Itt mindig történik valami", "Mariska pletykához keres anyagot.",
-      "Nyerj meg egy világeseményt!", COINS, EVENT())
+      "Nyerj meg egy világeseményt (lila pont)!", COINS, EVENT())
 SAY("Füstös Mariska", "Három napja nem történt semmi. Kénytelen voltam a saját férjemről pletykálni.")
 SAY("Te", "És mit mondtál róla?")
 SAY("Füstös Mariska", "Hogy nincs. Unalmas volt. Menj, csinálj valami nagyot, én meg elmesélem rosszul!")

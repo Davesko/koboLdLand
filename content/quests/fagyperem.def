@@ -2,7 +2,7 @@
 
 // --- A csillagászok és a világvége ---
 QUEST(337, 35, "Csillagász Csaba", "Csillagász Csaba", 0, "Kedden vége", "Csaba kiszámolta a világvégét. Unja.",
-      "Kösd össze a végzet csillagképét!", COINS, PLAY(STARS, 243, 37))
+      "Kösd össze a végzet csillagképét!", COINS, PLAY(STARS, 243, 37), THING(TELESCOPE, "Csillagtérkép"))
 SAY("Csillagász Csaba", "...")
 SAY("Te", "Helló?")
 SAY("Csillagász Csaba", "Kedden vége a világnak. Tea?")
@@ -24,7 +24,7 @@ SAY("Te", "És akkor melyik?")
 SAY("Unott Ursula", "Légy. Tehát szerda. Addigra pont elfogy a tejem. Praktikus.")
 
 QUEST(339, 38, "Unott Ursula", "Unott Ursula", 338, "Koszos lencse", "A Végzet túl homályos. A lencse is.",
-      "Súrold le a nagy távcső lencséjét!", DRINKS, PLAY(SCRUB, 247, 38))
+      "Súrold le a nagy távcső lencséjét!", DRINKS, PLAY(SCRUB, 247, 38), THING(TELESCOPE, "Nagy távcső"))
 SAY("Unott Ursula", "Nem látom a Végzetet rendesen. Bagoly ült a lencsén. Hosszan. És nem tartotta vissza.")
 SAY("Te", "Ez lenne a csillagköd?")
 SAY("Unott Ursula", "Arról írtam a doktorimat. ... Ne mondd el senkinek.")
@@ -42,7 +42,7 @@ SAY("Te", "Akkor kibékültetek?")
 SAY("Csillagász Csaba", "Bólintottunk. Ezt nálunk már esküvőnek hívják.")
 
 QUEST(341, 43, "Csillagász Csaba", "Unott Ursula", 340, "Kedd van", "A Végzet megérkezett. Kopogott.",
-      "Fogadd a Végzetet a torony alatt!", CHOICE, SUMMON(WARDEN_ICE, 262, 44))
+      "Kopogj a Végzet kapuján, és győzd le!", CHOICE, SUMMON(WARDEN_ICE, 262, 44), THING(DOOR, "A Végzet kapuja"))
 SAY("Csillagász Csaba", "Kedd van. Itt a Végzet. Az ajtóban áll. Mi nem nyitunk ajtót, kínos lenne beszélgetni.")
 SAY("Te", "Szóval én menjek ki.")
 SAY("Csillagász Csaba", "Köszönd meg neki, hogy eljött. Aztán üsd le. ... Kérlek.")
@@ -72,7 +72,7 @@ SAY("Te", "Szívesen.")
 STAGE("Hedda szigorúan rád néz. Elrontottad.")
 
 QUEST(344, 39, "Halk Emánuel", "Halk Emánuel", 343, "Halkabban!", "Lábujjhegyen kell hozni a szentelt csendet.",
-      "Lopakodj végig a csendes úton!", DRINKS, PLAY(SNEAK, 249, 49))
+      "Lopakodj oda az alvó csendőrhöz!", DRINKS, PLAY(SNEAK, 249, 49), THING(SLEEPER, "Alvó csendőr"))
 SAY("Halk Emánuel", "A Szent Csendet át kell vinni az úton. Üvegben van. Ha megzavarod, zaj lesz belőle.")
 SAY("Te", "Milyen zaj?")
 SAY("Halk Emánuel", "A legutóbbi egy tubaszóló volt. Két napig tartott. Menj lábujjhegyen.")
@@ -82,7 +82,7 @@ SAY("Te", "Nem.")
 SAY("Halk Emánuel", "(Még halkabban) Pontosan.")
 
 QUEST(345, 42, "Hallgatag Hedda", "Halk Emánuel", 344, "Hangoskodók", "Tíz hóember jön énekelni. Karácsonyit.",
-      "Védd meg a csendet tíz hóembertől!", CHOICE, DEFEND(SNOWMAN, 10, 245, 52))
+      "Védd meg a néma harangot tíz hóembertől!", CHOICE, DEFEND(SNOWMAN, 10, 245, 52), THING(BELL, "A csend harangja"))
 STAGE("Hedda egy táblát tart fel: HÓEMBEREK. ÉNEKELNEK. KÁNONBAN.")
 SAY("Te", "És mit csináljak?")
 STAGE("Hedda megfordítja a táblát: ÜSD ŐKET. HALKAN.")
@@ -101,7 +101,7 @@ DONE()
 SAY("Jégcsap Jenő", "Kösz. Ittmaradt egy csokornyakkendő. Felveszem. Na? Úriember lettem?")
 
 QUEST(347, 36, "Dermedt Dénes", "Dermedt Dénes", 0, "Odafagyott a kalapács", "Dénes keze, kalapácsa és üllője egy darab.",
-      "Olvaszd ki Dénes kalapácsát!", DRINKS, PLAY(ICE, 235, 42))
+      "Olvaszd ki Dénes kalapácsát!", DRINKS, PLAY(ICE, 235, 42), THING(ICED_HAMMER, "Befagyott kalapács"))
 SAY("Dermedt Dénes", "Kovács vagyok. Itt a jég is kovács. Ő nyert. Nézd: kalapács, kéz, üllő. Egyben.")
 SAY("Te", "Mióta állsz így?")
 SAY("Dermedt Dénes", "Ősz óta. Melyik ősz van?")
@@ -125,7 +125,7 @@ DONE()
 SAY("Dermedt Dénes", "Meleg! Van hozzá farok is. Hátul még morog egy kicsit. Megszokom.")
 
 QUEST(350, 40, "Unott Ursula", "Unott Ursula", 0, "Naptárjavítás", "A naptárban nincs több nap. Ráérnek.",
-      "Rajzold vissza a napok rúnáit!", COINS, PLAY(RUNE, 250, 45))
+      "Vésd vissza a napok rúnáit a naptárkőbe!", COINS, PLAY(RUNE, 250, 45), THING(RUNES, "Naptárkő"))
 SAY("Unott Ursula", "A naptárat csak keddig csináltuk meg. Takarékosságból.")
 SAY("Te", "És ha mégis lesz szerda?")
 SAY("Unott Ursula", "Akkor kellene egy szerda. Rajzolj egyet. Ne legyen túl szép, ne szokjunk hozzá.")
@@ -141,7 +141,7 @@ DONE()
 SAY("Prémes Piroska", "A sál megvan, a muff megvan. A pózt megtanultam tőle. Nézd!")
 
 QUEST(352, 44, "Csillagász Csaba", "Csillagász Csaba", 341, "Az igazi Végzet", "Volt egy vessző is, nem csak egy légy.",
-      "Győzd le a pontos Végzetet!", CHOICE, SUMMON(POLAR_BEAR, 276, 24), GROUP)
+      "Nézz a távcsőbe, és győzd le a Végzetet!", CHOICE, SUMMON(POLAR_BEAR, 276, 24), GROUP, THING(TELESCOPE, "Pontos távcső"))
 SAY("Csillagász Csaba", "Újraszámoltam. A légy egy tizedesvessző volt. A Végzet nem kedden jön. Hanem most.")
 SAY("Te", "Hogy érted, hogy MOST?")
 SAY("Csillagász Csaba", "Keletre, a hegynél. Szőrös. Vigyél barátokat. Mi addig megisszuk a teát. Kár lenne érte.")

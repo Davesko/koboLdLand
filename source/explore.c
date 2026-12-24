@@ -41,9 +41,11 @@
 #include "hall_gate.h"
 #include "sets.h"
 #include "market.h"
+#include "packs.h"
 #include "paint.h"
 #include "paint_ui.h"
 #include "quest_game.h"
+#include "quest_guide.h"
 #include "quest_work.h"
 #include "quests.h"
 #include "panel.h"
@@ -146,6 +148,7 @@ static void reset(void)
     feed_init();
     quest_work_reset();
     quests_reset();
+    quest_guide_reset();
 }
 
 // A címképernyő és a karakterkészítő színpada
@@ -199,8 +202,6 @@ static int talk(Hero *h,Input *input)
     const HostPacket *v=net_party();
     const Npc *npc=town_near(h->x>>12,h->z>>12);
     int action=-1;
-    static bool quiet; // Az ablakot záró A ne legyen ütés, amíg fel nem engedi
-    if(!(input->held&KEY_A)) quiet=false;
     if(guide_shown())
     {
         guide_key(input);
@@ -220,7 +221,6 @@ static int talk(Hero *h,Input *input)
     {
         if(input->pressed&KEY_B) { tavern_close(); panel_changed(); }
         else tavern_key(input);
-        quiet=true;
         input->held&=KEY_TOUCH;
         input->pressed&=KEY_TOUCH;
         return -1;
@@ -228,7 +228,6 @@ static int talk(Hero *h,Input *input)
     if(casino_shown())
     {
         casino_key(input);
-        quiet=true;
         input->held&=KEY_TOUCH;
         input->pressed&=KEY_TOUCH;
         return -1;
@@ -237,7 +236,6 @@ static int talk(Hero *h,Input *input)
     {
         if(input->pressed&KEY_B) { choice_close(); panel_changed(); }
         else choice_key(h,input);
-        quiet=true;
         input->held&=KEY_TOUCH;
         input->pressed&=KEY_TOUCH;
         return -1;
@@ -254,26 +252,22 @@ static int talk(Hero *h,Input *input)
     {
         tavern_open();
         input->pressed&=~KEY_A;
-        quiet=true;
     }
     // A küldetés helye előbb való: a rablás tálcája a rulett mellett vár.
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && casino_offer(h) && !quest_work_hint(h))
     {
         casino_open(h);
         input->pressed&=~KEY_A;
-        quiet=true;
     }
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && !enemy_near(h) && !doors_here(h->x,h->z) && wayhouse_offer(h))
     {
         wayhouse_open(h);
         input->pressed&=~KEY_A;
-        quiet=true;
     }
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && den_offer(h))
     {
         den_open(h);
         input->pressed&=~KEY_A;
-        quiet=true;
     }
     // A befogott banda már célpont: őket az A megüti.
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && !enemy_near(h) && !panel_fighting()
@@ -281,23 +275,19 @@ static int talk(Hero *h,Input *input)
     {
         mafia_ui_talk(v);
         input->pressed&=~KEY_A;
-        quiet=true;
     }
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && happen_offer(h,v))
     {
         happen_open();
         input->pressed&=~KEY_A;
-        quiet=true;
     }
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && flock_offer(h,v))
     {
         flock_catch();
         input->pressed&=~KEY_A;
-        quiet=true;
     }
     if(town_talking())
     {
-        quiet=true;
         if(input->pressed&(KEY_LEFT|KEY_UP)) { town_turn(-1); panel_changed(); }
         else if(input->pressed&(KEY_RIGHT|KEY_DOWN)) { town_turn(1); panel_changed(); }
         else if(npc && (input->pressed&KEY_B) && town_skip()) panel_changed();
@@ -308,13 +298,10 @@ static int talk(Hero *h,Input *input)
     }
     else if(npc && (input->pressed&KEY_A) && !doors_here(h->x,h->z))
     {
-        for(int i=0;i<MOB_COUNT;i++)
-            if(v->mobs[i].hp && !mafia_peace(&v->live.mafia,i) && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return -1;
+        if(enemy_near(h)) return -1;
         panel_talk(npc);
         input->pressed&=~KEY_A;
-        quiet=true;
     }
-    if(quiet) input->held&=~KEY_A;
     return action;
 }
 
@@ -445,7 +432,15 @@ static bool enemy_within(const Hero *h,int32_t range)
         if(v->mobs[i].hp && !mafia_peace(&v->live.mafia,i) && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<range) return true;
     return false;
 }
-static bool enemy_near(const Hero *h) { return enemy_within(h,FX(6)); }
+// Akitől nem lehet beszélni, gyűjteni. A legelésző vad nem zavar, csak ha épp őt célzod.
+static bool enemy_near(const Hero *h)
+{
+    const HostPacket *v=net_party();
+    for(int i=0;i<MOB_COUNT;i++)
+        if(v->mobs[i].hp && !mafia_peace(&v->live.mafia,i) && (i==locked || v->mobs[i].state&MOB_ANGRY || !mob_peaceful(v->mobs[i].kind))
+           && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return true;
+    return false;
+}
 
 // Lakó, bútor, műhely és szörny is tömör, a falak és a fák mellett.
 static void push_bodies(int32_t *x,int32_t *z)
@@ -454,6 +449,7 @@ static void push_bodies(int32_t *x,int32_t *z)
     den_push_out(x,z);
     wayhouse_push_out(x,z);
     station_push(x,z);
+    quest_guide_push(x,z);
 }
 static void stand_clear(Hero *h,const HostPacket *v,int32_t from_x,int32_t from_z)
 {
@@ -644,10 +640,27 @@ static void advise(const Hero *h,const HostPacket *v,int action)
     if(text) panel_notice(said=text);
 }
 
+// Kint van-e az "A: valami" felirat. Ilyenkor az A csak azt csinálja, és sosem üt.
+static bool offered(const Hero *h,const HostPacket *v)
+{
+    if(h->mount || h->aloft || quests_threat(h)) return false;
+    if(quest_work_hint(h) || quests_hint(h)) return true;
+    if(enemy_near(h)) return false;
+    const char *hint=craft_work_hint(h);
+    return town_near(h->x>>12,h->z>>12) || doors_here(h->x,h->z) || (hint && !strncmp(hint,"A:",2))
+        || tavern_offer(h) || casino_offer(h) || wayhouse_offer(h) || den_offer(h) || happen_offer(h,v) || flock_offer(h,v)
+        || lug_reach(v,local)>=0 || (mafia_ui_offer(h,v) && !mafia_peace(&v->live.mafia,locked));
+}
+
 static void update(Input input)
 {
     Hero *h=&heroes[local];
     const HostPacket *v=net_party();
+    // Egy A nyomás egy dolog: amelyiket valami már elhasználta, az elengedésig nem lehet ütés.
+    static bool spent;
+    if(!(input.held&KEY_A)) spent=false;
+    const bool fresh=input.pressed&KEY_A;
+    if(spent) input.held&=~KEY_A;
     paint(h,&input);
     wake_up(h,v);
     if(rest_discover(h->x>>12,h->z>>12)) panel_notice("Új megálló a repülőjáraton!");
@@ -679,12 +692,9 @@ static void update(Input input)
         h->pose.charge=0;
     }
     int action=-1;
-    static bool worked; // A befejező A ne legyen ütés, amíg fel nem engedi
-    if(quest_game_shown()) { quest_work_input(h,&input); input=(Input){0}; worked=true; }
+    if(quest_game_shown()) { quest_work_input(h,&input); input=(Input){0}; spent=true; }
     else
     {
-        if(!(input.held&KEY_A)) worked=false;
-        if(worked) input.held&=~KEY_A;
         action=talk(h,&input);
         if(!town_talking() && !hall_gate_shown() && !craft_panel_busy() && !town_near(h->x>>12,h->z>>12) && (quests_input(h,&input) || quest_work_input(h,&input)))
         {
@@ -783,11 +793,21 @@ static void update(Input input)
             panel_notice(text);
         }
     }
+    if(fresh && !(input.pressed&KEY_A)) spent=true;
+    else if(fresh && offered(h,v)) spent=true;
+    if(spent)
+    {
+        input.held&=~KEY_A;
+        input.pressed&=~KEY_A;
+        h->pose.charge=0;
+    }
     lock_target(h,&input);
     h->pace=v->live.pace;
     int32_t before_x=h->x,before_z=h->z;
     bool flight=wayhouse_flying();
+    const bool rode=h->mount;
     int strike=flight?-1:hero_update(h,&input,&camera);
+    if(rode && !h->mount && fresh && !quests_threat(h)) spent=true; // Csak leszállt, nem üt
     if(flight)
     {
         int stop=wayhouse_fly(h);
@@ -1062,6 +1082,7 @@ static void draw(void)
         den_draw(heroes,local,frame);
         quest_work_draw(h,&shaken,frame);
         quests_draw(h,frame);
+        quest_guide_draw(h,frame);
         drops_draw(h,frame);
     }
     world_draw_water(&shaken,frame);
@@ -1334,6 +1355,7 @@ void explore_run(void)
         if(playing)
         {
             target_update(&heroes[local],net_party(),locked);
+            quest_guide_update(&heroes[local],target_shown());
             feed_update();
         }
         overlay_show(playing && scene==PLAY && !paint_ui_shown() && !quest_game_shown() && !casino_stage());

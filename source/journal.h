@@ -45,14 +45,32 @@ enum { TASK_NONE, TASK_SCRUB, TASK_ICE, TASK_BONES, TASK_LOCK, TASK_PEEL, TASK_P
        TASK_RUNE, TASK_STARS, TASK_SIGN, TASK_COUNT };
 
 enum { PRIZE_COINS, PRIZE_DRINKS, PRIZE_CHOICE, PRIZE_GIFT }; // Garas, garas és ital, három tárgyból egy, a kaszt saját tárgya
-enum { SHAPE_SACK, SHAPE_BOTTLE, SHAPE_ROUND, SHAPE_PAPER, SHAPE_HERB, SHAPE_CRATE }; // A szétszórt holmi alakja
+// A küldetés tárgya a világban: a felvehető holmi, a nyom, vagy ami a helyen áll. Modellek: quest_props.twl.c
+enum
+{
+    THING_NONE,
+    // Felvehető holmik és nyomok
+    THING_SACK, THING_BOTTLE, THING_CUP, THING_COOKIE, THING_CONE, THING_NUT, THING_THOUGHT, THING_SHARD, THING_PAPER,
+    THING_NOTE, THING_HERB, THING_SHROOMS, THING_CRATE, THING_PARTS, THING_PLANKS, THING_WATCH, THING_SLIPPER, THING_PANTS,
+    THING_BALLOONS, THING_TRACKS, THING_FEATHER, THING_SPILL, THING_ARROW, THING_BUOY, THING_CAMP, THING_FLAG,
+    // Munkahelyek, védeni való, hívóhelyek: ezek tömörek
+    THING_GOAT, THING_SLEEPER, THING_CAULDRON, THING_BARK, THING_DRUMS, THING_TUB, THING_DOUGH, THING_SAFE, THING_CHEST,
+    THING_DOOR, THING_EASEL, THING_MIRROR, THING_ANTLER, THING_BOARD, THING_BEAM, THING_CAKE, THING_WELL, THING_TABLE,
+    THING_FEAST, THING_PIPES, THING_MACHINE, THING_STOVE, THING_RUNES, THING_LAMPS, THING_STRINGS, THING_GUITAR,
+    THING_PIANO, THING_ORGAN, THING_SCRAPS, THING_DRIPS, THING_WALL, THING_ROD, THING_ICED_LETTER, THING_ICED_BELL,
+    THING_ICED_HAMMER, THING_AMBER_CLOCK, THING_LAVA_BLOCK, THING_TELESCOPE, THING_ANVIL, THING_SHELL, THING_CLOCK,
+    THING_HOURGLASS, THING_GONG, THING_ALTAR, THING_GRAVE, THING_BED, THING_SNOWPILE, THING_WARDROBE, THING_LINE,
+    THING_NEST, THING_TOWER, THING_BARRELS, THING_DESK, THING_PODIUM, THING_TREASURE, THING_SHROOM, THING_STAGE, THING_BELL,
+    THING_DEEJAY, THING_BUTT, THING_TOTEM, THING_MUG, THING_ICEBERG, THING_COUNT
+};
 
 typedef struct
 {
     uint16_t id, after;  // after: ezt előbb le kell adni, 0: semmi sem kell
     uint8_t level;       // Ajánlott szint
     uint8_t kind, count, prize;
-    uint8_t mob, game, shape;
+    uint8_t mob, game;
+    uint8_t prop;        // THING_, a szörnyek táborainál THING_NONE
     uint8_t hall;        // Dungeonküldetés: a csarnok sorszáma + 1
     bool group;          // Társakkal ajánlott
     bool placed;         // A hely már a világ mezőin van, lásd quest_spot
@@ -60,7 +78,7 @@ typedef struct
     const int16_t (*trail)[2];
     const char *giver, *taker;
     const char *title, *story, *goal;
-    const char *thing;   // Amit gyűjteni, vinni kell
+    const char *thing;   // Amit gyűjteni, vinni kell, vagy ami a helyen áll
 } Quest;
 
 enum { LOG_FAILED = 1, LOG_BUSY = 2, LOG_DAILY = 4 }; // Lejárt az ideje. Elindult: kíséret, védekezés. Napi, már egyszer megvolt
@@ -91,6 +109,7 @@ enum { REGIO_GREEN, REGIO_HART, REGIO_FROST, REGIO_NIGHT, REGIO_GOLD, REGIO_POCK
        REGIO_ASHTRAY, REGIO_HALLS, REGIO_GROUP, REGIO_CLASS, REGIOS };
 void quest_spot(const Quest *q, int step, int *x, int *z); // Mező. A szörnyeknél a legközelebbi táboruk
 void quest_item_spot(const Quest *q, int k, int *x, int *z); // A k. szétszórt holmi helye
+void journal_folk(bool (*near)(int x, int z, int reach)); // A lakók ne álljanak a küldetés tárgyánál. A town_init adja meg
 #define PICK_SPOTS(q) ((q)->count + 3) // Ennyi van belőle szétszórva
 
 const Quest *journal_at(const Journal *j, int slot); // NULL: üres

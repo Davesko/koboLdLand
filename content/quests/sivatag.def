@@ -30,7 +30,7 @@ SAY("Te", "És a vized is olyan?")
 SAY("Vizes Vendel", "Csssss. Az a homokom. De nagyon folyékonyan adom elő.")
 
 QUEST(220, 31, "Vizes Vendel", "Délibáb Dezső", 219, "Tükör a homokban", "Vendel délibábot is árul. Kilóra.",
-      "Kösd össze a délibáb pontjait!", COINS, PLAY(STARS, 186, 373))
+      "Kösd össze a délibáb pontjait a tükörben!", COINS, PLAY(STARS, 186, 373), THING(MIRROR, "Délibáb-tükör"))
 SAY("Vizes Vendel", "Gyártok neki egy kincset. Délibábból. Pár fénypont, egy kis hőség, és boldog lesz.")
 SAY("Te", "Ez csalás.")
 SAY("Vizes Vendel", "Ez vendéglátás! Kösd össze a pontokat, mielőtt a nap odébb megy!")
@@ -40,7 +40,7 @@ SAY("Te", "Dezső, az csak...")
 SAY("Délibáb Dezső", "Csodálatos, ugye? Mondd, hogy te is látod!")
 
 QUEST(221, 34, "Délibáb Dezső", "Délibáb Dezső", 220, "A kincs őre", "Dezső odament a délibábhoz. Az visszaharapott.",
-      "Hívd elő a kincs őrét a dűnéknél!", CHOICE, SUMMON(SHARK, 204, 372))
+      "Nyúlj a kincshez, és győzd le az őrét!", CHOICE, SUMMON(SHARK, 204, 372), THING(TREASURE, "Elásott kincs"))
 SAY("Délibáb Dezső", "Odanyúltam az aranyhoz, és megharapott. A nem létező dolgok nem harapnak! Igaz?")
 SAY("Te", "Hadd lássam a kezed. Ez egy homokcápa foga.")
 SAY("Délibáb Dezső", "Szóval valami TÉNYLEG van ott! Életemben először igazam van! Menj, nézd meg!")
@@ -52,7 +52,7 @@ SAY("Délibáb Dezső", "Fogd be, mert sírok, és Vendel felszámolja a vizet."
 
 // --- A nagy pálmafarablás ---
 QUEST(222, 27, "Csali Csilla", "Csali Csilla", 0, "A terv", "Csilla kirabolja a szultánt. Mindenkinek elmondja.",
-      "Járd be a palota körüli utat!", COINS, TRAIL(heist_walk))
+      "Járd be a palota körüli utat!", COINS, TRAIL(heist_walk), THING(FLAG, "Megfigyelőpont"))
 SAY("Csali Csilla", "Halkan. Én vagyok a sivatag legtitkosabb rablója. Ezt a hátamra is ráírtam.")
 SAY("Te", "Látom. És mit rablunk?")
 SAY("Csali Csilla", "A szultán kincstárát. Járd körbe a palotát, mintha turista lennél. Bámészkodj hülyén!")
@@ -79,7 +79,7 @@ DONE()
 SAY("Csali Csilla", "Köszönöm. Az egyiknek azért írok majd. Nem mindennap ölelik meg az embert.")
 
 QUEST(225, 32, "Csali Csilla", "Csali Csilla", 224, "A nagy pillanat", "Ma éjjel. A páncélszekrény. Ne tüsszents!",
-      "Tekerd ki a kincstár zárját!", COINS, PLAY(CRACK, 178, 370))
+      "Tekerd ki a kincstári széf zárját!", COINS, PLAY(CRACK, 178, 370), THING(SAFE, "Kincstári széf"))
 SAY("Csali Csilla", "Itt az idő! Én elterelem az őrt. Megkérdezem, boldog-e. Az órákig tart.")
 SAY("Te", "Én meg kinyitom a széfet.")
 SAY("Csali Csilla", "Ha riadó van, kiabáld, hogy MIAÚ! Akkor azt hiszik, hogy egy macska rabol.")
@@ -88,7 +88,7 @@ SAY("Te", "Kinyitottam. Üres. Volt benne egy papír: 'Már elvittük. Üdv, a t
 SAY("Csali Csilla", "Az ÉN VOLTAM! Tavaly már kiraboltam! Elfelejtettem! Akkor hol a zsákmány?!")
 
 QUEST(226, 34, "Csali Csilla", "Szomjas Szultán", 225, "Visszarablás", "Csilla megtalálta a zsákmányt. Az őrök is.",
-      "Tartsd fel a tíz múmiaőrt!", CHOICE, DEFEND(MUMMY, 10, 170, 386))
+      "Védd meg a kincset tíz múmiaőrtől!", CHOICE, DEFEND(MUMMY, 10, 170, 386), THING(TREASURE, "Visszarabolt kincs"))
 SAY("Csali Csilla", "Megvan! A saját párnámban volt! Szörnyű lelkiismerettel. Vissza akarom adni.")
 SAY("Te", "Akkor adjuk vissza.")
 SAY("Csali Csilla", "A szultán múmiaőrei nem tudják, mi az, hogy visszaadni. Állítsd meg őket az úton!")
@@ -99,7 +99,7 @@ SAY("Szomjas Szultán", "Kinevezem Csillát kincstárnoknak. Úgyis csak ő tudj
 
 // --- Különállók ---
 QUEST(227, 26, "Teve Teodóra", "Teve Teodóra", 0, "Két púp között", "Gömböc teve depressziós. Leeresztett a púpja.",
-      "Verj ritmust, amitől a teve felvidul!", DRINKS, PLAY(DRUM, 158, 382))
+      "Verj vidám ritmust a teve dobjain!", DRINKS, PLAY(DRUM, 158, 382), THING(DRUMS, "Teveszelídítő dobok"))
 SAY("Teve Teodóra", "Gömböc nem eszik, nem köp, nem rúg. Aggódom. Pedig reggel is szóltam hozzá csúnyán.")
 SAY("Te", "Mi vidítaná fel?")
 SAY("Teve Teodóra", "Régen rezesbandában dobolt. Verj neki valami lassút, amire lehet szenvedni!")
@@ -115,7 +115,7 @@ DONE()
 SAY("Vizes Vendel", "Kár értük. De nézd a jó oldalát: a cserép is eladható. Régiség lesz belőle.")
 
 QUEST(229, 29, "Száraz Szilvi", "Száraz Szilvi", 0, "Az utolsó csepp", "Szilvi hordója üres. A csapja is.",
-      "Szerelj össze csővezetéket a tóhoz!", COINS, PLAY(PIPES, 163, 372))
+      "Kösd össze a csővezetéket a tóhoz!", COINS, PLAY(PIPES, 163, 372), THING(PIPES, "Csővezeték"))
 SAY("Száraz Szilvi", "Kész, vége. Elfogyott a sör. Tegnap a vendégek a pultot nyalták.")
 SAY("Te", "És a tó a főtéren?")
 SAY("Száraz Szilvi", "Víz. Igen, tudom, milyen mélyre süllyedtünk. Kösd rá a csapot, és ne szólj senkinek!")
@@ -139,7 +139,7 @@ DONE()
 SAY("Pergő Pongrác", "Tökéletes. Ezzel a karddal a levegőt is fel lehet szeletelni. Kérsz egy szeletet?")
 
 QUEST(232, 36, "Szikkadt Szerafin", "Szikkadt Szerafin", 0, "Esőtánc, felnőtteknek", "Szerafin imája meghallgattatott. Rossz helyen.",
-      "Győzd le az ősi keselyűt a dűnéknél!", CHOICE, SUMMON(VULTURE, 206, 390), GROUP)
+      "Üsd meg az esőtotemet, győzd le a keselyűt!", CHOICE, SUMMON(VULTURE, 206, 390), GROUP, THING(TOTEM, "Esőtotem"))
 SAY("Szikkadt Szerafin", "Harminc éve imádkozom esőért. Tegnap végre lehullott valami az égből.")
 SAY("Te", "Eső?")
 SAY("Szikkadt Szerafin", "Egy keselyű. Akkora, mint a templom. Most várja, hogy én is lehulljak. Hozz segítséget!")

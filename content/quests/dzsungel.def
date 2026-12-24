@@ -11,7 +11,7 @@ SAY("Te", "Mind a hat megvan. Az egyik visszaköszönt.")
 SAY("Expedíció Ede", "Az Lali. Jó ember volt. Most jó láda.")
 
 QUEST(290, 36, "Expedíció Ede", "Expedíció Ede", 289, "Nyom a gombák közt", "A csapat nyoma tizenkét lábbal indul.",
-      "Kövesd az expedíció nyomát!", COINS, TRAIL(lost_party))
+      "Kövesd az expedíció nyomát!", COINS, TRAIL(lost_party), THING(CAMP, "Elhagyott tábor"))
 SAY("Expedíció Ede", "Minden táborban hagytunk jelet! Egy zászlót, egy zoknit, egy könyvelőt. Kövesd őket!")
 SAY("Te", "Egy könyvelőt hagytatok ott?")
 SAY("Expedíció Ede", "Magas volt a rezsije.")
@@ -31,7 +31,7 @@ SAY("Te", "Visszajönnek?")
 SAY("Mi Mónika", "Mi jól vagyunk. Mi kérdezzük, Ede főz-e még. Mi reméljük, hogy nem.")
 
 QUEST(292, 39, "Mi Mónika", "Expedíció Ede", 291, "Szavazás gombamódra", "Tizenegy gomba, tizenkét vélemény.",
-      "Keverd ki a szétválasztó teát!", DRINKS, PLAY(MIX, 276, 451))
+      "Keverd ki a szétválasztó teát a kondérban!", DRINKS, PLAY(MIX, 276, 451), THING(CAULDRON, "Teáskondér"))
 SAY("Mi Mónika", "Mi szavaztunk. Aki akar, szétválhat. Kell hozzá tea. Mi nem keverünk, mert nincs kezünk.")
 SAY("Te", "Tíz kezed van. Számolom.")
 SAY("Mi Mónika", "Az tizenegyünké. A mi szabályunk: aki kever, az vezet. És mi nem szeretünk vezetni.")
@@ -41,7 +41,7 @@ SAY("Te", "Mind visszarohantak a dzsungelbe.")
 SAY("Expedíció Ede", "Biztos elfelejtettek valamit. Megvárom őket a levessel.")
 
 QUEST(293, 42, "Expedíció Ede", "Mi Mónika", 292, "Ede levese", "Ede levese felállt, és magától elindult.",
-      "Győzd le Ede megkelt levesét!", CHOICE, SUMMON(CAULDRON, 284, 446))
+      "Kavard fel Ede levesét, és győzd le!", CHOICE, SUMMON(CAULDRON, 284, 446), THING(CAULDRON, "Ede levese"))
 SAY("Expedíció Ede", "Kicsit sokáig állt a leves. Három hétig. Reggel azt mondta: 'Kösz, innen gyalog megyek.'")
 SAY("Te", "Mi volt benne?")
 SAY("Expedíció Ede", "Szeretet. Meg Lali cipője. Állítsd meg, mielőtt eléri a falut!")
@@ -60,7 +60,7 @@ DONE()
 SAY("Micélium Misi", "Beszívom mindet! Érzem... érzem... Bélát! Fáj a térde! Ez csodás!")
 
 QUEST(295, 38, "Micélium Misi", "Micélium Misi", 294, "Tíz fej, egy fejfájás", "Misi bent van. A fejében tolongás van.",
-      "Rakd rendbe Misi gondolatait!", DRINKS, PLAY(PUZZLE, 260, 459))
+      "Rakd össze Misi szétesett gondolatait!", DRINKS, PLAY(PUZZLE, 260, 459), THING(SCRAPS, "Misi gondolatai"))
 SAY("Micélium Misi", "Felvettek minket! Vagyis engem! Vagyis minket! Négyszázan vagyunk, és egy vécé van!")
 SAY("Te", "Hol a te gondolatod?")
 SAY("Micélium Misi", "Valahol a sor végén! Rakd össze, melyik az enyém! Az lesz az, amelyik éhes!")
@@ -76,7 +76,7 @@ DONE()
 SAY("Mi Mónika", "Mi hálásak vagyunk. Mi már csak néha röhögünk. A fingós vicc bennünk él tovább.")
 
 QUEST(297, 43, "Mi Mónika", "Micélium Misi", 296, "Az anyatelep", "A legöregebb gomba felébredt, és kilép.",
-      "Védd meg a kommunát tíz virágtól!", CHOICE, DEFEND(TRAP, 10, 275, 446))
+      "Védd meg az anyatelepet tíz virágtól!", CHOICE, DEFEND(TRAP, 10, 275, 446), THING(SHROOM, "Anyatelep"))
 SAY("Mi Mónika", "Mi félünk. Az anyatelep ki akar lépni belőlünk. Azt mondja, neki is kell magánélet.")
 SAY("Te", "És a virágok?")
 SAY("Mi Mónika", "Megérezték, hogy gyengék vagyunk. Mi összebújunk, te meg harcolsz. Mi ezt megszavaztuk.")
@@ -111,7 +111,7 @@ DONE()
 SAY("Térkép Tamara", "Visszakaptam a szélét! Most látom csak, hogy fel volt írva: ITT A VILÁG VÉGE. Hopp.")
 
 QUEST(301, 38, "Mi Mónika", "Mi Mónika", 0, "Közös festés", "A kommuna közös képet fest. Vita van.",
-      "Rajzold le a közös arcot!", COINS, PLAY(FACE, 268, 458))
+      "Rajzold le a közös arcot a vásznon!", COINS, PLAY(FACE, 268, 458), THING(EASEL, "Közös festővászon"))
 SAY("Mi Mónika", "Mi önarcképet szeretnénk. Négyszázan vagyunk. Mi azt kérjük, legyen rajta mindenki szeme.")
 SAY("Te", "Mind a nyolcszáz?")
 SAY("Mi Mónika", "Hétszázkilencvenkilenc. Béla félszemű.")
@@ -135,7 +135,7 @@ DONE()
 SAY("Micélium Misi", "Csend van. Megkönnyebbültünk. Azért egy egeret, ha látsz, hozzál.")
 
 QUEST(304, 44, "Térkép Tamara", "Térkép Tamara", 300, "Itt sárkányok élnek", "Tamara odaírta, hogy szörny. Lett is.",
-      "Győzd le, amit Tamara odarajzolt!", CHOICE, SUMMON(CROCODILE, 296, 474), GROUP)
+      "Bökj a térképre, és győzd le, ami kijön!", CHOICE, SUMMON(CROCODILE, 296, 474), GROUP, THING(EASEL, "Tamara térképe"))
 SAY("Térkép Tamara", "Unalmas volt a térkép alja. Odarajzoltam egy óriási krokodilt. Reggelre ott volt.")
 SAY("Te", "Radírozd ki!")
 SAY("Térkép Tamara", "MEGETTE a radírt! Vigyél embereket, én addig rajzolok nekik koporsót. Vagyis PALOTÁT!")

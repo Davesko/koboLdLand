@@ -2,7 +2,7 @@
 
 // --- Vulkánugró bajnokság ---
 QUEST(241, 26, "Zuhanó Zoli", "Zuhanó Zoli", 0, "Nevezés, sisak nélkül", "Zoli beugrik a vulkánba. Hobbiból.",
-      "Szedd össze Zoli öt csontszilánkját!", COINS, PICK(ROUND, 5, "Csontszilánk", 171, 228))
+      "Szedd össze Zoli öt csontszilánkját!", COINS, PICK(SHARD, 5, "Csontszilánk", 171, 228))
 SAY("Zuhanó Zoli", "Haver! Én vagyok a vulkánugrás világbajnoka! Kétszázhat csontom volt. Ma már több.")
 SAY("Te", "Hogy lett több?")
 SAY("Zuhanó Zoli", "Osztódnak! Ha megtalálod a tegnapiakat, visszatesszük őket, és ugrok még egyet!")
@@ -28,7 +28,7 @@ DONE()
 SAY("Perzselt Petra", "Tiszta a pálya. Húztam új célvonalat is. Krétával. Elolvadt. Mindegy, a szándék számít.")
 
 QUEST(244, 31, "Perzselt Petra", "Zuhanó Zoli", 243, "Próbaugrás", "A deszka láván csúszik. Te vagy rajta.",
-      "Egyensúlyozz a lávadeszkán!", COINS, PLAY(BALANCE, 171, 243))
+      "Egyensúlyozz a lávadeszkán!", COINS, PLAY(BALANCE, 171, 243), THING(BEAM, "Lávadeszka"))
 SAY("Perzselt Petra", "Kell egy próbaugró. Te könnyű vagy, izmos, és nem kérdezel sokat.")
 SAY("Te", "Mennyire...")
 SAY("Perzselt Petra", "Pont ezt mondom. Fel a deszkára! Ha égett szagot érzel, az a siker!")
@@ -38,7 +38,7 @@ SAY("Te", "A cipőm talpa nélkül jöttem vissza.")
 SAY("Zuhanó Zoli", "A cipő a gyengék lába!")
 
 QUEST(245, 34, "Zuhanó Zoli", "Perzselt Petra", 244, "A címvédő", "Van valaki, aki tízszer ugrott. Orrszarvú.",
-      "Győzd le a címvédőt a kráternél!", CHOICE, SUMMON(RHINO, 146, 238))
+      "Üsd meg a gongot, és győzd le a címvédőt!", CHOICE, SUMMON(RHINO, 146, 238), THING(GONG, "Kráter-gong"))
 SAY("Zuhanó Zoli", "A döntőben a címvédő ellen megyek. Egy orrszarvú. Ő már a lávában SZÜLETETT.")
 SAY("Te", "Félsz?")
 SAY("Zuhanó Zoli", "Én?! Lángtorokban ezt a szót nem is ismerjük! De ha előtte kicsit megvernéd...")
@@ -49,7 +49,7 @@ SAY("Perzselt Petra", "Eltörte a serleget a fejével. A legszebb döntő, amit 
 
 // --- Randi a sárkánnyal ---
 QUEST(246, 28, "Randizó Rudolf", "Randizó Rudolf", 0, "Forró levelek", "Rudolf szerelmes. A levelei elégtek.",
-      "Rakd össze a megégett szerelmes levelet!", DRINKS, PLAY(PUZZLE, 158, 235))
+      "Rakd össze a megégett levelet az asztalon!", DRINKS, PLAY(PUZZLE, 158, 235), THING(TABLE, "Megégett levél"))
 SAY("Randizó Rudolf", "Megismertem valakit. Magas, tüzes, és nyolc méter a szárnya. Azt írta, vacsorázzunk.")
 SAY("Te", "Egy sárkánnyal?")
 SAY("Randizó Rudolf", "A többi már elégett a borítékban! Rakd össze, mert nem tudom, hogy VELEM vagy ENGEM!")
@@ -68,7 +68,7 @@ SAY("Te", "Mint egy hal, ami esküvőre megy.")
 SAY("Randizó Rudolf", "Tökéletes. Szereti a halat.")
 
 QUEST(248, 30, "Randizó Rudolf", "Randizó Rudolf", 247, "Szerenád lángnyelven", "A sárkány zenére vágyik. Meg juhra.",
-      "Hangold be a gitárt a randihoz!", COINS, PLAY(TUNE, 180, 235))
+      "Hangold be a gitárt a randihoz!", COINS, PLAY(TUNE, 180, 235), THING(GUITAR, "Rudolf gitárja"))
 SAY("Randizó Rudolf", "Szerenádot adok! Csak a gitár húrjai a hőben megnyúltak. Az enyéim is.")
 SAY("Te", "Mit játszol neki?")
 SAY("Randizó Rudolf", "'Lángolok érted.' Szó szerint is értem. Hangold be, mert félrecsúszott az E!")
@@ -76,7 +76,7 @@ DONE()
 SAY("Randizó Rudolf", "Sírt! Láva folyt a szeméből! Három ház odalett! Mekkora este!")
 
 QUEST(249, 33, "Randizó Rudolf", "Randizó Rudolf", 248, "A sárkány bátyjai", "A család is jött. Nem fogadták el Rudolfot.",
-      "Verd vissza a kilenc Porsárkányt!", CHOICE, DEFEND(DRAGONET, 9, 171, 220))
+      "Védd meg a randiasztalt kilenc Porsárkánytól!", CHOICE, DEFEND(DRAGONET, 9, 171, 220), THING(FEAST, "Randiasztal"))
 SAY("Randizó Rudolf", "Megkértem a kezét! Illetve a karmát. És megjött a kilenc bátyja. Kicsik, de sokan vannak.")
 SAY("Te", "Mit akarnak?")
 SAY("Randizó Rudolf", "Megnézni, bírom-e a meleget. Állj mellém! Te leszel a násznagy és a pajzs!")
@@ -95,7 +95,7 @@ DONE()
 SAY("Olvadt Olivér", "Ma nem égtünk le. Fura. Olyan hideg így. Nem hiányzik neked is?")
 
 QUEST(251, 27, "Salak Samu", "Salak Samu", 0, "Kézzel vagy sehogy", "Samu a lávából merített. Beleragadt a páncél.",
-      "Faragd ki a páncélt a lehűlt lávából!", COINS, PLAY(ICE, 174, 235))
+      "Faragd ki a páncélt a lehűlt lávából!", COINS, PLAY(ICE, 174, 235), THING(LAVA_BLOCK, "Lehűlt lávatömb"))
 SAY("Salak Samu", "Mondták, hogy ne puszta kézzel. Mondom: figyelj! És bement. Most ki kell faragni.")
 SAY("Te", "A kezed?")
 SAY("Salak Samu", "A páncélt! A kezem jól van. A másik. Ott a szoborban van az egész mű, vésd ki!")
@@ -128,7 +128,7 @@ DONE()
 SAY("Zuhanó Zoli", "Mostanra már ülni is engednek! Igaz, csak a földön, mellettük. De ülünk!")
 
 QUEST(255, 33, "Salak Samu", "Salak Samu", 251, "Aláírt remekmű", "Samu műve kész. A neve nem fér rá.",
-      "Véss rúnákat a mestermunkába!", DRINKS, PLAY(RUNE, 171, 247))
+      "Véss rúnákat az üllőn a mestermunkába!", DRINKS, PLAY(RUNE, 171, 247), THING(ANVIL, "Mestermunka"))
 SAY("Salak Samu", "Megvan a világ legjobb kardja! Csak bele kell vésni a nevem. Meg a címem. Meg egy verset.")
 SAY("Te", "Mennyi hely van rajta?")
 SAY("Salak Samu", "Két rúnányi. Te vésd, mert ha én vésem, elérzékenyülök, és beleégetem a szakállam!")
@@ -136,7 +136,7 @@ DONE()
 SAY("Salak Samu", "'Samu volt itt, és sikerült.' Tömör. Igaz. Ezt a kardot sose fogom eladni. Kétszáz garas?")
 
 QUEST(256, 35, "Olvadt Olivér", "Olvadt Olivér", 0, "Az utolsó kör", "A vulkán rendelt egyet. Személyesen jött.",
-      "Szolgáld ki a vulkánt a kráter szélén!", CHOICE, SUMMON(LAVA_GIANT, 198, 206), GROUP)
+      "Töltsd ki a koktélt, és győzd le, aki kéri!", CHOICE, SUMMON(LAVA_GIANT, 198, 206), GROUP, THING(MUG, "A vulkán koktélja"))
 SAY("Olvadt Olivér", "Bekopogott a vulkán. Azt mondja, negyven éve nézi, ahogy iszunk, és most ő is kér.")
 SAY("Te", "És mit adtál neki?")
 SAY("Olvadt Olivér", "Mindent. A pincét is megitta. Most verekedni akar. Hozz barátokat, ez társas program!")

@@ -595,6 +595,17 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 - **Tapasztalat:** a `tests/journey_test.c` számolja, hogy a vidékek a szintsávjuk
   végéig elvisznek-e. Aki egynél több szinttel le van maradva a társaitól, 25%-kal többet kap.
 
+**Egyértelmű küldetések [ELDÖNTVE]** (`source/quest_guide.c`, `quest_props.c`)
+Minden küldetés helyén az a tárgy áll, amiről szól: kád, széf, gong, oltár, láda.
+Fölötte lebegő nyíl és felirat, alatta fénykör. A felső képernyő sora mindig
+megmondja, mi a teendő és milyen messze van, a célt magas fényoszlop jelzi. A
+keresett szörnyek feje fölött piros nyíl van. A célszöveg a tárgyat és a mozdulatot
+nevezi meg ("Üsd meg a gongot, és verd le a bérgúnárt!").
+
+**Az A gomb [ELDÖNTVE]** Ha a játék kiírja, hogy "A: valami", akkor az A csak azt
+csinálja, és elengedésig nem lehet belőle ütés. Ha közben rád támadnak, az A üt, és
+a hely azt írja: "Előbb rázd le a szörnyeket!"
+
 **Érintős kisjátékok [KIPRÓBÁLÁS ALATT]** (`source/quest_game.c`) Egyes küldetések
 végén a legyőzött ellenfél teteménél vagy egy helyszínen az alsó képernyőn kell
 dolgozni. **[ELDÖNTVE]** A kisjáték mindig a küldetés történetéhez illik, és ahol

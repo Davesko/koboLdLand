@@ -198,6 +198,11 @@ abbahagyja, a tetem ilyenkor megmarad. Csak akkor
 kezdhető, ha nincs ellenfél a közelben, és ha közben megtámadnak, megszakad.
 A térkép lila pontja világeseményt jelez.
 
+A követett küldetés teendője és távolsága a felső képernyő tetején olvasható, a célt
+fényoszlop mutatja. A helyszínen ott áll a tárgy, amiről a küldetés szól: lépj a
+fénykörébe, és nyomd meg az A gombot. Ha a játék "A: valami" feliratot mutat, az A
+csak azt csinálja, nem támad. Akit le kell győzni, annak piros nyíl van a feje fölött.
+
 ## Mesterségek
 
 - Alsókortyban hét mester tanít, az első mesterség ingyenes. Egyszerre egy lehet.
