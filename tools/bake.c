@@ -13,6 +13,7 @@
 #include "mafia.h"
 #include "packs.h"
 #include "shape.h"
+#include "walk.h"
 #include "world.h"
 
 static Baked out;
@@ -248,6 +249,8 @@ static bool good_camp(int x, int z)
         if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL
             || world_prop(x, z + i) == PROP_CAVE_WALL)
             return false;
+    if (!walk_reach(x, z)) // Meredek hegy zugában csak a repülők érnék el
+        return false;
     return indoor(z) || (steepness(x, z) < FX(0.5) && stands_free(x, z, FX(0.5)) && !inside_landmark(x, z)
                          && !over_weak_land(x, z));
 }
@@ -639,7 +642,7 @@ static bool good_node(int x, int z)
 {
     if (!open_cell(x, z) || open_cell(x - 1, z) + open_cell(x + 1, z) + open_cell(x, z - 1) + open_cell(x, z + 1) < 3)
         return false;
-    return off_gates(x, z, 5) && off_stations(x, z, 8) && steepness(x, z) < FX(0.5) && stands_free(x, z, FX(0.3));
+    return walk_reach(x, z) && off_gates(x, z, 5) && off_stations(x, z, 8) && steepness(x, z) < FX(0.5) && stands_free(x, z, FX(0.3));
 }
 
 static bool near_node(int x, int z, int range)
@@ -744,6 +747,7 @@ static int by_camp(const void *a, const void *b)
 int main(int argc, char **argv)
 {
     world_init();
+    walk_init();
     nodes_init();
     find_rests();
     find_camps();

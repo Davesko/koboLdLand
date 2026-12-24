@@ -40,7 +40,7 @@ SAY("Te", "Dezső, az csak...")
 SAY("Délibáb Dezső", "Csodálatos, ugye? Mondd, hogy te is látod!")
 
 QUEST(221, 34, "Délibáb Dezső", "Délibáb Dezső", 220, "A kincs őre", "Dezső odament a délibábhoz. Az visszaharapott.",
-      "Nyúlj a kincshez, és győzd le az őrét!", CHOICE, SUMMON(SHARK, 204, 372), THING(TREASURE, "Elásott kincs"))
+      "Nyúlj a kincshez, és győzd le az őrét!", CHOICE, SUMMON(SHARK, 206, 374), THING(TREASURE, "Elásott kincs"))
 SAY("Délibáb Dezső", "Odanyúltam az aranyhoz, és megharapott. A nem létező dolgok nem harapnak! Igaz?")
 SAY("Te", "Hadd lássam a kezed. Ez egy homokcápa foga.")
 SAY("Délibáb Dezső", "Szóval valami TÉNYLEG van ott! Életemben először igazam van! Menj, nézd meg!")

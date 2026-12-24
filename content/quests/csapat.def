@@ -101,7 +101,7 @@ SAY("Szomjas Szultán", "Te szedted le a keselyűimet? Hála az égnek! Három h
 SAY("Szomjas Szultán", "Mondd meg annak a lánynak, hogy a kulcs a lábtörlő alatt van. Unatkozom.")
 
 QUEST(444, 50, "Szomjas Szultán", "Csali Csilla", 443, "A homok három réme", "A szultán élvezni akarja a rablást. Tétet emel.",
-      "Nyúlj a kincshez, győzd le a három rémet!", CHOICE, SUMMONS(SHARK, 3, 204, 372), GROUP, THING(TREASURE, "Átkozott kincs"))
+      "Nyúlj a kincshez, győzd le a három rémet!", CHOICE, SUMMONS(SHARK, 3, 201, 375), GROUP, THING(TREASURE, "Átkozott kincs"))
 SAY("Szomjas Szultán", "Tudok a rablásról. IMÁDOM. De túl könnyű volt. Beeresztettem három homokcápát.")
 SAY("Te", "Három homokcápát? A saját kertedbe?")
 SAY("Szomjas Szultán", "Van nézőtér is! Ha nyertek, vigyétek a kincset. Ha nem, a cápák viszik a lábatokat.")

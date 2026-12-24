@@ -93,7 +93,7 @@ SAY("Kanalas Keresztély", "Igen! Mostantól sokkal személyesebben fogjuk utál
 
 // --- Különállók ---
 QUEST(130, 9, "Ponyva Pongrác", "Ponyva Pongrác", 0, "Leesett a szekérről", "Pongrác áruja tényleg leesett.",
-      "Szedj össze öt ládát az utcáról!", COINS, PICK(CRATE, 5, "Leesett láda", 97, 128))
+      "Szedj össze öt ládát az utcáról!", COINS, PICK(CRATE, 5, "Leesett láda", 97, 124))
 SAY("Ponyva Pongrác", "Húsz éve mondom, hogy leesett egy szekérről. Most tényleg leesett! Senki nem hiszi el!")
 SAY("Te", "Mi van a ládákban?")
 SAY("Ponyva Pongrác", "Nem tudom. Nem is tudhatom. Ez a szakma lényege.")
