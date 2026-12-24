@@ -34,6 +34,7 @@ Journal journal_mine;
 #define SUMMON(kind_, px, pz) .kind = Q_SUMMON, .mob = MOB_##kind_, .count = 1, AT(px, pz)
 #define EVENT() .kind = Q_EVENT, .count = 1
 #define GROUP .group = true
+#define HALL(n) .hall = (n) + 1
 
 #define SAY(who, text)
 #define KIN(breed, who, text)
@@ -51,6 +52,9 @@ static const int16_t goat_tracks[][2] = { { 69, 47 }, { 60, 58 }, { 75, 70 }, { 
 static const int16_t angry_trees[][2] = { { 96, 170 }, { 92, 181 }, { 109, 184 }, { 114, 173 } };
 // A leglassabb verseny bójái Dérfalvától.
 static const int16_t slow_race[][2] = { { 251, 124 }, { 257, 130 }, { 262, 122 }, { 254, 116 } };
+
+// A leves útja a Borostyánlépcsőn.
+static const int16_t soup_trail[][2] = { { 109, 242 }, { 112, 236 }, { 104, 240 }, { 108, 246 } };
 
 static Quest quests[] = {
 #include "quests/all.def"
@@ -77,11 +81,14 @@ const Quest *quest_def(int id)
     return id > 0 && id < QUEST_MAX && index[id] ? &quests[index[id] - 1] : NULL;
 }
 
-int quest_region(int id) { return (id - 1) / QUEST_BLOCK; }
+int quest_region(int id) { return id >= QUEST_HALLS ? REGIO_HALLS : (id - 1) / QUEST_BLOCK; }
 
 const char *region_title(int region)
 {
-    static const char *const names[REGIOS] = { "Zöldhon", "Szarvasliget", "Dérfalva" };
+    static const char *const names[REGIOS] = {
+        "Zöldhon", "Szarvasliget", "Dérfalva", "Éjerdő", "Aranyerdő", "Zsebváros", "Hamuföld", "Alvilág",
+        "Borostyánlépcső", [REGIO_HALLS] = "Dungeon",
+    };
     return (unsigned)region < REGIOS && names[region] ? names[region] : "";
 }
 
@@ -111,7 +118,12 @@ static void place(Quest *q)
         return;
     int x, z;
     land_from_plan(q->x, q->z, &x, &z);
-    if (q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_SKIN)
+    if (q->hall)
+    {
+        x = gates[HALL_GATE + 2 * (q->hall - 1)].x;
+        z = gates[HALL_GATE + 2 * (q->hall - 1)].z;
+    }
+    else if (q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_SKIN)
         nearest_camp(q->mob, &x, &z);
     q->x = x;
     q->z = z;

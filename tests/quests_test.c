@@ -33,7 +33,14 @@ static bool in_region(int region, int x, int z)
     if (area == TOWN || area == CAVERN)
         return true;
     return region == REGIO_GREEN ? area == GREEN || area == GROVE || area == GEESE || area == SWAMP || area == GRAVES || area == COAST
-         : region == REGIO_HART ? area == HARTWOOD : area == SNOWFIELD;
+         : region == REGIO_HART ? area == HARTWOOD
+         : region == REGIO_FROST ? area == SNOWFIELD
+         : region == REGIO_NIGHT ? area == DARKWOOD
+         : region == REGIO_GOLD ? area == GOLDWOOD
+         : region == REGIO_POCKET ? area == GREEN
+         : region == REGIO_ASH ? area == FIRE
+         : region == REGIO_DEEP ? area == DEPTHS
+         : area == AMBER || area == STORMPEAK;
 }
 
 static void test_table(void)
@@ -55,7 +62,7 @@ static void test_table(void)
         CHECK((q->kind == Q_PICK) <= (q->count + 3 <= 16), "tizenhat bitben fér el a holmi");
         if (q->mob)
             CHECK(content_mob(q->mob), q->title);
-        if (q->kind == Q_TALK || q->kind == Q_RUSH || q->kind == Q_EVENT)
+        if (q->kind == Q_TALK || q->kind == Q_RUSH || q->kind == Q_EVENT || q->hall)
             continue;
         for (int step = 0; step < (q->kind == Q_TRAIL ? q->count : 1); step++)
         {

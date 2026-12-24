@@ -1,0 +1,113 @@
+// A dungeonök küldetései. A HALL(n) mondja meg, melyik kapuhoz visz a térkép.
+// A tanya őrei odakint is élnek, őket ott is lehet számolni.
+
+// --- Vámház: Fővámos ---
+QUEST(409, 6, "Vaksi Tanú", "Vaksi Tanú", 0, "Vámolt lelkek", "A Vámház már a nevetést is vámolja.",
+      "Verj szét öt Adós csontvázat a Vámházban!", COINS, KILL(BONES, 5, 0, 0), HALL(6))
+SAY("Vaksi Tanú", "Bementem a Vámházba. Elvámolták a szemüvegem. Azóta tanú vagyok, mindenben.")
+SAY("Te", "Mit láttál odabent?")
+SAY("Vaksi Tanú", "Csontokat, akik sorszámot osztanak. Vagy sorszámokat, akik csontot. Nézd meg te!")
+DONE()
+SAY("Te", "Csontvázak voltak. Az egyik még mindig ötös pecsétre várt.")
+SAY("Vaksi Tanú", "Az Pista. Vele együtt álltam sorba. Ő volt a türelmesebb.")
+
+QUEST(410, 7, "Kopó Kornél", "Kopó Kornél", 0, "A Fővámos pecsétje", "A Fővámos mindenre pecsétet üt.",
+      "Győzd le a Fővámost!", CHOICE, KILL(TOLLMAN, 1, 0, 0), HALL(6))
+SAY("Kopó Kornél", "Minden zsaroló levél ugyanazt a pecsétet viseli. A Vámházét. A szálak összeérnek.")
+SAY("Te", "Mindig ezt mondod.")
+SAY("Kopó Kornél", "Mert mindig összeérnek! Menj be, és kérdezd meg a Fővámost. Fejszével.")
+DONE()
+SAY("Kopó Kornél", "Beszélt?")
+SAY("Te", "Azt mondta, a panasznap csütörtök. Aztán eldőlt.")
+SAY("Kopó Kornél", "Csütörtök. Ez kód. Vagy a hét egyik napja. Utánajárok.")
+
+// --- Behajtóiroda: Gúnár ---
+QUEST(411, 8, "Zálogos Zénó", "Zálogos Zénó", 0, "Szárnyas behajtók", "Zénó tartozik. A libák tudják a címét.",
+      "Kopassz meg hat Behajtó libát!", COINS, KILL(GOOSE, 6, 0, 0), HALL(7))
+SAY("Zálogos Zénó", "Kölcsönvettem három garast. Most háromszáz. Libák ülnek az ágyam végén, és sóhajtanak.")
+SAY("Te", "Nem lehetne visszafizetni?")
+SAY("Zálogos Zénó", "Visszafizettem! Azt mondták, az a sóhajtás díja volt. Tedd el láb alól a hatfős brigádot!")
+DONE()
+SAY("Zálogos Zénó", "Csend van. Nem sóhajt senki. Most én sóhajtok. Ez ingyen van, ugye?")
+
+QUEST(412, 9, "Zálogos Zénó", "Zálogos Zénó", 411, "Gúnár, a főnök", "A Gúnár személyesen jegyzi Zénó nevét.",
+      "Győzd le Gúnárt a Behajtóirodában!", CHOICE, KILL(GANDER, 1, 0, 0), HALL(7))
+SAY("Zálogos Zénó", "Jött egy levél. 'Tisztelt Zénó, személyesen megyek.' Alul egy lábnyom. HATALMAS.")
+SAY("Te", "Akkor most menjek én előbb hozzá?")
+SAY("Zálogos Zénó", "Az irodája a Behajtóiroda mélyén van. Ha elveszed a tollát, nincs mivel aláírnia!")
+DONE()
+SAY("Te", "Itt a tolla. Az összes.")
+SAY("Zálogos Zénó", "Tartozásmentes vagyok! Kölcsön tudnál adni három garast, hogy megünnepeljük?")
+
+// --- Mélyharang: Zúgó ---
+QUEST(413, 12, "Sírásó Simon", "Sírásó Simon", 0, "Harang a föld alatt", "Valami harangoz a sírok alatt.",
+      "Verj el hat Éjlidércet a harang körül!", COINS, KILL(SHADE, 6, 0, 0), HALL(3))
+SAY("Sírásó Simon", "Éjfélkor harangoznak. Tizenhármat. Alulról. A lakóim felülnek, és kérdik, reggel van-e.")
+SAY("Te", "Ki harangoz?")
+SAY("Sírásó Simon", "A lidércek húzzák a kötelet a Mélyharangban. Szólj nekik, hogy itt halottak pihennek!")
+DONE()
+SAY("Sírásó Simon", "Ma csak tizenkettőt ütött. A tizenharmadikat Laci bácsi pótolta, a koponyájával.")
+
+QUEST(414, 13, "Rezzenő Regő", "Rezzenő Regő", 0, "Aki visszazúg", "Regő kiabált a kútba. Az visszasértett.",
+      "Némítsd el Zúgót a Mélyharangban!", CHOICE, KILL(TIDE, 1, 0, 0), HALL(3))
+SAY("Rezzenő Regő", "Belekiabáltam a mélybe, hogy van-e ott valaki. Azt felelte: 'VAN. ÉS SZERINTED IS KÖVÉR.'")
+SAY("Te", "Ez bántó.")
+SAY("Rezzenő Regő", "Zúgónak hívják. Hallgattasd el, mert most már mindenről véleménye van!")
+DONE()
+SAY("Te", "Vége. Az utolsó üzenete az volt, hogy jól áll neked a kék.")
+SAY("Rezzenő Regő", "Tényleg? Akkor... kicsit most sajnálom. De ki mondta neki, hogy van kékem?!")
+
+// --- Holdtorony: Holdfaló ---
+QUEST(415, 16, "Vadkörte Vali", "Vadkörte Vali", 0, "Elgurult a hold", "A hold fogy. Valaki harapdálja.",
+      "Verj ki öt Barnamedvét a Holdtoronyból!", COINS, KILL(BEAR, 5, 0, 0), HALL(5))
+SAY("Vadkörte Vali", "Nézd meg a holdat! Ki van harapva! Holdfény nélkül savanyú lesz a szőlő!")
+SAY("Te", "Ezt hívják fogyó holdnak.")
+SAY("Vadkörte Vali", "Pontosan! És KI fogyasztja? A toronyban medvék őriznek valamit. Rágcsálnak közben.")
+DONE()
+SAY("Te", "Tényleg rágcsáltak. Szerintem az egyik sajt volt.")
+SAY("Vadkörte Vali", "A hold sajtból van? Te jóságos! Akkor meg kell hívnunk a borhoz!")
+
+QUEST(416, 18, "Dagadt Dömötör", "Dagadt Dömötör", 0, "A nagyobb éhség", "Dömötör vetélytársra talált a toronyban.",
+      "Győzd le Holdfalót!", CHOICE, KILL(MOON, 1, 0, 0), HALL(5))
+SAY("Dagadt Dömötör", "Azt hallottam, van valaki, aki többet eszik nálam. Megette a HOLDAT. Ez engem sért.")
+SAY("Te", "Csak nem irigykedsz?")
+SAY("Dagadt Dömötör", "De! Én csak egy kemencéig jutottam! Győzd le, mielőtt odaadják neki a díjamat!")
+DONE()
+SAY("Te", "Legyőztem. Holdporos volt a szája, és azt kérdezte, van-e desszert.")
+SAY("Dagadt Dömötör", "Szegény ember. Micsoda tehetség. Tartsunk egy perc rágást az emlékére.")
+
+// --- Salakverem: Üllőkirály ---
+QUEST(417, 20, "Üllő Bandi", "Üllő Bandi", 0, "Lázadó szikrák", "A Salakveremben a szikrák uralkodnak.",
+      "Olts ki hét Parázsebet a Salakveremben!", COINS, KILL(EMBER, 7, 0, 0), HALL(1))
+SAY("Üllő Bandi", "Az én kovácsműhelyem tetején van egy verem. Illetve alatta. Rosszul építkeztem.")
+SAY("Te", "És mi van benne?")
+SAY("Üllő Bandi", "Parázsebek. Eljöttek a kalapácsomért, mert szerintük az az övék. Oltsd ki őket!")
+DONE()
+SAY("Üllő Bandi", "Nyugalom van. Most már csak a kávétól hallok hangokat.")
+
+QUEST(418, 22, "Üllő Bandi", "Üllő Bandi", 417, "Az Üllőkirály", "Bandi üllője királlyá koronázta magát.",
+      "Győzd le az Üllőkirályt!", CHOICE, KILL(ANVIL, 1, 0, 0), HALL(1))
+SAY("Üllő Bandi", "Bevallom. Az Üllőkirály az én régi üllőm volt. Ütöttem harminc évig. Megsértődött.")
+SAY("Te", "És most király?")
+SAY("Üllő Bandi", "Koronát kovácsolt magának. Magán. Büszke lennék rá, ha nem akarna agyonverni.")
+DONE()
+SAY("Te", "Legyőztem. Azt üzeni, hogy néha megsimogathattad volna.")
+SAY("Üllő Bandi", "Sírok, de csak a kávé miatt. Mától minden üllőnek nevet adok.")
+
+// --- Tűzkereszt: Izzóőr ---
+QUEST(419, 25, "Lángos Atya", "Lángos Atya", 0, "Elhamvadt hívek", "A Tűzkeresztben túl forró a hit.",
+      "Szerezz négy lángmagot a Magmakígyóktól!", DRINKS, DROP(MAGMA, 4, "Lángmag", 0, 0), HALL(4))
+SAY("Lángos Atya", "A Tűzkereszt a régi templomunk volt. Aztán valaki túl sokáig hagyta bent a tésztát.")
+SAY("Te", "Mennyi ideig?")
+SAY("Lángos Atya", "Négyszáz évig. Most magmakígyók laknak benne. Hozz négy lángmagot, attól ropog a lángos!")
+DONE()
+SAY("Lángos Atya", "Áldott legyen a kezed. Meg a kötés rajta. Kérsz lángost? Most kivételesen harap.")
+
+QUEST(420, 27, "Lángos Atya", "Lángos Atya", 419, "Az Izzóőr miséje", "Az Izzóőr négyszáz éve ugyanazt őrzi.",
+      "Győzd le az Izzóőrt!", CHOICE, KILL(CINDER, 1, 0, 0), HALL(4))
+SAY("Lángos Atya", "Odabent áll az Izzóőr. Azt mondták neki: ne nyisd ki, míg meg nem sült. Hát áll.")
+SAY("Te", "Négyszáz éve őriz egy lángost?")
+SAY("Lángos Atya", "A legelsőt, fiam. A szentet. Váltsd le, de tisztelettel. És erősen.")
+DONE()
+SAY("Te", "Leváltottam. A lángosból ennyi maradt.")
+SAY("Lángos Atya", "Szén. De micsoda szén! Fokhagymát rá, és kitesszük az oltárra.")

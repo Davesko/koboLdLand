@@ -20,11 +20,11 @@ static void fight(int kind, int level, int count)
 }
 
 // Mindig a legkönnyebb elvállalhatót csinálja. road: ennyi szörny két feladat közt.
-static int region(int region, int road)
+static int region(int region, int road, int start)
 {
     static Journal j;
     j = (Journal){ 0 };
-    me = (Progress){ .class_id = CLASS_WARRIOR, .level = 1 };
+    me = (Progress){ .class_id = CLASS_WARRIOR, .level = start };
     kills = 0;
     int worst = 0, done = 0;
     for (;;)
@@ -59,9 +59,16 @@ int main(void)
 {
     for (int r = REGIO_GREEN; r <= REGIO_FROST; r++)
     {
-        assert(region(r, 4) <= 1);
+        assert(region(r, 4, 1) <= 1);
         assert(me.level >= 9 && me.level <= 12);
-        assert(region(r, 1) <= 3); // Aki alig harcol, az se akad el
+        assert(region(r, 1, 1) <= 3); // Aki alig harcol, az se akad el
+    }
+    // A nagyobb vidékek a sávjuk aljáról a tetejéig visznek.
+    static const int starts[] = { [REGIO_NIGHT] = 9, [REGIO_GOLD] = 9, [REGIO_POCKET] = 9, [REGIO_ASH] = 17, [REGIO_DEEP] = 17, [REGIO_AMBER] = 17 };
+    for (int r = REGIO_NIGHT; r <= REGIO_AMBER; r++)
+    {
+        assert(region(r, 4, starts[r]) <= 3);
+        printf("    -> %d. szint\n", me.level);
     }
     puts("A három kezdővidék végigjátszható.");
     return 0;

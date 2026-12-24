@@ -144,3 +144,37 @@ FOLK(NOBLE,   "Répa Rezső",        "Szakszervezeti titkár", NULL,      144, 1
 FOLK(WOMAN,   "Bunda Berta",       "Kocsmárosné",         NULL,        170,  90,  74, 14,  0)
 FOLK(KOBOLD,  "Ásító Ági",         "Postás",              NULL,        236, 118,  72,  2,  6)
 FOLK(BRUTE,   "Jégtörő Jákób",     "Jégtörő",             NULL,         84,  86,  76, 19,  0)
+
+// Éjerdő
+FOLK(WHISPER, "Rezzenő Regő",      "Rettegő",             NULL,        258, 118, 138,  6, 28)
+FOLK(NOBLE,   "Kukucs Kálmán",     "Leskelődő",           NULL,        134, 104, 108,  7,  2)
+FOLK(ELDER,   "Sírásó Simon",      "Sírásó",              NULL,        104,  94,  78, 26,  3)
+FOLK(WOMAN,   "Rettegő Renáta",    "A Félős Fogadó",      NULL,        266, 108, 128,  4, 26)
+
+// Aranyág
+FOLK(BRUTE,   "Dagadt Dömötör",    "Sütőmester",          NULL,        102,  82,  94, 11,  0)
+FOLK(WOMAN,   "Hordós Hortenzia",  "Borász",              NULL,        192,  90,  88, 16,  7)
+FOLK(WHISPER, "Makkos Márió",      "Makktermelő",         NULL,        148, 106, 104, 12,  6)
+FOLK(WOMAN,   "Vadkörte Vali",     "Szüretelő",           NULL,        238, 110, 120,  3,  0)
+
+// Zsebváros többi lakója
+FOLK(MAN,     "Kopó Kornél",       "Magánnyomozó",        NULL,         88,  96,  74, 30,  0)
+FOLK(WOMAN,   "Pletyi Panna",      "Kocsmárosné",         NULL,        248, 104, 138,  5,  0)
+FOLK(KOBOLD,  "Zálogos Zénó",      "Adós",                NULL,        178, 124, 126,  8, 18)
+
+// Üstváros feltalálói
+FOLK(WOMAN,   "Pörgő Pepita",      "Kávéfeltaláló",       NULL,        304, 126, 140,  0, 12)
+FOLK(WOMAN,   "Csavar Csenge",     "Repülésügyi mérnök",  NULL,        214, 102, 122, 12,  0)
+FOLK(MAN,     "Tikkadt Tibor",     "Gőzgépész",           NULL,        156, 108, 132,  9, 30)
+
+// Cseppfalva
+FOLK(ELDER,   "Fejjel Lefelé Frigyes", "Lógó bölcs",      NULL,        140, 120,  70,  6,  4)
+FOLK(MAN,     "Barlangi Benedek",  "Falbámuló",           NULL,        100, 102,  76, 14,  0)
+FOLK(NOBLE,   "Irattári Irma",     "Elveszett gondolatok", NULL,       222, 100, 104,  2,  0)
+FOLK(KOBOLD,  "Spóra Soma",        "Álomgombász",         NULL,        130, 128,  72, 10, 10)
+
+// Borostyánlépcső és Vihartű
+FOLK(ELDER,   "Tegnapi Tódor",     "Tegnapelőtti postás", NULL,        146, 110,  98, 18, 16)
+FOLK(WOMAN,   "Jövendő Julis",     "Jósnő",               NULL,        206, 112,  82, 13,  8)
+FOLK(BRUTE,   "Villám Vilmos",     "Viharvadász",         NULL,        118,  94, 136, 22, 15)
+FOLK(WOMAN,   "Viharvert Vanda",   "Villámvédelmis",      NULL,        198,  98,  96, 17,  0)

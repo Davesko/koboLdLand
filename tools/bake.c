@@ -302,7 +302,7 @@ static void settle(int x, int z, uint32_t r, bool calm)
 }
 
 // Ahova egy küldetés szörnyért küld, ott lakjon is ilyen: a legközelebbi csendes helyen.
-static void beside(int x, int z, int kind)
+static bool beside(int x, int z, int kind)
 {
     enum { REACH = 34 };
     for (int road = ROAD_CLOSE; road >= 0; road--)
@@ -326,11 +326,10 @@ static void beside(int x, int z, int kind)
         if (found.kind)
         {
             add_camp(found);
-            return;
+            return true;
         }
     }
-    fprintf(stderr, "Nincs hely: faj %d, %d %d\n", kind, x, z);
-    exit(1);
+    return false;
 }
 
 // Mobtanya: középen a vezér, körülötte őrök.
@@ -394,19 +393,24 @@ static void find_camps(void)
         int x, z;
         land_from_plan(wanted[i].x, wanted[i].z, &x, &z);
         hunting_ground(&x, &z);
-        beside(x, z, wanted[i].kind);
+        if (!beside(x, z, wanted[i].kind))
+        {
+            fprintf(stderr, "Nincs hely: faj %d, %d %d\n", wanted[i].kind, x, z);
+            exit(1);
+        }
     }
     // Ahova egy küldetés vadászni küld, ott több táboruk is legyen.
     for (int i = 0; i < quest_count; i++)
     {
         const Quest *q = quest_at(i);
         int x, z;
-        if (q->kind != Q_KILL && q->kind != Q_DROP && q->kind != Q_SKIN)
+        if (q->hall || (q->kind != Q_KILL && q->kind != Q_DROP && q->kind != Q_SKIN))
             continue;
         land_from_plan(q->x, q->z, &x, &z);
         hunting_ground(&x, &z);
-        for (int k = 0; k < 3; k++)
-            beside(x, z, q->mob);
+        // A különleges helyek faja csak a maga tanyáján él, a próba nézi, hogy elég közel van-e.
+        for (int k = 0; k < 3 && beside(x, z, q->mob); k++)
+            continue;
     }
     for (int cz = 0; cz < PLAN_DEPTH / 8; cz++)
         for (int cx = 0; cx < PLAN_WIDTH / 8; cx++)

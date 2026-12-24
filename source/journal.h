@@ -11,6 +11,7 @@
 #define LOG_ROOM  16
 #define QUEST_MAX 512 // A sorszámok 1-511
 #define QUEST_BLOCK 24 // Egy vidék ennyi sorszámot kap, lásd quest_region
+#define QUEST_HALLS 409 // Innen a dungeonöké
 
 typedef enum
 {
@@ -43,6 +44,7 @@ typedef struct
     uint8_t level;       // Ajánlott szint
     uint8_t kind, count, prize;
     uint8_t mob, game, shape;
+    uint8_t hall;        // Dungeonküldetés: a csarnok sorszáma + 1
     bool group;          // Társakkal ajánlott
     bool placed;         // A hely már a világ mezőin van, lásd quest_spot
     int16_t x, z;
@@ -74,7 +76,8 @@ const Quest *quest_at(int index);     // Sorban mind
 const Quest *quest_def(int id);       // NULL: nincs ilyen
 int quest_region(int id);             // REGIO_
 const char *region_title(int region); // A naplóban
-enum { REGIO_GREEN, REGIO_HART, REGIO_FROST, REGIOS = 17 };
+enum { REGIO_GREEN, REGIO_HART, REGIO_FROST, REGIO_NIGHT, REGIO_GOLD, REGIO_POCKET, REGIO_ASH, REGIO_DEEP,
+       REGIO_AMBER, REGIO_HALLS = 17, REGIOS };
 void quest_spot(const Quest *q, int step, int *x, int *z); // Mező. A szörnyeknél a legközelebbi táboruk
 void quest_item_spot(const Quest *q, int k, int *x, int *z); // A k. szétszórt holmi helye
 #define PICK_SPOTS(q) ((q)->count + 3) // Ennyi van belőle szétszórva
