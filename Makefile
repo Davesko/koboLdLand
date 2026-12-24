@@ -280,6 +280,9 @@ test:
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Isource -Icontent \
 		-o build/tips_test tests/tips_test.c source/tips.c
 	$(V)./build/tips_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent \
+		-o build/finale_test tests/finale_test.c source/finale.c
+	$(V)./build/finale_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/journey_test tests/journey_test.c source/wire.c $(PARTY_C)

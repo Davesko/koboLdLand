@@ -7,6 +7,7 @@
 #include "calling.h"
 #include "content.h"
 #include "craft_work.h"
+#include "finale.h"
 #include "folk.h"
 #include "gfx.h"
 #include "kobold.h"
@@ -435,6 +436,18 @@ static const NetReward *reward(int local)
     return &net_party()->rewards[local];
 }
 
+// Amit most mond. A Lángoszlop a történet végén már nem hideg.
+static const char *const *greeting(const Npc *npc)
+{
+    static const char *const burning[3][2] = {
+        { "Ég. Végre.", "A 2311 csikk egyszerre izzik." },
+        { "Odatartod a cigid.", "Elsőre meggyullad." },
+        { "A régi karcolás alatt új sor van:", "ITT JÁRT A TŰZ IS. BAZMEG." },
+    };
+    int turn = (visits[npc - npcs] + 2) % 3;
+    return finale_done() && !strcmp(npc->name, "Lángoszlop") ? burning[turn] : npc->talk[turn];
+}
+
 static int main_stage(void)
 {
     const Journal *j = &reward(net_local_slot())->journal;
@@ -599,7 +612,7 @@ static void speak(void)
         return;
     }
     if (open && open->talk[0][0])
-        voice_say(open->name, open->talk[(visits[open - npcs] + 2) % 3][0]);
+        voice_say(open->name, greeting(open)[0]);
 }
 
 static int told; // A főszál állása, amikor utoljára jelenetet kerestünk
@@ -762,7 +775,7 @@ void town_panel(int local)
     const Quest *quest = line < 0 ? NULL : journal_current(&r->journal, line);
     bool taken = journal_taken(&r->journal, line < 0 ? 0 : line);
     bool ready = line >= 0 && journal_ready(&r->journal, line);
-    const char *const *talk = open->talk[(visits[open - npcs] + 2) % 3];
+    const char *const *talk = greeting(open);
     if (quest && line == LINE_VELVET && quest->mob >= MOB_ECHO && quest->mob <= MOB_PRISM)
     {
         static const char *const lines[3][3][2] = {

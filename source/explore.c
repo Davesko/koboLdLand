@@ -32,6 +32,7 @@
 #include "live_draw.h"
 #include "choice.h"
 #include "den_ui.h"
+#include "finale.h"
 #include "flock.h"
 #include "grades.h"
 #include "happen_ui.h"
@@ -176,6 +177,7 @@ static void begin_play(void)
     for(int i=0;i<NET_MAX_PLAYERS;i++) hero_init(&heroes[i],home_x,home_z,16384,0,(KoboldLook){0});
     autosave_begin(h,&x,&z);
     tips_reset();
+    finale_reset();
     net_gear(h->equipment,false);
     jump(h,x,z);
     for(int i=0;i<NET_MAX_PLAYERS;i++) positions[i]=(NetPosition){h->x>>8,h->z>>8};
@@ -886,11 +888,15 @@ static void update(Input input)
             }
             if(r->progress.level>h->progress.level)
             {
-                panel_notice(r->progress.level%2?"Szintet léptél!":"Szintlépés: új pont a Tudás fülön!");
+                static char title[16];
+                snprintf(title,sizeof(title),"%d. szint!",r->progress.level);
+                if(h->progress.level) banner_show(title,"Új pont vár a Tudás fülön.");
+                panel_notice("Szintlépés: új pont!");
                 sfx_play(SFX_BLESS,0);
                 effects_burst(h->x,h->y+FX(0.8),h->z,RGB15(31,26,8));
                 panel_changed();
             }
+            finale_update(r->journal.stage[LINE_MAIN],h->x,h->y,h->z);
             h->progress=r->progress;
             h->fighter.hp=r->hp;
             h->fighter.mana=r->mana;

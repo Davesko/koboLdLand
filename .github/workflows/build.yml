@@ -14,6 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A játékszabályok, BlocksDS nélkül. A ROM ettől függetlenül elkészül.
+  teszt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+
   rom:
     runs-on: ubuntu-latest
     timeout-minutes: 15

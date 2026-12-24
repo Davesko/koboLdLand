@@ -1,5 +1,6 @@
 #include "effects.h"
 
+#include "finale.h"
 #include "gfx.h"
 #include "regions.h"
 #include "rng.h"
@@ -116,6 +117,16 @@ static void emit_from_props(int32_t x, int32_t z, int frame)
             int32_t px = cx * FX_ONE + FX_ONE / 2, pz = cz * FX_ONE + FX_ONE / 2;
             int turn = frame + cx * 5 + cz * 3;
 
+            if (prop == PROP_PILLAR && turn % 3 == 0 && finale_done())
+            {
+                // A főszál végén újra ég a Lángoszlop.
+                int32_t top = world_height(px, pz) + 124 * FX_ONE / 32 * world_prop_height(prop, cz) / 16;
+                spawn((Particle){ px + spread(900), top, pz + spread(900), spread(12), 70, spread(12),
+                                  3400, -70, 40, 0, FLAME, WHITE });
+                if (turn % 9 == 0)
+                    spawn((Particle){ px + spread(1200), top, pz + spread(1200), spread(50), 110, spread(50),
+                                      260, -3, 70, 0, SPARK, RGB15(31, 22, 6) });
+            }
             if (prop == PROP_CAMPFIRE)
             {
                 if (turn % 6 == 0)

@@ -128,6 +128,10 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
   helyzethez illő tanácsot ad (séta, úti cél, villanó ütés, gurulás, befogás, ital,
   képesség, gyógyulás). Mind egyszer jön, és ami már ment magától, az kimarad.
 
+- **Finálé [KIPRÓBÁLÁS ALATT]** (`source/finale.c`): A Záróra leadása után a felső képernyőn
+  lefut a záró felirat, a Főtéren újra ég a Lángoszlop, és mást is mond. Szabadon tovább
+  lehet játszani. A `vilag/DEMO.md` teljes záró jelenete még hiányzik.
+
 **Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
 helyeken élnek és ott járőröznek. Ha elfutsz, hazamennek és meggyógyulnak. A
 legyőzöttek 2,5 perc múlva térnek vissza, de csak ha mindenki legalább 34 mezőre van.
