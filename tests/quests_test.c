@@ -30,7 +30,7 @@ static bool dry(int x, int z)
 static bool in_region(int region, int x, int z)
 {
     int area = habitat(x, z);
-    if (area == TOWN || area == CAVERN || region == REGIO_CLASS)
+    if (area == TOWN || area == CAVERN || region == REGIO_CLASS || region == REGIO_GROUP)
         return true;
     return region == REGIO_GREEN ? area == GREEN || area == GROVE || area == GEESE || area == SWAMP || area == GRAVES || area == COAST
          : region == REGIO_HART ? area == HARTWOOD

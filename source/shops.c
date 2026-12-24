@@ -74,8 +74,9 @@ int shop_kin(int shop)
     return shop <= SHOP_CATHEDRAL ? BREED_EARED : shop == SHOP_HUT ? BREED_SHAGGY : shop == SHOP_HART ? BREED_HORNED : -1;
 }
 
-int shop_cost(int shop, int breed, const Item *item)
+int shop_cost(int shop, int breed, int rank, const Item *item)
 {
-    int price = shop_price(item);
-    return shop_kin(shop) == breed ? price * 80 / 100 : price;
+    static const uint8_t off[SHOP_RANKS] = { 0, 0, 5, 10, 15 };
+    int cut = (shop_kin(shop) == breed ? 20 : 0) + off[rank < 0 || rank >= SHOP_RANKS ? 0 : rank];
+    return shop_price(item) * (100 - cut) / 100;
 }

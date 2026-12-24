@@ -31,6 +31,7 @@ Journal journal_mine;
 #define RUSH(what, tens) .kind = Q_RUSH, .count = tens, .thing = what
 #define ESCORT(kind_, px, pz) .kind = Q_ESCORT, .mob = MOB_##kind_, .count = 1, AT(px, pz)
 #define DEFEND(kind_, n, px, pz) .kind = Q_DEFEND, .mob = MOB_##kind_, .count = n, AT(px, pz)
+#define SUMMONS(kind_, n, px, pz) .kind = Q_SUMMON, .mob = MOB_##kind_, .count = n, AT(px, pz)
 #define SUMMON(kind_, px, pz) .kind = Q_SUMMON, .mob = MOB_##kind_, .count = 1, AT(px, pz)
 #define EVENT() .kind = Q_EVENT, .count = 1
 #define CAST(n) .kind = Q_CAST, .count = n
@@ -95,14 +96,15 @@ const Quest *quest_def(int id)
 }
 
 int quest_class(int id) { return id >= QUEST_CLASSES ? (id - QUEST_CLASSES) / CLASS_STEPS + 1 : 0; }
-int quest_region(int id) { return id >= QUEST_CLASSES ? REGIO_CLASS : id >= QUEST_HALLS ? REGIO_HALLS : (id - 1) / QUEST_BLOCK; }
+int quest_region(int id) { return id >= QUEST_CLASSES ? REGIO_CLASS : id >= QUEST_GROUPS ? REGIO_GROUP : id >= QUEST_HALLS ? REGIO_HALLS : (id - 1) / QUEST_BLOCK; }
 
 const char *region_title(int region)
 {
     static const char *const names[REGIOS] = {
         "Zöldhon", "Szarvasliget", "Dérfalva", "Éjerdő", "Aranyerdő", "Zsebváros", "Hamuföld", "Alvilág",
         "Borostyánlépcső", "Szomjas-sivatag", "Lángtorok", "Túlfüst", "Pöfetegdzsungel", "Tengerfenék",
-        "Fagyperem", "Feketejég", "Hamutál", [REGIO_HALLS] = "Dungeon", [REGIO_CLASS] = "Kaszt",
+        "Fagyperem", "Feketejég", "Hamutál", [REGIO_HALLS] = "Dungeon", [REGIO_GROUP] = "Kemény",
+        [REGIO_CLASS] = "Kaszt",
     };
     return (unsigned)region < REGIOS && names[region] ? names[region] : "";
 }
@@ -213,6 +215,21 @@ bool journal_done(const Journal *j, int id) { return id > 0 && id < QUEST_MAX &&
 static int owner;
 void journal_be(int class_id) { owner = class_id; }
 
+static uint16_t repeats[REGIOS];
+void journal_repeat(const uint16_t *ids, int count) { memcpy(repeats, ids, count * sizeof(*ids)); }
+
+static bool repeated(int id)
+{
+    int region = quest_region(id);
+    return id > 0 && region < REGIOS && repeats[region] == id;
+}
+
+bool journal_daily(const Journal *j, int id)
+{
+    int slot = journal_slot(j, id);
+    return slot >= 0 ? j->log[slot].state & LOG_DAILY : journal_done(j, id) && repeated(id);
+}
+
 int journal_calling(const Journal *j, int class_id)
 {
     int first = QUEST_CLASSES + (class_id - 1) * CLASS_STEPS;
@@ -225,9 +242,11 @@ int journal_calling(const Journal *j, int class_id)
 bool journal_offered(const Journal *j, int id, int level)
 {
     const Quest *q = quest_def(id);
-    if (q && quest_class(id) && ((owner && quest_class(id) != owner) || level < q->level))
+    if (q && quest_class(id) && owner && quest_class(id) != owner)
         return false;
-    return q && level + 4 >= q->level && !journal_done(j, id) && journal_slot(j, id) < 0 && (!q->after || journal_done(j, q->after));
+    if (q && id >= QUEST_GROUPS && level < q->level)
+        return false;
+    return q && level + 4 >= q->level && (!journal_done(j, id) || repeated(id)) && journal_slot(j, id) < 0 && (!q->after || journal_done(j, q->after));
 }
 
 int journal_need(const Quest *q) { return q->kind == Q_TALK || q->kind == Q_RUSH ? 0 : q->count; }
@@ -258,7 +277,7 @@ int journal_take(Journal *j, int id, int level)
     for (int i = 0; i < LOG_ROOM; i++)
         if (!j->log[i].id)
         {
-            j->log[i] = (LogEntry){ .id = id };
+            j->log[i] = (LogEntry){ .id = id, .state = journal_done(j, id) ? LOG_DAILY : 0 };
             journal_again(j, i);
             return i;
         }
@@ -269,7 +288,7 @@ void journal_again(Journal *j, int slot)
 {
     const Quest *q = journal_at(j, slot);
     if (q)
-        j->log[slot] = (LogEntry){ .id = q->id, .left = q->kind == Q_RUSH ? q->count * 10 : 0 };
+        j->log[slot] = (LogEntry){ .id = q->id, .state = j->log[slot].state & LOG_DAILY, .left = q->kind == Q_RUSH ? q->count * 10 : 0 };
 }
 
 void journal_drop(Journal *j, int slot)
@@ -386,14 +405,14 @@ void journal_clean(Journal *j)
         bool twice = false;
         for (int k = 0; k < i; k++)
             twice |= e->id && j->log[k].id == e->id;
-        if (!q || twice || journal_done(j, e->id))
+        if (!q || twice || (journal_done(j, e->id) && !(e->state & LOG_DAILY)))
         {
             *e = (LogEntry){ 0 };
             continue;
         }
         if (e->count > journal_need(q))
             e->count = journal_need(q);
-        e->state &= LOG_FAILED; // Ami folyamatban volt, az elölről indul
+        e->state &= LOG_FAILED | LOG_DAILY; // Ami folyamatban volt, az elölről indul
         if (q->kind == Q_RUSH && !e->left)
             e->state |= LOG_FAILED;
         if (q->kind == Q_DEFEND && e->count < q->count)

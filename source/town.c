@@ -23,6 +23,7 @@
 #include "nameplate.h"
 #include "panel.h"
 #include "regions.h"
+#include "renown.h"
 #include "talk.h"
 #include "voice.h"
 #include "world.h"
@@ -929,6 +930,8 @@ static const uint8_t *tasks(void)
         sum = (sum ^ ((const uint32_t *)&journal_mine)[i]) * 16777619u;
     int cls = reward(net_local_slot())->progress.class_id;
     sum = (sum ^ cls) * 16777619u;
+    for (int land = 0; land < REALMS; land++)
+        sum = (sum ^ renown_today(land)) * 16777619u;
     journal_be(cls);
     if (sum == seen)
         return found;
@@ -1100,7 +1103,7 @@ static void open_page(void)
     int id = shown_quest(), slot = shown_slot();
     bool done = journal_ready(&journal_mine, slot);
     pick = 0;
-    if (!id || (slot >= 0 && !done) || heard[done][id >> 5] >> (id & 31) & 1)
+    if (!id || journal_daily(&journal_mine, id) || (slot >= 0 && !done) || heard[done][id >> 5] >> (id & 31) & 1)
         return;
     heard[done][id >> 5] |= 1u << (id & 31);
     dialog_listen(reward(net_local_slot())->breed);
@@ -1310,10 +1313,18 @@ static void draw_prize(int y, const Item *item, bool chosen, bool mine)
     label(244 - ui_text_width(text), y, mine ? MINT : MUTE, text);
 }
 
-static void quest_reward(const Quest *q, char *out, int size)
+// Ha naponta újra kéri: elfelejtette, hogy egyszer már megcsináltuk.
+static const char *const *again(int id, bool taken)
 {
-    snprintf(out, size, "+%d XP   +%d garas%s", prize_xp(q), prize_garas(q),
-             q->prize == PRIZE_CHOICE ? "   választható tárgy" : q->prize == PRIZE_GIFT ? "   kaszttárgy" : q->prize == PRIZE_DRINKS ? "   +2 ital" : "");
+    static const char *const ask[][2] = {
+        { "Szia! Ismerjük egymást? Mindegy.", "Volna egy vadonatúj problémám." },
+        { "Képzeld, megint az van, ami tegnap.", "Mi volt tegnap? Na, az." },
+        { "Ezt már kértem tőled? Biztos?", "Akkor tudod is, hogy kell." },
+        { "Elszívtam a listát, amin rajta volt,", "hogy ez már kész. Újra!" },
+        { "Tegnap megoldottad. Olyan jó volt,", "hogy visszacsináltam." },
+    };
+    static const char *const thank[2] = { "Várj, te ki vagy? Ja! Te vagy az!", "Holnap se fogok emlékezni rá." };
+    return taken ? thank : ask[(id + daily_today()) % (sizeof(ask) / sizeof(ask[0]))];
 }
 
 void town_panel(int local)
@@ -1331,6 +1342,9 @@ void town_panel(int local)
     bool taken = slot >= 0, ready = journal_ready(&journal_mine, slot), late = taken && journal_mine.log[slot].state & LOG_FAILED;
     const char *const *talk = greeting(open);
     const char *button = "Na, szevasz";
+    bool daily = quest && journal_daily(&journal_mine, quest->id);
+    if (daily)
+        talk = again(quest->id, taken);
     char text[64], first[64], second[64], offer[64];
 
     wood(0, 156);
@@ -1344,7 +1358,7 @@ void town_panel(int local)
     if (quest)
     {
         label(12, 66, GOLD, quest->title);
-        snprintf(text, sizeof(text), "%d. szint%s", quest->level, quest->group ? ", csapat" : "");
+        snprintf(text, sizeof(text), "%s%d. szint%s", daily ? "napi, " : "", quest->level, quest->group ? ", csapat" : "");
         label(244 - ui_text_width(text), 66, quest->level > r->progress.level + 2 ? ROSE : MUTE, text);
         Item item;
         if (ready && prize_item(quest, r->progress.class_id, 0, &item))
@@ -1360,7 +1374,7 @@ void town_panel(int local)
             if (taken && !ready && journal_need(quest))
                 snprintf(text, sizeof(text), "%d / %d", journal_mine.log[slot].count, quest->count);
             else
-                quest_reward(quest, text, sizeof(text));
+                quests_reward(quest, text, sizeof(text));
             label(12, 102, GOLD, text);
             button = ready ? "A   Jutalom átvétele" : late ? "A   Újra!" : taken ? "A   Megyek már" : "A   Elvállalom";
         }

@@ -84,7 +84,7 @@ int main(void)
         for (int b = 0; b < BREED_COUNT; b++)
         {
             Item item = shop_item(shop, 3);
-            assert((shop_cost(shop, b, &item) < shop_price(&item)) == (shop_kin(shop) == b));
+            assert((shop_cost(shop, b, 0, &item) < shop_price(&item)) == (shop_kin(shop) == b));
         }
 
     // Aki előnnyel indul, annak a párbeszéde meg is mondja. Más nem látja a sorát.

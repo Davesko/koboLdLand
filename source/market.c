@@ -11,6 +11,7 @@
 #include "menu_style.h"
 #include "paint.h"
 #include "panel.h"
+#include "renown.h"
 #include "pets.h"
 #include "craft_work.h"
 #include "sell_page.h"
@@ -73,7 +74,8 @@ int market_preview(void)
     return market_shown() && !selling && !shop() && !paints() && !bags() && !tools() ? animal() : 0;
 }
 
-static int cost(const Item *item) { return shop_cost(open, net_party()->rewards[net_local_slot()].breed, item); }
+static int fame(void) { return renown_rank(renown_shop(open)); }
+static int cost(const Item *item) { return shop_cost(open, net_party()->rewards[net_local_slot()].breed, fame(), item); }
 static int purse(void) { return net_party()->rewards[net_local_slot()].garas; }
 
 // Minden boltban kapható a következő méretű táska. A szabó receptje ugyanezt adja olcsóbban.
@@ -130,7 +132,7 @@ static void buy(const Hero *hero)
         panel_notice("Tele a táska");
     else if (!net_craft_busy())
     {
-        net_craft_action(BUY, open, chosen);
+        net_craft_action(BUY, open, chosen | fame() << 4);
         feed_from(shop_name(open));
         sfx_play(SFX_READY, 0);
         panel_notice("Megvetted, a táskádban van");

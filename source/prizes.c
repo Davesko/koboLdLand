@@ -50,8 +50,30 @@ bool prize_item(const Quest *q, int class_id, int k, Item *out)
         }
     if (!best)
         return false;
-    item_make(&rng, best, q->level >= 25 ? RARITY_HEROIC : RARITY_RARE, q->level, out);
+    item_make(&rng, best, quest_region(q->id) == REGIO_GROUP ? RARITY_LEGENDARY : q->level >= 25 ? RARITY_HEROIC : RARITY_RARE, q->level, out);
     return true;
+}
+
+int prize_daily_garas(int rank) { return 300 + 100 * rank; }
+
+static int land_level(int land)
+{
+    int top = 1;
+    for (int i = 0; i < quest_count; i++)
+        if (quest_region(quest_at(i)->id) == land && quest_at(i)->level > top)
+            top = quest_at(i)->level;
+    return top;
+}
+
+int prize_land_garas(int land) { return 500 + 40 * land_level(land); }
+
+// A vidék szintjéhez illő, a kasztnak való tárgy, a legnehezebb vidékeken legendás.
+bool prize_land_item(int land, int class_id, Item *out)
+{
+    Quest whole = { .id = land * QUEST_BLOCK + 1, .level = land_level(land), .prize = PRIZE_CHOICE };
+    if (whole.level > 48)
+        whole.id = QUEST_GROUPS;
+    return prize_item(&whole, class_id, land % PRIZE_ITEMS, out);
 }
 
 // Nagy bónusz, de az alacsony szintű dungeon magas szinten keveset ér.
@@ -71,9 +93,24 @@ void prize_pay(NetParty *p, int i, int arg, int arg2)
             party_gain(p, i, prize_hall_xp(arg, r->progress.level), 60 + 12 * hall_level(arg));
         return;
     }
+    if (arg2 & PRIZE_LAND)
+    {
+        Item gift;
+        if (arg >= REGIO_HALLS)
+            return;
+        party_gain(p, i, xp_to_next(r->progress.level) / 4, prize_land_garas(arg));
+        if (prize_land_item(arg, r->progress.class_id, &gift))
+            party_give(p, i, &gift);
+        return;
+    }
     const Quest *q = quest_def(arg | (arg2 & 1) << 8);
     if (!q)
         return;
+    if (arg2 & PRIZE_DAILY)
+    {
+        party_gain(p, i, prize_xp(q), prize_daily_garas(arg2 >> 1 & 3));
+        return;
+    }
     if (arg2 & PRIZE_HELP)
     {
         party_gain(p, i, prize_xp(q) / 8, 10 + 2 * q->level);

@@ -42,6 +42,7 @@
 #include "prizes.h"
 #include "quest_work.h"
 #include "quests.h"
+#include "renown.h"
 #include "rests.h"
 #include "route.h"
 #include "stable.h"
@@ -81,8 +82,10 @@ enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
 // A Napló sorai: a vállalt küldetések, a kasztküldetés, a munkák és a mester küldetése.
 #define BOOK_ROW   14
 #define BOOK_LINES 8 // Ennyi sor egy lapon, alatta a lapozó
-enum { ROW_CALLING = LOG_ROOM, ROW_JOBS, ROW_DUTY, BOOK_ROWS };
-static int book_page;
+enum { ROW_CALLING = LOG_ROOM, ROW_LANDS, ROW_JOBS, ROW_DUTY, BOOK_ROWS };
+static int book_page, land_page;
+#define LAND_LINES 6
+#define LAND_PAGES ((REALMS + LAND_LINES - 1) / LAND_LINES)
 
 #define MATE_ROW 23 // Egy társ sora a Csapat fülön, négy fér el
 
@@ -217,7 +220,7 @@ static int book_row(int row)
     return -1;
 }
 
-static int book_pages(void) { return (journal_used(&journal_mine) + 2 + (craft_mine.prof > 0) + BOOK_LINES - 1) / BOOK_LINES; }
+static int book_pages(void) { return (journal_used(&journal_mine) + 3 + (craft_mine.prof > 0) + BOOK_LINES - 1) / BOOK_LINES; }
 bool panel_chest(void) { return chest_shown; }
 
 bool panel_talk(const Npc *npc)
@@ -433,6 +436,7 @@ static void find_map(Hero *hero, int k)
 }
 
 static void show_calling(void);
+static bool land_touch(int x,int y);
 static void open_maps(void)
 {
     int n=maps_count(),level=net_party()->rewards[net_local_slot()].progress.level;
@@ -597,6 +601,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
                 sure=false;
                 if(detail==ROW_JOBS) { detail=-1; jobs_ui_open(); }
             }
+            else if(detail==ROW_LANDS) { if(land_touch(x,y)) panel_close(); }
             else if(detail>=ROW_CALLING && y>=115)
             {
                 if(x<85) detail=-1;
@@ -1505,6 +1510,78 @@ static void show_calling(void)
     if(npc) chart_mark(npc->x,npc->z);
 }
 
+// A vidékek lapja: hírnév, készültség, napi küldetés és a megszerzett címek.
+static void draw_lands_row(int y)
+{
+    const char *title=renown_owned(renown_mine.title)?renown_title(renown_mine.title):NULL;
+    char buf[32];
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Vidékek");
+    label(68,y+3,title?GOLD:PAPER,title?title:"Hírnév, napi küldetések, címek");
+    snprintf(buf,sizeof(buf),"%d/%d",renown_whole(),REALMS);
+    label(247-ui_text_width(buf),y+3,MINT,buf);
+}
+
+static void draw_lands(void)
+{
+    char buf[48];
+    for(int i=0;i<LAND_LINES;i++)
+    {
+        int land=land_page*LAND_LINES+i,y=24+i*15,rank=renown_rank(land);
+        if(land>=REALMS) break;
+        bool worn=renown_mine.title==land+1,whole=renown_percent(land)==100;
+        card(5,y,246,14,worn && whole?DEEP:INK);
+        label(11,y+3,whole?GOLD:PAPER,region_title(land));
+        if(renown_next(land)) snprintf(buf,sizeof(buf),"%s %d/%d",renown_rank_name(rank),renown_points(land),renown_next(land));
+        else snprintf(buf,sizeof(buf),"%s",renown_rank_name(rank));
+        label(104,y+3,rank>=RANK_PAL?MINT:MUTE,buf);
+        if(renown_today(land)) label(187,y+3,GOLD,"!");
+        if(whole) snprintf(buf,sizeof(buf),worn?"viselem":"cím");
+        else snprintf(buf,sizeof(buf),"%d%%",renown_percent(land));
+        label(247-ui_text_width(buf),y+3,whole?GOLD:MUTE,buf);
+    }
+    card(7,119,72,31,SLATE);
+    ui_text_center(43,129,"Vissza",PAPER,false);
+    if(renown_owned(TITLE_WORLD))
+    {
+        card(85,119,78,31,renown_mine.title==TITLE_WORLD?DEEP:SLATE);
+        ui_text_center(124,129,"Világcím",GOLD,false);
+    }
+    card(169,119,80,31,GOLD);
+    snprintf(buf,sizeof(buf),"Tovább %d/%d",land_page+1,LAND_PAGES);
+    ui_text_center(209,129,buf,NIGHT,false);
+}
+
+// Hol van a vidéken tennivaló: előbb a napi, aztán ami még hátravan.
+static bool show_land(int land)
+{
+    const Quest *q=quest_def(renown_today(land));
+    for(int i=0;i<quest_count && !q;i++)
+        if(quest_region(quest_at(i)->id)==land && journal_offered(&journal_mine,quest_at(i)->id,LEVEL_MAX)) q=quest_at(i);
+    const Npc *npc=q?town_find(q->giver):NULL;
+    if(!npc) return false;
+    chart_mark(npc->x,npc->z);
+    static char text[64];
+    snprintf(text,sizeof(text),"Bejelölve: %s",npc->name);
+    panel_notice(text);
+    return true;
+}
+
+// Igaz, ha megjelölt valamit a térképen, és a lap bezárható.
+static bool land_touch(int x,int y)
+{
+    int land=land_page*LAND_LINES+(y-24)/15;
+    if(y>=117 && x<82) detail=-1;
+    else if(y>=117 && x>=166) land_page=(land_page+1)%LAND_PAGES;
+    else if(y>=117 && renown_owned(TITLE_WORLD)) renown_mine.title=renown_mine.title==TITLE_WORLD?0:TITLE_WORLD;
+    else if(y>=24 && y<24+LAND_LINES*15 && land<REALMS)
+    {
+        if(x<195) return show_land(land);
+        if(renown_owned(land+1)) renown_mine.title=renown_mine.title==land+1?0:land+1;
+    }
+    return false;
+}
+
 // A mesterség küldetése a Naplóban: az utolsó sor és a lapja.
 static void draw_jobs_row(int y)
 {
@@ -1569,7 +1646,7 @@ static void draw_quest_row(int slot,int y)
     card(5,y,246,BOOK_ROW-1,tracked==slot?DEEP:INK);
     snprintf(buf,sizeof(buf),"%d.",q->level);
     label(28-ui_text_width(buf),y+3,q->level>my_level()+2?ROSE:MUTE,buf);
-    label(34,y+3,tracked==slot?MINT:PAPER,q->title);
+    label(34,y+3,tracked==slot?MINT:e->state&LOG_DAILY?GOLD:PAPER,q->title);
     if(e->state&LOG_FAILED) snprintf(buf,sizeof(buf),"lejárt");
     else if(ready && q->kind!=Q_RUSH) snprintf(buf,sizeof(buf),"kész");
     else if(q->kind==Q_RUSH) snprintf(buf,sizeof(buf),"%d:%02d",e->left/60,e->left%60);
@@ -1595,7 +1672,7 @@ static void draw_quest(int local)
     else if(ready) snprintf(buf,sizeof(buf),"Leadás: %s",q->taker);
     else snprintf(buf,sizeof(buf),"%d / %d",e->count,q->count);
     label(12,74,e->state&LOG_FAILED?ROSE:PAPER,buf);
-    snprintf(buf,sizeof(buf),"+%d XP   +%d garas%s",prize_xp(q),prize_garas(q),q->prize==PRIZE_CHOICE?"   választható tárgy":q->prize==PRIZE_GIFT?"   kaszttárgy":q->prize==PRIZE_DRINKS?"   +2 ital":"");
+    quests_reward(q,buf,sizeof(buf));
     label(12,87,GOLD,buf);
     int x=me->x/16,z=me->y/16,a,b;
     if(town_goal(detail,x,z,&a,&b))
@@ -1654,6 +1731,7 @@ static void book(const Hero *hero,int local)
             {
                 int row=book_row(book_page*BOOK_LINES+i),y=26+BOOK_ROW*i;
                 if(row==ROW_CALLING) draw_calling_row(y);
+                else if(row==ROW_LANDS) draw_lands_row(y);
                 else if(row==ROW_JOBS) draw_jobs_row(y);
                 else if(row==ROW_DUTY) draw_duty_row(y);
                 else if(row>=0) draw_quest_row(row,y);
@@ -1666,6 +1744,7 @@ static void book(const Hero *hero,int local)
             }
         }
         else if(detail==ROW_CALLING) draw_calling();
+        else if(detail==ROW_LANDS) draw_lands();
         else if(detail==ROW_DUTY) draw_duty();
         else draw_quest(local);
     }

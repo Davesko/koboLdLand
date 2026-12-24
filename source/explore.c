@@ -77,6 +77,7 @@
 #include "voice.h"
 #include "regions.h"
 #include "relics.h"
+#include "renown.h"
 
 #include "tips.h"
 #include "title.h"
@@ -965,6 +966,9 @@ static void mate_plate(const Hero *h,const PlayerPacket *a,int i)
     char name[NAME_TEXT],job[32];
     name_text(a->name,name);
     snprintf(job,sizeof(job),"%s %d.",class_name(p->class_id),p->level);
+    // A cím és a kaszt felváltva látszik, egymás mellett nem férnének el.
+    const char *title=renown_title(OUTFIT_TITLE(net_outfit(i)));
+    if(title && frame/180%2) snprintf(job,sizeof(job),"%s",title);
     nameplate_add(name,job,h->x,h->y+(h->mount?FX(2.4):h->pose.fallen?FX(0.8):FX(1.7)),h->z,RGB15(16,31,22),RGB15(20,25,22),0,false);
 }
 
