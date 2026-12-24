@@ -65,6 +65,9 @@ void gfx_set_lookat(const int32_t eye[3], const int32_t target[3]);
 bool gfx_project(int32_t x, int32_t y, int32_t z, int *px, int *py, int32_t *depth);
 void gfx_screen_quad(int px, int py, int w, int h, int32_t depth, int u, int v, int uw, int vh); // u, v: textúrapont
 int gfx_fullness(void); // Az előző kép ennyi százalékát töltötte meg annak, ami a hardverbe fér
+int gfx_room(void);     // Ennyi lapnál tele a kép, ha a táj után jövőknek is hely kell
+void gfx_world_done(void); // Idáig tartott a táj, innen a szereplők jönnek
+bool gfx_torn(void);    // Az előző képnél nem győzte sorról sorra a 3D chip
 void gfx_end_frame(void);
 void gfx_atlas(void); // Vissza a közös textúralapra
 
@@ -91,7 +94,9 @@ void gfx_smallest(int half); // Ugyanez egy megadott mérettel, ha a lista több
 // textúrán van, lásd paint.h. A 0. szín átlátszó: alatta a tárgy anyaga látszik.
 #define GFX_PAINTERS 6
 void gfx_paint_set(int who, int place, const uint8_t *art); // NULL: nincs rajta festék
-void gfx_paint_upload(void);  // Közvetlenül a VBlank után
+void gfx_paint_upload(void);  // Megszakításból, lásd vblank.h
+// Kész, 16 színű textúra újraírása a képváltás szünetében. Megszakításból is hívható.
+void gfx_texture_send(int name, int w, int h, const void *pixels);
 void gfx_paint_use(int who);  // A következő kobold ezé, -1: senkié
 // faces: elöl, bal oldal (+x), hátul, jobb oldal, fölül. Oldalszám vagy -1.
 bool gfx_face_painted(int place, int face);

@@ -133,8 +133,8 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
 - Minden táj nyitva áll, a térkép az ajánlott szintet írja. A próba idejére az új kobold
   60 000 garassal indul.
 - L + R + START bekapcsolja a terhelésmérőt az alsó képernyőn: a legnehezebb kép ideje,
-  hány kép késett az utolsó másodpercben, mennyire van tele a rajzoló, és mennyit spórol
-  a játék. Ugyanígy kapcsol ki.
+  hány kép késett az utolsó másodpercben, mennyire van tele a rajzoló, mennyit spórol
+  a játék, és hány kép csíkozott. Ugyanígy kapcsol ki.
 - Nyereg gomb: röviden érintve felülsz vagy leszállsz, hosszan nyomva a hátasok és
   kísérők listája nyílik. Nyeregből A vagy Y is leszáll. Repülő hátassal B felszáll
   és emelkedik, Y ereszkedik. Szobába nyeregben nem lehet bemenni.

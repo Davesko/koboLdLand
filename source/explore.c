@@ -59,6 +59,7 @@
 #include "wayhouse.h"
 #include "signs.h"
 #include "sky.h"
+#include "vblank.h"
 #include "world.h"
 #include "weather.h"
 #include "world_draw.h"
@@ -1002,6 +1003,7 @@ static void draw(void)
     camera_apply(&shaken,look_x,look_y,look_z);
     sky_draw(&shaken);
     world_draw(&shaken);
+    gfx_world_done();
     if(painting) gfx_set_light(31,31,31); // Éjszaka is lássa a színeket
     if(scene==CAMP || scene==DELETING) campfire_draw(frame);
     else for(int i=0;i<NET_MAX_PLAYERS;i++)
@@ -1261,15 +1263,16 @@ static void catch_up(Input input)
 static bool metering;
 static void meter(void)
 {
-    static int most,late,clock;
-    if(!metering) { most=late=clock=0; return; }
+    static int most,late,torn,clock;
+    if(!metering) { most=late=torn=clock=0; return; }
     if(load_spent()>most) most=load_spent();
     late+=load_late();
+    torn+=gfx_torn();
     if(++clock<60) return;
     static char text[64];
-    snprintf(text,sizeof(text),"Kép %d%%  késő %d  rajz %d%%  spór %d",most*100/263,late,gfx_fullness(),load_ease());
+    snprintf(text,sizeof(text),"Kép %d%% késő %d rajz %d%% spór %d csík %d",most*100/263,late,gfx_fullness(),load_ease(),torn);
     panel_notice(text);
-    most=late=clock=0;
+    most=late=torn=clock=0;
 }
 
 void explore_run(void)
@@ -1289,15 +1292,13 @@ void explore_run(void)
     stage();
     music_init();
     sfx_init();
+    nameplate_init();
+    vblank_init();
     Input input={0};
     for(;;)
     {
         cothread_yield_irq(IRQ_VBLANK);
         load_begin();
-        minimap_commit();
-        map_pins_commit();
-        gfx_paint_upload();
-        nameplate_upload();
         input_update(&input);
         net_update();
         music();
@@ -1319,14 +1320,16 @@ void explore_run(void)
         {
             update(input);
             load_mark();
+            vblank_hold();
             if(paint_ui_shown()) { paint_ui_draw(&heroes[local]); ui_flush(); }
             else if(quest_game_shown()) { quest_game_draw(); ui_flush(); }
             else panel_draw(heroes,NET_MAX_PLAYERS,local,camera.yaw);
+            vblank_release();
             sky_update();
             banner_place(heroes[local].x,heroes[local].z);
             read_sign(&heroes[local]);
         }
-        else { draw_menu(&input); banner_hide(); }
+        else { vblank_hold(); draw_menu(&input); vblank_release(); banner_hide(); }
         banner_update();
         if(playing)
         {

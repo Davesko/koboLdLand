@@ -15,6 +15,7 @@
 void nameplate_add(const char *name, const char *job, int32_t x, int32_t y, int32_t z,
                    rgb name_tint, rgb job_tint, int icon, bool close);
 void nameplate_draw(int frame, bool show); // show nélkül csak eldobja, ami összegyűlt
-void nameplate_upload(void); // Közvetlenül a VBlank után, a gfx_paint_upload mellett
+void nameplate_init(void);   // A játék indulásakor: a textúrák helye
+void nameplate_upload(void); // Megszakításból, a gfx_paint_upload mellett
 
 #endif

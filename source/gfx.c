@@ -13,7 +13,7 @@ static int texture;
 static int paint_textures[GFX_PAINTERS];
 static uint8_t canvas[GFX_PAINTERS][128 * 64 / 2] ALIGN(4);
 static uint32_t painted[GFX_PAINTERS]; // Melyik oldalakon van festék
-static uint8_t stale;                  // Kinek a textúráját kell kiküldeni
+static volatile uint8_t stale;                // Kinek a textúráját kell kiküldeni
 static int painter = -1;
 static int light_r = 31, light_g = 31, light_b = 31;
 static bool glowing;
@@ -181,6 +181,27 @@ static int fullness;
 static bool staged;
 int gfx_fullness(void) { return fullness; }
 
+// A tájon túl a szereplőknek, a víznek és a feliratoknak is kell hely, különben ők tűnnének el.
+#define ROOM_MOST  1750
+#define ROOM_LEAST 900
+static int room = ROOM_MOST, world_count;
+static bool torn;
+int gfx_room(void) { return room; }
+void gfx_world_done(void) { world_count = gfx_count; }
+bool gfx_torn(void) { return torn; }
+
+static void measure_room(void)
+{
+    int next = ROOM_MOST, others = gfx_count - world_count;
+    if (fullness >= 99) // Túlcsordult: a valódi szám már nem látszik
+        next = room - 60;
+    else if (fullness > 50)
+        next = gfx_count * 95 / fullness - others;
+    if (next > room + 10) // Lassan enged vissza, hogy ne villogjon
+        next = room + 10;
+    room = next < ROOM_LEAST ? ROOM_LEAST : next > ROOM_MOST ? ROOM_MOST : next;
+}
+
 void gfx_end_frame(void)
 {
     // 6144 csúcs és 2048 lap fér el. Ami azon túl jön, az nyomtalanul eltűnik.
@@ -192,6 +213,16 @@ void gfx_end_frame(void)
     corners = corners * 100 / 6144;
     sides = sides * 100 / 2048;
     fullness = corners > sides ? corners : sides;
+    if (staged)
+        room = ROOM_MOST;
+    else
+        measure_room();
+#ifdef ARM9
+    // A chip soronként rajzol. Ha egy sorban túl sok a lap, az igazi gépen csíkot hagy.
+    torn = GFX_CONTROL & GL_COLOR_UNDERFLOW;
+    if (torn)
+        GFX_CONTROL |= GL_COLOR_UNDERFLOW; // Az egyes írása törli
+#endif
     // A síkban minden egyforma messze van: ott a z dönt.
     glFlush(staged ? GL_ZBUFFERING : GL_WBUFFERING);
     staged = false;
@@ -395,11 +426,33 @@ void gfx_paint_set(int who, int place, const uint8_t *art)
             if (memcmp(to, from, PAINT_ROW))
             {
                 memcpy(to, from, PAINT_ROW);
+                __asm__ volatile("" ::: "memory"); // Előbb a kép, aztán a jelzés
                 stale |= 1 << who;
             }
         }
         painted[who] = any ? painted[who] | 1u << tile : painted[who] & ~(1u << tile);
     }
+}
+
+void gfx_texture_send(int name, int w, int h, const void *pixels)
+{
+#ifdef ARM9
+    // Sem DMA, sem rajzparancs: a fő szál közben épp rajzolhat.
+    vu32 *to = glGetTexturePointer(name);
+    if (!to || (u32)to < (u32)VRAM_A || (u32)to >= (u32)VRAM_B)
+        return;
+    const u32 *from = pixels;
+    vramSetBankA(VRAM_A_LCD);
+    for (int i = w * h / 8; i > 0; i -= 4, to += 4, from += 4)
+    {
+        u32 a = from[0], b = from[1], c = from[2], d = from[3];
+        to[0] = a; to[1] = b; to[2] = c; to[3] = d;
+    }
+    vramSetBankA(VRAM_A_TEXTURE);
+#else
+    glBindTexture(0, name);
+    glTexImageNtr2D(GL_RGB16, w, h, TEXGEN_TEXCOORD | GL_TEXTURE_COLOR0_TRANSPARENT, pixels, NULL);
+#endif
 }
 
 void gfx_paint_upload(void)
@@ -409,8 +462,7 @@ void gfx_paint_upload(void)
         if (stale >> i & 1)
         {
             stale &= ~(1 << i);
-            glBindTexture(0, paint_textures[i]);
-            glTexImageNtr2D(GL_RGB16, 128, 64, TEXGEN_TEXCOORD | GL_TEXTURE_COLOR0_TRANSPARENT, canvas[i], NULL);
+            gfx_texture_send(paint_textures[i], 128, 64, canvas[i]);
             return;
         }
 }

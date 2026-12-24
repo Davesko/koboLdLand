@@ -794,7 +794,14 @@ játékosok tömbje.
   adagot készít el. Új, nagy számolást is így érdemes bekötni.
 - **Társak mozgása:** a helyzetek ritkábban érkeznek, mint a kép, ezért a `glide`
   egyenletesen viszi őket két helyzet között. A csomagok nem változtak.
-- **Mérés konzolon:** L + R + START. A „Kép” 100% fölött csúszik ki az időből.
+- **Képváltás szünete:** textúrát és az alsó térkép állását csak a `source/vblank.c`
+  megszakítása küldi ki. A fő ciklus egy késő kép után a képernyő közepén folytatja, ott
+  írva a textúrát a 3D kép igazi gépen szemetet villantana. A megszakításban nincs DMA és
+  rajzparancs. Új textúrát menet közben a `gfx_texture_send` írjon.
+- **Hely a szereplőknek:** a táj legfeljebb a `gfx_room` szerinti lapig tölti a képet, a
+  többi a szereplőké, a vízé és a feliratoké, hogy zsúfolt helyen se tűnjenek el.
+- **Mérés konzolon:** L + R + START. A „Kép” 100% fölött csúszik ki az időből. A „csík”
+  azt számolja, hány képnél nem győzte a 3D chip a sorokat az utolsó másodpercben.
 - **Kapcsolat:** DSWifi helyi többjátékos mód. A könyvtár a DSi új
   wifi-chipjével ezt nem tudja, de a forrása szerint DSi módban futó
   programból is átkapcsol a DS-kompatibilis rádióra (`WIFI_LOCAL_ONLY`).
