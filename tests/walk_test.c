@@ -1,6 +1,7 @@
 // Minden küldetéshelyre, táborhoz, lelőhelyre, pihenőhöz és kapuhoz el lehet-e jutni gyalog.
 
 #include <stdio.h>
+#include <string.h>
 
 #include "baked.h"
 #include "journal.h"
@@ -24,7 +25,12 @@ int main(void)
     regions_init();
     world_init();
     nodes_init();
-    walk_init();
+    static Pit pits[PIT_MAX];
+    memcpy(pits, baked()->pits, sizeof(pits));
+    int traps = walk_init(pits);
+    if (traps)
+        printf("%d gödörből nincs kiút: make bake\n", traps);
+    failures += traps;
     for (int i = 0; i < quest_count; i++)
     {
         const Quest *q = quest_at(i);

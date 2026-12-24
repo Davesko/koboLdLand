@@ -747,7 +747,7 @@ static int by_camp(const void *a, const void *b)
 int main(int argc, char **argv)
 {
     world_init();
-    walk_init();
+    int pits = walk_init(out.pits);
     nodes_init();
     find_rests();
     find_camps();
@@ -782,6 +782,6 @@ int main(int argc, char **argv)
     fwrite(routes, sizeof(GangRoute), route_total, f);
     fwrite(route_points, sizeof(GangPoint), point_total, f);
     fclose(f);
-    printf("%d lelőhely, %d tábor, %d pihenőhely, %d útpont\n", node_total, camp_total, rest_total, point_total);
+    printf("%d lelőhely, %d tábor, %d pihenőhely, %d útpont, %d gödör\n", node_total, camp_total, rest_total, point_total, pits);
     return 0;
 }

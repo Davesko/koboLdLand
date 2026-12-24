@@ -5,9 +5,13 @@
 
 #include <stdbool.h>
 
+#include "baked.h"
+
 // A főváros teréről indulva bejárja az egész világot, a játék ütközésével és lejtőivel.
 // A world_init után kell. Pár másodperc.
-void walk_init(void);
+// Ha marad gödör, ahonnan nincs kiút, a pits végéhez írja, és újra bejárja a világot,
+// amíg van ilyen. Visszaadja, hányat talált. pits: PIT_MAX elem, a végén üresek.
+int walk_init(Pit *pits);
 bool walk_reach(int x, int z); // Mezőben: oda is és onnan vissza is van út, repülés nélkül
 
 #endif

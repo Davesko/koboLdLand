@@ -1,5 +1,6 @@
 // A meredek hegyoldal: felfelé nem enged, és visszacsúszik róla a kobold. Az utak és
 // az ösvények lankásak, azokon vezet fel az út. Ugrással sem lehet kijátszani.
+// Csak abból a gödörből enged ki, amelyikből nincs más út (baked_pit).
 
 #ifndef SLOPE_H
 #define SLOPE_H

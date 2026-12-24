@@ -14,7 +14,7 @@
 #include "world.h"
 
 // Fél mezős rács. OPEN: elfér rajta a kobold. STEEP_AT: innen csak lefelé visz út.
-enum { OPEN = 1, STEEP_AT = 2, THERE = 4, BACK = 8 };
+enum { OPEN = 1, STEEP_AT = 2, THERE = 4, BACK = 8, IN_PIT = 16, SEEN = 32 };
 enum { WINDOW = 64, WORKERS = 6, HOP = FX(0.7), STEP_UP = FX(0.3), HOP_FAR = 4 };
 
 static int width, depth;
@@ -46,6 +46,8 @@ static void survey(int from_x, int from_z)
             Area a = area_at(x, z);
             if (!indoor(z) && (x <= a.x || z <= a.z || x >= a.x + a.w - 1 || z >= a.z + a.h - 1))
                 continue;
+            if (world_prop(x, z) == PROP_CAVE_WALL) // A vastag fal belsejében a kitolás tévedhet
+                continue;
             bool flat = indoor(z) || shore(x, z);
             for (int k = 0; k < 4; k++)
             {
@@ -53,7 +55,7 @@ static void survey(int from_x, int from_z)
                 size_t i = index_of(x * 2 + (k & 1), z * 2 + (k >> 1));
                 height[i] = world_height(wx, wz);
                 room[i] = a.x / 8 + a.z / 8 * 37;
-                flags[i] = (world_free(wx, wz, FX(0.22)) ? OPEN : 0) | (!flat && world_downhill(wx, wz, &dx, &dz) > STEEP ? STEEP_AT : 0);
+                flags[i] = (world_free(wx, wz, FX(0.25)) ? OPEN : 0) | (!flat && world_downhill(wx, wz, &dx, &dz) > STEEP ? STEEP_AT : 0);
             }
         }
 }
@@ -62,6 +64,8 @@ static bool step(size_t from, size_t to)
 {
     if (!(flags[from] & OPEN) || !(flags[to] & OPEN) || room[from] != room[to])
         return false;
+    if (flags[from] & IN_PIT)
+        return true;
     if (flags[from] & STEEP_AT)
         return height[to] <= height[from];
     return !(flags[to] & STEEP_AT) || height[to] <= height[from] + STEP_UP;
@@ -143,7 +147,60 @@ static void *shared(size_t size)
     exit(1);
 }
 
-void walk_init(void)
+static void dig(const Pit *p)
+{
+    for (int z = p->z * 2; z < (p->z + p->h) * 2; z++)
+        for (int x = p->x * 2; x < (p->x + p->w) * 2; x++)
+            flags[index_of(x, z)] |= IN_PIT;
+}
+
+// Összefüggő foltok, ahova be lehet jutni, de ki nem. Pár pontnyi repedés nem számít:
+// a kobold teste át sem fér oda.
+static int find_pits(Pit *pits, int total)
+{
+    enum { CRACK = 4 };
+    int from = total;
+    for (size_t i = 0; i < (size_t)width * depth; i++)
+    {
+        if ((flags[i] & (THERE | BACK | SEEN)) != THERE)
+            continue;
+        size_t head = 0, tail = 0;
+        int low_x = width, low_z = depth, high_x = 0, high_z = 0;
+        queue[tail++] = i;
+        flags[i] |= SEEN;
+        while (head < tail)
+        {
+            int x = queue[head] % width, z = queue[head] / width;
+            head++;
+            low_x = x < low_x ? x : low_x;
+            low_z = z < low_z ? z : low_z;
+            high_x = x > high_x ? x : high_x;
+            high_z = z > high_z ? z : high_z;
+            for (int k = 0; k < 9; k++)
+            {
+                int a = x + k % 3 - 1, b = z + k / 3 - 1;
+                if (a < 0 || b < 0 || a >= width || b >= depth || (flags[index_of(a, b)] & (THERE | BACK | SEEN)) != THERE)
+                    continue;
+                flags[index_of(a, b)] |= SEEN;
+                queue[tail++] = index_of(a, b);
+            }
+        }
+        if (tail < CRACK)
+            continue;
+        Pit p = { low_x / 2, low_z / 2, high_x / 2 - low_x / 2 + 1, high_z / 2 - low_z / 2 + 1 };
+        if (total == PIT_MAX || high_x / 2 - low_x / 2 >= 255 || high_z / 2 - low_z / 2 >= 255)
+        {
+            fprintf(stderr, "Nem fér el a gödör: %d %d, %d. darab\n", p.x, p.z, total);
+            exit(1);
+        }
+        pits[total++] = p;
+    }
+    for (int i = from; i < total; i++)
+        dig(&pits[i]);
+    return total - from;
+}
+
+int walk_init(Pit *pits)
 {
     width = world_width() * 2;
     depth = world_depth() * 2;
@@ -174,8 +231,18 @@ void walk_init(void)
     int32_t x, z;
     world_start(&x, &z);
     size_t start = beside(x >> 12, z >> 12, OPEN, 3);
-    flood(start, THERE);
-    flood(start, BACK);
+    int total = 0, found = 0;
+    for (; total < PIT_MAX && pits[total].w; total++)
+        dig(&pits[total]);
+    for (int fresh = 1; fresh; found += fresh)
+    {
+        for (size_t i = 0; i < count; i++)
+            flags[i] &= ~(THERE | BACK | SEEN);
+        flood(start, THERE);
+        flood(start, BACK);
+        fresh = find_pits(pits, total + found);
+    }
+    return found;
 }
 
 bool walk_reach(int x, int z)

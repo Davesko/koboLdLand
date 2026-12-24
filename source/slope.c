@@ -1,5 +1,6 @@
 #include "slope.h"
 
+#include "baked.h"
 #include "fx.h"
 #include "regions.h"
 #include "world.h"
@@ -41,6 +42,15 @@ bool slope_hold(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t 
         return false; // Magasan repül, vagy lebegő udvaron áll
     int32_t slope = world_downhill(from_x, from_z, &down_x, &down_z);
     bool steep = slope > STEEP && !shore(from_x, from_z);
+    if (baked_pit(from_x >> 12, from_z >> 12)) // Innen nincs más kiút: lassan, de felmászik
+    {
+        int32_t to_x = *x, to_z = *z;
+        if (steep)
+            flatten(x, z, from_x, from_z, down_x, down_z);
+        *x = (*x + to_x) / 2;
+        *z = (*z + to_z) / 2;
+        return false;
+    }
     if (steep)
         flatten(x, z, from_x, from_z, down_x, down_z);
     else

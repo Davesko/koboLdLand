@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 
+#include "baked.h"
 #include "land.h"
 #include "regions.h"
 #include "slope.h"
@@ -21,6 +22,7 @@ static int32_t run(int32_t *x, int32_t *z, int32_t dx, int32_t dz, int frames, b
         *x += fx_mul(dx, RUN);
         *z += fx_mul(dz, RUN);
         slope_hold(x, z, from_x, from_z, y);
+        world_push_out(x, z, FX(0.25));
         int32_t floor = world_height(*x, *z);
         if (y <= floor + FX(0.2) && jump)
             vy = 430;
@@ -33,6 +35,38 @@ static int32_t run(int32_t *x, int32_t *z, int32_t dx, int32_t dz, int frames, b
         }
     }
     return world_height(*x, *z) - start;
+}
+
+// A gödör legmélyebb szabad pontjáról indul, és valamelyik irányba ki kell jutnia.
+static bool climbs_out(const Pit *p)
+{
+    int32_t best = INT32_MAX, low_x = 0, low_z = 0;
+    while (world_stream((p->x + p->w / 2) * FX_ONE, (p->z + p->h / 2) * FX_ONE, WORLD_ALL)) { }
+    for (int cz = p->z; cz < p->z + p->h; cz++)
+        for (int cx = p->x; cx < p->x + p->w; cx++)
+        {
+            int32_t x = cx * FX_ONE + FX_ONE / 2, z = cz * FX_ONE + FX_ONE / 2, h = world_height(x, z);
+            if (h >= best || !world_chunk(cx >> 3, cz >> 3) || !world_free(x, z, FX(0.25)))
+                continue;
+            best = h;
+            low_x = x;
+            low_z = z;
+        }
+    for (int way = 0; way < 16 && best < INT32_MAX; way++)
+    {
+        int32_t x = low_x, z = low_z;
+        while (world_stream(x, z, WORLD_ALL)) { }
+        for (int leg = 0; leg < 12; leg++)
+        {
+            // 16 irány körben, és kicsit kígyózik: a fát kikerüli.
+            static const int16_t wave[16] = { 0, 1567, 2896, 3784, 4096, 3784, 2896, 1567, 0, -1567, -2896, -3784, -4096, -3784, -2896, -1567 };
+            int turn = way + leg % 3 - 1;
+            run(&x, &z, wave[turn & 15], wave[(turn + 4) & 15], 60, false);
+            if (!baked_pit(x >> 12, z >> 12))
+                return true;
+        }
+    }
+    return best == INT32_MAX;
 }
 
 int main(void)
@@ -76,5 +110,14 @@ int main(void)
     }
     printf("Út: %d, elakadt: %d\n", walked, stuck);
     assert(walked > 3 && !stuck);
+    int pits = 0, closed = 0;
+    for (const Pit *p = baked()->pits; pits < PIT_MAX && p->w; p++, pits++)
+        if (!climbs_out(p))
+        {
+            printf("Nem lehet kimászni: %d %d (%d x %d)\n", p->x, p->z, p->w, p->h);
+            closed++;
+        }
+    printf("Gödör: %d, zárva: %d\n", pits, closed);
+    assert(pits && !closed);
     puts("A meredek hegyoldalak próbája sikerült.");
 }

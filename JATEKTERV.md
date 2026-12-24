@@ -675,7 +675,8 @@ köszönt. A messzi hegyek párás sziluettként látszanak, vidékenként más 
 **Utak [ELDÖNTVE]:** széles, lámpás főutak kötik össze a településeket, a
 kereszteződésekben nyíl mutatja a két legközelebbit. Keskeny ösvények visznek a romokhoz, a
 természeti csodákhoz és a mobtanyákhoz (`content/sites.def`). **Meredek hegyoldalra nem
-lehet felfutni** (`source/slope.c`): visszacsúszol, az ugrás sem segít, az út felvisz.
+lehet felfutni** (`source/slope.c`): visszacsúszol, az ugrás sem segít, az út felvisz. Kivétel a
+gödör, ahonnan máshol nincs kiút: abból lassan ki lehet kapaszkodni. Ezeket a `make bake` keresi meg.
 
 **Fogadók és repülőjárat [ELDÖNTVE]:** az utak mentén 56 fogadó áll, tűzzel, itallal és a
 vidék szintjéhez illő bolttal. Minden településen reptetőmester vár: garasért elvisz egy
