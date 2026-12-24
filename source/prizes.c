@@ -1,6 +1,8 @@
 #include "prizes.h"
 
+#include "hall.h"
 #include "net_party.h"
+#include "regions.h"
 
 int prize_xp(const Quest *q)
 {
@@ -42,9 +44,23 @@ bool prize_item(const Quest *q, int class_id, int k, Item *out)
     return true;
 }
 
+// Nagy bónusz, de az alacsony szintű dungeon magas szinten keveset ér.
+int prize_hall_xp(int hall, int level)
+{
+    int top = hall_level(hall) + 6;
+    level = level < LEVEL_MAX ? level : LEVEL_MAX - 1;
+    return (int)xp_to_next(level < top ? level : top) * 45 / 100;
+}
+
 void prize_pay(NetParty *p, int i, int arg, int arg2)
 {
     NetReward *r = &p->view.rewards[i];
+    if (arg2 & PRIZE_HALL)
+    {
+        if (arg < HALL_COUNT)
+            party_gain(p, i, prize_hall_xp(arg, r->progress.level), 60 + 12 * hall_level(arg));
+        return;
+    }
     const Quest *q = quest_def(arg | (arg2 & 1) << 8);
     if (!q)
         return;

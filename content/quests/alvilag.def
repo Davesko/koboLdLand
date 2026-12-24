@@ -1,0 +1,162 @@
+// Alvilág: a mély filozofálás. Lent minden kérdés visszhangzik, és a visszhang okosabb.
+
+// --- A denevérbölcsek ---
+QUEST(169, 17, "Fejjel Lefelé Frigyes", "Fejjel Lefelé Frigyes", 0, "Miért vagyunk lent?", "A bölcs denevér csak kérdésre felel.",
+      "Csendesíts el hat Csaholó denevért!", COINS, KILL(BAT, 6, 395, 392))
+SAY("Fejjel Lefelé Frigyes", "Üdv, fordított ember. Mondd, te állsz fejjel lefelé, vagy a világ?")
+SAY("Te", "Te lógsz egy lámpáról.")
+SAY("Fejjel Lefelé Frigyes", "Ez EGY nézőpont. De nem tudok gondolkodni, mert a fiatalok csaholnak. Némítsd el őket!")
+DONE()
+SAY("Fejjel Lefelé Frigyes", "Csend. Végre végiggondolhatom. Hm. Aha. Igen.")
+SAY("Te", "Na?")
+SAY("Fejjel Lefelé Frigyes", "Elfelejtettem a kérdést. De a válasz gyönyörű volt.")
+
+QUEST(170, 18, "Fejjel Lefelé Frigyes", "Fejjel Lefelé Frigyes", 169, "Kihullott gondolatok", "Aki fejjel lefelé lóg, abból kiesik.",
+      "Szedj össze öt elejtett gondolatot!", DRINKS, PICK(ROUND, 5, "Elejtett gondolat", 400, 405))
+SAY("Fejjel Lefelé Frigyes", "A fejjel lefelé élet hátránya: ami az eszembe jut, az ki is esik rajta.")
+SAY("Te", "A gondolataid a földön hevernek?")
+SAY("Fejjel Lefelé Frigyes", "Kerekek, meleg a tapintásuk. Ne lépj rájuk, mert akkor te gondolod őket tovább!")
+DONE()
+SAY("Te", "Az egyikre ráléptem. Azóta nem tudom, hogy az eső felfelé vágyik-e.")
+SAY("Fejjel Lefelé Frigyes", "Az a legjobb darabom volt! Tartsd meg. Úgysem alszol többet nélküle.")
+
+QUEST(171, 20, "Fejjel Lefelé Frigyes", "Barlangi Benedek", 170, "A nagy vita", "Benedek szerint a fal az igazság.",
+      "Vidd el a tételt Barlangi Benedeknek!", COINS, TALK("Filozófiai tétel"))
+SAY("Fejjel Lefelé Frigyes", "Van egy vitapartnerem, Benedek. Tizenegy éve bámul egy falat. Vidd el neki a tételemet!")
+SAY("Te", "Mi a tétel?")
+SAY("Fejjel Lefelé Frigyes", "'A segged mögött is van világ.' Finomabban nem lehet mondani.")
+DONE()
+SAY("Barlangi Benedek", "Hátraforduljak? Tizenegy év után? És ha ott is fal van?")
+SAY("Te", "Ott egy kocsma van.")
+SAY("Barlangi Benedek", "Szent ég. Tizenegy évig háttal ültem egy KOCSMÁNAK?")
+
+QUEST(172, 22, "Barlangi Benedek", "Barlangi Benedek", 171, "Árnyékbáb", "Benedek régi barátai árnyékból vannak.",
+      "Hangold be a barlang visszhangját!", COINS, PLAY(TUNE, 391, 412))
+SAY("Barlangi Benedek", "Bámultam a falat, és árnyékok beszéltek hozzám. Most itt a kocsma, és elhallgattak.")
+SAY("Te", "Hiányoznak?")
+SAY("Barlangi Benedek", "Az egyikkel lakást is néztünk. Hangold be a visszhangot, hadd búcsúzzak el tőlük!")
+DONE()
+SAY("Barlangi Benedek", "Elbúcsúztunk. Azt mondták, ők is unták már. Hogy ÉN voltam az ő faluk.")
+SAY("Te", "Ez mély.")
+SAY("Barlangi Benedek", "Ne mondd. Inkább kérj egy sört, mert most mindjárt sírok.")
+
+QUEST(173, 24, "Barlangi Benedek", "Fejjel Lefelé Frigyes", 172, "A végső kérdés", "Két bölcs, egy kérdés, sok denevér.",
+      "Védd meg a vitát kilenc denevértől!", CHOICE, DEFEND(BAT, 9, 404, 409))
+SAY("Barlangi Benedek", "Ma este végre leülünk Frigyessel. Vagyis én leülök, ő lelóg. Eldöntjük a végső kérdést.")
+SAY("Te", "Mi az élet értelme?")
+SAY("Barlangi Benedek", "Mi? Nem! Hogy ki fizeti a kört! Jönnek a fiatal denevérek zavarogni. Tartsd fel őket!")
+DONE()
+SAY("Fejjel Lefelé Frigyes", "Hat óra vita után megegyeztünk. A kört az fizeti, aki felteszi a kérdést.")
+SAY("Te", "És mi az élet értelme?")
+SAY("Fejjel Lefelé Frigyes", "Ez kérdés volt. Négy sötét lesz, és egy szelet leves.")
+
+// --- Az elveszett gondolatok hivatala ---
+QUEST(174, 19, "Irattári Irma", "Irattári Irma", 0, "Talált gondolatok", "Irma leltározza, amit odafent elfelejtettek.",
+      "Verj ki öt elakadt gondolatot a múmiákból!", COINS, DROP(MUMMY, 5, "Elakadt gondolat", 414, 364))
+SAY("Irattári Irma", "Elveszett gondolatok hivatala, jó napot. Mit felejtett el, mikor, és miért nem bánja?")
+SAY("Te", "Nem emlékszem.")
+SAY("Irattári Irma", "Klasszikus. A múmiák bebugyolálnak pár gondolatot, és nem adják le. Hozza be nekem!")
+DONE()
+SAY("Irattári Irma", "'Be van kapcsolva a tűzhely?' Ez a leggyakoribb. Ebből negyvenezer darabunk van.")
+SAY("Te", "És bekapcsolva maradt?")
+SAY("Irattári Irma", "Kérdezze meg Hamuföldet.")
+
+QUEST(175, 21, "Irattári Irma", "Irattári Irma", 174, "Harapós akták", "A ládák megették a bizalmas ügyeket.",
+      "Nyiss fel hat Harapós ládát!", DRINKS, KILL(MIMIC, 6, 396, 355))
+SAY("Irattári Irma", "A régi aktákat ládában tartjuk. A ládák éhesek lettek. Megették a CS betűt.")
+SAY("Te", "Az egész CS betűt?")
+SAY("Irattári Irma", "Azóta nem tudjuk leírni, hogy ...csoki. Látja? Kimondani is nehéz. Hozza vissza!")
+DONE()
+SAY("Irattári Irma", "Csoki! Csizma! Csendőr! Csókolom! Ó, de hiányzott!")
+SAY("Te", "Szívesen. Csüccs.")
+SAY("Irattári Irma", "Ne visszaéljen vele!")
+
+QUEST(176, 23, "Irattári Irma", "Irattári Irma", 175, "A saját gondolatod", "Irma talált valamit, ami a tiéd.",
+      "Rakd össze az elfelejtett gondolatot!", COINS, PLAY(PUZZLE, 406, 419))
+SAY("Irattári Irma", "Van itt egy darabokra tört gondolat. Az Ön nevére szól. Hat éve hever itt.")
+SAY("Te", "Mi az?")
+SAY("Irattári Irma", "Bizalmas. Csak Ön rakhatja össze. Ha sír közben, ott a zsebkendő, az is talált tárgy.")
+DONE()
+SAY("Irattári Irma", "Nos? Mi volt az?")
+SAY("Te", "'Kéne venni kenyeret.'")
+SAY("Irattári Irma", "Hat éve éhes, és nem tudta, miért. Ilyenkor érzem, hogy van értelme a munkámnak.")
+
+QUEST(177, 26, "Irattári Irma", "Irattári Irma", 176, "A közös gondolat", "Valamit mindenki egyszerre felejtett el.",
+      "Hívd ki a Nagy Feledést a hídnál!", CHOICE, SUMMON(MUMMY, 414, 409))
+SAY("Irattári Irma", "Van egy akta, amit az egész világ egyszerre felejtett el. Kimászott a fiókból.")
+SAY("Te", "Mi van benne?")
+SAY("Irattári Irma", "Ha tudnánk! Most odakint jár, és mindenkiből kiszedi, hova indult. Hova is küldtem Önt?")
+DONE()
+SAY("Te", "Legyőztem. Elolvastam a végét. Egyetlen mondat volt: 'Ma mindenki szabadnapos.'")
+SAY("Irattári Irma", "Ez mikori?")
+SAY("Te", "Háromszáz éves.")
+SAY("Irattári Irma", "Tegye vissza. Senkinek egy szót se.")
+
+// --- Különállók ---
+QUEST(178, 17, "Nyirkos Nándor", "Nyirkos Nándor", 0, "Nap a sötétben", "Nándor nem tudja, mikor van zárás.",
+      "Ütögesd meg a cseppkőóra ütemét!", DRINKS, PLAY(DRUM, 400, 410))
+SAY("Nyirkos Nándor", "Nincs nappal. Nincs este. Van egy vendégem, aki 'csak egyre' jött be. Nyolc éve.")
+SAY("Te", "Óra nincs?")
+SAY("Nyirkos Nándor", "Cseppkőóra van, de kiesett az ütemből. Verd vissza neki! Akkor talán bezárhatok.")
+DONE()
+SAY("Nyirkos Nándor", "Csepp. Csepp. Csepp. Megvan! Záróra! ZÁRÓRA! ...Senki nem mozdul.")
+SAY("Te", "Talán elfelejtették, hol laknak.")
+SAY("Nyirkos Nándor", "Az egyik azt mondja, itt. Végül is igaza van.")
+
+QUEST(179, 20, "Csepp Csongor", "Csepp Csongor", 0, "Rágcsált acél", "A patkányok Csongor kardjain élnek.",
+      "Irts ki hat Csatornapatkányt!", COINS, KILL(RAT, 6, 398, 352))
+SAY("Csepp Csongor", "Csepp. Reccs. Csepp. Reccs. A reccs az új. A patkányok megeszik a kardjaimat.")
+SAY("Te", "Megeszik az acélt?")
+SAY("Csepp Csongor", "Azt mondják, vashiányosak. Az egyiknek nálam van a receptje.")
+DONE()
+SAY("Csepp Csongor", "Csepp. Csepp. Csepp. Hallod? Ez a béke hangja. Meg a tető.")
+
+QUEST(180, 21, "Hívő Huba", "Hívő Huba", 0, "Tiszta kétely", "Huba már nem biztos a tisztaságban.",
+      "Súrold le Huba kételyeit a falról!", COINS, PLAY(SCRUB, 387, 418))
+SAY("Hívő Huba", "Egész életemben a tisztaságban hittem. Aztán leejtettem egy zsemlét, és FELVETTEM.")
+SAY("Te", "És megetted?")
+SAY("Hívő Huba", "Finom volt. Azóta írom a falra a kételyeimet. Mosd le, mielőtt a többiek elolvassák!")
+DONE()
+SAY("Hívő Huba", "Tiszta. És mégis üres. Mi van, ha a kosz is csak otthont keres?")
+SAY("Te", "Frigyessel kéne beszélned.")
+SAY("Hívő Huba", "Beszéltem. Azt mondta, forduljak meg. Azóta háttal alszom.")
+
+QUEST(181, 22, "Spóra Soma", "Spóra Soma", 0, "Nyugtalan gombák", "Soma gombái rosszat álmodnak. Hangosan.",
+      "Ringasd el hat Spóramanót!", COINS, KILL(SPORE, 6, 382, 363))
+SAY("Spóra Soma", "Álomgombát termesztek. Leülsz mellé, és azt álmodod, hogy ülsz egy gomba mellett.")
+SAY("Te", "Ennek mi értelme?")
+SAY("Spóra Soma", "Semmi, de drágán adom. Csak a manók rémálmot láttak, és most kergetőznek. Altasd el őket!")
+DONE()
+SAY("Spóra Soma", "Alszanak. Hallod, ahogy szuszognak? Az egyik a nevedet mondja. Barátkozz vele.")
+SAY("Te", "Inkább nem.")
+SAY("Spóra Soma", "Késő. Már te vagy a keresztapja.")
+
+QUEST(182, 24, "Spóra Soma", "Spóra Soma", 181, "Pókhálós elme", "A pókok hálójában fennakadnak az álmok.",
+      "Ölj meg hat pókot, aztán fejtsd ki az álmot!", DRINKS, SKIN(SPIDER, 6, PEEL, 389, 351))
+SAY("Spóra Soma", "Az álmok felszállnak, de a pókok elkapják őket. Bebugyolálják, és télire elteszik.")
+SAY("Te", "A pókok álmokat esznek?")
+SAY("Spóra Soma", "Vajas kenyérrel. Hozz vissza egyet, de óvatosan fejtsd ki, mert ha felriad, sikít!")
+DONE()
+SAY("Te", "Itt az álom. Egy nagy tóról szól, amiben sör van, és mindenki tud úszni.")
+SAY("Spóra Soma", "Az az enyém volt. Tizenkét éve várom, hogy folytatódjon. Hagyj magamra.")
+
+QUEST(183, 25, "Csepp Csongor", "Irattári Irma", 179, "Fel a fényre?", "Csongor hat éve nem mert kimenni.",
+      "Kísérd el Csongort a hídig és vissza!", COINS, ESCORT(BAT, 412, 409))
+SAY("Csepp Csongor", "Hat éve nem hagytam el a műhelyt. Félek, hogy odakint is csepeg. Vagy hogy nem.")
+SAY("Te", "Menjünk egy kört!")
+SAY("Csepp Csongor", "Csak a hídig! És ha sírok, az csepegés volt, érted? CSEPEGÉS.")
+DONE()
+SAY("Irattári Irma", "Szóval Csongor kiment a hídig? Ezt a félelmet ő adta le nálunk hat éve. Megőrzésre.")
+SAY("Te", "Mit csináljunk vele?")
+SAY("Irattári Irma", "Selejtezzük. Írja alá itt, meg itt. Ide pedig rajzoljon egy denevért.")
+
+QUEST(184, 27, "Fejjel Lefelé Frigyes", "Fejjel Lefelé Frigyes", 173, "Az ősdenevér", "A legelső denevér felébredt. Kérdez.",
+      "Felelj meg az ősdenevérnek!", CHOICE, SUMMON(BAT, 391, 420), GROUP)
+SAY("Fejjel Lefelé Frigyes", "A legelső denevér még állva aludt. Most felébredt, és tudni akarja, ki fordította meg.")
+SAY("Te", "És ki volt az?")
+SAY("Fejjel Lefelé Frigyes", "Én. Viccből. Kétszáz éve. Vigyél magaddal valakit, aki jól fut!")
+DONE()
+SAY("Te", "Legyőztük. A végén megkérdezte, mi volt ebben a vicces.")
+SAY("Fejjel Lefelé Frigyes", "És mit feleltél?")
+SAY("Te", "Hogy a te arcod, amikor majd elmesélem.")
+SAY("Fejjel Lefelé Frigyes", "Hm. Az tényleg vicces. Most értem csak meg.")

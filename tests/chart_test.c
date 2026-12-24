@@ -453,7 +453,7 @@ static void test_bosses(void)
         for (int k = 0; k < town_count; k++) // Egymást sem takarják
             assert(k == i || abs(npcs[k].x - n->x) + abs(npcs[k].z - n->z) > 3);
     }
-    assert(bosses == FAMILIES && all == 5);
+    assert(bosses == FAMILIES && all == 9);
 }
 
 int main(void)

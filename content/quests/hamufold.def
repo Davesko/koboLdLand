@@ -1,0 +1,154 @@
+// Hamuföld: a túlpörgés. A füsttől itt mindenki feltaláló, és senki nem alszik.
+
+// --- Az örök kávé ---
+QUEST(145, 17, "Pörgő Pepita", "Pörgő Pepita", 0, "Az első csésze", "Pepita nem alszik. A gépe sem.",
+      "Fogj el hat Dühös bográcsot!", COINS, KILL(CAULDRON, 6, 134, 90))
+SAY("Pörgő Pepita", "Szia-szia-szia! Feltaláltam a kávét! Tudom, hogy már volt! De nem ILYEN!")
+SAY("Te", "Mikor aludtál utoljára?")
+SAY("Pörgő Pepita", "Mi az az utoljára? Kell hat bogrács! A főzőim megijedtek tőlem, és kivándoroltak!")
+DONE()
+SAY("Pörgő Pepita", "Csodás-csodás-csodás! Ez itt lyukas, ez itt ordít, ez meg úgy néz rám, mint az anyám!")
+SAY("Te", "Biztos, hogy ez jó ötlet?")
+SAY("Pörgő Pepita", "Dehogy! Ezért csinálom gyorsan!")
+
+QUEST(146, 18, "Pörgő Pepita", "Pörgő Pepita", 145, "Kávé, kockákban", "A korom a legjobb kávépótló. Majdnem.",
+      "Gyűjts öt adag kormot a Koromgombócoktól!", DRINKS, DROP(SOOT, 5, "Kormos őrlemény", 133, 28))
+SAY("Pörgő Pepita", "Elfogyott a kávészem! Van viszont korom! Fekete! Keserű! Ugyanaz!")
+SAY("Te", "Nem ugyanaz.")
+SAY("Pörgő Pepita", "Tegnap tizenhét ember megitta, és mind a tizenhét még mindig fut! Hozz öt adagot!")
+DONE()
+SAY("Te", "Itt van. Az egyik gombóc köszönt, mielőtt odaadta.")
+SAY("Pörgő Pepita", "Udvarias korom! Prémium! Dupla ár!")
+
+QUEST(147, 20, "Pörgő Pepita", "Üllő Bandi", 146, "Forró rendelés", "Ha kihűl, felrobban. Ha nem, akkor is.",
+      "Vidd a kávét Üllő Bandinak!", COINS, RUSH("Forrongó kávé", 9))
+SAY("Pörgő Pepita", "Kész! Vidd Bandinak a kovácshoz! De fuss, mert kilencven másodperc múlva önálló lesz!")
+SAY("Te", "Hogy érted, hogy önálló?")
+SAY("Pörgő Pepita", "Az előző adag munkát vállalt a kikötőben! FUSS!")
+DONE()
+SAY("Üllő Bandi", "Ez a kávé rám nézett. Kérte, hogy ne cukrozzam meg. Glu-glu. Hoppá.")
+SAY("Te", "Bandi? Remegsz. És lebegsz.")
+SAY("Üllő Bandi", "MEGPATKOLTAM NEGYVEN LOVAT! AMÍG BESZÉLTÉL! NINCS IS LOVAM!")
+
+QUEST(148, 21, "Üllő Bandi", "Pörgő Pepita", 147, "Állítsátok le!", "A kávégép önálló életet kezdett.",
+      "Kösd össze újra a gép csöveit!", COINS, PLAY(PIPES, 152, 49))
+SAY("Üllő Bandi", "Három napja nem pislogtam. Érzem a hajam növését. Pepita gépe meg magától főz!")
+SAY("Te", "Hogyan állítjuk le?")
+SAY("Üllő Bandi", "A csöveit kell átkötni. Én nem tudom, mert a kezem másodpercenként hetvenszer rezeg.")
+DONE()
+SAY("Pörgő Pepita", "Leállt?! De miért?! Már megtanult összeadni!")
+SAY("Te", "Mennyit?")
+SAY("Pörgő Pepita", "Mindent! Egyszerre! Ez volt vele a baj, azt hiszem!")
+
+QUEST(149, 23, "Pörgő Pepita", "Pörgő Pepita", 148, "Az utolsó csepp", "A maradék kávé megszökött, és feldühödött.",
+      "Hívd ki a Kávégólemet a főút végén!", CHOICE, SUMMON(CAULDRON, 147, 60))
+SAY("Pörgő Pepita", "Rossz hír! A maradék összeállt! Lába van! És véleménye!")
+SAY("Te", "Rólad?")
+SAY("Pörgő Pepita", "Azt mondja, sokat iszom belőle! Ez személyes! Öntsd ki, kérlek, mielőtt igaza lesz!")
+DONE()
+SAY("Pörgő Pepita", "Vége? Akkor... most leülök egy percre. Csak... egy...")
+SAY("Te", "Pepita?")
+SAY("Pörgő Pepita", "Hrrrrr. SZIA-SZIA-SZIA! Jól aludtam! Feltaláltam az ágyat!")
+
+// --- A repülő tűzhely ---
+QUEST(150, 18, "Csavar Csenge", "Csavar Csenge", 0, "Rúgó, csavar, remény", "Csenge repülni fog. A tűzhellyel.",
+      "Szedj össze öt láda alkatrészt!", COINS, PICK(CRATE, 5, "Alkatrész", 142, 49))
+SAY("Csavar Csenge", "Mi az a két dolog, ami mindig felfelé megy? A füst és az adó. Én a füstre szavazok.")
+SAY("Te", "Mit építesz?")
+SAY("Csavar Csenge", "Repülő tűzhelyet. Útközben is lehet rajta sütni. Hozd ide a szétrepült alkatrészeket!")
+DONE()
+SAY("Te", "Miért repültek szét?")
+SAY("Csavar Csenge", "Mert a próba sikerült! Darabonként már mind tud repülni. Most jön az, hogy együtt.")
+
+QUEST(151, 20, "Csavar Csenge", "Csavar Csenge", 150, "Huzat kell", "A leégett főnixek tolla visz a legjobban.",
+      "Szerezz öt tollat a Leégett főnixektől!", DRINKS, DROP(PHOENIX, 5, "Kormos toll", 130, 28))
+SAY("Csavar Csenge", "A főnix leég, aztán újrakezdi. Mint én a műhellyel. Kell a tolluk a szárnyra!")
+SAY("Te", "És nem fognak haragudni?")
+SAY("Csavar Csenge", "Rettenetesen fognak. De ha leégnek, reggelre elfelejtik. Irigylem őket.")
+DONE()
+SAY("Csavar Csenge", "Még meleg! Kiválóan. Ha felszállás közben kigyullad, az már félsiker.")
+
+QUEST(152, 22, "Csavar Csenge", "Csavar Csenge", 151, "Tesztpilóta", "Csenge nem fér fel. Te igen.",
+      "Tartsd egyensúlyban a tűzhelyet!", COINS, PLAY(BALANCE, 151, 39))
+SAY("Csavar Csenge", "Felszálláshoz egyensúly kell. Nekem csak egy lábam pontos, a másik kovácsolt.")
+SAY("Te", "Szóval én próbálom ki.")
+SAY("Csavar Csenge", "Csak három méter magasra megy! Eddig. A tojásokat ne ejtsd le, az az ebéd!")
+DONE()
+SAY("Csavar Csenge", "Láttad?! Repültél! Majdnem tizenegy másodpercet! És a rántotta is kész!")
+SAY("Te", "A nadrágom is.")
+
+QUEST(153, 25, "Csavar Csenge", "Csavar Csenge", 152, "Légiforgalom", "A keselyűk adót kérnek a levegő után.",
+      "Kergess el hét Adókeselyűt!", CHOICE, KILL(VULTURE, 7, 128, 25))
+SAY("Csavar Csenge", "Felszálltam! Két percig királynő voltam! Aztán jöttek a keselyűk egy nyomtatvánnyal.")
+SAY("Te", "Milyen nyomtatvánnyal?")
+SAY("Csavar Csenge", "Légtérhasználati díj! Tűzhely kategória! VAN ilyen kategóriájuk! Tüntesd el őket!")
+DONE()
+SAY("Csavar Csenge", "Szabad az ég! Indítok járatot. Első osztály: sütő. Másodosztály: a fiók.")
+SAY("Te", "Inkább gyalog megyek.")
+SAY("Csavar Csenge", "Mindenki ezt mondja. Aztán megérzi a rántottát.")
+
+// --- Különállók ---
+QUEST(154, 17, "Lángos Atya", "Lángos Atya", 0, "Tűzkeresztség", "Az Atya tésztája nem akar áldott lenni.",
+      "Hevítsd fel a lángost a rúnákkal!", DRINKS, PLAY(RUNE, 145, 53))
+SAY("Lángos Atya", "Fiam, a lángos szent. Lánggal kezdődik, és a gyomorban végződik, akárcsak az élet.")
+SAY("Te", "És mi a gond?")
+SAY("Lángos Atya", "A tészta kételkedik. Rajzold fel a rúnákat, hogy magához térjen! Fokhagyma van.")
+DONE()
+SAY("Lángos Atya", "Felfújódott! Csoda! Sajtos-tejfölös csoda!")
+SAY("Te", "Áldásod rá, Atya?")
+SAY("Lángos Atya", "Hármat kérek belőle, és egyet elvitelre.")
+
+QUEST(155, 19, "Vegyes Vilma", "Vegyes Vilma", 0, "Kecske a raktárban", "A kecskék megették a leltárt.",
+      "Kergess el hat Kőszáli kecskét!", COINS, KILL(GOAT, 6, 129, 27))
+SAY("Vegyes Vilma", "Volt egy leltárom. Négyszáz oldal. A kecskék megették. Most ők tudják, mim van.")
+SAY("Te", "Kérdezzük meg őket?")
+SAY("Vegyes Vilma", "Megkérdeztem. Az egyik azt mondta, 'mee'. Olyan tételem nincs! Kergesd el őket!")
+DONE()
+SAY("Vegyes Vilma", "Kösz. Új leltárt írok. Első tétel: kecske, nulla darab. Csodás érzés.")
+
+QUEST(156, 21, "Sztrájkoló Sanyi", "Sztrájkoló Sanyi", 0, "Tábla kell", "Sanyi elfelejtette, mi ellen tüntet.",
+      "Fesd meg Sanyi új tábláját!", COINS, PLAY(SIGN, 150, 47))
+SAY("Sztrájkoló Sanyi", "TIZENKÉT ÉVE SZTRÁJKOLUNK! És nem engedünk! Abból a... abból, ami miatt.")
+SAY("Te", "Mit írjak a táblára?")
+SAY("Sztrájkoló Sanyi", "Valami erőset! Valamit, amiért mindenki meghalna, vagy legalább felállna!")
+DONE()
+SAY("Sztrájkoló Sanyi", "'MÉG MINDIG ITT VAGYUNK.' Zseniális! Igaz! Nem lehet vitatkozni vele!")
+SAY("Te", "Szívesen.")
+SAY("Sztrájkoló Sanyi", "Mostantól ez a célunk is. Végre van célunk!")
+
+QUEST(157, 22, "Kormos Kata", "Kormos Kata", 0, "A macska dolga", "A Megégett Macska macskája lámpán ül.",
+      "Gyújtsd meg jó sorrendben a lámpákat!", DRINKS, PLAY(LAMP, 155, 41))
+SAY("Kormos Kata", "A macskám felmászott a lámpára. Megint. Azt hiszi, ő gyújtja meg.")
+SAY("Te", "Hogy szedjem le?")
+SAY("Kormos Kata", "Sehogy. Gyújtsd meg a lámpákat jó sorrendben, akkor büszkén lejön, és eszik.")
+DONE()
+SAY("Kormos Kata", "Lejött. Úgy vonul, mint egy főmérnök. Megint megégett a farka, de mosolyog.")
+
+QUEST(158, 24, "Tikkadt Tibor", "Tikkadt Tibor", 0, "A gőzbika", "Tibor gőzgépet épített. Állatból.",
+      "Szerezz szelepet a Salakszalamandrákból!", COINS, SKIN(SALAMANDER, 5, LOCK, 154, 128))
+SAY("Tikkadt Tibor", "Ne-ne-nézz rám így! A sz-szalamandra a legjobb kazán! Magától fűt, magától fújtat!")
+SAY("Te", "És mi kell belőle?")
+SAY("Tikkadt Tibor", "Csak a sz-szelepe! A torkában van. Úgy nyílik, mint egy z-zár. Én már nem merek.")
+DONE()
+SAY("Tikkadt Tibor", "Ez az! Beszerelem, és kész a gőz-hajtású... a... mit is építettem?")
+SAY("Te", "Két széket és egy kürtöt látok.")
+SAY("Tikkadt Tibor", "Akkor az! Gőzös szék! Ezt senki nem kérte, ettől ZSENIÁLIS!")
+
+QUEST(159, 26, "Tikkadt Tibor", "Tikkadt Tibor", 158, "A szék visszavág", "A gőzszék elment. Üléssel előre.",
+      "Védd meg a várost tíz Parázsebtől!", COINS, DEFEND(EMBER, 10, 146, 58))
+SAY("Tikkadt Tibor", "A szék e-elszökött! Fütyült egyet, és most m-minden parázseb utána jön! IDE!")
+SAY("Te", "Miért fütyült?")
+SAY("Tikkadt Tibor", "Ö-örömében! Boldog szék! Ezt nem terveztem! Állj ki az útra!")
+DONE()
+SAY("Tikkadt Tibor", "Megmentetted a várost! A sz-szék is visszajött. Három kisszékkel.")
+SAY("Te", "Hogy mi?")
+SAY("Tikkadt Tibor", "N-ne kérdezd. Én se merem.")
+
+QUEST(160, 27, "Sztrájkoló Sanyi", "Sztrájkoló Sanyi", 156, "Túlóra", "Egy Kohótitán nem hajlandó leállni.",
+      "Győzd meg a túlórázó Kohótitánt!", CHOICE, SUMMON(LAVA_GIANT, 134, 27), GROUP)
+SAY("Sztrájkoló Sanyi", "Van egy titán, aki túlórázik. INGYEN. Tönkreteszi az egész mozgalmat!")
+SAY("Te", "És beszéltél már vele?")
+SAY("Sztrájkoló Sanyi", "Azt mondta, szereti a munkáját. SZERETI! Vigyél magaddal pár elvtársat, ez beteg!")
+DONE()
+SAY("Te", "Leállt. Örökre.")
+SAY("Sztrájkoló Sanyi", "Hősi halott! Róla nevezzük el az ebédszünetet!")

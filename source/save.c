@@ -113,7 +113,7 @@ static void convert_story(SaveHero *h, int old_size)
     h->carry.grade = grade;
     h->tracked = 0;
     h->spare3 = 0;
-    memset(h->spare4, 0, sizeof(h->spare4));
+    memset(&h->daily, 0, sizeof(h->daily) + sizeof(h->spare5) + sizeof(h->spare4));
     if (h->style == LOOK_CHOSEN)
         h->style = LOOK_OLD; // Fajtát egyszer ingyen választhat
 }

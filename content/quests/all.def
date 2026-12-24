@@ -2,12 +2,13 @@
 //
 // QUEST(sorszám, ajánlott szint, megbízó, átvevő, előzmény vagy 0, cím, történet, cél, jutalom, feladat)
 //   Sorszám: vidékenként 24, a REGIO_ sorrendjében (1-24 Zöldhon, 25-48 Szarvasliget,
-//   49-72 Dérfalva). A mentés ezt jegyzi meg: kiosztott sorszám ne változzon.
+//   49-72 Dérfalva, 73- Éjerdő, 97- Aranyerdő, 121- Zsebváros, 145- Hamuföld,
+//   169- Alvilág, 193- Borostyánlépcső és Vihartű, 409- a dungeonök). A mentés ezt jegyzi meg: kiosztott sorszám ne változzon.
 //   Megbízó, átvevő: a lakó neve a source/town.c-ben.
 //   Jutalom: COINS garas, DRINKS garas és két ital, CHOICE három tárgyból egy.
 //   A történet és a cél egy-egy sor a képernyőn, kb. 40 betű.
 //   Feladat: VISIT, TRAIL, KILL, DROP, SKIN, PICK, PLAY, TALK, RUSH, ESCORT, DEFEND,
-//   SUMMON, EVENT, utána lehet GROUP. A paramétereik a journal.c elején vannak, a helyek
+//   SUMMON, EVENT, utána lehet GROUP és HALL(csarnok). A paramétereik a journal.c elején vannak, a helyek
 //   a tervrajz mezői.
 // Alatta a felvétel párbeszéde, a DONE() után a leadásé:
 // SAY(ki, mit)   Legfeljebb 90 karakter. A játékos neve "Te".
@@ -19,3 +20,10 @@
 #include "zoldhon.def"
 #include "szarvasliget.def"
 #include "derfalva.def"
+#include "ejerdo.def"
+#include "aranyerdo.def"
+#include "zsebvaros.def"
+#include "hamufold.def"
+#include "alvilag.def"
+#include "borostyan.def"
+#include "dungeonok.def"

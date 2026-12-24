@@ -132,7 +132,7 @@ static uint32_t plain_crc(uint32_t crc, const uint8_t *p, int size)
 
 static void test_old_version(void)
 {
-    enum { HEAD = 16, OLD = offsetof(SaveHero, spare4) - 8, CARRY = 40 }; // A Craft 8 bájttal lett nagyobb
+    enum { HEAD = 16, OLD = offsetof(SaveHero, daily) - 8, CARRY = 40 }; // A Craft 8 bájttal lett nagyobb
     static uint8_t file[HEAD + sizeof(SaveHero)];
     assert(save_open(folder));
     SaveHero h = kobold("Regi", CLASS_MAGE, 9);
@@ -192,7 +192,7 @@ static void test_before_regions(void)
         assert(f && fread(file, 1, HEAD + FULL, f) == HEAD + FULL);
         fclose(f);
         uint8_t *body = file + HEAD, *carry = body + offsetof(SaveHero, carry), *book = carry + offsetof(Carry, breed);
-        uint16_t size = offsetof(SaveHero, spare4), tag = kind ? 3 : 2;
+        uint16_t size = offsetof(SaveHero, daily), tag = kind ? 3 : 2;
         if (kind)
         {
             memmove(carry + CARRY, carry + sizeof(Carry), body + FULL - carry - sizeof(Carry));

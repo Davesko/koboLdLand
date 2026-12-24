@@ -179,7 +179,7 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
   a vadonban laknak.
 - A világtérképre bökve saját jelet teszel le, a jelre bökve leveszed. A pontsor a
   járható úton vezet oda, hidakon, réveken, barlangokon és portálokon át.
-- A Napló fülön három küldetésszál van. Nyiss meg egyet,
+- A Napló fülön legfeljebb 16 küldetés van. Nyiss meg egyet,
   jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
   a sárga pont nyugodt, a piros támadó ellenfél, a fehér gyűrű a befogott. A harc a napló és a táska böngészése alatt is folytatódik.
 - A táskában koppints a tárgyra az összehasonlításhoz. Újabb koppintás megszünteti

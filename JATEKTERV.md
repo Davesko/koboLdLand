@@ -560,8 +560,12 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 | 35-44 | Pöfetegdzsungel, Tengerfenék, Fagyperem | Közös gombatudat; éneklés; hallgatás |
 | 43-50 | Feketejég, Hamutál | Szellemek; teljes kiütés |
 
-- **Kész [KIPRÓBÁLÁS ALATT]:** a három kezdővidék, 56 küldetés. A többi vidék, a kasztok és
-  a mesterségek történetei, végül az 50. szint utáni tartalom külön lépésekben jön.
+- **Kész [KIPRÓBÁLÁS ALATT]:** kilenc vidék a 27. szintig (152 küldetés) és hat dungeon két-két
+  küldetése. A 26-50. szint vidékei, a kasztok és a mesterségek történetei, végül az 50.
+  szint utáni tartalom külön lépésekben jön.
+- **Dungeonküldetések:** a térkép a kapuhoz visz. Naponta az első győzelem minden dungeonben
+  nagy bónusz: a következő szint 45%-a és garas, a kapu ki is írja (`source/daily.c`). A nap
+  a gép órája szerint éjfélkor vált. A magas szintű karakter a gyenge dungeonben ehhez képest keveset kap.
 - **Napló:** egyszerre 16 küldetés, bármelyik eldobható. Az adók fölött `!`, a leadásnál `?`.
 - **Fajták:** ölés, szörnyből eső holmi, nyúzás, gyűjtögetés, nyomkövetés, beszélgetés, időre
   szállítás, kísérés, védekezés hullámok ellen, idézett ellenfél, világesemény, érintős játék.
@@ -569,8 +573,8 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 - **Csapat:** ami az egyiknek sikerül, a közeli társnak is, ha nála is fent van. A társ új
   küldetését egy bökéssel én is elvállalhatom.
 - **Régi mentés:** a szint és a holmi marad, a küldetések állása törlődik.
-- **Tapasztalat:** a `tests/journey_test.c` számolja, hogy a kezdővidékek elvisznek-e a
-  9. szintig. Aki egynél több szinttel le van maradva a társaitól, 25%-kal többet kap.
+- **Tapasztalat:** a `tests/journey_test.c` számolja, hogy a vidékek a szintsávjuk
+  végéig elvisznek-e. Aki egynél több szinttel le van maradva a társaitól, 25%-kal többet kap.
 
 **Érintős kisjátékok [KIPRÓBÁLÁS ALATT]** (`source/quest_game.c`) Egyes küldetések
 végén a legyőzött ellenfél teteménél vagy egy helyszínen az alsó képernyőn kell

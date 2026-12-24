@@ -1,0 +1,169 @@
+// Éjerdő: a paranoia. A füsttől itt mindenki fél, főleg egymástól.
+
+// --- Valaki figyel ---
+QUEST(73, 9, "Rezzenő Regő", "Rezzenő Regő", 0, "Valaki figyel", "Regőt nézik a virágok. Ő visszanéz.",
+      "Nyomj ki hat Pislogó szemet!", COINS, KILL(EYE, 6, 44, 189))
+SAY("Rezzenő Regő", "Ki küldött? Ne mondd meg! Ha megmondod, tudni fogom, és akkor nekem végem.")
+SAY("Te", "Senki. Csak erre jártam.")
+SAY("Rezzenő Regő", "Pont ezt mondaná, akit küldtek. Na mindegy. Látod ott azokat a szemeket?")
+SAY("Te", "A virágokat?")
+SAY("Rezzenő Regő", "Három hete nem merek vécére menni. Csukd be őket. Nem érdekel, hogyan.")
+DONE()
+SAY("Te", "Kész. Már csak én nézlek.")
+SAY("Rezzenő Regő", "Akkor most hátat fordítok. Nem! Nem fordítok! Majdnem bedőltem!")
+
+QUEST(74, 10, "Rezzenő Regő", "Rezzenő Regő", 73, "Ki nézi, aki néz?", "Regő jelentést ír magáról. Elveszett.",
+      "Szedj össze öt megfigyelési lapot!", DRINKS, PICK(PAPER, 5, "Megfigyelési lap", 57, 222))
+SAY("Rezzenő Regő", "Rájöttem! Ha én figyelem magam, akkor másnak már nem jut hely.")
+SAY("Te", "És mit láttál?")
+SAY("Rezzenő Regő", "Gyanús alak. Egész nap ugyanott jár, mint én. Mindent leírtam, de elvitte a szél.")
+DONE()
+SAY("Te", "Itt van. 'Kedd: az alany megint a tükröt nézte, és sírt.'")
+SAY("Rezzenő Regő", "Szegény. Nem is olyan rossz ember. Lehet, hogy félreismertem.")
+SAY("Te", "Regő, ez te vagy.")
+SAY("Rezzenő Regő", "Cssss! Meg ne hallja!")
+
+QUEST(75, 11, "Rezzenő Regő", "Kukucs Kálmán", 74, "Névtelen feljelentés", "Regő feljelentené a szomszédját. Aláírva.",
+      "Vidd a feljelentést Kukucs Kálmánnak!", COINS, TALK("Feljelentés"))
+SAY("Rezzenő Regő", "Van egy szomszédom, Kálmán. Mindenkit megfigyel. Ez beteges, nem?")
+SAY("Te", "Te is ezt csinálod.")
+SAY("Rezzenő Regő", "De én félek közben! Vidd el neki ezt a névtelen levelet. Alul ott a nevem.")
+DONE()
+SAY("Kukucs Kálmán", "Regőtől jössz. Láttam. Azt is, hogy kétszer megvakartad a segged a kútnál.")
+SAY("Te", "Itt egy feljelentés. Ellened.")
+SAY("Kukucs Kálmán", "Végre! Tizenkét éve várom, hogy valaki engem is észrevegyen!")
+
+QUEST(76, 12, "Kukucs Kálmán", "Kukucs Kálmán", 75, "Az arc az ablakban", "Kálmán ablakából éjjel egy arc néz be.",
+      "Rajzold le az arcot a főtéren!", DRINKS, PLAY(FACE, 51, 246))
+SAY("Kukucs Kálmán", "Éjjel benézett valaki az ablakomon. Szemtelenség! Az az ÉN dolgom!")
+SAY("Te", "Hogy nézett ki?")
+SAY("Kukucs Kálmán", "Borzasztóan. Három tanúm van, és mindhárom én vagyok. Rajzoltasd le a téren!")
+DONE()
+SAY("Kukucs Kálmán", "Ez az! Ezek a karikás szemek! Ez az ostoba száj! Várjunk csak.")
+SAY("Te", "Az ablakod belülről tükröz, Kálmán.")
+SAY("Kukucs Kálmán", "Szóval egész idő alatt én lestem magam. Mocskos disznó vagyok. Büszke vagyok rám.")
+
+QUEST(77, 13, "Kukucs Kálmán", "Rezzenő Regő", 76, "Az őr őrének az őre", "Regő és Kálmán egymást védi az árnyéktól.",
+      "Védd meg az őrhelyet nyolc Éjlidérctől!", CHOICE, DEFEND(SHADE, 8, 52, 227))
+SAY("Kukucs Kálmán", "Regővel megegyeztünk. Ő figyel engem, én őt. Így legalább mindig van valaki.")
+SAY("Te", "Ez egészen szép. Mondhatni barátság.")
+SAY("Kukucs Kálmán", "NE MONDD KI! Ettől jönnek elő a lidércek. Ott az útnál. Tartsd fel őket!")
+DONE()
+SAY("Rezzenő Regő", "Mindet láttam az ablakból! Kálmán is látta. Fogtuk egymás kezét, de csak óvatosságból.")
+SAY("Te", "Akkor most már nem féltek?")
+SAY("Rezzenő Regő", "De. Csak most már egymásért. Ez sokkal rosszabb. Kösz szépen.")
+
+// --- A temető panaszkönyve ---
+QUEST(78, 10, "Sírásó Simon", "Sírásó Simon", 0, "Hangos szomszédok", "A halottak panaszkodnak a zajra.",
+      "Gyűjts be öt Gördülő koponyát!", COINS, KILL(SKULL, 5, 67, 238))
+SAY("Sírásó Simon", "Psszt! Lent alszanak. Illetve aludnának, ha a fejek nem tekéznének egész éjjel.")
+SAY("Te", "Milyen fejek?")
+SAY("Sírásó Simon", "Akiké volt, azok épp emiatt panaszkodnak. Csak nem tudják mondani. Nincs fejük.")
+DONE()
+SAY("Sírásó Simon", "Csend. Hallod? Semmit. Ez a szakma legszebb hangja.")
+SAY("Te", "Valaki kopog alulról.")
+SAY("Sírásó Simon", "Az a panaszkönyv miatt van. Most jött meg a kedve írni.")
+
+QUEST(79, 11, "Sírásó Simon", "Sírásó Simon", 78, "Kinek a lába ez?", "Összekeveredtek a csontok a kriptánál.",
+      "Rakd össze a csontvázat a kriptánál!", DRINKS, PLAY(BONES, 57, 243))
+SAY("Sírásó Simon", "Leejtettem egy bácsit. Illetve kettőt. Most van egy bácsi három lábbal.")
+SAY("Te", "És a másik?")
+SAY("Sírásó Simon", "Ő egy lábbal, viszont két állkapoccsal. Ő a hangosabbik. Rakd rendbe őket!")
+DONE()
+SAY("Te", "Kész. Egy csont kimaradt.")
+SAY("Sírásó Simon", "Mindig kimarad egy. Azzal szoktam keverni a kávét. Kérsz egyet?")
+SAY("Te", "Nem.")
+SAY("Sírásó Simon", "Bölcs. Tegnap óta engem is néz a kanál.")
+
+QUEST(80, 13, "Sírásó Simon", "Sírásó Simon", 79, "Elalvási gondok", "A gyertyák ébren tartják a holtakat.",
+      "Szerezz négy kanócot a Gyászgyertyáktól!", COINS, DROP(CANDLE, 4, "Kanóc", 50, 253))
+SAY("Sírásó Simon", "Új panasz: túl világos van a sírban. A gyertyák bemásznak, és meghatódnak.")
+SAY("Te", "A gyertyák gyászolnak?")
+SAY("Sírásó Simon", "Hivatásszerűen. Nem is ismerték a halottat! Húzd ki a kanócukat, az elhallgattatja őket.")
+DONE()
+SAY("Sírásó Simon", "Négy kanóc. Remek. Kettőből lesz fülbevaló a feleségemnek.")
+SAY("Te", "Nem is tudtam, hogy nős vagy.")
+SAY("Sírásó Simon", "Ő sem. Balra a harmadik kő. Nagyon jó hallgatóság.")
+
+QUEST(81, 15, "Sírásó Simon", "Sírásó Simon", 80, "A túlórázó halott", "Valaki lent nem hajlandó meghalni.",
+      "Hívd elő az örök élőt a temetőnél!", CHOICE, SUMMON(BONES, 64, 247))
+SAY("Sírásó Simon", "Van egy lakóm, aki hatvan éve halott, de nem írja alá.")
+SAY("Te", "Mit nem ír alá?")
+SAY("Sírásó Simon", "Hogy átvette. Addig hivatalosan él, és jár neki az ebéd. Hívd ki, és győzd meg!")
+DONE()
+SAY("Te", "Meggyőztem. Most már darabokban halott.")
+SAY("Sírásó Simon", "És aláírta?")
+SAY("Te", "A keze igen. Külön.")
+SAY("Sírásó Simon", "Jogilag tökéletes. Ma végre én ehetem meg az ebédjét.")
+
+// --- Különállók ---
+QUEST(82, 9, "Rettegő Renáta", "Rettegő Renáta", 0, "Ne nyisd ki!", "Renáta kocsmája zárva. Neki is.",
+      "Törd fel a Félős Fogadó zárját!", DRINKS, PLAY(LOCK, 48, 241))
+SAY("Rettegő Renáta", "Biztonsági okból bezártam a pincét. Aztán elrejtettem a kulcsot. Magam elől is.")
+SAY("Te", "És a sör?")
+SAY("Rettegő Renáta", "Bent. Egyedül. A sötétben. Szegény. Nyisd ki, de hangtalanul, mert megijedek!")
+DONE()
+SAY("Te", "Nyitva van.")
+SAY("Rettegő Renáta", "ÁÁÁ! Ki az?! Ja, te vagy. Ki volt bent?")
+SAY("Te", "Senki. Negyven hordó sör, és egy kulcs a szögön.")
+
+QUEST(83, 11, "Rettegő Renáta", "Rettegő Renáta", 0, "Potyázó piócák", "A piócák nem fizetnek. És szívnak.",
+      "Ölj meg hat Kocsmapiócát a mocsárnál!", COINS, KILL(LEECH, 6, 11, 215))
+SAY("Rettegő Renáta", "A vendégeim fele pióca. Nem úgy értem. Vagyis úgy is.")
+SAY("Te", "Mit isznak?")
+SAY("Rettegő Renáta", "A törzsvendéget. Aztán részegen hazacsúsznak a mocsárba. Szedd le őket a számláról!")
+DONE()
+SAY("Rettegő Renáta", "Végre csak kobold szívja a vérem. Az ott a vállad mögött micsoda?")
+SAY("Te", "A hátizsákom.")
+SAY("Rettegő Renáta", "Biztos? Pislogott.")
+
+QUEST(84, 12, "Néma Gizi", "Néma Gizi", 0, "Gizi hangja", "Gizi hangját elvitte egy bagoly.",
+      "Szerezz négy huhogást a baglyoktól!", COINS, DROP(OWL, 4, "Huhogás", 57, 181))
+SAY("Néma Gizi", "Huhú.")
+SAY("Te", "Azt hittem, tudsz beszélni.")
+SAY("Néma Gizi", "Tudok, csak a baglyok elvitték a jó szavakat. Nekem csak ez maradt. Huhú. Látod?")
+DONE()
+SAY("Te", "Itt van négy huhogás. Üvegben. Ne kérdezd.")
+SAY("Néma Gizi", "Negyven éve nem beszéltem ennyit! Hol is kezdjem? Szóval 1. fejezet: a születésem.")
+SAY("Te", "Mennem kell.")
+
+QUEST(85, 14, "Bibircsók Böske", "Bibircsók Böske", 0, "Nem bájital", "Böske főz valamit. Nem banya.",
+      "Keverd ki a levest a tónál!", DRINKS, PLAY(MIX, 39, 236))
+SAY("Bibircsók Böske", "Ez nem bájital. Ez leves. Hogy béka van benne? A tyúklevesben meg tyúk van!")
+SAY("Te", "A tyúkleves nem suttog.")
+SAY("Bibircsók Böske", "Mert nem figyelsz rá. Keverd meg, de csak jobbra. Balra kinő a szakállam.")
+DONE()
+SAY("Bibircsók Böske", "Hm. Kellemes. Egy csipet só, egy csipet bűn. Mit kevertél bele?")
+SAY("Te", "Véletlenül balra is ment egy kicsit.")
+SAY("Bibircsók Böske", "Érzem. Már borotválkozhatok is. De jól áll, nem?")
+
+QUEST(86, 14, "Kukucs Kálmán", "Kukucs Kálmán", 0, "Az erdő szemmel tart", "Az útjelzők szándékosan hazudnak.",
+      "Verj helyre öt Eltévedt útjelzőt!", COINS, KILL(LOST_SIGN, 5, 40, 182))
+SAY("Kukucs Kálmán", "Az útjelzők összebeszéltek. Ma mind azt mutatja: HOZZÁD.")
+SAY("Te", "Kihez?")
+SAY("Kukucs Kálmán", "Hát HOZZÁM! Egész nap jönnek a népek, és kérdezik, itt van-e a tenger!")
+DONE()
+SAY("Kukucs Kálmán", "Csend és béke. Nem jön senki.")
+SAY("Te", "Akkor jó, nem?")
+SAY("Kukucs Kálmán", "Senki. Nem. Jön. Most akkor kit nézzek?!")
+
+QUEST(87, 16, "Néma Gizi", "Bibircsók Böske", 84, "Hazakísérsz?", "Gizi fél egyedül. Az erdő is tőle.",
+      "Kísérd el Gizit a Holdtóhoz!", COINS, ESCORT(WOLF, 40, 204))
+SAY("Néma Gizi", "Elkísérnél a tóhoz? Mesélnék közben. Végre van hangom, de az erdő már ismeri mindet.")
+SAY("Te", "Mennyi ideig tart?")
+SAY("Néma Gizi", "Az út öt perc. A mese kétszáz év. De gyorsan mondom!")
+DONE()
+SAY("Bibircsók Böske", "Te kísérted Gizit? Hallottam. Mindenki hallotta. A baglyok visszakérik a hangjukat.")
+SAY("Te", "A farkasok az út felénél feladták. Az egyik sírt.")
+SAY("Bibircsók Böske", "A nagymamás résznél? Ott én is szoktam.")
+
+QUEST(88, 18, "Rettegő Renáta", "Rettegő Renáta", 83, "A szekrényben", "Renáta szekrényében tényleg van valami.",
+      "Hívd ki a szekrényből, ami benne van!", CHOICE, SUMMON(BEAR, 60, 226), GROUP)
+SAY("Rettegő Renáta", "Mondom évek óta: van valami a szekrényben. Azt mondták, képzelődöm!")
+SAY("Te", "Hol van most?")
+SAY("Rettegő Renáta", "Kivittem a szekrényt az erdő szélére. Éjjel rágyújtott odabent. Ne menj egyedül!")
+DONE()
+SAY("Te", "Egy medve volt. A te kabátodban.")
+SAY("Rettegő Renáta", "HA! Nem vagyok őrült! Mindenkinek elmondom! De előbb egy kérdés.")
+SAY("Te", "Igen?")
+SAY("Rettegő Renáta", "Jobban állt neki, mint nekem?")

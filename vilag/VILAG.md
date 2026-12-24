@@ -37,6 +37,15 @@ az emberek. Nincs válság, nincs világmentés: ez a hétköznap, és mindenki 
 különálló. Egy sor egyetlen hülye bajról szól, ami részenként rosszabb lesz. Vidékek közt
 nincs közös szál, bármelyik sorrendben játszható.
 
+**Új lakók a 9-27. szint vidékein:** Lidércfalván Rezzenő Regő és Kukucs Kálmán (egymást
+figyelik), Sírásó Simon, a kocsmáros Rettegő Renáta. Aranyágon a sütőmester Dagadt Dömötör,
+a borász Hordós Hortenzia, a mókusoktól rettegő Makkos Márió, a szüretelő Vadkörte Vali.
+Zsebvárosban Kopó Kornél nyomozó, a pletykás Pletyi Panna, az eladósodott Zálogos Zénó.
+Üstvárosban a kávétól pörgő Pepita, a repülő tűzhelyes Csavar Csenge és Tikkadt Tibor.
+Cseppfalván Fejjel Lefelé Frigyes, a falat bámuló Barlangi Benedek, Irattári Irma, az
+elveszett gondolatok őre, és Spóra Soma. A Borostyánlépcsőn Tegnapi Tódor és Jövendő
+Julis, a Vihartűn Villám Vilmos és Viharvert Vanda.
+
 ## Hangnem
 
 **[ELDÖNTVE]** Nagyon durva, abszurd, felnőtteknek szóló humor, a Rick és Morty,

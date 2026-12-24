@@ -1,0 +1,158 @@
+// Zsebváros: az összeesküvés. Három család, mindenki kettős ügynök, van, aki négyes.
+
+// --- A hal, aki tudta ---
+QUEST(121, 9, "Kopó Kornél", "Kopó Kornél", 0, "Hulla a szökőkútban", "Meghalt egy hal. Kornél szerint gyilkosság.",
+      "Szedj össze öt bizonyítékot a főtéren!", COINS, PICK(PAPER, 5, "Bizonyíték", 91, 123))
+SAY("Kopó Kornél", "Eső volt. A város aludt. Én nem. Én csak a lábam nem éreztem.")
+SAY("Te", "Süt a nap.")
+SAY("Kopó Kornél", "Ne vágj közbe, narrálok. Egy hal feküdt a kútban. Halott volt, mint a házasságom.")
+SAY("Kopó Kornél", "Szedd össze a nyomokat, kölyök. Mindet. Azt is, ami nem az.")
+DONE()
+SAY("Te", "Egy gomb, egy csikk, egy fél szendvics, egy szerelmeslevél és egy számla.")
+SAY("Kopó Kornél", "A szendvics az enyém. A levél is. A számlát ne mutasd senkinek.")
+
+QUEST(122, 10, "Kopó Kornél", "Vaksi Tanú", 121, "A megbízható tanú", "Vaksi mindent látott. A szeme rossz.",
+      "Kérdezd ki Vaksi Tanút!", COINS, TALK("Idézés"))
+SAY("Kopó Kornél", "Minden szál egy emberhez vezet. Vaksihoz. Ott ült, három méterre a kúttól.")
+SAY("Te", "De hát alig lát.")
+SAY("Kopó Kornél", "Pontosan. Ezért nem gyanakszik rá senki. Rajtam kívül. Meg rajtad. Meg rajta.")
+DONE()
+SAY("Vaksi Tanú", "Láttam, igen! Magas volt, zöld, és nem mozdult. Vizet köpött.")
+SAY("Te", "Az a szökőkút.")
+SAY("Vaksi Tanú", "Na, akkor ő volt. Írja be. Ha kérdezik, engem lefizettek, de nem mondom meg, kivel.")
+
+QUEST(123, 11, "Vaksi Tanú", "Kopó Kornél", 122, "Fantomkép", "Két tanú, három arcleírás, egy kalap.",
+      "Készíts fantomképet a téren!", DRINKS, PLAY(FACE, 88, 124))
+SAY("Vaksi Tanú", "Most, hogy mondja, volt ott még valaki. Kerek feje volt. Vagy szögletes. Volt feje.")
+SAY("Te", "Ez sokat segít.")
+SAY("Vaksi Tanú", "Rajzoltassa le a téren! Én bólogatok. Ha alszom, az is bólogatás.")
+DONE()
+SAY("Kopó Kornél", "Ismerem ezt az arcot. Minden reggel látom. Borotválkozás közben.")
+SAY("Te", "Te voltál a kútnál?")
+SAY("Kopó Kornél", "Kettős ügynök vagyok, kölyök. Magamnak dolgozom, magam ellen.")
+
+QUEST(124, 13, "Kopó Kornél", "Kopó Kornél", 123, "Követnek minket", "Valaki követi Kornélt. Kornél követi vissza.",
+      "Lopózz a követő nyomába a keleti úton!", COINS, PLAY(SNEAK, 99, 126))
+SAY("Kopó Kornél", "Hátra ne nézz. Kabát, kalap, újság két lyukkal. Három napja jön utánam.")
+SAY("Te", "Mit csináljak?")
+SAY("Kopó Kornél", "Kövesd azt, aki engem követ. Én követlek téged. Így bezárul a kör. Meg a térdem.")
+DONE()
+SAY("Te", "Szidónia embere volt. Csak vissza akarta adni a fél pár zoknidat.")
+SAY("Kopó Kornél", "Szóval a Selyemzokni. A zoknival üzennek. A balt adták vissza, ami háborút jelent.")
+
+QUEST(125, 15, "Kopó Kornél", "Kopó Kornél", 124, "A tettes neve", "Este lesz. A Csendes Kéz elintézi Kornélt.",
+      "Védd meg az irodát nyolc legénytől!", CHOICE, DEFEND(HAND, 8, 85, 124))
+SAY("Kopó Kornél", "Megfejtettem. A hal túl sokat tudott. A Csendes Kéz hallgattatta el.")
+SAY("Te", "Egy halat? Az eleve hallgat.")
+SAY("Kopó Kornél", "Tökéletes bűntény. És most értem jönnek. Állj az ajtóba, én narrálok.")
+DONE()
+SAY("Te", "Elmentek. Az egyik szerint a halat Szilárd a hónapban háromszor túletette. Zsömlével.")
+SAY("Kopó Kornél", "Szeretetből ölt. A legrosszabb fajta. Ügy lezárva. Eső esett.")
+SAY("Te", "Még mindig süt a nap.")
+
+// --- Három család, egy recept ---
+QUEST(126, 10, "Kanalas Keresztély", "Kanalas Keresztély", 0, "Nagyanyó receptje", "Ellopták a családi szósz receptjét.",
+      "Rakd össze a széttépett receptet!", DRINKS, PLAY(PUZZLE, 88, 129))
+SAY("Kanalas Keresztély", "Nagyanyám szósza! A receptet darabokban dobták be az ablakon. Ez hadüzenet!")
+SAY("Te", "Vagy konfetti.")
+SAY("Kanalas Keresztély", "Három unokatestvéremet temettem el emiatt a szósz miatt. Kettő még élt. Rakd össze!")
+DONE()
+SAY("Kanalas Keresztély", "Paradicsom, bazsalikom, és... egy darab hiányzik! A titkos hozzávaló!")
+SAY("Te", "Itt annyi áll: 'Lopd el Szidóniától.'")
+SAY("Kanalas Keresztély", "Nagyanyó...")
+
+QUEST(127, 12, "Kanalas Keresztély", "Selyem Szidónia", 126, "Selymes szósz", "Keresztély diplomáciai úton lopna.",
+      "Vidd el a kóstolót Szidóniának!", COINS, TALK("Kóstoló szósz"))
+SAY("Kanalas Keresztély", "Vidd el ezt Szidóniának! Ha megkóstolja, az arcáról leolvasod a hiányzó ízt.")
+SAY("Te", "És ha azt hiszi, hogy mérgezett?")
+SAY("Kanalas Keresztély", "Megsértődöm! A méreg egy másik üvegben van. Azt hiszem.")
+DONE()
+SAY("Selyem Szidónia", "Hm. A nagymamám szósza. Csak hiányzik belőle a tengeri só és a bosszú.")
+SAY("Te", "Neked is ilyen receptet hagyott a nagymamád?")
+SAY("Selyem Szidónia", "Igen. A vége le volt tépve. 'Lopd el Szilárdtól.' Várjunk csak egy pillanatot.")
+
+QUEST(128, 14, "Selyem Szidónia", "Suttogó Szilárd", 127, "A harmadik széf", "A recept vége Szilárd széfjében pihen.",
+      "Hallgasd ki Szilárd széfjét!", COINS, PLAY(CRACK, 88, 119))
+SAY("Selyem Szidónia", "Három család, három nagymama, egy recept. Ez vagy véletlen, vagy nagyapó sokat utazott.")
+SAY("Te", "Mit keresek pontosan?")
+SAY("Selyem Szidónia", "Szilárd utcai széfjét. Finoman tekerd, drágám. Mintha a hajamat fésülnéd.")
+DONE()
+SAY("Suttogó Szilárd", "Hallottam, hogy kinyitottad. Azt is hallottam, hogy közben dúdoltál.")
+SAY("Te", "Akkor miért nem állítottál meg?")
+SAY("Suttogó Szilárd", "Szép dal volt. És már én is tudni akarom, ki volt a nagyapám.")
+
+QUEST(129, 17, "Suttogó Szilárd", "Kanalas Keresztély", 128, "Családi ebéd", "Közös ebéd lesz. Háborúnak indul.",
+      "Főzd ki a közös szószt a főtéren!", CHOICE, PLAY(MIX, 94, 124))
+SAY("Suttogó Szilárd", "Ebéd lesz. Mind a három család. Egy asztalnál. Késsel és villával. Aggódom.")
+SAY("Te", "És én mit csinálok?")
+SAY("Suttogó Szilárd", "Főzöl. Te vagy az egyetlen, akit még senki nem próbált megmérgezni. Ma.")
+DONE()
+SAY("Kanalas Keresztély", "Ez az! Ez nagyanyó íze! Sírok! Szilárd is sír! Hangtalanul, mint mindig!")
+SAY("Te", "Akkor most egy család vagytok?")
+SAY("Kanalas Keresztély", "Igen! Mostantól sokkal személyesebben fogjuk utálni egymást!")
+
+// --- Különállók ---
+QUEST(130, 9, "Ponyva Pongrác", "Ponyva Pongrác", 0, "Leesett a szekérről", "Pongrác áruja tényleg leesett.",
+      "Szedj össze öt ládát az utcáról!", COINS, PICK(CRATE, 5, "Leesett láda", 97, 128))
+SAY("Ponyva Pongrác", "Húsz éve mondom, hogy leesett egy szekérről. Most tényleg leesett! Senki nem hiszi el!")
+SAY("Te", "Mi van a ládákban?")
+SAY("Ponyva Pongrác", "Nem tudom. Nem is tudhatom. Ez a szakma lényege.")
+DONE()
+SAY("Ponyva Pongrác", "Öt láda. Köszönöm. Ennyi becsületes munka után most ellopom őket saját magamtól.")
+
+QUEST(131, 11, "Ponyva Pongrác", "Ponyva Pongrác", 130, "Lopott idő", "Pongrác ládája ketyeg. Pongrác izzad.",
+      "Nyisd ki a ketyegő ládát az északi téren!", DRINKS, PLAY(LOCK, 93, 118))
+SAY("Ponyva Pongrác", "Van egy ládám, ami ketyeg. A vevő szerint óra. Az óra szerint baj van.")
+SAY("Te", "És mit csináljak vele?")
+SAY("Ponyva Pongrác", "Vidd fel az északi térre, és nyisd ki a zárját. Én innen fogok drukkolni. Lehasalva.")
+DONE()
+SAY("Te", "Kakukkos óra volt. A kakukk kokárdát visel, és mindenkit feljelent.")
+SAY("Ponyva Pongrác", "Beépített kakukk! Tudtam! Add ide, még ma eladom a Csendes Kéznek.")
+
+QUEST(132, 12, "Selyem Szidónia", "Selyem Szidónia", 0, "Páratlan zoknik", "Valaki a zoknik másik felét gyűjti.",
+      "Hívd elő a zoknitolvajt az utcán!", COINS, SUMMON(SOCK, 99, 122))
+SAY("Selyem Szidónia", "Mi küldjük a fél zoknikat. Fenyegetés. De valaki visszaküldi a párját. Megmosva.")
+SAY("Te", "Ez kedves tőle.")
+SAY("Selyem Szidónia", "Ez IPARI SZABOTÁZS. Egy árulóm van. Csald elő, és hozd el, ami marad belőle!")
+DONE()
+SAY("Te", "Az egyik legényed volt. Azt mondta, zavarja, hogy valakinek fázik a lába.")
+SAY("Selyem Szidónia", "Túl jó szíve volt. Az ilyen nálunk három napot él. Ő négyet bírt. Szép eredmény.")
+
+QUEST(133, 13, "Suttogó Szilárd", "Suttogó Szilárd", 0, "Túl hangos a csend", "Szilárd nem hallja magát suttogni.",
+      "Hangold össze a kihallgató csöveket!", DRINKS, PLAY(PIPES, 83, 120))
+SAY("Suttogó Szilárd", "...")
+SAY("Te", "Tessék?")
+SAY("Suttogó Szilárd", "AZT MONDTAM, eldugult a lehallgató csőrendszer. Tegnap óta kérdeznem kell. Megalázó.")
+DONE()
+SAY("Suttogó Szilárd", "Csodás. Hallom, ahogy Keresztély cukrot lop saját magától. Hallom a szívedet is.")
+SAY("Te", "És mit mond?")
+SAY("Suttogó Szilárd", "Hogy szendvicset kér.")
+
+QUEST(134, 14, "Pletyi Panna", "Pletyi Panna", 0, "Mindenki kém", "Panna szerint az egész kocsma beépült.",
+      "Hozd vissza a hat jelentést az utcáról!", COINS, PICK(PAPER, 6, "Titkos jelentés", 84, 122))
+SAY("Pletyi Panna", "Van harminc vendégem, és mind kém. Harmincan figyelik, ki a kém. Jó a forgalom.")
+SAY("Te", "És te kinek dolgozol?")
+SAY("Pletyi Panna", "Mindenkinek, szívem. Csak elfújta a szél a jelentéseimet. Olvasd el nyugodtan, unalmas.")
+DONE()
+SAY("Te", "Mind a hatban ugyanaz áll: 'Senki nem csinál semmit, mert figyelik.'")
+SAY("Pletyi Panna", "Látod? Ezt hívják közbiztonságnak. Igyál valamit. Megjegyzem, mit.")
+
+QUEST(135, 16, "Pletyi Panna", "Rezzenő Regő", 134, "Kiköltöztetés", "Panna egyik kémje megbukott. Mennie kell.",
+      "Kísérd ki Pannát a nyugati kapuhoz!", COINS, ESCORT(SPOON, 81, 123))
+SAY("Pletyi Panna", "Kiderült, hogy én vagyok az egyetlen a kocsmában, aki NEM kém. Lebuktam.")
+SAY("Te", "És most?")
+SAY("Pletyi Panna", "Eljátsszuk, hogy elszököm. Kikísérsz a kapuhoz, aztán visszajövök egy másik kalapban.")
+SAY("Pletyi Panna", "Utána szólj Regőnek az Éjerdőben. Ő az összekötőm. Ő ezt még nem tudja.")
+DONE()
+SAY("Rezzenő Regő", "ÖSSZEKÖTŐ?! Én?! Tudtam! Mindig éreztem, hogy össze vagyok kötve valamivel!")
+SAY("Te", "Panna csókoltat.")
+SAY("Rezzenő Regő", "Ez a jelszó? Mit kell rá mondani? Mindegy, már félek is.")
+
+QUEST(136, 18, "Pletyi Panna", "Pletyi Panna", 0, "A negyedik család", "Suttogják, hogy van egy negyedik család is.",
+      "Verd szét a Fogpiszkáló embereit!", CHOICE, SUMMON(SPOON, 82, 127), GROUP)
+SAY("Pletyi Panna", "Három családot ismer mindenki. De ki szállítja nekik a fogpiszkálót? Na ugye.")
+SAY("Te", "A negyedik család?")
+SAY("Pletyi Panna", "A Fogpiszkáló. Senki nem látta a vezérüket. Ma este a sikátorban lesz. Ne menj egyedül!")
+DONE()
+SAY("Te", "Megvolt. Mielőtt eldőlt, azt súgta: 'Van egy ötödik is.'")
+SAY("Pletyi Panna", "Persze hogy van. Az én vagyok. Meghívhatlak egy sörre?")
