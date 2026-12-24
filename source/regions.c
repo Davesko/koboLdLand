@@ -274,9 +274,9 @@ Area plan_area_at(int x,int z)
 
 int inner_gate(int x,int z)
 {
+    const int room=room_index(x,z);
     for(int i=0;i<gate_count;i+=2)
-        if(indoor(gates[i].tz) && room_index(gates[i].tx,gates[i].tz)==room_index(x,z)
-           && gates[i].tx/32==x/32) return i;
+        if(gates[i].tx/32==x/32 && indoor(gates[i].tz) && room_index(gates[i].tx,gates[i].tz)==room) return i;
     return 0;
 }
 int dungeon(int area) { return area>=FIRST_HALL ? area-FIRST_HALL+1 : 0; }

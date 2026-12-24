@@ -988,6 +988,8 @@ const Npc *town_near(int x, int z)
     for (int i = 0; i < town_count; i++)
     {
         int dx = npcs[i].x - x, dz = npcs[i].z - z;
+        if (dx < -2 || dx > 2)
+            continue;
         if (dx * dx + dz * dz < distance && npcs[i].name[0] && town_here(&npcs[i]))
         {
             distance = dx * dx + dz * dz;

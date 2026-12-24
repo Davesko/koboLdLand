@@ -105,6 +105,7 @@ typedef struct
     int32_t base;  // A legmélyebb sarka: a rajzhoz ehhez képest kell a magasság
     bool tall;      // Több, mint 16 a szintkülönbsége: fél léptékben rajzoljuk
     uint8_t water; // 0: száraz, 1: vegyes, 2: csupa víz
+    bool rocky;    // Van benne barlangfal (bare)
     uint8_t ground[CHUNK_CELLS][CHUNK_CELLS]; // [z][x]
     uint8_t prop[CHUNK_CELLS][CHUNK_CELLS];
     uint8_t cut[CHUNK_CELLS][CHUNK_CELLS];  // 0, vagy 1 + sarok (ÉK, DK, DNy, ÉNy) + 4 * a másik talaj

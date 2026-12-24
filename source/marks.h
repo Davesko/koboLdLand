@@ -13,6 +13,7 @@ typedef enum { MARK_ASK, MARK_DONE, MARK_BAG, MARK_HAMMER, MARK_FOLK, MARK_DOOR,
                MARK_CHEST, MARK_BRUSH, MARK_ORB, MARK_BED, MARK_HAT, MARK_ICONS } ChartIcon;
 #define MARK_SIDE 7
 
+int mark_row(int icon, int y);            // A jel egy sora, a 0. bit a bal szélső képpont
 bool mark_ink(int icon, int x, int y);    // Van-e tinta a jel egy képpontján
 int mark_trade(int trade);                // A TRADE_ jele
 const char *mark_trade_text(int trade);   // Mit lehet nála, egy sorban

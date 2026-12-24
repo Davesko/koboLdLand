@@ -417,6 +417,9 @@ ITCM_CODE void gfx_box(const Box *box, rgb tint)
 
 void gfx_paint_set(int who, int place, const uint8_t *art)
 {
+    // Festék nélkül a vászon is üres: a legtöbbször nincs mit nézni.
+    if (!art && !(painted[who] >> place * PAINT_FACES & ((1 << PAINT_FACES) - 1)))
+        return;
     for (int face = 0; face < PAINT_FACES; face++)
     {
         int tile = place * PAINT_FACES + face;

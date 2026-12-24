@@ -135,21 +135,22 @@ int chart_icon_ink(int icon, int x, int y, int color)
         return 0;
     if (mark_ink(icon, x, y))
         return color;
-    for (int k = 0; k < 9; k++)
-        if (mark_ink(icon, x + k % 3 - 1, y + k / 3 - 1))
-            return NIGHT;
-    return 0;
+    int around = mark_row(icon, y - 1) | mark_row(icon, y) | mark_row(icon, y + 1);
+    return around << 2 >> (x + 1) & 7 ? NIGHT : 0;
 }
 
 void chart_icon(int x, int y, int icon, int color, bool (*inside)(int x, int y))
 {
+    // Soronként számol: a tinta körül egy képpontnyi sötét szegély van.
     for (int j = -4; j <= 4; j++)
+    {
+        int ink = mark_row(icon, j + 3) << 1;
+        int edge = mark_row(icon, j + 2) | mark_row(icon, j + 3) | mark_row(icon, j + 4);
+        edge |= edge << 1 | edge << 2;
         for (int i = -4; i <= 4; i++)
-        {
-            int ink = chart_icon_ink(icon, i, j, color);
-            if (ink && (!inside || inside(x + i, y + j)))
-                ui_row(y + j)[x + i] = ink;
-        }
+            if (edge >> (i + 4) & 1 && (!inside || inside(x + i, y + j)))
+                ui_row(y + j)[x + i] = ink >> (i + 4) & 1 ? color : NIGHT;
+    }
 }
 
 int chart_arrow_ink(int x, int y, int32_t fx, int32_t fy)

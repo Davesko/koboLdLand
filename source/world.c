@@ -107,7 +107,7 @@ static void chunk_finish(Chunk *chunk)
     int32_t (*high)[EDGE / 2 + 2] = job.high;
     bool wet[EDGE + 2][EDGE + 2];
     int32_t out[EDGE + 1][EDGE + 1];
-    int water = 0, middle_x, middle_z;
+    int water = 0, bare = 0, middle_x, middle_z;
     const Area room = area_at(x0, z0);
 
     job.row = -1;
@@ -129,8 +129,10 @@ static void chunk_finish(Chunk *chunk)
             chunk->ground[z][x] = cells[z + 1][x + 1].ground;
             chunk->prop[z][x] = cells[z + 1][x + 1].prop;
             chunk->bare[z][x] = WALL(0, 0) ? (!WALL(0, -1)) | (!WALL(1, 0)) << 1 | (!WALL(0, 1)) << 2 | (!WALL(-1, 0)) << 3 : 0;
+            bare |= chunk->bare[z][x];
             water += wet[z + 1][x + 1];
         }
+    chunk->rocky = bare;
     chunk->water = water == 0 ? 0 : water == CHUNK_CELLS * CHUNK_CELLS ? 2 : 1;
     // Vízfelszín a parti mezők fölé is jut, ahol a lejtő metszi: ettől kerek a part.
     for (int z = 0; z < CHUNK_CELLS; z++)

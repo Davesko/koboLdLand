@@ -1002,19 +1002,10 @@ static void flat_plants(const Chunk *chunk, Sketch *sketch)
     glPopMatrix(1);
 }
 
-static bool rocky(const Chunk *chunk)
-{
-    for (int z = 0; z < CHUNK_CELLS; z++)
-        for (int x = 0; x < CHUNK_CELLS; x++)
-            if (chunk->bare[z][x])
-                return true;
-    return false;
-}
-
 static void prop_chunk(const Chunk *chunk, Sketch *sketch)
 {
     scenery = chunk->mood;
-    if (rocky(chunk))
+    if (chunk->rocky)
     {
         glPushMatrix();
         gfx_translate(chunk->cx * FX(8), chunk->base, chunk->cz * FX(8));
