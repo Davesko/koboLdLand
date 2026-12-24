@@ -71,6 +71,8 @@
 #define XP_Y          152 // Az XP-csík a fülek fölött, teljes szélességben
 #define XP_SHOWN      110 // Ennyi képkockáig villog a friss XP
 #define NOTICE_FRAMES 100
+#define RIBBON_W      136 // Ennyi szöveg fér a szalagra
+#define RIBBON_REST   50  // Csúszás előtt és után ennyit áll
 
 // A Mentés gomb a Menü fül alján
 #define SAVE_BTN_X 178
@@ -129,7 +131,8 @@ static int drawn_range;           // Célzáskor a hatótáv köre a térképen
 static int drawn_xp, drawn_level; // Csíkhossz képpontban
 static uint32_t seen_xp, gained;  // A legutóbb látott XP, és amennyi most jött
 static int seen_level, gain_left;
-static char drawn_text[64];
+static char drawn_text[96];
+static int ribbon_clock; // Mióta látszik a szalag szövege
 
 static void find_ring(void)
 {
@@ -184,8 +187,11 @@ void panel_signal(const char *text)
 
 void panel_notice(const char *text)
 {
+    if (notice != text || notice_left < NOTICE_FRAMES - 10)
+        ribbon_clock = 0;
+    int extra = ui_text_width(text) - RIBBON_W;
     notice = text;
-    notice_left = NOTICE_FRAMES;
+    notice_left = NOTICE_FRAMES + (extra > 0 ? extra : 0);
 }
 
 // Szabad-e a szalag annak, aki ezt írná ki.
@@ -960,27 +966,36 @@ static void draw_ring(int life, int smoke)
     }
 }
 
+// Ami nem fér ki a szalagra, az lassan végigcsúszik rajta: semminek se vesszen el a vége.
+static int ribbon_step(int extra)
+{
+    int t = ribbon_clock % (RIBBON_REST * 2 + extra) - RIBBON_REST;
+    return fx_clamp(t, 0, extra) & ~1; // Minden második képkockában rajzol újra
+}
+
 static void draw_ribbon(const char *text, bool is_notice)
 {
-    enum { ROOM = 136 };
-    static char cut[64]; // Ami nem fér ki, nem lóghat rá a gombokra
+    int extra = ui_text_width(text) - RIBBON_W, color = is_notice ? UI_LIFE_DARK : UI_INK;
     ui_background(SHEET_PLAY, 57, 134, 142, XP_Y - 134);
-    if (ui_text_width(text) > ROOM)
-    {
-        int n = snprintf(cut, sizeof(cut) - 2, "%s", text);
-        if (n > (int)sizeof(cut) - 3)
-            n = sizeof(cut) - 3;
-        do
-        {
-            while (n && (cut[n - 1] & 0xc0) == 0x80) // Egy betű több bájt is lehet
-                n--;
-            if (n)
-                n--;
-            memcpy(cut + n, "..", 3);
-        } while (n && ui_text_width(cut) > ROOM);
-        text = cut;
-    }
-    ui_text_center(MAP_X, 139, text, is_notice ? UI_LIFE_DARK : UI_INK, false);
+    if (extra <= 0)
+        ui_text_center(MAP_X, 139, text, color, false);
+    else
+        ui_text_clip(MAP_X - RIBBON_W / 2 - ribbon_step(extra), 139, text, color, MAP_X - RIBBON_W / 2, MAP_X + RIBBON_W / 2);
+}
+
+// Igaz, ha a szalagot újra kell rajzolni.
+static bool ribbon_moves(const char *text)
+{
+    static int drawn;
+    int extra = ui_text_width(text) - RIBBON_W;
+    if (strncmp(text, drawn_text, 8)) // Egy visszaszámlálás a végén ne kezdje elölről
+        ribbon_clock = 0;
+    else
+        ribbon_clock++;
+    int now = extra > 0 ? ribbon_step(extra) : 0;
+    bool moved = now != drawn;
+    drawn = now;
+    return moved || strcmp(text, drawn_text);
 }
 
 static RoutePoint trail[200];
@@ -1423,22 +1438,21 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     else if(npc)
     {
         snprintf(line,sizeof(line),"A: %s  %s",npc->name,town_role(npc));
-        if(ui_text_width(line)>140) snprintf(line,sizeof(line),"A: %s",npc->name);
+        if(ui_text_width(line)>RIBBON_W) snprintf(line,sizeof(line),"A: %s",npc->name);
         text=line;
     }
     else if((hint=quest_work_hint(hero)) && !notice_left) text=hint;
     else if((hint=quests_hint(hero)) && !notice_left) text=hint;
     else if((hint=quests_share_hint()) && !notice_left) text=shared=hint;
     else if(((hint=drops_hint()) || (hint=craft_work_hint(hero))) && !notice_left) text=hint;
-    else if(net_state()==NET_LOST) text="Megszakadt a kapcsolat";
     if (craft_gather.node>=0)
     {
         draw_gather();
         text = "";
     }
-    else if (all || strcmp(text,drawn_text))
+    else if (ribbon_moves(text) || all)
     {
-        draw_ribbon(text, notice_left || aiming>=0 || text==signal_text);
+        draw_ribbon(text, (notice_left && text==notice) || aiming>=0 || text==signal_text);
         if(sing_offered() || shared || (!strcmp(text,CRAFT_BENCH_HINT) && bench_here(hero)) || lug_hint(net_party(),local)) ui_outline(58,135,140,20,GOLD);
         // Átjárónál a szalag gomb: aranykeret jelzi, hogy meg lehet érinteni.
         if(gate && text==line) ui_outline(58,135,140,20,GOLD);
@@ -1703,8 +1717,7 @@ static void book(const Hero *hero,int local)
     {
         // Két gomb vált a képességfa és a mesterség közt.
         if(craft_panel_whole()) { craft_panel_draw(hero); return; }
-        if(notice_left) label(10,10,ROSE,notice);
-        else if(gifting)
+        if(gifting)
         {
             snprintf(buf,sizeof(buf),"Ajándék: %s",class_name(v->rewards[craft_panel_friend()].progress.class_id));
             label(10,10,GOLD,buf);
@@ -1767,31 +1780,38 @@ static void book(const Hero *hero,int local)
         }
         craft_panel_draw(hero);
     }
+    if(active_tab==TAB_SKILLS && notice_left)
+    {
+        card(2,2,252,21,INK); // A fejléc fölé, hogy ne írjanak egymásra
+        label(10,8,ROSE,notice);
+    }
     if(active_tab==TAB_PARTY)
     {
         for(int i=0;i<NET_MAX_PLAYERS;i++)
         {
             int y=26+i*MATE_ROW;
             const NetReward *other=&v->rewards[i];
-            card(7,y,242,MATE_ROW-1,i==local?DEEP:INK);
+            // Keret nélküli kártya: két sor írás épp belefér
+            ui_fill(7,y,242,MATE_ROW-1,UI_INK);
+            ui_fill(8,y+1,240,MATE_ROW-3,i==local?DEEP:INK);
             if(!v->players[i].id) { label(15,y+6,MUTE,"Szabad hely"); continue; }
             char name[NAME_TEXT];
             name_text(v->players[i].name,name);
-            label(15,y+1,PAPER,name);
+            label(15,y+2,PAPER,name);
             int after=21+ui_text_width(name);
             snprintf(buf,sizeof(buf),"%s %d.",class_name(other->progress.class_id),other->progress.level);
-            label(after,y+1,MINT,buf);
+            label(after,y+2,MINT,buf);
             after+=6+ui_text_width(buf);
             int craft=i==local?craft_mine.prof|craft_mine.rank<<4:v->players[i].craft;
             if(craft&15) {
                 // A hosszú név mellé csak a mesterség fér ki.
                 const char *title=craft_title(craft&15,craft>>4);
                 if(after+ui_text_width(title)>246) title=craft_prof_name(craft&15);
-                if(after+ui_text_width(title)<=246) label(after,y+1,GOLD,title);
+                if(after+ui_text_width(title)<=246) label(after,y+2,GOLD,title);
             }
             if(!other->hp) snprintf(buf,sizeof(buf),"Elterült! Felsegítés: %d%%",other->lift*100/LIFT_FRAMES);
             else snprintf(buf,sizeof(buf),"HP %d/%d    MP %d/%d",other->hp,other->max_hp,other->mana,other->max_mana);
-            label(15,y+11,other->hp?MINT:ROSE,buf);
+            label(15,y+12,other->hp?MINT:ROSE,buf);
             if(i==local) { label(228,y+6,MUTE,"Te"); continue; }
             card(160,y+11,42,11,GOLD);
             ui_text_center(181,y+11,"Adok",NIGHT,false);

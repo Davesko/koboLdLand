@@ -1087,8 +1087,7 @@ const char *creature_events(const HostPacket *view, int local)
     if (dodge_left)
         dodge_left--;
 
-    int dx = me->x - m->x, dy = me->y - m->y;
-    if (!m->hp || b->state == BOSS_SLEEP || dx * dx + dy * dy > 176 * 176)
+    if (!m->hp || b->state == BOSS_SLEEP || fx_span2(me->x, me->y, m->x, m->y) > 176 * 176)
         return NULL;
     if (b->state == BOSS_DOWN)
         return "Kiütve! Üssétek!";

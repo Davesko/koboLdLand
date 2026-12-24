@@ -179,8 +179,10 @@ static void sit_down(int slot)
 
 static int now_breed(void) { return look_breed(&save_hero(campfire_slot())->look); }
 
+static bool was_down,met; // Elterülve láttam; a gazda számlálóit már ismerem
 static void begin_play(void)
 {
+    was_down=met=false; // Az előző kobold sorsa a mostanira nem vonatkozik
     world_home(now_breed(),&home_x,&home_z);
     local=net_local_slot();
     reset();
@@ -607,12 +609,11 @@ static void lay(int i)
 // Aki a vadonban egyedül esett el, a legközelebbi tűznél tér magához.
 static void wake_up(Hero *h,const HostPacket *v)
 {
-    static bool down;
     const NetReward *r=&v->rewards[local];
     if(!v->players[local].id || !r->progress.level) return;
-    if(!r->hp) { down=true; return; }
-    if(!down) return;
-    down=false;
+    if(!r->hp) { was_down=true; return; }
+    if(!was_down) return;
+    was_down=false;
     if(r->hp<r->max_hp || indoor(h->z>>12)) return; // Felsegítették, vagy bent van
     for(int i=0;i<NET_MAX_PLAYERS;i++)
         if(i!=local && mask&BIT(i) && fx_length(heroes[i].x-h->x,heroes[i].z-h->z)<FX(30)) return;
@@ -778,6 +779,9 @@ static void update(Input input)
     jobs_ui_update(h);
     tavern_update(h,v,local);
     casino_update(v,local);
+    static NetState link;
+    if(net_state()==NET_LOST && link!=NET_LOST) panel_notice("Megszakadt a kapcsolat, egyedül folytatod");
+    link=net_state();
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;
     if(in_hall(h->z>>12)) maps_see(&v->live.grade);
@@ -884,17 +888,16 @@ static void update(Input input)
         {
             static uint16_t last;
             static uint8_t casts,events;
-            static bool known;
             drops_update(h,v,local,stable_mine.pet==PET_MAGPIE && !pal_rest(v->live.pals[local]));
-            if(r->casts!=casts && known)
+            if(r->casts!=casts && met)
             {
                 own_cast(h,r);
                 if(r->cast<CAST_LIGHT && enemy_within(h,CAST_RANGE*256)) quests_note(Q_CAST);
             }
-            if(r->events!=events && known) { tell_event(r); quests_fought(r->event); }
+            if(r->events!=events && met) { tell_event(r); quests_fought(r->event); }
             casts=r->casts;
             events=r->events;
-            known=true;
+            met=true;
             if(r->drops!=last && r->drops)
             {
                 drops_item(h,&r->last_drop);
@@ -921,7 +924,7 @@ static void update(Input input)
             h->fighter.mana=r->mana;
             h->fighter.stats.value[STAT_HP]=r->max_hp;
             h->fighter.stats.value[STAT_MANA]=r->max_mana;
-            if(known && r->potions>h->potions) feed_add("ital",r->potions-h->potions,OVER_RED);
+            if(met && r->potions>h->potions) feed_add("ital",r->potions-h->potions,OVER_RED);
             h->potions=r->potions;
             h->potion_wait=r->potion_wait;
             for(int j=0;j<SKILL_SLOTS;j++)

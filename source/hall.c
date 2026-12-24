@@ -82,7 +82,7 @@ static bool standing(const NetParty *p, int i, int x, int z, int radius)
 {
     const PlayerPacket *a = &p->view.players[i];
     int dx = a->x - center_x(p) - x, dz = a->y - HALL_Z * 16 - z;
-    return inside(p, i) && fighter_alive(&p->heroes[i]) && dx * dx + dz * dz <= radius * radius;
+    return inside(p, i) && fighter_alive(&p->heroes[i]) && fx_span2(dx, dz, 0, 0) <= radius * radius;
 }
 
 void hall_begin(NetParty *p)

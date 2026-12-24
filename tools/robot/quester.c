@@ -377,7 +377,9 @@ static bool hall_think(void)
             tap(dice(256), dice(192));
         return true;
     }
-    if (tough && p->view.wave == 2 && p->view.mobs[0].hp > 9 && !dice(200))
+    if (tough && p->view.wave == 2 && p->view.mobs[0].hp && p->tricks.wait > 200)
+        p->tricks.wait = dice(200); // Sűrűn trükközik, hogy mindegyik sorra kerüljön
+    if (tough && p->view.wave == 2 && p->view.mobs[0].hp > 9 && !dice(900))
         p->view.mobs[0].hp = p->enemy[0].hp = p->enemy[0].hp * 3 / 4;
     if (++inside > (tough ? 9000 : 3000) || (p->view.wave == 3 && !dice(300)))
     {

@@ -111,7 +111,7 @@ SAME(horn_names, HORNS_COUNT);
 SAME(mark_names, MARKS_COUNT);
 
 const LookOption look_options[LOOK_OPTIONS] = {
-    COLORS("Bőrszín", skin_names, skins), NAMES("Mintázat", pattern_names), NAMES("Alkat", build_names),
+    COLORS("Bőrszín", skin_names, skins), NAMES("Minta", pattern_names), NAMES("Alkat", build_names),
     NAMES("Farok", tail_names),
     NAMES("Frizura", hair_names), COLORS("Hajszín", hair_color_names, hair_colors), NAMES("Szakáll", beard_names),
     NAMES("Szemforma", eye_names), NAMES("Méret", size_names), COLORS("Szemszín", eye_color_names, eye_colors),

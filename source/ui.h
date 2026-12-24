@@ -83,6 +83,7 @@ void ui_darken(int x, int y, int w, int h);
 
 // UTF-8 szöveg. A shadow színe UI_INK, ha kell árnyék. A szöveg szélességét adja vissza.
 int ui_text(int x, int y, const char *text, int color, bool shadow);
+void ui_text_clip(int x, int y, const char *text, int color, int left, int right); // Csak a left és right közti része
 int ui_text_width(const char *text);
 int ui_glyph(const char **text, int *width); // A következő betű sorszáma a lapon, a text a betű utánra lép
 void ui_text_dots(const char *text, void (*dot)(int x, int y)); // A betűk képpontjai, máshová rajzoláshoz

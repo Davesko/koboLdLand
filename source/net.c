@@ -437,7 +437,7 @@ static void start(bool as_host)
         : Wifi_MultiplayerClientMode(sizeof(PlayerPacket));
 
     if (result != 0)
-        fail("Hibas csomagmeret");
+        fail("Hibás csomagméret");
     else
         set_state(NET_STARTING);
 }
@@ -488,7 +488,7 @@ static void update_starting(void)
 {
     if (state_frames > START_TIMEOUT)
     {
-        fail("A wifi nem valaszol");
+        fail("A wifi nem válaszol. Próbáld újra!");
         return;
     }
     if (!Wifi_LibraryModeReady() || state_frames < SETTLE_FRAMES)
@@ -507,7 +507,7 @@ static void update_starting(void)
     Wifi_MultiplayerAllowNewClients(true);
     if (Wifi_BeaconStart("koboLdLand", GAME_ID) != 0)
     {
-        fail("A jatek nem hirdetheto meg");
+        fail("A csapat nem indult el. Próbáld újra!");
         return;
     }
 
@@ -682,12 +682,12 @@ static void update_client(void)
     {
         if (Wifi_AssocStatus() == ASSOCSTATUS_CANNOTCONNECT)
         {
-            fail("Nem sikerult csatlakozni");
+            fail("Nem sikerült csatlakozni");
             return;
         }
         if (state_frames > JOIN_TIMEOUT)
         {
-            fail("A gazda nem valaszol");
+            fail("A gazda nem válaszol");
             return;
         }
     }

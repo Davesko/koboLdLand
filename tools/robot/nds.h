@@ -4,6 +4,9 @@
 #define ROBOT_NDS_H
 
 #include "../preview/nds.h"
+#undef isDSiMode
+extern bool robot_dsi; // Hamis: a sima DS mód, a DSi többletmemóriája nélkül
+#define isDSiMode() robot_dsi
 
 typedef struct { uint16_t rawx, rawy, px, py; } touchPosition;
 void scanKeys(void);

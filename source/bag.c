@@ -475,10 +475,10 @@ static void draw_versus(const Hero *hero, const Item *item)
     }
     if (y > 93)
         return;
-    static const char *const verdicts[] = { "Ugyanolyan, mint a mostani", "Jobb, mint a mostani", "Rosszabb a mostaninál", "Van, amiben jobb" };
+    static const char *const verdicts[] = { "Ugyanilyet viselsz", "Jobb a mostaninál", "Rosszabb a mostaninál", "Van, amiben jobb" };
     static const uint8_t colors[] = { MUTE, MINT, ROSE, GOLD };
     BagVerdict v = bag_verdict(hero, item);
-    ui_text_center(62, 97, !in_bag ? "Ezt viseled" : !worn->base_id ? "Ide még semmit nem viselsz" : verdicts[v],
+    ui_text_center(62, 97, !in_bag ? "Ezt viseled" : !worn->base_id ? "Ez a hely még üres" : verdicts[v],
                    in_bag ? !worn->base_id ? MINT : colors[v] : MUTE, false);
 }
 

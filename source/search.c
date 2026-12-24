@@ -1,5 +1,6 @@
 #include "search.h"
 
+#include "fx.h"
 #include "journal.h"
 #include "packs.h"
 
@@ -35,8 +36,7 @@ void search_leave_body(NetParty *p, int i, const ArenaMob *m)
 
 static bool near(const PlayerPacket *a, int x, int y)
 {
-    int dx = a->x - x, dy = a->y - y;
-    return dx * dx + dy * dy <= SEARCH_RANGE * SEARCH_RANGE;
+    return fx_span2(a->x, a->y, x, y) <= SEARCH_RANGE * SEARCH_RANGE;
 }
 
 static void plunder(NetParty *p, int i, int level, int score)
