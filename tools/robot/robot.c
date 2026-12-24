@@ -11,6 +11,7 @@
 //   CSARNOK=1: a ketten mód a csapatpróbát járja
 //   SIMA_DS=1: DS módban, a DSi többletmemóriája nélkül
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
+//   robot mag képkockák mappa kép negyen vesztés      Ugyanez néggyel (harman: hárommal)
 //   robot mag képkockák mappa kép mentes              Sűrűn kilép és visszalép, közben semmi se vesszen el
 //   robot mag képkockák mappa kép menu                A menükben marad: új kobold, név, törlés, csapat
 
@@ -32,7 +33,8 @@
 
 bool robot_dsi = true;
 extern bool preview_blind;
-void radio_pair(int socket, int lost);
+void radio_pair(int socket, int lost, int side);
+void radio_forget(void);
 bool radio_tick(void);
 
 static unsigned seed;
@@ -40,8 +42,9 @@ static int limit, clock_now, picture, first_turn;
 static const char *folder;
 static int room = -1;
 static bool menus, chief, halls, works, savers, trades, casts;
-static int side;            // Két konzolnál: 1 a gazda, 2 a csatlakozó
-static pid_t partner;
+static int side;            // Több konzolnál: 1 a gazda, a többi csatlakozó
+static int buddy;           // Akivel épp foglalkozik
+static pid_t partners[NET_MAX_PLAYERS];
 static int together, alone; // Képkockák kapcsolatban és anélkül
 static uint32_t keys, before;
 static touchPosition finger;
@@ -509,18 +512,23 @@ static void think(void)
             lobby_think();
             return;
         }
-        // A csatlakozó sokszor a gazda mellé áll, különben sosem csinálnak semmit együtt.
-        const PlayerPacket *mate = &net_party()->players[!local];
+        // A csatlakozó sokszor egy társa mellé áll, különben sosem csinálnak semmit együtt.
+        if (buddy == local || !net_party()->players[buddy].id || !dice(900))
+            for (int k = 0; k < 8 && (buddy == local || !net_party()->players[buddy].id || !k); k++)
+                buddy = dice(NET_MAX_PLAYERS);
+        if (buddy == local)
+            buddy = !local;
+        const PlayerPacket *mate = &net_party()->players[buddy];
         if (scene == PLAY && !dice(400) && mate->id && mate->x)
             jump(&heroes[local], mate->x / 16 + dice(3) - 1, mate->y / 16 + 1);
-        if (scene == PLAY && lug_fallen(net_party(), !local) && lug_reach(net_party(), local) < 0 && !lug_work() && !dice(20))
+        if (scene == PLAY && lug_fallen(net_party(), buddy) && lug_reach(net_party(), local) < 0 && !lug_work() && !dice(20))
             jump(&heroes[local], mate->x / 16, mate->y / 16);
         if (scene == PLAY && getenv("CSARNOK"))
         {
             hold = 0;
             if (side == 1 && hall_think())
                 return;
-            if (side == 2 && mate->id && in_hall(mate->y / 16))
+            if (side >= 2 && mate->id && in_hall(mate->y / 16))
             {
                 Hero *h = &heroes[local];
                 if (!in_hall(h->z >> 12) || (fx_beyond(mate->x * 256 - h->x, mate->y * 256 - h->z, FX(3)) && !dice(30)))
@@ -539,13 +547,13 @@ static void think(void)
             int k = dice(h->bag_size), mat = 1 + dice(MAT_END - 1);
             if (h->bag[k].base_id && dice(2))
             {
-                if (!net_give(&h->bag[k], !local))
+                if (!net_give(&h->bag[k], buddy))
                     abort();
                 h->bag[k] = (Item){ 0 };
             }
             else if (craft_have(&craft_mine, mat) && craft_take(&craft_mine, mat, 1))
-                net_craft_action(GIFT, mat, !local | 1 << 2);
-            craft_panel_gift(!local);
+                net_craft_action(GIFT, mat, buddy | 1 << 2);
+            craft_panel_gift(buddy);
             craft_panel_draw(h);
             craft_panel_open(PAGE_RECIPES);
         }
@@ -553,7 +561,7 @@ static void think(void)
         if (side == 1 && scene == PLAY && !dice(1500))
         {
             NetParty *p = (NetParty *)net_party();
-            int who = dice(2);
+            int who = dice(NET_MAX_PLAYERS);
             if (p->view.players[who].id)
                 p->heroes[who].hp = 0;
         }
@@ -807,12 +815,14 @@ void cothread_yield_irq(int irq)
         if (side)
             printf("%s: %d képkocka kapcsolatban, %d anélkül\n", side == 1 ? "Gazda" : "Csatlakozó", together, alone);
         fflush(stdout);
+        radio_forget(); // Aki még rá vár, az is vegye észre, hogy vége
         int status = 0;
-        if (side == 1 && waitpid(partner, &status, 0) == partner && status)
-        {
-            printf("HIBA: a csatlakozó robot leállt (%d)\n", status);
-            exit(1);
-        }
+        for (int i = 0; i < NET_MAX_PLAYERS && side == 1; i++)
+            if (partners[i] && waitpid(partners[i], &status, 0) == partners[i] && status)
+            {
+                printf("HIBA: a(z) %d. konzol robotja leállt (%d)\n", i + 1, status);
+                exit(1);
+            }
         exit(0);
     }
     preview_blind = crowded != 60 && (!picture || clock_now % picture);
@@ -848,21 +858,32 @@ int main(int count, char **words)
         room = (atoi(words[6]) + ROOM_COUNT) % ROOM_COUNT; // -1: az utolsó
     chief = count > 5 && !strcmp(words[5], "fonok");
     works = count > 5 && !strcmp(words[5], "munka");
-    if (count > 6 && !strcmp(words[5], "ketten"))
+    int players = count <= 6 ? 1 : !strcmp(words[5], "ketten") ? 2 : !strcmp(words[5], "harman") ? 3 : !strcmp(words[5], "negyen") ? 4 : 1;
+    if (players > 1)
     {
         static char own[200];
-        int pair[2];
         signal(SIGPIPE, SIG_IGN);
-        if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair))
-            return 1;
-        partner = fork();
-        side = partner ? 1 : 2;
+        side = 1;
+        for (int other = 2; other <= players && side == 1; other++)
+        {
+            int pair[2];
+            if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair))
+                return 1;
+            if (!(partners[other - 1] = fork()))
+                side = other;
+            close(pair[side == 1]);
+            if (side == 1)
+                radio_pair(pair[0], atoi(words[6]), side);
+            else
+            {
+                radio_forget(); // A gazda többi vonala nem az övé
+                radio_pair(pair[1], atoi(words[6]), side);
+            }
+        }
         seed += side * 7919;
         snprintf(own, sizeof(own), "%s/%d", folder, side);
         mkdir(own, 0755);
         folder = own;
-        close(pair[side - 1]);
-        radio_pair(pair[2 - side], atoi(words[6]));
     }
     halls = count > 5 && !strcmp(words[5], "csarnok");
     casts = count > 5 && !strcmp(words[5], "kepes");
