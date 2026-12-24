@@ -124,7 +124,11 @@ void quest_guide_text(const Hero *h, int slot, char *line, int size, char *way, 
     if (e->state & LOG_FAILED)
         snprintf(line, size, "Lejárt! Kezdd újra nála: %s", q->giver);
     else if (q->kind == Q_TALK)
+    {
         snprintf(line, size, "%s, átadod neki: %s", q->thing, q->taker);
+        if (ui_text_width(line) > WIDE)
+            snprintf(line, size, "Átadod neki: %s", q->taker);
+    }
     else if (q->kind == Q_RUSH)
         snprintf(line, size, "Siess! %d:%02d, átadod: %s", e->left / 60, e->left % 60, q->taker);
     else if (journal_ready(&journal_mine, slot))

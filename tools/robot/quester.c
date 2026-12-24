@@ -371,6 +371,16 @@ static void quester_think(void)
     Fighter *f = &p->heroes[local];
     f->hp = f->stats.value[STAT_HP];
     int slot = journal_slot(&journal_mine, q->id);
+    if (slot >= 0 && clock_now % 10 == 0) // A felső sáv 256 képpont széles, két soros
+    {
+        char line[96], way[64], wide[200];
+        quest_guide_text(h, slot, line, sizeof(line), way, sizeof(way));
+        if (ui_text_width(line) > 252 || ui_text_width(way) > 252)
+        {
+            snprintf(wide, sizeof(wide), "nem fér ki: %s | %s", line, way);
+            trouble(wide);
+        }
+    }
     if (job.clock > 5000)
     {
         static const char *const stuck[] = { "nem tudta felvenni", "nem tudta megcsinálni", "nem tudta leadni" };
