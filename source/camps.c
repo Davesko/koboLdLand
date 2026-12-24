@@ -216,8 +216,16 @@ static bool calm(const NetParty *p, int camp)
     return true;
 }
 
+// Átadja-e a helyét egy nyugodt falka egy d távolságúnak? Ha senki sem látja, igen.
+// Ha látják is, de a másik sokkal közelebb van valakihez: különben az a falka szoborként
+// állna a játékos előtt. Az elaltatott alakja ilyenkor is kint marad, lásd herds.h.
+static bool yields(int far, int d)
+{
+    return far > d && (far > UNSEEN * UNSEEN || far > 2 * d + 48 * 48);
+}
+
 // Felébreszti a legközelebbi tábort, amelyiknek van és csinálható hely. Csak
-// olyat altat el érte, amelyiket senki sem láthatja, és nem verekszik.
+// olyat altat el érte, amelyik átadja a helyét, és nem verekszik.
 static void choose(NetParty *p, int first, const int16_t close[], int close_count)
 {
     int room = 0, far[CAMP_SLOTS];
@@ -233,7 +241,7 @@ static void choose(NetParty *p, int first, const int16_t close[], int close_coun
         if (d >= best_d || p->camps.dead[c] == all_dead(&camps[c]) || awake(p, c))
             continue;
         for (int m = first; m < CAMP_SLOTS; m++)
-            could += far[m] > UNSEEN * UNSEEN && far[m] > d;
+            could += p->camps.camp[m] >= 0 && yields(far[m], d);
         if (could < camps[c].count - __builtin_popcount(p->camps.dead[c]))
             continue;
         best_d = d;
@@ -246,7 +254,7 @@ static void choose(NetParty *p, int first, const int16_t close[], int close_coun
     {
         int worst = -1;
         for (int m = first; m < CAMP_SLOTS; m++)
-            if (p->camps.camp[m] >= 0 && far[m] > UNSEEN * UNSEEN && far[m] > best_d
+            if (p->camps.camp[m] >= 0 && yields(far[m], best_d)
                 && (worst < 0 || far[m] > far[worst]))
                 worst = m;
         if (worst < 0)
@@ -483,6 +491,8 @@ void camps_alert(NetParty *p, int mob, int player)
         MobBrain *mind = &p->minds[m];
         if (!other->hp || mind->state == MOB_HUNT)
             continue;
+        if (m != mob && mafia_calm(p, m))
+            continue; // Békés banda nem száll be más harcába: megütni sem lehetne őket
         if (m != mob && (!social || (p->camps.camp[m] >= 0) != wild
                          || (wild && (p->camps.camp[m] != p->camps.camp[mob] || room <= 0))
                          || distance2(other->x, other->y, hit->x, hit->y) > HELP * HELP))

@@ -157,8 +157,9 @@ void quest_guide_text(const Hero *h, int slot, char *line, int size, char *way, 
         }
     }
     else
-        switch (q->kind)
+        switch (quests_astray(slot, x, z) ? Q_KINDS : q->kind)
         {
+            case Q_KINDS: snprintf(line, size, "Ne hagyd ott, menj vissza! %s %d/%d", q->thing, e->count, q->count); break;
             case Q_SKIN: snprintf(line, size, "Menj a megjelölt tetemhez, és nyomj A-t!"); break;
             case Q_PICK: snprintf(line, size, "Szedd fel: %s %d/%d", q->thing, e->count, q->count); break;
             case Q_TRAIL: snprintf(line, size, "Következő: %s %d/%d", q->thing, e->count + 1, q->count); break;
@@ -327,7 +328,7 @@ static void draw_places(const Hero *h, int frame)
         if (q->game != TASK_PAINT) // A sorompó magától is áll
             quest_prop_draw(q->prop, x, y, z, facing(q, x, z), frame);
         gfx_detail_all();
-        bool busy = journal_mine.log[slot].state & LOG_BUSY && q->kind != Q_ESCORT;
+        bool busy = journal_mine.log[slot].state & LOG_BUSY && q->kind != Q_ESCORT && !quests_astray(slot, h->x >> 12, h->z >> 12);
         if (quest_game_shown() || busy)
             continue;
         bool here = far < QUEST_REACH;

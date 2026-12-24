@@ -7,10 +7,10 @@
 
 #define CLEARED 24
 #define EMPTY_FOR (CAMP_RESPAWN * 60)
-#define FARTHEST 260 // Ennél messzebb már nem küld, inkább megvárjuk a visszatérőket
 
+enum { HOME = -1, NONE = -2 };
 static struct { int16_t camp; uint16_t left; } cleared[CLEARED];
-static struct { const Quest *q; int16_t camp; } known[LOG_ROOM]; // camp: -1, ha a megszokott hely jó
+static struct { const Quest *q; int16_t camp; } known[LOG_ROOM]; // camp: HOME, ha a megszokott hely jó
 
 void prowl_reset(void)
 {
@@ -52,20 +52,20 @@ void prowl_cleared(int camp)
 }
 
 // A megadott helyhez legközelebbi tábor, ahol még van kire vadászni.
-static int seek(const Quest *q)
+static int seek(const Quest *q, int reach)
 {
-    int x, z, best = FARTHEST * FARTHEST, found = -1;
+    int x, z, best = reach * reach, found = NONE;
     quest_spot(q, 0, &x, &z);
-    BAKED_NEAR(c, baked()->camp_first, x, z, FARTHEST)
+    BAKED_NEAR(c, baked()->camp_first, x, z, reach)
     {
         const Camp *camp = &baked_camps()[c];
         int dx = camp->x - x, dz = camp->z - z, far = dx * dx + dz * dz;
-        if (camp->kind != q->mob || far >= best || empty(c))
+        if (camp->kind != q->mob || far >= best || empty(c) || (reach > PROWL_NEAR && camp->level > q->level + PROWL_OVER))
             continue;
         best = far;
         found = c;
     }
-    return best ? found : -1;
+    return best ? found : HOME;
 }
 
 bool prowl_spot(const Quest *q, int *x, int *z)
@@ -80,7 +80,9 @@ bool prowl_spot(const Quest *q, int *x, int *z)
     {
         for (slot = 0; slot < LOG_ROOM - 1 && known[slot].q; slot++) { }
         known[slot].q = q;
-        known[slot].camp = seek(q);
+        known[slot].camp = seek(q, PROWL_NEAR);
+        if (known[slot].camp == NONE)
+            known[slot].camp = seek(q, PROWL_FAR);
     }
     if (known[slot].camp < 0)
         return false;

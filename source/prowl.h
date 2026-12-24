@@ -9,6 +9,10 @@
 
 #include "journal.h"
 
+#define PROWL_NEAR 260 // Előbb ekkora körben keres
+#define PROWL_FAR 600  // Ha ott már mind üres, ekkorában: mire visszaérünk, a közeliek is megjönnek
+#define PROWL_OVER 4   // Távolra csak ennyivel erősebbhez küld
+
 void prowl_reset(void);
 void prowl_tick(void);            // Képkockánként egyszer
 void prowl_cleared(int camp);     // Ennek a tábornak elesett az utolsó lakója
