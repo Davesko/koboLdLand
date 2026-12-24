@@ -678,6 +678,13 @@ természeti csodákhoz és a mobtanyákhoz (`content/sites.def`). **Meredek hegy
 lehet felfutni** (`source/slope.c`): visszacsúszol, az ugrás sem segít, az út felvisz. Kivétel a
 gödör, ahonnan máshol nincs kiút: abból lassan ki lehet kapaszkodni. Ezeket a `make bake` keresi meg.
 
+**Utak és hidak [ELDÖNTVE]:** minden út és ösvény végig járható, ugrás nélkül, mindkét
+irányba. A `make bake` előre kiszámolja a magasságukat (`tools/lay.c`): a hegyen bevágás, a
+völgyben töltés viszi őket. A víz fölött egyenes **fahíd** áll, cölöpökön, kötélkorláttal
+(`source/bridges.c`, a képe `source/bridge_draw.c`): a vége pontosan az út magasságán fekszik,
+a korlátján csak ugorva lehet átlépni, alatta át lehet úszni. Ahol út érkezik egy
+helyszínhez, a kerítésen rés van. A `tests/road_test.c` minden utat végigfut.
+
 **Fogadók és repülőjárat [ELDÖNTVE]:** az utak mentén 56 fogadó áll, tűzzel, itallal és a
 vidék szintjéhez illő bolttal. Minden településen reptetőmester vár: garasért elvisz egy
 madár a már felfedezett településekre. Másik világba nem megy

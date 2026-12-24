@@ -127,7 +127,8 @@ static void chunk_finish(Chunk *chunk)
     for (int z = 0; z <= EDGE + 1; z++)
         for (int x = 0; x <= EDGE + 1; x++)
             // A szobák falán túl a rajzban víz áll: az nem folyhat be a fal tövébe.
-            wet[z][x] = (cells[z][x].ground == GROUND_WATER || cells[z][x].ground == GROUND_BRIDGE)
+            // A híd alatt ott van víz, ahol a hídfő partja már véget ért.
+            wet[z][x] = (cells[z][x].ground == GROUND_WATER || (cells[z][x].ground == GROUND_BRIDGE && land_wet(x0 + x - 1, z0 + z - 1)))
                         && (!indoor(z0) || ((unsigned)(x0 + x - 1 - room.x) < (unsigned)room.w && (unsigned)(z0 + z - 1 - room.z) < (unsigned)room.h));
     chunk->cx = cx;
     chunk->cz = cz;

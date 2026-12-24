@@ -8,7 +8,7 @@
 #define RAIL FX(0.55) // Ekkora ugrással már át lehet lépni a korláton
 #define BODY FX(0.3)
 
-static Span spans[BRIDGE_MAX];
+static BridgeSpan spans[BRIDGE_MAX];
 static int count;
 static bool chosen;
 
@@ -19,7 +19,7 @@ void bridges_use(const Bridge *all, int number)
     for (int i = 0; i < count; i++)
     {
         const Bridge *b = &all[i];
-        Span *s = &spans[i];
+        BridgeSpan *s = &spans[i];
         int32_t dx = (b->x1 - b->x0) * 256, dz = (b->z1 - b->z0) * 256;
         s->x = b->x0 * 256;
         s->z = b->z0 * 256;
@@ -41,13 +41,13 @@ void bridges_init(void)
         bridges_use(baked()->bridges, baked()->bridge_count);
 }
 int bridges_count(void) { return count; }
-const Span *bridges_span(int i) { return &spans[i]; }
+const BridgeSpan *bridges_span(int i) { return &spans[i]; }
 
-const Span *bridges_at(int32_t x, int32_t z, int32_t margin, int32_t slack, int32_t *along, int32_t *side)
+const BridgeSpan *bridges_at(int32_t x, int32_t z, int32_t margin, int32_t slack, int32_t *along, int32_t *side)
 {
     for (int i = 0; i < count; i++)
     {
-        const Span *s = &spans[i];
+        const BridgeSpan *s = &spans[i];
         int32_t dx = x - s->x, dz = z - s->z, far = s->length + s->half + margin;
         if (dx > far || dx < -far || dz > far || dz < -far)
             continue;
@@ -66,7 +66,7 @@ int bridges_ramp(int x, int z, int32_t *level)
     int most = 0;
     for (int i = 0; i < count; i++)
     {
-        const Span *s = &spans[i];
+        const BridgeSpan *s = &spans[i];
         int32_t dx = x * FX_ONE - s->x, dz = z * FX_ONE - s->z, far = s->length + FX(9);
         if (dx > far || dx < -far || dz > far || dz < -far)
             continue;
@@ -90,11 +90,11 @@ int32_t bridges_deck(int32_t x, int32_t z, int32_t none)
 {
     // A mezők a pálya végén ferdén is vágódhatnak: egy mezőnyivel túl is a végének a magassága.
     int32_t along, side;
-    const Span *s = bridges_at(x, z, FX(1.5), FX(1.5), &along, &side);
+    const BridgeSpan *s = bridges_at(x, z, FX(1.5), FX(1.5), &along, &side);
     return s ? bridges_height(s, along) : none;
 }
 
-int32_t bridges_height(const Span *s, int32_t along)
+int32_t bridges_height(const BridgeSpan *s, int32_t along)
 {
     int32_t t = (int64_t)fx_clamp(along, 0, s->length) * FX_ONE / s->length;
     return s->y0 + fx_mul(s->y1 - s->y0, t) + fx_mul(s->arch, fx_mul(t, FX_ONE - t) * 4);
@@ -115,7 +115,7 @@ bool bridges_beside(int x, int z)
 void bridges_hold(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t y)
 {
     int32_t along, side;
-    const Span *s = bridges_at(from_x, from_z, 0, 0, &along, &side);
+    const BridgeSpan *s = bridges_at(from_x, from_z, 0, 0, &along, &side);
     if (!s)
         return;
     int32_t deck = bridges_height(s, along);

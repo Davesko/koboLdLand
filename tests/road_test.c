@@ -96,7 +96,7 @@ int main(void)
         // A hidak korlátja megtart, a két vége szabad.
         for (int i = 0; i < bridges_count() && !k; i++)
         {
-            const Span *s = bridges_span(i);
+            const BridgeSpan *s = bridges_span(i);
             for (int way = 0; way < 2; way++)
             {
                 double mid = s->length / 8192.0, a[2] = { (s->x + s->ux * mid) / 4096.0, (s->z + s->uz * mid) / 4096.0 };
