@@ -25,8 +25,8 @@ typedef struct
     uint16_t x, z; // Mező, 0: nincs helye
 } Job;
 
-// Egy új munka a hely közelében, ami a szinthez illik, és ahova a történet (story) beenged.
-bool job_roll(Rng *rng, JobType type, int x, int z, int level, int story, Job *out);
+// Egy új munka a hely közelében, ami a szinthez illik.
+bool job_roll(Rng *rng, JobType type, int x, int z, int level, Job *out);
 bool job_kill(Job *job, int kind);     // Igaz, ha ezzel lett kész
 bool job_beat(Job *job, int family);
 bool job_at(Job *job, int x, int z);   // Ott jár: a szállítás és a felderítés így lesz kész

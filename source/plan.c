@@ -68,12 +68,12 @@ static const struct { uint8_t x, z, w, h; } fields[LANDS] = {
     [LAND_NIGHT] = { 0, 22, 14, 18 }, [LAND_LAVA] = { 14, 22, 13, 18 }, [LAND_BLACK] = { 27, 22, 13, 18 },
     [LAND_GOLD] = { 0, 40, 13, 24 }, [LAND_SAND] = { 13, 40, 15, 24 }, [LAND_JUNGLE] = { 28, 40, 12, 24 },
     [LAND_SMOKE] = { 40, 0, 20, 20 }, [LAND_EMBER] = { 40, 20, 20, 21 }, [LAND_DEEP] = { 40, 41, 20, 23 },
-    [LAND_ABYSS] = { 60, 0, 20, 64 },
+    [LAND_ABYSS] = { 60, 0, 20, 64 }, [LAND_HART] = { 11, 20, 4, 4 },
 };
 
 static int field_at(int ox, int oz)
 {
-    for (int i = LAND_GREEN; i < LANDS; i++)
+    for (int i = LANDS - 1; i > LAND_NONE; i--) // A sziget a rajzon Zöldhonba lóg
         if ((unsigned)(ox - fields[i].x) < fields[i].w && (unsigned)(oz - fields[i].z) < fields[i].h)
             return i;
     return LAND_NONE;
@@ -93,7 +93,7 @@ static void carry(int land, int ox, int oz, int *x, int *z)
 static GroundId land_soil(int land, char letter)
 {
     static const uint8_t flat[LANDS] = { GROUND_GRASS, GROUND_GRASS, GROUND_ASH, GROUND_SNOW, GROUND_MOSS, GROUND_ASH,
-        GROUND_SNOW, GROUND_GRASS, GROUND_SAND, GROUND_MOSS, GROUND_MOSS, GROUND_ASH, GROUND_ROCK, GROUND_SAND };
+        GROUND_SNOW, GROUND_GRASS, GROUND_SAND, GROUND_MOSS, GROUND_MOSS, GROUND_ASH, GROUND_ROCK, GROUND_SAND, GROUND_GRASS };
     return letter == '^' && land != LAND_SNOW && land != LAND_BLACK ? GROUND_ROCK : flat[land];
 }
 
@@ -105,7 +105,7 @@ typedef struct { int16_t x, z, w, h; uint8_t to_x, to_z; } Block; // to: rögzí
 static const Block drawn[] = {
     { 40, 32, 88, 64, 19, 22 }, // A főváros az öblével és a zátonnyal
     { 144, 352, 56, 40, 0, 0 }, { 32, 352, 40, 40, 0, 0 }, { 200, 416, 40, 32, 0, 0 }, { 152, 216, 32, 32, 0, 0 },
-    { 88, 160, 32, 32, 33, 23 }, { 96, 224, 24, 72, 35, 35 }, { 136, 32, 24, 24, 0, 0 }, { 232, 32, 24, 24, 0, 0 }, { 240, 104, 24, 24, 0, 0 },
+    { 88, 160, 32, 32, 34, 23 }, { 96, 224, 24, 72, 35, 35 }, { 136, 32, 24, 24, 0, 0 }, { 232, 32, 24, 24, 0, 0 }, { 240, 104, 24, 24, 0, 0 },
     { 40, 224, 24, 24, 0, 0 }, { 336, 64, 24, 24, 0, 0 }, { 336, 224, 24, 24, 0, 0 }, { 256, 440, 24, 24, 0, 0 }, { 240, 408, 24, 24, 0, 0 },
     { 232, 216, 16, 16, 0, 0 }, { 440, 24, 16, 16, 0, 0 }, { 440, 192, 16, 16, 0, 0 }, { 120, 424, 16, 16, 0, 0 }, { 72, 400, 16, 16, 0, 0 }, { 176, 456, 16, 16, 0, 0 },
     { 384, 392, 40, 40, 0, 0 }, { 544, 72, 48, 32, 0, 0 },
@@ -259,7 +259,7 @@ static void settle_drawings(void)
         {
             // Szórt sorrend, hogy ne mind a táj északi szélére kerüljön.
             int from = turn ? n * 1907 % (DRAWING_D * DRAWING_W) : n, ox = from % DRAWING_W, oz = from / DRAWING_W, land = field_at(ox, oz);
-            if (land == LAND_NONE || land >= LAND_DEEP || in_block(ox, oz) || moved[from] != NONE)
+            if (land == LAND_NONE || (land >= LAND_DEEP && land != LAND_HART) || in_block(ox, oz) || moved[from] != NONE)
                 continue;
             char letter = drawing_piece(ox, oz)->letter;
             bool special = letter && strchr(oz < 40 ? "CVEtukDGJPSUoN7!/%,_c*q" : "hcoptOCvuV", letter);

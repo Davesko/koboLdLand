@@ -446,7 +446,6 @@ int main(void)
 {
     world_init();
     nodes_init();
-    journal_init();
     test_rules();
     test_content();
     test_strength();

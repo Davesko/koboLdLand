@@ -5,6 +5,10 @@
 
 // A faj a résztáj ura: ott az övé a legtöbb tábor, és van, amelyik máshol nem is él.
 
+// Szarvasliget: a falu körül, a szigeten
+ZONE(92, 164, "Sértődött erdő", "ffgf~", HART, 1, 2)
+ZONE(116, 188, "Lámpásliget", "fg~f", LANTERN, 2, 3)
+
 // Zöldhon
 ZONE(12, 20, "Vénkoboldok erdeje", "ffffgf", BADGER, 1, 2)
 ZONE(24, 52, "Harmatos tisztások", "~~.f~", FROG, 3, 4)
@@ -25,7 +29,7 @@ ZONE(180, 132, "Salakhegy", "^O^Oa", SALAMANDER, 1, 2)
 ZONE(240, 16, "Csipkehegyek", "h^h^s", LYNX, 1, 2)
 ZONE(272, 28, "Farkasordító fennsík", "sss~h", RIMEWOLF, 3, 4)
 ZONE(236, 76, "Hósipka-erdő", "sshs", OWL, 2, 3)
-ZONE(276, 84, "Kékkristály-völgy", "KKs~K", SHARD, 2, 3)
+ZONE(276, 84, "Kékkristály-völgy", "KKs~K", SHARD, 1, 2)
 ZONE(236, 132, "Zúzmarás lejtők", "h^sh", SNOWMAN, 2, 3)
 ZONE(272, 132, "Nyögő jégmező", "~s~K", WALRUS, 1, 2)
 // Éjerdő

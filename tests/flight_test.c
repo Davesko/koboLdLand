@@ -21,7 +21,6 @@ int main(void)
 {
     world_init();
     nodes_init();
-    journal_init();
     for(int i=0;i<SKY_COUNT;i++)
     {
         SkyIsle p=sky_isles[i];

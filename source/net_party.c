@@ -7,7 +7,7 @@
 #include "sets.h"
 #include "search.h"
 #include "feats.h"
-#include "party_quest.h"
+#include "prizes.h"
 #include "pets.h"
 #include "regions.h"
 #include "world.h"
@@ -36,14 +36,6 @@ int bond_level(int bond)
 }
 
 bool boss_kind(int kind) { return hall_index(kind)>=0; }
-int party_story(const HostPacket *v)
-{
-    int best=0;
-    for(int i=0;i<NET_MAX_PLAYERS;i++)
-        if(v->players[i].id && v->rewards[i].journal.stage[LINE_MAIN]>best) best=v->rewards[i].journal.stage[LINE_MAIN];
-    return best;
-}
-
 int party_smooth(int current, int target)
 {
     int delta = target - current;
@@ -343,7 +335,7 @@ bool party_carry(const HostPacket *v, int i, Carry *out)
     out->kills = r->kills;
     memcpy(out->bar, r->bar, sizeof(out->bar));
     memcpy(out->rank, r->rank, sizeof(out->rank));
-    out->journal = r->journal;
+    out->breed = r->breed;
     out->grade = r->grade;
     return true;
 }
@@ -370,7 +362,7 @@ static bool arrive(NetParty *p, int i, const PlayerPacket *a)
     casino_arrive(p, i, p->purse[i], &a->bid);
     p->view.players[i] = *a;
     *r = (NetReward){ .progress = { c.class_id, c.level, c.xp }, .garas = c.garas,
-                      .potions = c.potions, .kills = c.kills, .journal = c.journal, .grade = c.grade };
+                      .potions = c.potions, .kills = c.kills, .breed = c.breed, .grade = c.grade };
     if (c.bond > p->view.bond)
         p->view.bond = c.bond;
     memset(p->gifts[i], 0, sizeof(p->gifts[i]));
@@ -446,25 +438,20 @@ static void hand_over(NetParty *p,int i)
     p->gift_wait[i]=20;
 }
 
-static int unique_for(NetParty *p,int class_id,int level)
+// Egy szint még nem lemaradás: közös ölésnél így mindenki egyformán kap.
+bool party_behind(const NetParty *p, int i)
 {
-    const ClassDef *cls=content_class(class_id);
-    int pick=0,count=0;
-    for(int i=0;i<content_item_count;i++)
-    {
-        const ItemDef *item=&content_items[i];
-        if(!item_unique(item->id) || !class_can_use(cls,item)) continue;
-        // A régi, korai küldetések továbbra is adhatnak 10. szintű ereklyét.
-        if(item->min_level>10 && item->min_level>level) continue;
-        if(rng_range(&p->rng,1,++count)==1) pick=item->id;
-    }
-    return pick;
+    for (int k = 0; k < NET_MAX_PLAYERS; k++)
+        if (k != i && active(&p->view, k) && active(&p->view, i)
+            && p->view.rewards[k].progress.level > p->view.rewards[i].progress.level + 1)
+            return true;
+    return false;
 }
 
 void party_gain(NetParty *p,int i,int xp,int garas)
 {
     NetReward *r=&p->view.rewards[i];
-    if(quest_behind(p,i)) xp+=xp/4; // Aki lemaradt, az gyorsabban ér a társai nyomába
+    if(party_behind(p,i)) xp+=xp/4; // Aki lemaradt, az gyorsabban ér a társai nyomába
     r->garas=fx_clamp(r->garas+garas,0,GARAS_MAX);
     if(!progress_add_xp(&r->progress,xp)) return;
     equip(p,i,false);
@@ -537,7 +524,6 @@ static void reward_party(NetParty *p, int j)
              pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
         if (boss_kind(kind)) grades_reward(p,i,j);
         maps_loot(p,i,j);
-        journal_update(&r->journal,0,0,mob_base(kind),friends);
         search_leave_body(p,i,&p->view.mobs[j]);
         if (r->kills < 3)
             ++r->kills;
@@ -1177,30 +1163,9 @@ static void act(NetParty *p, int i)
     if(a->action==TAME) { tame_catch(p,i); return; }
     if(a->action==MAP) { grades_ask_map(p,i,a->arg,a->arg2); return; }
     if(a->action==GRADE) { grades_ask(p,i,a->arg); return; }
-    if(a->action>=ACCEPT)
-    {
-        if(a->action<ACTION_END) journal_take(&r->journal,a->action-ACCEPT);
-        return;
-    }
-    if(a->action>=CLAIM)
-    {
-        int line=a->action-CLAIM,stage=r->journal.stage[LINE_MAIN];
-        const Quest *q=journal_claim(&r->journal,line,a->arg);
-        if(!q) return;
-        if(line==LINE_MAIN) quest_helpers(p,i,stage);
-        party_gain(p,i,q->xp,q->garas);
-        Item item={0};
-        int level=r->progress.level;
-        if(q->gift==GIFT_UNIQUE)
-            item_make(&p->rng,unique_for(p,r->progress.class_id,level),RARITY_RARE,level,&item);
-        else if(q->gift==GIFT_GEAR)
-        {
-            // Biztos zsákmány, legalább ritka: a Bányarém táblája 100%-os.
-            loot_roll(&p->rng,content_mob(MOB_MINE_BRUTE),level,r->progress.class_id,&item);
-        }
-        if(item.base_id) party_give(p,i,&item);
-        return;
-    }
+    if(a->action==QUEST) { prize_pay(p,i,a->arg,a->arg2); return; }
+    if(a->action==SWARM) { waves_call(p,i,a->arg,a->arg2); return; }
+    if(a->action>=QUEST) return;
     if (a->action >= RESPEC)
     {
         study(p, i, a->action);
@@ -1391,7 +1356,6 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             *old = a;
             if(refresh) equip(p,i,false);
         }
-        if(active(v,i)) quest_visit(p,i,mates(p,i));
         hand_over(p,i);
         if (change || !active(v,i) || !fighter_alive(&p->heroes[i]))
             r->echo = r->pulse = r->charge = 0;
@@ -1421,7 +1385,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if(p->area>=0)
             for(int m=0;m<WAVE_COUNT;m++) party_remove_mob(p,m);
         if(change) for(int m=0;m<BOSS;m++) party_remove_mob(p,m);
-        if(change) { camps_reset(p); events_reset(p); mafia_reset(p, false); }
+        if(change) { camps_reset(p); events_reset(p); waves_reset(p); mafia_reset(p, false); }
         p->area=area;
         v->wave=v->respawn=0;
         v->hall=(HallView){0};
@@ -1434,6 +1398,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     else if(area>=0) hall_run(p,guide);
     camps_tick(p,p->area>=0);
     events_tick(p);
+    waves_tick(p);
     mafia_tick(p);
     stack_tick(p);
     tavern_tick(p);

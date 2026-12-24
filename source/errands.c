@@ -47,27 +47,27 @@ enum { THEMES = sizeof(themes) / sizeof(themes[0]) };
 
 int errand_themes(void) { return THEMES; }
 
-static bool next_job(Rng *rng, int x, int z, int level, int story, Errand *e)
+static bool next_job(Rng *rng, int x, int z, int level, Errand *e)
 {
     // Ugyanaz a fajta kétszer egymás után unalmas.
     int type = rng_range(rng, JOB_HUNT, JOB_SCOUT);
     if (type == e->job.type)
         type = type % JOB_SCOUT + 1;
-    return job_roll(rng, type, x, z, level, story, &e->job);
+    return job_roll(rng, type, x, z, level, &e->job);
 }
 
-bool errand_roll(Rng *rng, int x, int z, int level, int story, Errand *out)
+bool errand_roll(Rng *rng, int x, int z, int level, Errand *out)
 {
     Errand e = { .theme = 1 + rng_range(rng, 0, THEMES - 1), .steps = rng_range(rng, 3, 5), .finished = out->finished };
-    if (!next_job(rng, x, z, level, story, &e))
+    if (!next_job(rng, x, z, level, &e))
         return false;
     *out = e;
     return true;
 }
 
-bool errand_next(Rng *rng, int x, int z, int level, int story, Errand *e)
+bool errand_next(Rng *rng, int x, int z, int level, Errand *e)
 {
-    if (++e->step < e->steps && next_job(rng, x, z, level, story, e))
+    if (++e->step < e->steps && next_job(rng, x, z, level, e))
         return true;
     e->finished += e->finished < 65535;
     e->theme = e->step = e->steps = 0;

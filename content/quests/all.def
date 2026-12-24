@@ -1,0 +1,19 @@
+// Küldetések és párbeszédek. A szabályok: source/journal.h, a hangnem: vilag/VILAG.md.
+//
+// QUEST(sorszám, ajánlott szint, megbízó, átvevő, előzmény vagy 0, cím, történet, cél, jutalom, feladat)
+//   Sorszám: vidékenként 24, a REGIO_ sorrendjében (1-24 Zöldhon, 25-48 Szarvasliget,
+//   49-72 Dérfalva). A mentés ezt jegyzi meg: kiosztott sorszám ne változzon.
+//   Megbízó, átvevő: a lakó neve a source/town.c-ben.
+//   Jutalom: COINS garas, DRINKS garas és két ital, CHOICE három tárgyból egy.
+//   A történet és a cél egy-egy sor a képernyőn, kb. 40 betű.
+//   Feladat: VISIT, TRAIL, KILL, DROP, SKIN, PICK, PLAY, TALK, RUSH, ESCORT, DEFEND,
+//   SUMMON, EVENT, utána lehet GROUP. A paramétereik a journal.c elején vannak, a helyek
+//   a tervrajz mezői.
+// Alatta a felvétel párbeszéde, a DONE() után a leadásé:
+// SAY(ki, mit)   Legfeljebb 90 karakter. A játékos neve "Te".
+// STAGE(szöveg)  Leírás, nem mondja senki.
+// Csak magyar betű és ASCII jel lehet benne: nincs magyar idézőjel és gondolatjel.
+
+#include "zoldhon.def"
+#include "szarvasliget.def"
+#include "derfalva.def"

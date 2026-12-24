@@ -70,7 +70,6 @@ typedef struct {
     int x,z,tx,tz;
     const char *label;
     uint8_t kind;
-    uint8_t need; // A főszál ennyi leadott feladata után nyílik
 } Passage;
 extern const Passage *const gates;
 extern const int gate_count;
@@ -79,7 +78,6 @@ bool indoor(int z);
 bool in_hall(int z);
 int inner_x(int x);          // A csarnok közepe
 int inner_gate(int x,int z); // A szoba vagy a csarnok külső kapuja
-int story_need(int x,int z); // A főszál ennyi leadott feladata után járható be a táj
 #define SOUTH 176          // Otthon innen délre kezdődnek a sötét tájak
 #define FAR_SOUTH 320      // Innen délre pedig az Aranyerdő, a sivatag és a dzsungel
 const char *waypoint(int x,int z,int *tx,int *tz);
@@ -88,7 +86,7 @@ int habitat(int x,int z);
 // A vidékek, ahogy a habitat() adja. Innen felfelé a csarnokok.
 enum { GREEN, COAST, FIRE, ICE, GROVE, TOWN, CAVERN, SEA, LAIR, SWAMP, GRAVES, GEESE,
        DARKWOOD, LAVAFIELD, BLACK_ICE, DREAM, ASHTRAY,
-       GOLDWOOD, DESERT, JUNGLE, DEPTHS, ABYSS, HARTWOOD, AMBER, STORMPEAK, FIRST_HALL };
+       GOLDWOOD, DESERT, JUNGLE, DEPTHS, ABYSS, HARTWOOD, AMBER, STORMPEAK, SNOWFIELD, FIRST_HALL };
 bool sanctuary(int area);
 
 // A hely fénye, ködje és részecskéi.

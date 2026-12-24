@@ -7,7 +7,6 @@
 #include "arrive.h"
 #include "camps.h"
 #include "fx.h"
-#include "journal.h"
 #include "net_party.h"
 #include "regions.h"
 #include "world.h"
@@ -59,21 +58,6 @@ static void capital(void)
     assert(near >= 40); // Az első vadászküldetéseknek
 }
 
-// Az első feladatok szörnye legyen ott, ahová a térkép vezet.
-static void hunts(void)
-{
-    Journal journal = { 0 };
-    for (int line = 0; line < LINES; line++)
-        for (const Quest *q; (q = journal_current(&journal, line)); journal.stage[line]++)
-        {
-            int best = 9999;
-            for (int c = 0; c < camp_count() && q->mob; c++)
-                if (camp_at(c)->kind == q->mob)
-                    best = MIN(best, abs(camp_at(c)->x - q->x) + abs(camp_at(c)->z - q->z));
-            assert(best == 9999 || best <= 28);
-        }
-}
-
 // Nyugodtabb tempónál arányosan kevesebb lépés jut ugyanannyi képre, de ütés nem vész el.
 static void tempo(void)
 {
@@ -97,10 +81,8 @@ static void tempo(void)
 int main(void)
 {
     world_init();
-    journal_init();
     doors();
     capital();
-    hunts();
     tempo();
     return 0;
 }

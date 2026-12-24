@@ -119,7 +119,8 @@ typedef struct { int x,z,y; } SkyIsle;
 extern SkyIsle sky_isles[SKY_COUNT];
 int32_t world_floor(int32_t x,int32_t z,int32_t feet);
 void world_init(void);
-void world_start(int32_t *x, int32_t *z); // A kezdőhely
+void world_start(int32_t *x, int32_t *z); // A főváros tere
+void world_home(int breed, int32_t *x, int32_t *z); // A fajta szülőfaluja, BREED_
 int world_width(void);                    // Mezőben
 int world_depth(void);
 

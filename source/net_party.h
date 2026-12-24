@@ -11,17 +11,17 @@
 #include "events.h"
 #include "hall.h"
 #include "trial.h"
-#include "journal.h"
 #include "live.h"
 #include "pals.h"
 #include "loot.h"
 #include "skills.h"
 #include "talents.h"
+#include "waves.h"
 
 #define BOSS       CAMP_SLOTS // A Bányarém helye a mobs tömbben
 #define MOB_COUNT  (BOSS + 1)
 
-// CLAIM + szál: küldetésjutalom. ACCEPT + szál: küldetés elvállalása. LEARN + hely: pont a képességfára.
+// LEARN + hely: pont a képességfára.
 // EQUIP + gomb * SKILL_NODES + képesség (skill_node): képesség a gombra.
 enum
 {
@@ -31,9 +31,9 @@ enum
     RESPEC = 15,
     LEARN = 16,
     EQUIP = LEARN + TREE_NODES,
-    CLAIM = EQUIP + SKILL_SLOTS * SKILL_NODES,
-    ACCEPT = CLAIM + LINES,
-    USE = ACCEPT + LINES, // Mesterségek: craft_net.c. Az arg és az arg2 mezővel együtt
+    QUEST = EQUIP + SKILL_SLOTS * SKILL_NODES, // Küldetésjutalom, lásd prize_pay
+    SWARM,  // arg: MOB_, arg2: darab, WAVE_ELITE. Lásd waves.h
+    USE,   // Mesterségek: craft_net.c. Az arg és az arg2 mezővel együtt
     GATHER, PAY, GIFT, GIVE,
     BUY,   // arg: bolt, arg2: hely a pulton
     ADOPT, // arg: PET_BYTE, hátas vagy kísérő
@@ -46,7 +46,7 @@ enum
     EVENT, // arg: az éjféli kereskedő árusora
     CALLING, // arg: a kész lépés. A kasztot a gazda tudja, lásd calling.h
     MAP, // arg: egy kincses térkép szintje, arg2: a magja
-    SEARCH, // Sikerült a kisjáték. arg: küldetésszál, vagy SEARCH_BODY, arg2: pont
+    SEARCH, // Sikerült a kisjáték. arg: SEARCH_BODY, arg2: pont
     REST, // arg: REST_, arg2: a járat célja. Lásd rests.h
     TIES, // arg: ties_bits(), arg2: TIES_. Lásd mafia.h
     ERRAND, // arg: egy munka bére, lásd errand_pay
@@ -133,7 +133,7 @@ typedef struct {
     uint8_t rarity, potions;
     uint8_t bar[SKILL_SLOTS];  // Képességek a gombokon
     uint8_t rank[SKILL_NODES]; // A képességfa
-    Journal journal;
+    uint8_t breed; // BREED_, a fajta passzívjaihoz
     uint8_t grade; // Legjobb csarnokfokozat
 } NetReward;
 
@@ -231,6 +231,7 @@ typedef struct NetParty {
     Pal pals[NET_MAX_PLAYERS][PAL_MEMORY]; // Elöl a legutóbb kint járt
     uint8_t pal_calm[NET_MAX_PLAYERS], pal_clock;
     HappenBrain happen;
+    WaveBrain waves;
     MafiaBrain mafia;
     TavernBrain table;
     CasinoBrain casino;
@@ -241,7 +242,7 @@ typedef struct NetParty {
 
 int bond_level(int bond);
 bool boss_kind(int kind); // Egy csarnok ura
-int party_story(const HostPacket *v); // A legelőrébb járó játékos főszála nyitja a világot
+bool party_behind(const NetParty *party, int i); // Van nála jóval nagyobb szintű társ
 bool party_newer(uint16_t next, uint16_t old);
 void party_init(NetParty *party, uint32_t seed);
 bool party_beat(NetParty *party, const PlayerPacket inputs[NET_MAX_PLAYERS]); // Igaz, ha ebben a képkockában lépni kell: a view.live.pace szerint
@@ -287,6 +288,7 @@ void net_pose(int16_t yaw, int16_t height, uint8_t pose);
 void net_controls(int action, bool change_zone);
 void net_pets(int mount, int pet); // Amin ül, és aki kíséri
 void net_den(int host, const DenLook *look); // Kinek az odújában vagyok (hely + 1), és a sajátom
+void net_quests(const uint16_t *list); // A naplóm, OUTFIT_QUESTS
 void net_mate(int species, int hue, int level); // A szelíd társam
 void net_aim(int x, int y); // A nagy varázslat helye
 void net_lock(int mob);     // -1: nincs befogva

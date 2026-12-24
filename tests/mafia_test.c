@@ -240,7 +240,7 @@ static void test_jobs(void)
             const Rest *at = rest_at(r);
             Errand e = { 0 };
             all++;
-            if (!errand_roll(&rng, at->x, at->z, level, 99, &e))
+            if (!errand_roll(&rng, at->x, at->z, level, &e))
             {
                 dull++;
                 continue;
@@ -267,7 +267,7 @@ static void test_jobs(void)
                 {
                     assert(!job_at(j, j->x + 60, j->z) && job_at(j, j->x, j->z));
                 }
-                errand_next(&rng, j->x, j->z, level, 99, &e);
+                errand_next(&rng, j->x, j->z, level, &e);
             }
             assert(e.finished == 1 && errand_end(&(Errand){ .theme = 1 })[0]);
         }

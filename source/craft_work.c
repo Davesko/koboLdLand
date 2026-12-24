@@ -14,9 +14,9 @@
 #include "panel.h"
 #include "prefs.h"
 #include "pocket.h"
+#include "quests.h"
 #include "regions.h"
 #include "sfx.h"
-#include "story.h"
 #include "ui.h"
 #include "world.h"
 
@@ -223,13 +223,11 @@ bool craft_work_input(const Hero *h, Input *input)
 
 static int my_class(void) { return net_party()->rewards[net_local_slot()].progress.class_id; }
 
-static bool hall_open(int hall) { return story_open(&gates[HALL_GATE + 2 * hall]); }
-
 static void take_map(int n)
 {
     if (n & MAP_DONE)
         maps_done();
-    bool fits = maps_add(n & (MAP_DONE - 1), rng_next(&craft_rng) >> 8, hall_open);
+    bool fits = maps_add(n & (MAP_DONE - 1), rng_next(&craft_rng) >> 8, NULL);
     feed_add(fits ? "Kincses térkép" : "Tele a térképtok", fits, fits ? OVER_GOLD : OVER_RED);
     if (fits)
         snprintf(message, sizeof(message), "Kincses térkép, %d. szint. Menü: Térképek", n & (MAP_DONE - 1));
@@ -274,7 +272,13 @@ static void receive(const CraftSeat *seat)
             calling_note(my_class(), CALLING_KILL, mob_base(haul.n));
             write_book(haul.n);
             jobs_ui_kill(haul.n);
+            quests_kill(haul.n);
             panel_changed();
+            continue;
+        }
+        if (haul.kind == HAUL_EVENT)
+        {
+            quests_event();
             continue;
         }
         if (haul.kind == HAUL_MAP)

@@ -15,7 +15,6 @@
 #include "sell_page.h"
 #include "sfx.h"
 #include "stable.h"
-#include "story.h"
 
 #define COLUMNS 5
 #define CELL_W  49
@@ -530,7 +529,7 @@ static void draw_stable(const Hero *hero)
     if (!stable_owns(id))
     {
         bool able = open == MARKET_PETS && purse() >= stable_price(id)
-                    && (hero->progress.level >= stable_level(id) || story_trial());
+                    && hero->progress.level >= stable_level(id);
         snprintf(text, sizeof(text), "A   Megveszem: %d garas", stable_price(id));
         button(open == MARKET_PETS ? text : "Alsókorty főterén kapható", able);
     }

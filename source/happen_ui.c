@@ -198,7 +198,7 @@ void happen_draw(const HostPacket *v, const Hero *hero, int frame)
         // Csuklyás alak, zöldes lámpással. Az arcát senki sem látta.
         static const Npc shady = { .name = "Az éjféli kereskedő", .shape = LOOK_KOBOLD, .breed = BREED_HORNED,
                                    .hair = STYLE_BEANIE, .skin = 5, .coat = 3, .body = ITEM_CLOTH_BODY,
-                                   .head = ITEM_CLOTH_HEAD, .line = -1, .secret = -1 };
+                                   .head = ITEM_CLOTH_HEAD, .secret = -1 };
         town_draw_one(&shady, x, z, hero->x, hero->z, frame);
         int32_t y = world_height(x, z);
         glPushMatrix();

@@ -8,6 +8,7 @@
 
 #include "baked.h"
 #include "craft.h"
+#include "journal.h"
 #include "land.h"
 #include "mafia.h"
 #include "packs.h"
@@ -356,7 +357,7 @@ static void stronghold(int cx, int cz)
         {
             static const int8_t ways[8][2] = { { 0, -4 }, { 3, 3 }, { -3, 3 }, { 4, 0 }, { -4, 0 }, { 3, -3 }, { -3, -3 }, { 0, 4 } };
             int nx = x + ways[k][0] * far / 4, nz = z + ways[k][1] * far / 4;
-            if ((posts && far < 8) || crowded(nx, nz, 7) || !good_camp(nx, nz) || near_road(nx, nz, ROAD_CLOSE))
+            if ((posts && far < 8) || habitat(nx, nz) != area || crowded(nx, nz, 7) || !good_camp(nx, nz) || near_road(nx, nz, ROAD_CLOSE))
                 continue;
             const Pack *p = posts ? guard : chief;
             int level = region_level(area, nx, nz) + (posts ? 0 : 2);
@@ -394,6 +395,18 @@ static void find_camps(void)
         land_from_plan(wanted[i].x, wanted[i].z, &x, &z);
         hunting_ground(&x, &z);
         beside(x, z, wanted[i].kind);
+    }
+    // Ahova egy küldetés vadászni küld, ott több táboruk is legyen.
+    for (int i = 0; i < quest_count; i++)
+    {
+        const Quest *q = quest_at(i);
+        int x, z;
+        if (q->kind != Q_KILL && q->kind != Q_DROP && q->kind != Q_SKIN)
+            continue;
+        land_from_plan(q->x, q->z, &x, &z);
+        hunting_ground(&x, &z);
+        for (int k = 0; k < 3; k++)
+            beside(x, z, q->mob);
     }
     for (int cz = 0; cz < PLAN_DEPTH / 8; cz++)
         for (int cx = 0; cx < PLAN_WIDTH / 8; cx++)

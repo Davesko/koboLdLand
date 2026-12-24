@@ -1,0 +1,182 @@
+// Szarvasliget: a füsttől mindenki a fákkal beszél. A fák általában unják.
+
+// --- A sértődött fák ---
+QUEST(25, 1, "Motyogó Matild", "Motyogó Matild", 0, "Négy sértett fa", "Négy fa nem beszél senkivel. Hangosan.",
+      "Hallgasd meg mind a négy fát!", COINS, TRAIL(angry_trees))
+SAY("Motyogó Matild", "Pszt! Hallod?")
+SAY("Te", "Nem hallok semmit.")
+SAY("Motyogó Matild", "Na, pont ez az! Négy fa megsértődött, és tüntetően hallgat.")
+SAY("Te", "Honnan tudod, hogy tüntetően?")
+SAY("Motyogó Matild", "Egy fa csendjében rengeteg a káromkodás. Menj oda, öleld meg őket, és figyelj!")
+DONE()
+SAY("Te", "Az első köpött egyet. Gyantát. A második elfordult. Egy FA. ELFORDULT.")
+SAY("Motyogó Matild", "És a harmadik?")
+SAY("Te", "Azt súgta: szív. A negyedik azt: véső. Vagy ez csak a füst volt?")
+SAY("Motyogó Matild", "Jaj ne. Valaki szívet vésett beléjük!")
+
+QUEST(26, 2, "Motyogó Matild", "Agancs Aurél", 25, "A szívvéső", "A tettes agancsa nyomot hagyott a kérgen.",
+      "Kérdezd ki Agancs Aurélt!", COINS, TALK("Kéregdarab"))
+SAY("Motyogó Matild", "Nézd ezt a kérget. A karcolás ferde, mintha aganccsal csinálták volna.")
+SAY("Te", "Itt mindenkinek agancsa van.")
+SAY("Motyogó Matild", "Igen, de csak egyvalaki ír alá is. A + A. Örökké.")
+DONE()
+SAY("Agancs Aurél", "A + A? Fogalmam sincs, ki lehet az. Gyakori név az Aurél. Meg a másik Aurél.")
+SAY("Te", "Szívet véstél magadnak magadról?!")
+SAY("Agancs Aurél", "Hosszú kapcsolat. Vannak benne hullámvölgyek. Jól van, bocsánatot kérek a fáktól.")
+
+QUEST(27, 3, "Agancs Aurél", "Motyogó Matild", 26, "Bocsánat, kéregre", "Aurél nem tud fául. Te sem.",
+      "Vésd fel a bocsánatkérést!", DRINKS, PLAY(RUNE, 96, 170))
+SAY("Agancs Aurél", "Írd meg helyettem! Az agancsom túl szép a fizikai munkához.")
+SAY("Te", "Mit írjak?")
+SAY("Agancs Aurél", "Hogy sajnálom. De úgy, hogy érezzék: azért jól nézett ki.")
+SAY("Agancs Aurél", "Régi farúnákkal vésd, azt nem érzik. Csak csikizi őket.")
+DONE()
+STAGE("A fák megremegnek. Egy makk a fejedre esik. Aztán még harminc.")
+SAY("Motyogó Matild", "Ez a megbocsátás! Vagy a gyilkossági kísérlet. Fául ugyanaz a szó.")
+
+QUEST(28, 5, "Motyogó Matild", "Motyogó Matild", 27, "Törpék fűrésszel", "Kerti törpék jönnek padot csinálni.",
+      "Állíts meg nyolc favágó törpét!", CHOICE, DEFEND(GNOME, 8, 109, 184))
+SAY("Motyogó Matild", "A fák suttogják, hogy délről jönnek. Kicsik, dühösek, és kerti bútort akarnak.")
+SAY("Te", "Törpék?")
+SAY("Motyogó Matild", "Nyolcan. Fűrésszel. A legnagyobbik tölgy már elájult. Állj elé!")
+DONE()
+SAY("Te", "Elmentek. Az egyik a fűrészét is itt hagyta. Meg a sapkáját. Meg a fogát.")
+SAY("Motyogó Matild", "A fák tapsolnak! Hallod? Ez az a zaj, amit a buták szélnek hisznek.")
+SAY("Motyogó Matild", "Ajándékot is küldenek. Ne kérdezd, mióta volt az odújukban.")
+
+// --- A két szekta ---
+QUEST(29, 2, "Kérges Kelemen", "Kérges Kelemen", 0, "Szétfújt szentírás", "A szent iratokat elvitte a szél.",
+      "Szedd össze az öt szent lapot!", COINS, PICK(PAPER, 5, "Szent lap", 98, 178))
+SAY("Kérges Kelemen", "Testvér! Szél támadt, és elvitte a szent iratainkat. Ez jel.")
+SAY("Te", "Mit jelent?")
+SAY("Kérges Kelemen", "Hogy legközelebb követ kell rá tenni. Hozd vissza az öt lapot!")
+DONE()
+SAY("Te", "Itt van. De ez egy káposztaleves receptje.")
+SAY("Kérges Kelemen", "A Nagy Törzs rejtélyes utakon szól hozzánk. Kaporral.")
+
+QUEST(30, 3, "Kérges Kelemen", "Kérges Kelemen", 29, "Megvilágosodás, olcsón", "A megvilágosodáshoz égő kell. Négy.",
+      "Szerezz négy lámpást a molyoktól!", DRINKS, DROP(LANTERN, 4, "Molylámpás", 112, 186))
+SAY("Kérges Kelemen", "Ma este megvilágosodunk. De sötét van, és senki nem hozott gyertyát.")
+SAY("Te", "A megvilágosodás nem belülről jön?")
+SAY("Kérges Kelemen", "Próbáltuk. Belül is sötét van. A Lámpásmolyoknak van lámpásuk, négy elég lesz.")
+DONE()
+STAGE("Kelemen meggyújtja a négy lámpást. Mindenki felsóhajt. Nagy a kupi.")
+SAY("Kérges Kelemen", "Látok! Látom, hogy takarítani kellene! Oltsátok el!")
+
+QUEST(31, 4, "Kérges Kelemen", "Dühöngő Dorka", 30, "Hitvitára hívás", "Az Egyenes Ág hülyének nézi Kelement.",
+      "Vidd el a kihívást Dühöngő Dorkának!", COINS, TALK("Kihívás"))
+SAY("Kérges Kelemen", "Dorka szerint a világ egy EGYENES ág. Micsoda ostobaság. Láttál te már ágat?")
+SAY("Te", "Láttam.")
+SAY("Kérges Kelemen", "Na ugye! Vidd el neki ezt a kihívást. És rám nézz közben csúnyán az ő nevében.")
+DONE()
+SAY("Dühöngő Dorka", "Hitvita?! Az a girbegurba vénember engem hív ki? Mikor? Hol? Mivel?")
+SAY("Te", "Azt írta: dobbal.")
+SAY("Dühöngő Dorka", "Helyes. Érvekkel úgyse megy neki.")
+
+QUEST(32, 5, "Dühöngő Dorka", "Dühöngő Dorka", 31, "Hitvita dobbal", "Aki kiesik a ritmusból, az eretnek.",
+      "Dobold le Kelement a tisztáson!", DRINKS, PLAY(DRUM, 108, 184))
+SAY("Dühöngő Dorka", "Te fogsz dobolni értem. Az én kezem túl dühös, átüti a bőrt.")
+SAY("Te", "De én nem is hiszek az Egyenes Ágban.")
+SAY("Dühöngő Dorka", "Nem baj, a dob se. Ott a hangszer a tűznél. Üsd, mint aki jól tudja!")
+DONE()
+SAY("Dühöngő Dorka", "Győztünk! Kelemen elismerte, hogy az ág néha egyenes. Egy darabig.")
+SAY("Te", "Akkor béke van?")
+SAY("Dühöngő Dorka", "Dehogy! Most közösen haragszunk valakire. Az sokkal jobb!")
+
+QUEST(33, 7, "Dühöngő Dorka", "Kérges Kelemen", 32, "A közös isten", "Mindkét szekta ugyanazt a szarvast imádja.",
+      "Hívd elő az Ősagancsost az erdőn!", CHOICE, SUMMON(HART, 100, 166))
+SAY("Dühöngő Dorka", "Kiderült, hogy mindkét hit istene ugyanaz a szarvas. Az északi erdőben lakik.")
+SAY("Te", "Ez csodálatos! Összehozott titeket!")
+SAY("Dühöngő Dorka", "Nem! Tegnap megette a kápolnát. Kelemenét is. Verd meg, és mondd meg neki, hogy szeretjük!")
+DONE()
+SAY("Te", "Megvertem az istenetek. Azt hiszem, mondott valamit.")
+SAY("Kérges Kelemen", "Mit?! Mit mondott az Ősagancsos?")
+SAY("Te", "Böfögött.")
+SAY("Kérges Kelemen", "Leírni! Mindenki írja le! Kaporral!")
+
+// --- Az agancsverseny ---
+QUEST(34, 3, "Agancs Aurél", "Agancs Aurél", 0, "Toboz az agancsra", "A tavalyi győztes dísze már nem divat.",
+      "Gyűjts öt díszes tobozt!", COINS, PICK(ROUND, 5, "Toboz", 104, 184))
+SAY("Agancs Aurél", "Holnap agancsverseny! Vagy ma. A lényeg, hogy csupasz ággal ki nem állok.")
+SAY("Te", "Mi kell rá?")
+SAY("Agancs Aurél", "Toboz. Idén a toboz a divat. Tavaly a mókus volt, de azok visszaszóltak.")
+DONE()
+SAY("Agancs Aurél", "Öt gyönyörű toboz! Ez az egyik mozog.")
+SAY("Te", "Az a tavalyi divat.")
+
+QUEST(35, 4, "Agancs Aurél", "Agancs Aurél", 34, "Fényes legyen", "Az agancs matt. Ez Aurélnak gyász.",
+      "Fényezd ki az agancsot a víznél!", COINS, PLAY(SCRUB, 100, 176))
+SAY("Agancs Aurél", "Fényezni kell. Levettem, itt van. Ne kérdezd, hogy veszi le az ember.")
+SAY("Te", "Hogy veszi le az ember?")
+SAY("Agancs Aurél", "Csavarmenet. De ha bárkinek elmondod, meghalok. Szégyenemben. Rajtad.")
+DONE()
+SAY("Agancs Aurél", "Látom benne magam! Hatszor! Végre elég belőlem!")
+
+QUEST(36, 5, "Agancs Aurél", "Révész Rémusz", 35, "A zsűri hajója megy", "Az egyetlen zsűritag épp elhajózna.",
+      "Vidd a nevezést Rémusznak, siess!", DRINKS, RUSH("Nevezési lap", 9))
+SAY("Agancs Aurél", "Elfelejtettem nevezni! Rémusz az egész zsűri, és mindjárt indul a csónakja!")
+SAY("Te", "Nem te vagy a versenybíró?")
+SAY("Agancs Aurél", "De. Csak magamat nem bírálhatom. Kétszer egymás után. Fuss!")
+DONE()
+SAY("Révész Rémusz", "Nevezés? Hát jó. Kategória: agancs, nagyképű, felnőtt.")
+SAY("Te", "Elkésett?")
+SAY("Révész Rémusz", "Nem. A csónak nem akar indulni. Azt mondja, ő is látni szeretné.")
+
+QUEST(37, 6, "Révész Rémusz", "Agancs Aurél", 36, "Csalók a mezőnyben", "A Mohaszarvasok hamis agancsot hordanak.",
+      "Zárj ki öt Mohaszarvast!", COINS, KILL(HART, 5, 92, 184))
+SAY("Révész Rémusz", "Baj van a mezőnnyel. A Mohaszarvasok neveztek. Mohával tömik ki az ágakat!")
+SAY("Te", "És mit tegyek velük?")
+SAY("Révész Rémusz", "Zárd ki őket. Nem értik a szót, szóval a másikfajta kizárás kell.")
+DONE()
+SAY("Te", "Öt versenyző visszalépett. Vízszintesen.")
+SAY("Agancs Aurél", "Tehát egyedül maradtam a mezőnyben? Ez szoros lesz.")
+
+QUEST(38, 8, "Agancs Aurél", "Agancs Aurél", 37, "A nagy pózolás", "A döntőben az számít, ki néz szebben.",
+      "Vágd a győztes arcot a színpadon!", CHOICE, PLAY(FACE, 106, 166))
+SAY("Agancs Aurél", "Eljött a döntő. Nekem agancsom van, neked arcod. Együtt egy teljes versenyző vagyunk.")
+SAY("Te", "Mit kell csinálnom?")
+SAY("Agancs Aurél", "Állj mögém, és vágj olyan arcot, mintha most nyertünk volna. Aztán nyerünk.")
+DONE()
+SAY("Agancs Aurél", "MÁSODIK HELY! Egyedül indultam, és második lettem!")
+SAY("Te", "Ki lett az első?!")
+SAY("Agancs Aurél", "A tölgy. Hát, neki tényleg gyönyörű. Vidd a vigaszdíjat, én sírok egyet.")
+
+// --- Magányos dolgok ---
+QUEST(39, 1, "Zuzmó Zsófi", "Zuzmó Zsófi", 0, "Zöldebb zöld", "Zsófi a legzöldebb zöldet keresi.",
+      "Szedj négy marék smaragdmohát!", COINS, PICK(HERB, 4, "Smaragdmoha", 110, 168))
+SAY("Zuzmó Zsófi", "Láttál már igazán zölden zöldet? Olyat, ami után a többi zöld csak kék?")
+SAY("Te", "Nem.")
+SAY("Zuzmó Zsófi", "Mert le van taposva! Szedj négy marékkal, és ha beszél hozzád, köszönj szépen.")
+DONE()
+SAY("Zuzmó Zsófi", "Ó. Ez az. Ez olyan zöld, hogy hallom.")
+SAY("Te", "Mit mond?")
+SAY("Zuzmó Zsófi", "Hogy tedd le.")
+
+QUEST(40, 2, "Makk Marci", "Makk Marci", 0, "Kupakok", "A vaddisznók ellopták a sörös kupakokat.",
+      "Szerezz négy kupakot a disznóktól!", DRINKS, DROP(BOAR, 4, "Söröskupak", 98, 188))
+SAY("Makk Marci", "A disznók megitták a hordó alját, és fizetség helyett a kupakokat vitték el!")
+SAY("Te", "Minek egy disznónak kupak?")
+SAY("Makk Marci", "Kártyáznak. És csalnak. Hozz vissza négyet, különben elpárolog a makksör!")
+DONE()
+SAY("Makk Marci", "Megvan mind! Ez meg micsoda? Egy ász?")
+SAY("Te", "Náluk volt. Nem kérdeztem többet.")
+
+QUEST(41, 4, "Zuzmó Zsófi", "Zuzmó Zsófi", 39, "Baglyok a fejemben", "Az éjbaglyok éjjel kibeszélik Zsófit.",
+      "Hallgattass el öt Éjbaglyot!", COINS, KILL(OWL, 5, 116, 168))
+SAY("Zuzmó Zsófi", "A baglyok egész éjjel rólam beszélnek. Hu, hu. Kiről? Hát rólam!")
+SAY("Te", "A bagoly mindig ezt mondja.")
+SAY("Zuzmó Zsófi", "Pontosan! Mindig rólam! Némíts el ötöt, aludni szeretnék.")
+DONE()
+SAY("Zuzmó Zsófi", "Aludtam! És tudod, mi volt? Hiányoztak. Most nincs, aki rólam beszéljen.")
+SAY("Te", "Rólad beszélek egész úton hazafelé.")
+SAY("Zuzmó Zsófi", "Komolyan? Hu.")
+
+QUEST(42, 8, "Tompa Titusz", "Tompa Titusz", 0, "Pókselyem kötény", "Titusz köténye elégett. Meg ami alatta volt.",
+      "Ölj hat pókot, és bontsd ki a selymet!", CHOICE, SKIN(SPIDER, 6, PEEL, 116, 184))
+SAY("Tompa Titusz", "Kell egy új kötény. Nem ég, nem szakad, és nem beszél. Bőr kizárva, az nyafog.")
+SAY("Te", "Pókselyem?")
+SAY("Tompa Titusz", "Az. Ölj meg hatot, az utolsóból szépen fejtsd ki. Lassan. Mint egy narancsot.")
+DONE()
+SAY("Tompa Titusz", "Gyönyörű selyem. Mi ez rajta, monogram?")
+SAY("Te", "Azt hiszem, készültek valakire.")
+SAY("Tompa Titusz", "T. T. Hm. Ma inkább bent alszom. Válassz valamit a falról!")

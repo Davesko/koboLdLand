@@ -12,6 +12,7 @@
 #include "bestiary.h"
 #include "calling.h"
 #include "ink.h"
+#include "journal.h"
 #include "maps.h"
 #include "carry.h"
 #include "casino.h"
@@ -27,7 +28,8 @@
 
 // 2: vadhús az anyagok végén, a Craft 104 helyett 112 bájt
 // 3: hat fejezet, a Carry 40 helyett 48 bájt. A főszál elölről indul, a szint és a holmi marad
-#define SAVE_VERSION 3
+// 4: vidéki küldetések, a napló a végén, a Carry 48 helyett 40 bájt. A szint és a holmi marad
+#define SAVE_VERSION 4
 #define SAVE_SLOTS   6
 #define CHEST_SIZE   40
 #define NAME_MAX_LEN 8
@@ -38,7 +40,7 @@ typedef struct
     char name[NAME_MAX_LEN]; // Lásd names.h
     uint8_t old_look, bag_size, secrets, tracked; // old_look: a festés előtti változatokból
     int16_t x, z;            // Mező, 0: a kezdőhely
-    uint64_t heard;          // Hallott jelenetek
+    uint64_t spare3;
     uint32_t saves;          // Hányszor mentettük, a véletlen magja is
     Carry carry;
     Craft craft;
@@ -63,16 +65,17 @@ typedef struct
     uint16_t book_more[BOOK_MORE]; // Szörnykönyv a 96. fajtól
     MafiaTies ties;          // Hogy állok a családokkal
     Errand errand;           // A fogadóban vállalt megbízás
-    uint64_t heard_more[3];  // A 64. jelenettől
+    uint64_t spare4[3];
     uint32_t chips;          // Kaszinózseton
     uint16_t gift_day;       // Melyik napon kapott ingyenzsetont
     uint16_t spare2;
     Prefs prefs;             // Beállítások és a gombok helye
+    Journal journal;         // Küldetésnapló
 } SaveHero;
 
 _Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Calling) == 4, "A zseb mérete a mentés része");
 _Static_assert(sizeof(Craft) == 112, "A Craft mérete a mentés része");
-_Static_assert(sizeof(SaveHero) == 1152 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8 + 2 * BOOK_MORE + sizeof(MafiaTies) + sizeof(Errand) + 24 + 8 + 32, "A SaveHero mérete a mentés része");
+_Static_assert(sizeof(SaveHero) == 1144 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8 + 2 * BOOK_MORE + sizeof(MafiaTies) + sizeof(Errand) + 24 + 8 + 32 + sizeof(Journal), "A SaveHero mérete a mentés része");
 
 // Régi mentés betöltésekor OLD: a régi külseje alapján kapott újat, és egyszer
 // ingyen átszabhatja a tábortűznél.

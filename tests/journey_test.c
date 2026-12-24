@@ -1,17 +1,14 @@
-// Végigviszi a történetet számokban: elég tapasztalat jön-e a főszálból, a
-// mellékfeladatokból és az útközbeni harcból az 50. szintig. Futtatás: make test
+// Mennyit érnek a kezdővidékek: egy vidék minden küldetése a közben legyőzött
+// szörnyekkel együtt a 9-10. szintig visz, és közben sosem ugrik túl nagyot az
+// ajánlott szint. Futtatás: make test
 
 #include <assert.h>
 #include <stdio.h>
 
 #include "content.h"
-#include "hall.h"
 #include "journal.h"
-#include "nodes.h"
-#include "packs.h"
-#include "regions.h"
+#include "prizes.h"
 #include "stats.h"
-#include "world.h"
 
 static Progress me;
 static int kills;
@@ -22,71 +19,50 @@ static void fight(int kind, int level, int count)
         progress_add_xp(&me, xp_for_kill(content_mob(kind), level, me.level));
 }
 
-// Ennyi szörnyet győz le két feladat közt, útközben. Magasabb szinten több idő
-// telik egy tájon. A legrosszabb lemaradást adja vissza szintben.
-static int journey(int first, int more, bool sides, bool report)
+// Mindig a legkönnyebb elvállalhatót csinálja. road: ennyi szörny két feladat közt.
+static int region(int region, int road)
 {
+    static Journal j;
+    j = (Journal){ 0 };
     me = (Progress){ .class_id = CLASS_WARRIOR, .level = 1 };
     kills = 0;
-    Journal j = { 0 };
-    int worst = 0;
-    for (const Quest *q; (q = journal_current(&j, LINE_MAIN));)
+    int worst = 0, done = 0;
+    for (;;)
     {
-        if (q->level - me.level > worst)
-            worst = q->level - me.level;
-        const Chapter *c = &chapters[chapter_of(j.stage[LINE_MAIN])];
-        if (report && c->first == j.stage[LINE_MAIN])
-            printf("  %-20s %2d-%2d. szint: %2d. szinten érkezik, eddig %d ellenfél\n", c->title, c->low, c->high, me.level, kills);
-        fight(MOB_WOLF, q->level, first + q->level * more / 10);
-        int hall = q->mob ? hall_index(q->mob) : -1;
-        if (hall >= 0)
+        const Quest *next = NULL;
+        for (int i = 0; i < quest_count; i++)
         {
-            fight(MOB_WOLF, q->level, 6); // Az őrség két hulláma
-            fight(q->mob, q->level, 1);
+            const Quest *q = quest_at(i);
+            if (quest_region(q->id) == region && journal_offered(&j, q->id, me.level) && (!next || q->level < next->level))
+                next = q;
         }
-        else if (q->mob)
-            fight(q->mob, q->level, q->count);
-        progress_add_xp(&me, q->xp);
-        j.stage[LINE_MAIN]++;
-        // Ami mellékfeladat a szintjének való, azt is megcsinálja.
-        for (int line = 1; line < LINES && sides; line++)
-            for (const Quest *s; (s = journal_current(&j, line)) && journal_offered(&j, line) && s->level <= me.level && !s->squad;)
-            {
-                if (s->mob && s->mob < KILL_EVENT)
-                    fight(s->mob, s->level, s->count);
-                progress_add_xp(&me, s->xp);
-                j.stage[line]++;
-            }
+        if (!next)
+            break;
+        done++;
+        if (next->level - me.level > worst)
+            worst = next->level - me.level;
+        fight(MOB_WOLF, next->level, road);
+        if (next->mob)
+            fight(next->mob, next->level, next->kind == Q_DROP ? next->count * 2 : next->count);
+        progress_add_xp(&me, prize_xp(next));
+        j.done[next->id >> 5] |= 1u << (next->id & 31);
     }
-    if (report)
-        printf("  A végén %d. szintű, %d ellenfelet győzött le, legfeljebb %d szinttel maradt el.\n", me.level, kills, worst);
+    printf("  %-14s %2d küldetés, %3d ellenfél, a végén %2d. szint, lemaradás legfeljebb %d\n", region_title(region), done, kills, me.level, worst);
+    int all = 0;
+    for (int i = 0; i < quest_count; i++)
+        all += quest_region(quest_at(i)->id) == region;
+    assert(done == all); // Nem marad elérhetetlen
     return worst;
 }
 
 int main(void)
 {
-    world_init();
-    nodes_init();
-    journal_init();
-    // Mindig akad hova menni: a fejezetek szintben egymásba érnek.
-    for (int stage = 0; stage < STAGES; stage++)
+    for (int r = REGIO_GREEN; r <= REGIO_FROST; r++)
     {
-        const Chapter *c = &chapters[chapter_of(stage)];
-        Journal j = { .stage[LINE_MAIN] = stage };
-        const Quest *q = journal_current(&j, LINE_MAIN);
-        assert(q->level >= c->low && q->level <= c->high);
-        assert(!stage || q->level <= c->high + 1);
-        // A célja addigra már nyitva van.
-        if (story_need(q->x, q->z) > stage)
-            printf("Zárt hely: %d. %s (%d)\n", stage, q->title, story_need(q->x, q->z));
-        assert(story_need(q->x, q->z) <= stage);
+        assert(region(r, 4) <= 1);
+        assert(me.level >= 9 && me.level <= 12);
+        assert(region(r, 1) <= 3); // Aki alig harcol, az se akad el
     }
-    puts("Mindent megcsinál:");
-    int all = journey(3, 4, true, true);
-    assert(me.level == LEVEL_MAX && all <= 1);
-    puts("Csak a főszál, több harccal:");
-    int main_only = journey(3, 7, false, true);
-    assert(me.level == LEVEL_MAX && main_only <= 2);
-    puts("A történet az 50. szintig végigjátszható.");
+    puts("A három kezdővidék végigjátszható.");
     return 0;
 }

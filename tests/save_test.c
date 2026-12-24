@@ -132,8 +132,7 @@ static uint32_t plain_crc(uint32_t crc, const uint8_t *p, int size)
 
 static void test_old_version(void)
 {
-    // Az új jelenetek bitjei (24), a zseton 8, a Carry 8 és a Craft 8 bájttal lett nagyobb.
-    enum { HEAD = 16, OLD = sizeof(SaveHero) - 24 - 8 - 8 - 8, CARRY = 40 };
+    enum { HEAD = 16, OLD = offsetof(SaveHero, spare4) - 8, CARRY = 40 }; // A Craft 8 bájttal lett nagyobb
     static uint8_t file[HEAD + sizeof(SaveHero)];
     assert(save_open(folder));
     SaveHero h = kobold("Regi", CLASS_MAGE, 9);
@@ -145,9 +144,6 @@ static void test_old_version(void)
     h.junk[JUNK_BOOT] = 4;
     h.carry.grade = 2;
     h.carry.level = GRADE_LEVEL;
-    // A mellékszálak közül annyi marad kész, amennyi a régiből és az újból ugyanaz.
-    static const uint8_t before[6] = { 9, 5, 7, 2, 8, 5 }, after[6] = { 0, 5, 4, 2, 8, 5 };
-    memcpy(h.carry.journal.stage, after, sizeof(after));
     assert(save_write(5, &h) && save_open(folder));
     h = *save_hero(5);
     FILE *f = fopen(path("kobold6a.sav"), "rb");
@@ -159,11 +155,9 @@ static void test_old_version(void)
     int goods = offsetof(Craft, goods);
     memmove(craft + goods - 1, craft + goods, GOOD_OLD + 1);
     memmove(craft + 104, craft + sizeof(Craft), body + sizeof(SaveHero) - craft - sizeof(Craft));
-    uint8_t *carry = body + offsetof(SaveHero, carry), *book = carry + offsetof(Carry, journal);
-    memset(book, 0, CARRY - offsetof(Carry, journal));
-    memcpy(book, before, 6);
-    book[13] = 2; // A csarnokfokozat a régi helyén
-    memmove(carry + CARRY, carry + sizeof(Carry), body + sizeof(SaveHero) - carry - sizeof(Carry));
+    uint8_t *book = body + offsetof(SaveHero, carry) + offsetof(Carry, breed);
+    memset(book, 3, 13); // A régi történet naplója
+    book[13] = 2;        // A csarnokfokozat a régi helyén
     uint16_t version = 1, size = OLD;
     memcpy(file + 4, &version, 2);
     memcpy(file + 6, &size, 2);
@@ -173,35 +167,40 @@ static void test_old_version(void)
     assert(fwrite(file, 1, HEAD + OLD, f) == HEAD + OLD);
     fclose(f);
     assert(save_open(folder) && save_state(5) == SAVE_OK);
+    h.style = LOOK_OLD; // Fajtát választhat
     assert(!memcmp(save_hero(5), &h, sizeof(h)) && !save_hero(5)->craft.mats[MAT_MEAT]);
     assert(save_delete(5));
 }
 
-// A kaszinó előtti 3-as és a hat fejezet előtti 2-es mentés: minden a helyén, zseton nélkül.
-static void test_before_casino(void)
+// A történetes mentések: a 2-es, a kaszinó előtti és utáni 3-as. A szint, a garas és a
+// holmi a helyén marad, a napló üres, és a kobold egyszer fajtát választhat.
+static void test_before_regions(void)
 {
-    enum { HEAD = 16, FULL = sizeof(SaveHero), CARRY = 40 };
-    static uint8_t file[HEAD + FULL];
-    for (int version = 2; version <= 3; version++)
+    enum { HEAD = 16, FULL = sizeof(SaveHero), CARRY = 48 };
+    static uint8_t file[HEAD + FULL + 8];
+    for (int kind = 0; kind < 3; kind++)
     {
         assert(save_open(folder));
-        SaveHero h = kobold("Regi", CLASS_MAGE, 9);
+        SaveHero h = kobold("Regi", CLASS_MAGE, GRADE_LEVEL);
         h.carry.garas = 4321;
+        h.carry.grade = 3;
         h.found[0] = 0x55;
-        h.heard_more[2] = version == 3 ? 0x99 : 0;
+        h.chips = kind == 2 ? 777 : 0;
         assert(save_write(5, &h) && save_open(folder));
         h = *save_hero(5);
         FILE *f = fopen(path("kobold6a.sav"), "rb");
-        assert(f && fread(file, 1, sizeof(file), f) == sizeof(file));
+        assert(f && fread(file, 1, HEAD + FULL, f) == HEAD + FULL);
         fclose(f);
-        uint8_t *body = file + HEAD, *carry = body + offsetof(SaveHero, carry);
-        uint16_t size = offsetof(SaveHero, chips), tag = version;
-        if (version == 2)
+        uint8_t *body = file + HEAD, *carry = body + offsetof(SaveHero, carry), *book = carry + offsetof(Carry, breed);
+        uint16_t size = offsetof(SaveHero, spare4), tag = kind ? 3 : 2;
+        if (kind)
         {
-            memset(carry + offsetof(Carry, journal), 0, CARRY - offsetof(Carry, journal));
             memmove(carry + CARRY, carry + sizeof(Carry), body + FULL - carry - sizeof(Carry));
-            size = offsetof(SaveHero, heard_more) - (sizeof(Carry) - CARRY);
+            size = (kind == 2 ? offsetof(SaveHero, journal) : offsetof(SaveHero, chips)) + CARRY - sizeof(Carry);
         }
+        memset(book, 5, kind ? 16 : 13);
+        book[kind ? 16 : 13] = 3;
+        body[offsetof(SaveHero, spare3)] = 0x77; // Hallott jelenetek
         memcpy(file + 4, &tag, 2);
         memcpy(file + 6, &size, 2);
         uint32_t sum = plain_crc(plain_crc(0, file, 12), body, size);
@@ -211,7 +210,8 @@ static void test_before_casino(void)
         fclose(f);
         assert(save_open(folder) && save_state(5) == SAVE_OK);
         const SaveHero *got = save_hero(5);
-        assert(!got->chips && !got->gift_day && got->carry.garas == 4321 && got->found[0] == 0x55);
+        assert(got->carry.garas == 4321 && got->carry.grade == 3 && got->found[0] == 0x55 && !journal_used(&got->journal));
+        h.style = LOOK_OLD;
         assert(!memcmp(got, &h, sizeof(h)) && save_delete(5));
     }
 }
@@ -223,8 +223,9 @@ static void test_round(void)
     h.carry.garas = 312;
     h.carry.xp = 77;
     h.carry.bond = 40;
-    h.carry.journal.stage[LINE_MAIN] = 3;
-    h.heard = 0x123456789abcull;
+    assert(!journal_take(&h.journal, 1, 14));
+    h.journal.done[1] = 0x1234;
+    h.carry.breed = look_breed(&h.look);
     h.x = 123;
     h.z = 45;
     craft_choose(&h.craft, PROF_COOK);
@@ -508,7 +509,7 @@ int main(void)
     test_round();
     test_pocket();
     test_old_version();
-    test_before_casino();
+    test_before_regions();
     test_power();
     test_broken();
     test_clean();

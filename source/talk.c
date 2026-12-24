@@ -9,9 +9,9 @@
 
 static int line = -1, previous = -1; // Sorszám a dialog_lines-ban, -1: nincs
 
-bool talk_start(const char *who, int stage, bool again)
+bool talk_start(int quest, bool done)
 {
-    line = dialog_start(who, stage, again);
+    line = dialog_find(quest, done);
     previous = -1;
     return line >= 0;
 }

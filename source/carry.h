@@ -1,4 +1,4 @@
-// Amit a gazda számol, de a karakteré: szint, garas, képességfa, napló. Ez megy a
+// Amit a gazda számol, de a karakteré: szint, garas, képességfa, fajta. Ez megy a
 // mentésbe, és ezt viszi magával a kobold, ha egy társ játékához csatlakozik.
 // Csatlakozáskor a PlayerPacket három bájtos darabjaiban utazik.
 
@@ -6,7 +6,6 @@
 #define CARRY_H
 
 #include "den.h"
-#include "journal.h"
 #include "look.h"
 #include "loot.h"
 #include "skills.h"
@@ -17,12 +16,12 @@ typedef struct
     uint16_t garas, bond;
     uint8_t class_id, level, potions, kills;
     uint8_t bar[SKILL_SLOTS], rank[SKILL_NODES];
-    Journal journal;
+    uint8_t breed;    // BREED_
     uint8_t grade;    // A legjobb teljesített csarnokfokozat, lásd grades.h
-    uint8_t spare[4];
+    uint8_t spare[11];
 } Carry;
 
-_Static_assert(sizeof(Carry) == 48, "A Carry mérete a mentés és a protokoll része");
+_Static_assert(sizeof(Carry) == 40, "A Carry mérete a mentés és a protokoll része");
 
 #define GARAS_MAX  65000
 #define START_GARAS 60000 // Új koboldé. Próbaérték, hogy mindent ki lehessen próbálni
@@ -33,6 +32,8 @@ Carry carry_new(int class_id, int level); // Alap képességekkel
 // Mentésből vagy hálózatról jött adat rendbe tétele. Sosem utasít el.
 void carry_clean(Carry *carry, int class_id);
 
+#define OUTFIT_QUESTS 16 // LOG_ROOM
+#define OUTFIT_READY 0x8000
 // Ami a társakból látszik. A faces a festett oldalak maszkja, lásd a net modult.
 typedef struct
 {
@@ -40,17 +41,19 @@ typedef struct
     Item worn[SLOT_COUNT]; // Csak típus, ritkaság és külső, a fegyvernek csak a külseje
     uint32_t faces;
     DenLook den; // Az odúja berendezése
+    uint16_t quests[OUTFIT_QUESTS]; // A naplója: sorszám, a kész felső bittel. A közös küldetésekhez,
+                                    // külön lapon utazik, lásd net.c
 } Outfit;
 
 // A darabok száma prím, így akkor is mind odaér, ha a gazda csak minden n.
 // csomagot kapja el.
 #define PIECE      4
-#define PIECES     31
-#define PIECE_WORN 13 // Innen a külseje, ezt a társak is olvassák
+#define PIECES     29
+#define PIECE_WORN 11 // Innen a külseje, ezt a társak is olvassák
 
 typedef struct
 {
-    uint32_t have; // Melyik darab van meg
+    uint64_t have; // Melyik darab van meg
     uint8_t data[PIECE * PIECES];
 } PieceBox;
 

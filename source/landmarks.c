@@ -5,7 +5,6 @@
 
 #include "gfx.h"
 #include "regions.h"
-#include "story.h"
 
 #define AMBER RGB15(31, 23, 7)
 #define LIGHT RGB15(31, 21, 6)
@@ -331,10 +330,7 @@ static void drift(int seed, int frame)
 
 static void portal(bool ember, int x, int z, int frame)
 {
-    const Passage *gate = near_gate(x, z + 2);
-    bool open = gate && story_open(gate);
-    rgb glow = !open ? RGB15(9, 9, 12) : ember ? RGB15(31, 12, 3) : RGB15(22, 13, 31);
-    rgb pale = !open ? RGB15(7, 7, 9) : ember ? RGB15(31, 25, 9) : RGB15(17, 27, 31);
+    rgb glow = ember ? RGB15(31, 12, 3) : RGB15(22, 13, 31), pale = ember ? RGB15(31, 25, 9) : RGB15(17, 27, 31);
     part(0, -4, 0, 46, 12, 20, 30, TILE_ROCK, RGB15(20, 18, 22));
     for (int s = -1; s <= 1; s += 2)
     {
@@ -343,24 +339,21 @@ static void portal(bool ember, int x, int z, int frame)
     }
     glTranslatef32(0, 54 * UNIT, 0);
     gfx_glow(true);
-    int turn = open ? frame * (ember ? 110 : -70) : 0;
+    int turn = frame * (ember ? 110 : -70);
     for (int i = 0; i < 8; i++)
     {
         glPushMatrix();
         glRotateZi((turn + i * 4096) & 32767);
         // A parázs szögletes nyelvekből, a füst gömbölyű foltokból forog.
         if (ember)
-            part(0, 24, 0, 8, 18, 5, 6, TILE_LAVA, open ? WHITE : glow);
+            part(0, 24, 0, 8, 18, 5, 6, TILE_LAVA, WHITE);
         else
             part(0, 26, 0, 9, 9, 5, 28, TILE_PLAIN, i & 1 ? glow : pale);
         glPopMatrix(1);
     }
-    if (open)
-    {
-        glPolyFmt(POLY_ALPHA(18) | POLY_CULL_NONE | POLY_ID(12) | POLY_FOG);
-        part(0, -25, 0, 25, 50, 1, 32, ember ? TILE_LAVA : TILE_WATER, ember ? RGB15(31, 24, 14) : RGB15(26, 15, 31));
-        glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(3) | POLY_FOG);
-    }
+    glPolyFmt(POLY_ALPHA(18) | POLY_CULL_NONE | POLY_ID(12) | POLY_FOG);
+    part(0, -25, 0, 25, 50, 1, 32, ember ? TILE_LAVA : TILE_WATER, ember ? RGB15(31, 24, 14) : RGB15(26, 15, 31));
+    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(3) | POLY_FOG);
     gfx_glow(false);
 }
 

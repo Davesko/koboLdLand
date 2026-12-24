@@ -32,7 +32,6 @@
 #include "live_draw.h"
 #include "choice.h"
 #include "den_ui.h"
-#include "finale.h"
 #include "flock.h"
 #include "grades.h"
 #include "happen_ui.h"
@@ -46,6 +45,7 @@
 #include "paint_ui.h"
 #include "quest_game.h"
 #include "quest_work.h"
+#include "quests.h"
 #include "panel.h"
 #include "pets.h"
 #include "prefs.h"
@@ -74,7 +74,6 @@
 #include "nameplate.h"
 #include "sfx.h"
 #include "spells.h"
-#include "story.h"
 #include "voice.h"
 #include "regions.h"
 #include "relics.h"
@@ -139,6 +138,7 @@ static void reset(void)
     drops_init();
     feed_init();
     quest_work_reset();
+    quests_reset();
 }
 
 // A címképernyő és a karakterkészítő színpada
@@ -167,8 +167,11 @@ static void sit_down(int slot)
     hero_init(&heroes[0],x,z,0,0,(KoboldLook){0});
 }
 
+static int now_breed(void) { return look_breed(&save_hero(campfire_slot())->look); }
+
 static void begin_play(void)
 {
+    world_home(now_breed(),&home_x,&home_z);
     local=net_local_slot();
     reset();
     sky_init();
@@ -177,7 +180,6 @@ static void begin_play(void)
     for(int i=0;i<NET_MAX_PLAYERS;i++) hero_init(&heroes[i],home_x,home_z,16384,0,(KoboldLook){0});
     autosave_begin(h,&x,&z);
     tips_reset();
-    finale_reset();
     net_gear(h->equipment,false);
     jump(h,x,z);
     for(int i=0;i<NET_MAX_PLAYERS;i++) positions[i]=(NetPosition){h->x>>8,h->z>>8};
@@ -289,7 +291,8 @@ static int talk(Hero *h,Input *input)
     if(town_talking())
     {
         quiet=true;
-        if(town_follow()) panel_changed();
+        if(input->pressed&(KEY_LEFT|KEY_UP)) { town_turn(-1); panel_changed(); }
+        else if(input->pressed&(KEY_RIGHT|KEY_DOWN)) { town_turn(1); panel_changed(); }
         else if(npc && (input->pressed&KEY_B) && town_skip()) panel_changed();
         else if(!npc || (input->pressed&KEY_B)) panel_close();
         else if(input->pressed&KEY_A) { action=town_confirm(); panel_changed(); }
@@ -361,7 +364,6 @@ static void jump(Hero *h,int x,int z)
 
 static bool pass(Hero *h,const Passage *gate)
 {
-    if(!story_open(gate)) { panel_locked(gate->tx,gate->tz,gate->need); return false; }
     // Dungeon előtt választani kell: Történet vagy Csapat.
     if(gate->kind==PASS_HALL && !hall_gate_shown()) { hall_gate_open(gate); return true; }
     hall_gate_close();
@@ -399,7 +401,7 @@ static bool enter(Hero *h,const Passage *gate)
     if(den_gate(gate)) { den_knock(gate,step_in); return true; }
     const NetReward *r=&net_party()->rewards[local];
     // Előbb Történet vagy Csapat, utána a fokozat: a kérése csak pár másodpercig él.
-    if(gate->kind!=PASS_HALL || !hall_gate_shown() || !story_open(gate)) return pass(h,gate);
+    if(gate->kind!=PASS_HALL || !hall_gate_shown()) return pass(h,gate);
     int hall=(int)(gate-gates-HALL_GATE)/2,here=0;
     for(int k=0;k<maps_count();k++) here+=map_hall(maps_mine.list[k].seed)==hall;
     if(r->progress.level<GRADE_LEVEL && !here) return pass(h,gate);
@@ -613,7 +615,6 @@ static void wake_up(Hero *h,const HostPacket *v)
     int at=rest_for(h->x>>12,h->z>>12);
     if(at<0) return;
     const Rest *rest=rest_at(at);
-    if(!story_may_enter(rest->x,rest->z)) return;
     jump(h,rest->x,rest->z+2);
     panel_notice("A legközelebbi tűznél tértél magadhoz");
 }
@@ -678,7 +679,7 @@ static void update(Input input)
         if(!(input.held&KEY_A)) worked=false;
         if(worked) input.held&=~KEY_A;
         action=talk(h,&input);
-        if(!town_talking() && !hall_gate_shown() && !craft_panel_busy() && !town_near(h->x>>12,h->z>>12) && quest_work_input(h,&input))
+        if(!town_talking() && !hall_gate_shown() && !craft_panel_busy() && !town_near(h->x>>12,h->z>>12) && (quests_input(h,&input) || quest_work_input(h,&input)))
         {
             input.held&=~KEY_A;
             input.pressed&=~KEY_A;
@@ -739,9 +740,7 @@ static void update(Input input)
     if(panel_mount(input.touching)) { stable_toggle(h); panel_changed(); }
     if(input.pressed&KEY_SELECT)
     {
-        // L + R + SELECT: próbához kinyit minden kaput.
-        if((input.held&(KEY_L|KEY_R))==(KEY_L|KEY_R)) { story_unlock_all(); panel_notice("Próba: a kapuk váltottak"); panel_changed(); }
-        else if(input.held&KEY_L) sky_skip();
+        if(input.held&KEY_L) sky_skip();
         else panel_world();
     }
     panel_guide(h,local);
@@ -814,13 +813,6 @@ static void update(Input input)
         h->x+=push_x;
         h->z+=push_z;
         world_push_out(&h->x,&h->z,FX(0.25));
-    }
-    // Úszva sem lehet megelőzni a történetet.
-    if(!flight && !story_may_enter(h->x>>12,h->z>>12) && story_may_enter(before_x>>12,before_z>>12))
-    {
-        panel_locked(h->x>>12,h->z>>12,0);
-        h->x=before_x;
-        h->z=before_z;
     }
     if(!h->aloft) stand_clear(h,v,before_x,before_z);
     if(h->pose.charge==HOLD_FRAMES) sfx_play(SFX_READY,0);
@@ -896,7 +888,6 @@ static void update(Input input)
                 effects_burst(h->x,h->y+FX(0.8),h->z,RGB15(31,26,8));
                 panel_changed();
             }
-            finale_update(r->journal.stage[LINE_MAIN],h->x,h->y,h->z);
             h->progress=r->progress;
             h->fighter.hp=r->hp;
             h->fighter.mana=r->mana;
@@ -949,6 +940,7 @@ static void update(Input input)
     craft_work_update(h,local);
     relics_update(h);
     quest_work_update();
+    quests_update(h);
     show_paint();
     autosave_tick(h);
     spells_update(v,heroes,local);
@@ -1051,6 +1043,7 @@ static void draw(void)
         happen_draw(v,h,frame);
         den_draw(heroes,local,frame);
         quest_work_draw(h,&shaken,frame);
+        quests_draw(h,frame);
         drops_draw(h,frame);
     }
     world_draw_water(&shaken,frame);
@@ -1062,14 +1055,19 @@ static void draw(void)
 
 static void draw_intro(void)
 {
-    panel_begin("A Részeg Vakond","");
+    // Fajtánként más faluban ébred, és más bízza meg az első dolgával.
+    static const char *const wake[][6]={
+        [BREED_HORNED]={"Szarvasliget","Makk Marci","Felkeltél? A tölgy szerint horkoltál.","Itt a füsttől mindenki a fákkal beszél.","Ha válaszolnak, csak bólogass.","Motyogó Matildnak dolga van veled."},
+        [BREED_SHAGGY]={"Dérfalva","Bunda Berta","Jó reggelt. Vagyis tegnap volt az.","Itt a füst mindent lelassít. Téged is.","Majd megszokod. Pár év.","Lassú Lőrinc már egy órája integet neked."},
+        [BREED_EARED]={"A Részeg Vakond","Bögre Mama","Felkeltél végre az asztalom alól?","Itt a füsttől mindenki röhög mindenen.","A kecskémen nem. Az eltűnt.","Mama a Részeg Vakondban vár rád."},
+    };
+    const char *const *text=wake[now_breed()];
+    panel_begin(text[0],"");
     card(7,31,242,121,INK);
-    label(16,42,GOLD,"Bögre Mama");
-    label(16,62,PAPER,"Kilenc napja alszol az asztalom alatt.");
-    label(16,77,PAPER,"A Lángmag darabokban. Az ablak is.");
-    label(16,92,PAPER,"A két zongorával 3412 garas lesz.");
-    label(16,115,MINT,"Első nyom");
-    label(16,131,PAPER,"Mama a Részeg Vakondban vár rád.");
+    label(16,42,GOLD,text[1]);
+    for(int i=0;i<3;i++) label(16,62+15*i,PAPER,text[2+i]);
+    label(16,115,MINT,"Első dolgod");
+    label(16,131,PAPER,text[5]);
     card(8,161,240,26,GOLD);
     ui_text_center(128,168,"A   Felkelés",NIGHT,false);
 }
@@ -1266,7 +1264,6 @@ void explore_run(void)
     world_draw_init();
     casino_init();
     nodes_init();
-    journal_init();
     town_init();
     world_start(&home_x,&home_z);
     boot_step("Utak és ösvények");

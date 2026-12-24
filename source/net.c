@@ -70,7 +70,8 @@ static Carry mine;             // Az állásom, ahogy a gazda utoljára visszaig
 static uint32_t seed;
 static Outfit outfit;          // Ahogy kinézek
 static uint8_t art[PAINT_PLACES][PAINT_BYTES];
-_Static_assert((sizeof(art) / PIECE >> 8) + 2 < INK_PAGE && INK_MATES == NET_MAX_PLAYERS, "A festés és a rajz lapjai nem érhetnek össze");
+#define QUEST_PAGE (INK_PAGE - 1)
+_Static_assert((sizeof(art) / PIECE >> 8) + 2 < QUEST_PAGE && INK_MATES == NET_MAX_PLAYERS, "A festés és a rajz lapjai nem érhetnek össze");
 static uint8_t next_part;
 static int next_art;
 static struct                  // A társak külseje a darabjaikból
@@ -155,6 +156,18 @@ static void next_paint(void)
     enum { CHUNKS = PAINT_FACE / PIECE, REPEAT = 4 };
     if ((next_part - PIECES) % REPEAT)
         return; // A csomagban marad az előző
+    // A naplóm két-két küldetése önmagában is érvényes, ezért nem kell hozzá ellenőrző összeg.
+    static uint8_t turn, list;
+    turn = (turn + 1) & 3;
+    if (!turn || !(outfit.faces || ink_wants()))
+    {
+        list = (list + 1) % (OUTFIT_QUESTS / 2);
+        me.page = QUEST_PAGE;
+        me.part = list;
+        for (int i = 0; i < PIECE; i++)
+            me.piece[i] = outfit.quests[list * 2 + i / 2] >> i % 2 * 8;
+        return;
+    }
     // A friss rajz azonnal megy, a régi csak minden hetedik darab a festés közt.
     static uint8_t since;
     since = (since + 1) % 7;
@@ -201,9 +214,13 @@ static void next_piece(void)
         memcpy(me.piece, pieces + PIECE * next_part, PIECE);
     }
     bool painted = (outfit.faces || ink_wants()) && state != NET_JOINING;
-    if (++next_part >= (painted ? first + round : PIECES))
+    // Festés nélkül is marad a végén pár hely a naplónak, a hossz itt is prím.
+    int plain = state == NET_JOINING ? PIECES : first + (want_host ? 23 : 37);
+    if (++next_part >= (painted ? first + round : plain))
         next_part = first;
 }
+
+void net_quests(const uint16_t *list) { memcpy(outfit.quests, list, sizeof(outfit.quests)); }
 
 static uint8_t full_set; // SET_, a gazdának a work felső bitjeiben
 
@@ -781,6 +798,12 @@ static void see(int slot, const PlayerPacket *remote)
         looks[slot].id = remote->id;
         ink_forget(slot);
     }
+    if (remote->page == QUEST_PAGE)
+    {
+        for (int i = 0; i < 2 && remote->part < OUTFIT_QUESTS / 2; i++)
+            looks[slot].outfit.quests[remote->part * 2 + i] = remote->piece[i * 2] | remote->piece[i * 2 + 1] << 8;
+        return;
+    }
     if (remote->page >= INK_PAGE)
     {
         ink_take(slot, remote->page, remote->part, remote->piece);
@@ -806,6 +829,7 @@ static void see(int slot, const PlayerPacket *remote)
             if (!same || !(now.faces >> (place * PAINT_FACES + face) & 1))
                 memset(looks[slot].art[place] + face * PAINT_FACE, 0, PAINT_FACE);
     }
+    memcpy(now.quests, looks[slot].outfit.quests, sizeof(now.quests));
     looks[slot].outfit = now;
 }
 

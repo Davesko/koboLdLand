@@ -22,6 +22,7 @@ typedef enum { TRADE_NONE, TRADE_DRINK, TRADE_SMITH, TRADE_PETS, TRADE_CHEST, TR
                TRADE_MASTER,           // + PROF_: mesterségek, lásd craft_work.h
                TRADE_CALLING = 24,     // Kasztküldetések, lásd calling.h
                TRADE_BAGS, TRADE_TOOLS, // Hátizsákok, varázstárgyak: market.h
+               TRADE_BOARD,            // Hirdetőtábla: a környék apró munkái, lásd jobs_ui.h
                TRADE_FAMILY = 28,      // + FAMILY_: a maffiák főnökei, lásd mafia_ui.h
                TRADE_SHOP = 32 } NpcTrade; // + SHOP_: boltok, lásd shops.h
 
@@ -31,23 +32,24 @@ typedef struct
     int16_t x, z;       // Mező
     uint8_t shape;      // NpcLook
     uint8_t breed, hair, skin, coat, body, head; // body, head: ITEM_ vagy 0
-    int8_t line;        // LINE_ vagy -1: ebben a szálban ő a gazda, a díszesebb ruha is ezért jár
+    uint8_t fame;       // Ismert alak: díszesebb a ruhája
     uint8_t trade;
     int8_t secret;      // Easter egg sorszáma vagy -1
-    const char *talk[3][2]; // Három köszöntés, két-két sor. NULL: csak jelenete van
+    const char *talk[3][2]; // Három köszöntés, két-két sor
 } Npc;
 
 void town_init(void); // A world_init után: mindenki a világbeli helyére áll
 extern Npc npcs[];
-const char *town_role(const Npc *npc,const Journal *journal);
 extern const int town_count;
 
-bool town_here(const Npc *npc);         // A történet mostani szakaszában ott van
+bool town_here(const Npc *npc);         // Most ott van, nem épp minket kísér
 const Npc *town_near(int x, int z);     // Akivel innen beszélni lehet
-const Npc *town_giver(const Journal *journal, int line); // Akihez a szál most tartozik
-int town_line(const Npc *npc, const Journal *journal);   // A nála elintézhető szál, vagy -1
-// Hova vezet a szál következő lépése. Jutalomért visszavezet a lakóhoz. Hamis, ha vége.
-bool town_goal(const Journal *journal, int line, int *x, int *z);
+const Npc *town_find(const char *name); // NULL: nincs ilyen lakó
+enum { TASK_WAITING = 1, TASK_OFFERED, TASK_READY }; // Folyamatban, felvehető, leadható
+int town_task(const Npc *npc);          // A legfontosabb, amiért hozzá érdemes menni, vagy 0
+const char *town_role(const Npc *npc);
+// Hova vezet a napló adott helye, vagy üres helynél a legközelebbi küldetésadó. Hamis, ha sehova.
+bool town_goal(int slot, int x, int z, int *to_x, int *to_z);
 int town_secrets(void);                 // Megtalált titkok
 int town_secret_count(void);
 uint8_t town_memory(void);              // A titkok bitjei, a mentésbe
@@ -55,10 +57,10 @@ void town_remember(uint8_t found);
 
 void town_open(const Npc *npc);
 bool town_talking(void);
-bool town_follow(void); // Új szakaszba léptünk nyitott ablaknál: elindul a jelenete
 bool town_close(void);
-bool town_skip(void);                   // Átugorja a jelenetet. Hamis, ha nem volt
-// Az elvégzendő művelet (CLAIM + szál, ACCEPT + szál, BUY_DRINK, UPGRADE) vagy -1.
+bool town_skip(void);                   // Átugorja a párbeszédet vagy ezt a küldetést. Hamis, ha nem volt mit
+void town_turn(int step);               // A választható jutalmak közt lép
+// Az elvégzendő művelet (BUY_DRINK, UPGRADE) vagy -1.
 int town_touch(int x, int y);
 int town_confirm(void);                 // Az A gomb: a nagy gomb
 void town_panel(int local);

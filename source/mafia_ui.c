@@ -139,7 +139,7 @@ static void take_job(const Hero *hero)
 {
     MafiaTies *t = &ties_mine;
     int type = rng_range(jobs_ui_rng(), JOB_HUNT, JOB_BEAT);
-    if (!job_roll(jobs_ui_rng(), type, hero->x >> 12, hero->z >> 12, level(), party_story(net_party()), &t->job))
+    if (!job_roll(jobs_ui_rng(), type, hero->x >> 12, hero->z >> 12, level(), &t->job))
         return;
     if (t->job.type == JOB_BEAT)
         t->job.target = ties_rival(with);

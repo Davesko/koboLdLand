@@ -1,0 +1,175 @@
+// Dérfalva: a füst mindent lelassít. Itt a tegnap is csak holnapra ér ide.
+
+// --- A hóember-szakszervezet ---
+QUEST(49, 2, "Répa Rezső", "Répa Rezső", 0, "Tagkönyvek a hóban", "A tagkönyvek kiestek Rezső zsebéből. Télen.",
+      "Szedd össze az öt tagkönyvet!", COINS, PICK(PAPER, 5, "Tagkönyv", 256, 118))
+SAY("Répa Rezső", "Elvtárs! Tudod te, hány órát áll naponta egy hóember?")
+SAY("Te", "Mindet?")
+SAY("Répa Rezső", "Mindet! Fizetés, szabadság és láb nélkül! Ezért alapítottam szakszervezetet.")
+SAY("Répa Rezső", "Csak elszórtam a tagkönyveket. Öt darab. Az összes tag.")
+DONE()
+SAY("Répa Rezső", "Megvannak! Ez itt elázott. Ez a tag elolvadt.")
+SAY("Te", "Részvétem.")
+SAY("Répa Rezső", "Tavasszal kilépett. Mindig tavasszal lépnek ki.")
+
+QUEST(50, 3, "Répa Rezső", "Répa Rezső", 49, "Sztrájktörő répák", "Egyes hóemberek belépés helyett ütnek.",
+      "Vedd el négy sértődött hóember répáját!", DRINKS, DROP(SNOWMAN, 4, "Sztrájkrépa", 244, 130))
+SAY("Répa Rezső", "Vannak, akik nem akarnak belépni. Sértődöttek. Ezeket hívjuk sztrájktörőnek.")
+SAY("Te", "És meggyőzzem őket?")
+SAY("Répa Rezső", "Vedd el a répájukat! Szag nélkül nem találják meg a munkahelyet.")
+DONE()
+SAY("Te", "Négy répa. Az egyik kért nyugtát.")
+SAY("Répa Rezső", "Az még jó tag lesz belőle! Add ide. Ropp. Mármint, bizonyíték.")
+
+QUEST(51, 4, "Répa Rezső", "Zúzmara Zita", 50, "A követelések", "Rezső levelet írt a munkáltatónak.",
+      "Vidd el a követeléseket Zitának!", COINS, TALK("Tizenkét pont"))
+SAY("Répa Rezső", "Ez a tizenkét pont. Zita rakta össze a falu hóembereit, ő a munkaadó.")
+SAY("Te", "Mi az első pont?")
+SAY("Répa Rezső", "Meleg étkezés. A második: mégse.")
+DONE()
+SAY("Zúzmara Zita", "Mit akarnak? Nadrágot?! Hova húzzák fel?")
+SAY("Te", "A hetedik pont szerint elvi kérdés.")
+SAY("Zúzmara Zita", "Mondd meg nekik, hogy adok sálat. Egyet. Osszák be.")
+
+QUEST(52, 5, "Zúzmara Zita", "Répa Rezső", 51, "A nagy transzparens", "A sál nem elég. Jön a tüntetés.",
+      "Fesd meg a transzparenst a főúton!", COINS, PLAY(SIGN, 251, 124))
+SAY("Zúzmara Zita", "Ha már tüntetnek az ablakom alatt, legalább szép legyen a tábla. Fess nekik egyet.")
+SAY("Te", "A munkaadó festeti a sztrájktáblát?")
+SAY("Zúzmara Zita", "Tavaly helyesírási hibával álltak kint három hónapig. Azt még egyszer nem.")
+DONE()
+SAY("Répa Rezső", "LE A NAPPAL! Csodálatos! Tömör, bátor, és mindenkit érint!")
+
+QUEST(53, 7, "Répa Rezső", "Répa Rezső", 52, "Sztrájkőrség", "Rókák jönnek a tüntetők orráért.",
+      "Védd meg a sztrájkot nyolc rókától!", CHOICE, DEFEND(FOX, 8, 258, 128))
+SAY("Répa Rezső", "Áll a sztrájk! Vagyis ugyanúgy állnak, mint eddig, csak most dacosan.")
+SAY("Te", "És mi a baj?")
+SAY("Répa Rezső", "A Parázsrókák. Melegek, és szeretik a répát. Egyetlen este alatt vége lehet a mozgalomnak!")
+DONE()
+SAY("Répa Rezső", "Egyetlen elvtárs se olvadt el! Nyertünk! Zita mindent aláírt!")
+SAY("Te", "A nadrágot is?")
+SAY("Répa Rezső", "Azt is. Most látom, hogy rosszul járunk vele. Lábunk az nincs.")
+
+// --- A világ leglassabb versenye ---
+QUEST(54, 1, "Lassú Lőrinc", "Lassú Lőrinc", 0, "A pálya bejárása", "Lőrinc két éve készül a rajthoz.",
+      "Járd be a versenypálya négy pontját!", COINS, TRAIL(slow_race))
+SAY("Lassú Lőrinc", "Szeeer... na, mindegy, mire végigmondom, elmész. Verseny lesz.")
+SAY("Te", "Futás?")
+SAY("Lassú Lőrinc", "Fuj, dehogy. Lassulás! Aki utoljára ér be, az nyer. Járd be nekem a pályát!")
+SAY("Te", "Miért nem te járod be?")
+SAY("Lassú Lőrinc", "Mert akkor lekésném a rajtot. Jövőre van.")
+DONE()
+SAY("Te", "Bejártam. Négy kanyar, egy pad, sehol egy emelkedő.")
+SAY("Lassú Lőrinc", "Már vissza is értél?! Te jó ég. Orvosnál voltál már ezzel?")
+
+QUEST(55, 3, "Lassú Lőrinc", "Lassú Lőrinc", 54, "Doppingoló pingvinek", "A pingvinek kávét ittak. Rohangálnak.",
+      "Lassíts le hat Pingvint!", COINS, KILL(PENGUIN, 6, 262, 126))
+SAY("Lassú Lőrinc", "Botrány. A pingvinek kávéztak a pálya szélén. KÁVÉZTAK. Most szaladnak.")
+SAY("Te", "És ez csalás?")
+SAY("Lassú Lőrinc", "Nem, ez gusztustalan. Gyerekek is nézik. Lassítsd le őket!")
+DONE()
+SAY("Te", "Hat pingvin lelassult. Teljesen.")
+SAY("Lassú Lőrinc", "Ennyire azért nem kellett. Most ők vezetnek!")
+
+QUEST(56, 4, "Lassú Lőrinc", "Lassú Lőrinc", 55, "Az állás művészete", "Edzeni kell: fél lábon, jégen, sehogy.",
+      "Tartsd az egyensúlyt a jégen!", DRINKS, PLAY(BALANCE, 260, 130))
+SAY("Lassú Lőrinc", "Beállsz mellém a csapatba. Az edzés egyszerű: állj a jégen, és ne csinálj semmit.")
+SAY("Te", "Ebben jó vagyok.")
+SAY("Lassú Lőrinc", "Mindenki ezt hiszi. Aztán egyszer csak viszket az orra.")
+DONE()
+SAY("Lassú Lőrinc", "Láttam! Vagyis most látom. Gyönyörűen álltál. Tehetség vagy.")
+
+QUEST(57, 6, "Lassú Lőrinc", "Bunda Berta", 56, "A lassú futár", "A győztes sörét lassan, de időben kell.",
+      "Vidd el a rendelést Bertának!", COINS, RUSH("Előrendelés", 10))
+SAY("Lassú Lőrinc", "Holnapután nyerek. Berta söre viszont két napig készül. Rendeld meg, most!")
+SAY("Te", "Sietnem kell? Itt?")
+SAY("Lassú Lőrinc", "Halkan siess. Ha meglátják, kizárnak minket.")
+DONE()
+SAY("Bunda Berta", "Futottál?! Ülj le. Fejet a térd közé. Szegényke, tiszta piros.")
+SAY("Te", "Lőrinc sört rendel. Holnaputánra.")
+SAY("Bunda Berta", "A tegnapelőttit hozom neki. Pont mostanra lett kész.")
+
+QUEST(58, 8, "Lassú Lőrinc", "Lassú Lőrinc", 57, "A döntő ellenfele", "Egy rozmár húsz éve alszik a célvonalon.",
+      "Ébreszd fel a bajnokot, és verd le!", CHOICE, SUMMON(WALRUS, 267, 134))
+SAY("Lassú Lőrinc", "Rájöttem, miért nem nyertem soha. A célvonalon húsz éve alszik egy rozmár.")
+SAY("Te", "És?")
+SAY("Lassú Lőrinc", "ELSZUNDÍTOTT A CÉL ELŐTT EGY MÉTERREL! Ez a világ leglassabb versenyzője!")
+SAY("Lassú Lőrinc", "Ébreszd fel. Ha átér, vesztett. Csak dühös lesz. Nagyon.")
+DONE()
+SAY("Te", "Átgurult a célon. Káromkodott, aztán megtapsolta magát.")
+SAY("Lassú Lőrinc", "Vége. Húsz év után végre indulhatok én is. Holnap. Vagy jövőre. Válassz a díjakból!")
+
+// --- A lassú posta ---
+QUEST(59, 2, "Ásító Ági", "Ásító Ági", 0, "Elszórt levelek", "Ági elaludt kézbesítés közben. Járás közben.",
+      "Szedd össze a hat levelet!", DRINKS, PICK(PAPER, 6, "Fagyott levél", 246, 108))
+SAY("Ásító Ági", "Jó napot, pos... hrrr. Bocsánat. Hol tartottam?")
+SAY("Te", "A postánál.")
+SAY("Ásító Ági", "Igen. Kiborult a táskám, amikor leültem egy percre. Szerdán. Hat levél hiányzik.")
+DONE()
+SAY("Ásító Ági", "Mind a hat! Nézd, ez nekem szól. Magamtól. Azt írja: ne ülj le.")
+
+QUEST(60, 4, "Ásító Ági", "Ásító Ági", 59, "Jégbe zárt boríték", "Az egyik levél egy jégtömbben maradt.",
+      "Olvaszd ki a levelet a dombon!", COINS, PLAY(ICE, 236, 118))
+SAY("Ásító Ági", "Van egy hetedik is. De az jégben van. Én nem merem, a hideg ébren tart.")
+SAY("Te", "Kitől jött?")
+SAY("Ásító Ági", "Nem látom a jégtől. Olyan szív alakú a pecsétje. Vagy pacsirta. Vagy máj.")
+DONE()
+SAY("Ásító Ági", "Szív! Negyven éve adták fel. Jégtörő Jákóbnak szól. Bertától!")
+SAY("Te", "Negyven éve?!")
+SAY("Ásító Ági", "Expressz volt.")
+
+QUEST(61, 5, "Ásító Ági", "Jégtörő Jákób", 60, "Expressz szerelem", "Berta negyven éve vár egy válaszra.",
+      "Add át a levelet Jákóbnak!", COINS, TALK("Szerelmes levél"))
+SAY("Ásító Ági", "Vidd el te. Ha én viszem, megint negyven év. És már a térdem se a régi.")
+DONE()
+STAGE("Jákób kibontja a levelet. Olvas. A jég a bajuszán olvadni kezd.")
+SAY("Jégtörő Jákób", "Azt írja, találkozzunk. Csütörtökön.")
+SAY("Te", "Melyik csütörtökön?")
+SAY("Jégtörő Jákób", "Hát ma csütörtök van. Baszki. Hogy nézek ki?!")
+
+QUEST(62, 7, "Jégtörő Jákób", "Bunda Berta", 61, "Randevú negyven év után", "Jákób izgul, és fél a farkasoktól.",
+      "Kísérd el Jákóbot a jégmezőre!", CHOICE, ESCORT(WOLF, 272, 132))
+SAY("Jégtörő Jákób", "A levél szerint a jégmezőn vár. Elkísérsz? A farkasok kinevetnek, ha virág van nálam.")
+SAY("Te", "De Berta itt áll a kocsma előtt. Innen látni.")
+SAY("Jégtörő Jákób", "A levélben jégmező van! Negyven éve halogatom, legalább a helyszín stimmeljen!")
+DONE()
+SAY("Te", "Jákób a jégmezőn vár rád. Virággal. Meg pár farkasbundával.")
+SAY("Bunda Berta", "Végre megkapta? Azt hittem, nem érdeklem. Pillanat, felveszem a kabátom.")
+SAY("Te", "Szőrös vagy tetőtől talpig.")
+SAY("Bunda Berta", "Ez az ünneplős. Neked is jár valami, válassz!")
+
+// --- Magányos dolgok ---
+QUEST(63, 1, "Bunda Berta", "Bunda Berta", 0, "Kecsketej a sörbe", "Berta tejes sört akar. Senki más nem.",
+      "Szerezz négy köcsög tejet a kecskéktől!", COINS, DROP(GOAT, 4, "Kecsketej", 240, 116))
+SAY("Bunda Berta", "Új ital jön: tejsör. Habja magától van. Kecsketej kell hozzá, négy köcsög.")
+SAY("Te", "Hogy fejek meg egy vadkecskét?")
+SAY("Bunda Berta", "Először kérd meg szépen. A többit a kecske dönti el.")
+DONE()
+SAY("Bunda Berta", "Kóstold meg! Na?")
+SAY("Te", "Olyan, mintha egy felhő verne pofán.")
+SAY("Bunda Berta", "Ez lesz az étlapon!")
+
+QUEST(64, 3, "Zúzmara Zita", "Zúzmara Zita", 0, "Szeletelt leves", "A fagyott leves ládái lecsúsztak a dombon.",
+      "Hozz vissza négy láda levest!", DRINKS, PICK(CRATE, 4, "Láda leves", 238, 128))
+SAY("Zúzmara Zita", "Szeletelve árulom a levest. Ládában. Ládástul csúszott le az egész a hegyről!")
+SAY("Te", "Milyen leves?")
+SAY("Zúzmara Zita", "Hideg. Négy láda volt. Ne nyald meg, odaragadsz, és akkor téged is árulnom kell.")
+DONE()
+SAY("Zúzmara Zita", "Megvan mind a négy! Ebbe valaki beleharapott.")
+SAY("Te", "Egy pingvin. Azt üzeni, sótlan.")
+
+QUEST(65, 6, "Jégtörő Jákób", "Jégtörő Jákób", 0, "Túl hangos csend", "A baglyok huhogása betöri Jákób jegét.",
+      "Csendesíts el hat Éjbaglyot!", COINS, KILL(OWL, 6, 236, 80))
+SAY("Jégtörő Jákób", "A jeget én töröm. ÉN. Erre a baglyok akkorát huhognak, hogy magától reped.")
+SAY("Te", "Akkor kevesebb a dolgod.")
+SAY("Jégtörő Jákób", "Mit csináljak a fejemmel egész nap? Gondolkozzak? Szedd le őket!")
+DONE()
+SAY("Jégtörő Jákób", "Csend van. Ép a jég. Figyelj!")
+STAGE("Jákób lefejeli a tavat. Boldogan elterül.")
+
+QUEST(66, 9, "Ásító Ági", "Ásító Ági", 60, "Aki nem alszik", "A dombon egy óriás hóember ébreszt mindenkit.",
+      "Verd le az óriást. Egyedül nehéz!", CHOICE, SUMMON(SNOWMAN, 270, 120), GROUP)
+SAY("Ásító Ági", "Van ott egy hóember, akkora, mint a kocsma. Egész éjjel söpör. SÖPÖR.")
+SAY("Te", "Mit söpör?")
+SAY("Ásító Ági", "A havat. A hóról. Hívj magaddal haverokat, ezt egyedül ne! Aludni akarok!")
+DONE()
+STAGE("Ági nem válaszol. Állva alszik, mosolyog. A kezében egy cetli: VÁLASSZ VALAMIT.")

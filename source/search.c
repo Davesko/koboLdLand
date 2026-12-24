@@ -1,7 +1,7 @@
 #include "search.h"
 
+#include "journal.h"
 #include "packs.h"
-#include "party_quest.h"
 
 int search_game(int kind)
 {
@@ -20,21 +20,11 @@ int search_game(int kind)
     }
 }
 
-int search_line(const Journal *j, int kind)
-{
-    for (int line = 0; line < LINES; line++)
-        if (kind && journal_game(j, line) && journal_current(j, line)->mob == kind)
-            return line;
-    return -1;
-}
-
 void search_leave_body(NetParty *p, int i, const ArenaMob *m)
 {
     CraftSeat *seat = &p->view.craft.seats[i];
     int kind = mob_base(m->kind);
-    bool wanted = search_line(&p->view.rewards[i].journal, kind) >= 0;
-    // A küldetéshez kellő tetemet egy mellékes elit nem írhatja felül.
-    if (!wanted && (!mob_elite(m) || search_line(&p->view.rewards[i].journal, seat->body) >= 0))
+    if (!mob_elite(m))
         return;
     seat->body = kind;
     seat->body_level = m->level;
@@ -66,29 +56,14 @@ static void plunder(NetParty *p, int i, int level, int score)
 bool search_act(NetParty *p, int i)
 {
     const PlayerPacket *a = &p->view.players[i];
-    Journal *j = &p->view.rewards[i].journal;
     CraftSeat *seat = &p->view.craft.seats[i];
     if (a->action != SEARCH)
         return false;
-    if (a->arg2 < SEARCH_PASS || a->arg2 > 100 || !fighter_alive(&p->heroes[i]) || party_in_fight(p, i))
+    if (a->arg2 < SEARCH_PASS || a->arg2 > 100 || a->arg != SEARCH_BODY || !fighter_alive(&p->heroes[i]) || party_in_fight(p, i))
         return true;
-    if (a->arg != SEARCH_BODY)
-    {
-        int x = 0, z = 0;
-        if (!journal_game(j, a->arg) || journal_current(j, a->arg)->mob)
-            return true;
-        journal_spot(j, a->arg, &x, &z);
-        if (near(a, x * 16 + 8, z * 16 + 8))
-            quest_solved(p, i, a->arg);
-        return true;
-    }
     if (!seat->body || !near(a, seat->body_x, seat->body_y))
         return true;
-    int line = search_line(j, seat->body);
-    if (line >= 0)
-        quest_solved(p, i, line);
-    if (seat->body_level & MOB_ELITE)
-        plunder(p, i, seat->body_level & ~MOB_ELITE, a->arg2);
+    plunder(p, i, seat->body_level & ~MOB_ELITE, a->arg2);
     seat->body = 0;
     p->craft.body[i] = 0;
     return true;

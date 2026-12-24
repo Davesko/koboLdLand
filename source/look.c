@@ -163,6 +163,29 @@ KoboldLook look_random(Rng *rng)
     return look;
 }
 
+static bool big_ears(int ears) { return ears == EARS_BIG || ears == EARS_ELF || ears == EARS_BAT || ears == EARS_RABBIT; }
+
+BreedId look_breed(const KoboldLook *look)
+{
+    return look->horns ? BREED_HORNED : big_ears(look->ears) ? BREED_EARED : BREED_SHAGGY;
+}
+
+bool look_fits(int kind, int option, int value)
+{
+    if (option == LOOK_HORNS)
+        return (kind == BREED_HORNED) == (value != HORNS_NONE);
+    return option != LOOK_EARS || (kind == BREED_EARED) == big_ears(value);
+}
+
+void look_set_breed(KoboldLook *look, int kind)
+{
+    static const uint8_t horns[] = { HORNS_ANTLER, HORNS_NONE, HORNS_NONE }, ears[] = { EARS_NONE, EARS_FLOPPY, EARS_BIG };
+    if (!look_fits(kind, LOOK_HORNS, look->horns))
+        look->horns = horns[kind];
+    if (!look_fits(kind, LOOK_EARS, look->ears))
+        look->ears = ears[kind];
+}
+
 static void breed(KoboldLook *look, int kind)
 {
     look->horns = kind == BREED_HORNED ? HORNS_SHORT : HORNS_NONE;

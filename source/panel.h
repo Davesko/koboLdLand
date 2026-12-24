@@ -41,14 +41,13 @@ void panel_changed(void); // Más a felszerelés vagy a kaszt
 void panel_signal(const char *text); // Harci jelzés, minden mást megelőz. NULL: nincs
 void panel_notice(const char *text); // Rövid üzenet a szalagon
 bool panel_free(const char *text); // Nem él rajta másik üzenet
-void panel_locked(int x, int z, int need); // Üzenet: mennyi főküldetés hiányzik ide
 bool panel_talk(const Npc *npc); // Megszólítja, vagy kinyitja a ládát
 bool panel_chest(void);          // A láda van nyitva
 bool panel_fighting(void);       // Harcban vagyok
 void panel_battle(bool struck); // Képkockánként: az első ütésnél az alapképernyőre ugrik
 bool panel_danger(void);         // Csarnok vagy közeli ellenfél: a harc gombjai nem nyitnak menüt
-int panel_tracked(void);         // A követett küldetésszál, a mentésbe
-void panel_track(int line);
+int panel_tracked(void);         // A követett küldetés helye a naplóban, a mentésbe
+void panel_track(int slot);
 void panel_draw(const Hero heroes[], int count, int local, int16_t camera_yaw);
 
 #endif

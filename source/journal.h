@@ -1,67 +1,105 @@
-// Küldetések: szálanként egy küldetésadó, aki sorban adja a feladatokat.
-// Az állást a gazda számolja, játékosonként külön.
+// A küldetésnapló: vidékenként rövid küldetésláncok és magányos küldetések, amiket a
+// lakók fölötti felkiáltójel jelez. Egyszerre LOG_ROOM lehet nálunk. A játékos gépe
+// vezeti, a mentés része, a jutalmat a gazda fizeti (prizes.h). A szövegük:
+// content/quests, a párbeszédeik: dialog.h.
 
 #ifndef JOURNAL_H
 #define JOURNAL_H
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
 
-#define LINE_ROOM 7 // Ennyi szál fér a mentésbe és a csomagba
-enum { LINE_MAIN, LINE_ROADS, LINE_HUNT, LINE_SQUAD, LINE_VELVET, LINE_GOOSE, LINES };
-// A főszál fejezeteinek első feladata (content/story.def). A tájak és a csarnokok ehhez nyílnak.
-enum { CH_GREEN = 0, CH_NIGHT = 9, CH_ASH = 18, CH_SAND = 27, CH_JUNGLE = 36, CH_ICE = 45, STAGES = 55 };
-#define KILL_ANY 255
-#define KILL_EVENT 254 // Nem szörny: egy megnyert világesemény számít annak
+#define LOG_ROOM  16
+#define QUEST_MAX 512 // A sorszámok 1-511
+#define QUEST_BLOCK 24 // Egy vidék ennyi sorszámot kap, lásd quest_region
 
-// Érintős kisjáték, a küldetés történetéhez szabva: quest_game.c. A küldetés
-// utolsó lépése ez: tetemnél a megölt ellenfélen, különben a küldetés helyén.
+typedef enum
+{
+    Q_VISIT,  // El kell jutni a helyre
+    Q_TRAIL,  // Nyomkövetés: count pont sorban
+    Q_KILL,   // count szörny
+    Q_DROP,   // count holmi, a mob fajából esik, nem mindig
+    Q_SKIN,   // count szörny, aztán az utolsó tetemen egy kisjáték
+    Q_PICK,   // count szétszórt holmi a hely körül
+    Q_PLAY,   // Érintős kisjáték a helyen
+    Q_TALK,   // Csak át kell vinni valamit a másik lakónak
+    Q_RUSH,   // Ugyanaz, count tíz másodperc alatt
+    Q_ESCORT, // A megbízót el kell kísérni a helyre, félúton rajtaütnek
+    Q_DEFEND, // A helyen count támadót kell visszaverni, hullámokban
+    Q_SUMMON, // A helyen elő kell hívni egy elit szörnyet
+    Q_EVENT,  // Megnyert világesemény
+} QuestKind;
+
+// Érintős kisjáték, a küldetés történetéhez szabva: quest_game.c, story_game.c
 enum { TASK_NONE, TASK_SCRUB, TASK_ICE, TASK_BONES, TASK_LOCK, TASK_PEEL, TASK_PAINT, TASK_SNEAK,
-       // Innen a főszál játékai: story_game.c
        TASK_PUZZLE, TASK_LAMP, TASK_FACE, TASK_DRUM, TASK_TUNE, TASK_PIPES, TASK_BALANCE, TASK_MIX, TASK_CRACK,
        TASK_RUNE, TASK_STARS, TASK_SIGN, TASK_COUNT };
 
-// Jutalomtárgy: az alábbiak, vagy egy ITEM_ azonosító.
-enum { GIFT_NONE, GIFT_GEAR = -1, GIFT_UNIQUE = -2 };
+enum { PRIZE_COINS, PRIZE_DRINKS, PRIZE_CHOICE }; // Garas, garas és ital, három tárgyból egy
+enum { SHAPE_SACK, SHAPE_BOTTLE, SHAPE_ROUND, SHAPE_PAPER, SHAPE_HERB, SHAPE_CRATE }; // A szétszórt holmi alakja
 
-typedef struct {
-    uint8_t stage[LINE_ROOM], count[LINE_ROOM];
-    uint8_t taken;  // Bitek: a szál mostani küldetése el van vállalva
-    uint8_t choice; // Fejezetenként egy bit: a szigorú utat választotta
-} Journal;
-typedef struct {
+typedef struct
+{
+    uint16_t id, after;  // after: ezt előbb le kell adni, 0: semmi sem kell
+    uint8_t level;       // Ajánlott szint
+    uint8_t kind, count, prize;
+    uint8_t mob, game, shape;
+    bool group;          // Társakkal ajánlott
+    bool placed;         // A hely már a világ mezőin van, lásd quest_spot
+    int16_t x, z;
+    const int16_t (*trail)[2];
+    const char *giver, *taker;
     const char *title, *story, *goal;
-    int mob, count, xp, x, z; // mob 0: el kell jutni a helyre
-    int garas, gift;
-    bool squad; // Csak úgy számít, ha egy társ is a közelben van
-    uint8_t game; // TASK_
-    int16_t (*trail)[2]; // Nyomkövetés: count pont sorban, vagy NULL
-    int level;
-    const char *giver, *taker; // Ki adja, és kinél kell leadni. NULL: a szál gazdája
-    const char *options[2];    // Döntés a leadáskor, vagy NULL
-    int need;                  // Ennyi főküldetés után vállalható el
+    const char *thing;   // Amit gyűjteni, vinni kell
 } Quest;
 
-void journal_init(void); // A world_init után: a célok a világbeli helyükre kerülnek
-const Quest *journal_current(const Journal *j,int line); // NULL: a szálnak vége
-bool journal_taken(const Journal *j,int line);
-bool journal_ready(const Journal *j,int line); // Kész, jár a jutalom
-bool journal_offered(const Journal *j,int line); // El lehet vállalni
-const char *journal_host(const Journal *j,int line); // Akihez most menni kell: aki adja, vagy akinél le kell adni
-bool journal_take(Journal *j,int line);
-void journal_update(Journal *j,int x,int z,int kill,int mates);
-// Hol jár most: nyomkövetésnél a következő pont, különben a küldetés helye.
-void journal_spot(const Journal *j,int line,int *x,int *z);
-int journal_game(const Journal *j,int line); // Ha már csak a kisjáték van hátra: TASK_
-bool journal_solve(Journal *j,int line);     // A kisjáték sikerült
-const Quest *journal_claim(Journal *j,int line,int option); // NULL, ha még nincs kész
+enum { LOG_FAILED = 1, LOG_BUSY = 2 }; // Lejárt az ideje. Elindult: kíséret, védekezés
+typedef struct
+{
+    uint16_t id; // 0: üres hely
+    uint8_t count, state;
+    uint16_t left; // Q_RUSH: másodperc. Q_PICK: a már felvett holmik bitjei
+} LogEntry;
 
-#define CHAPTERS 6
-typedef struct { const char *title, *place; int first, low, high; } Chapter; // first: az első feladatának sorszáma
-extern const Chapter chapters[CHAPTERS];
-int chapter_of(int stage); // 0-5, a történet végén is az utolsó
-// Hogyan végződik a történet: igaz, ha a döntések többsége szigorú volt.
-bool journal_harsh(const Journal *j);
+typedef struct
+{
+    LogEntry log[LOG_ROOM];
+    uint32_t done[QUEST_MAX / 32];
+} Journal;
+_Static_assert(sizeof(Journal) == 160, "A napló mérete a mentés része");
 
-// Vazul a harmadik fejezet végén megszökik, és csak a történet végén jön vissza.
-static inline bool vazul_gone(int stage) { return stage >= CH_SAND && stage < STAGES; }
+extern Journal journal_mine;
+
+extern const int quest_count;
+const Quest *quest_at(int index);     // Sorban mind
+const Quest *quest_def(int id);       // NULL: nincs ilyen
+int quest_region(int id);             // REGIO_
+const char *region_title(int region); // A naplóban
+enum { REGIO_GREEN, REGIO_HART, REGIO_FROST, REGIOS = 17 };
+void quest_spot(const Quest *q, int step, int *x, int *z); // Mező. A szörnyeknél a legközelebbi táboruk
+void quest_item_spot(const Quest *q, int k, int *x, int *z); // A k. szétszórt holmi helye
+#define PICK_SPOTS(q) ((q)->count + 3) // Ennyi van belőle szétszórva
+
+const Quest *journal_at(const Journal *j, int slot); // NULL: üres
+int journal_slot(const Journal *j, int id);          // -1: nincs nálunk
+int journal_used(const Journal *j);
+bool journal_done(const Journal *j, int id);
+bool journal_offered(const Journal *j, int id, int level); // Most elvállalható
+int journal_need(const Quest *q);
+bool journal_ready(const Journal *j, int slot);
+int journal_take(Journal *j, int id, int level);     // Az új helye, vagy -1: nem lehet, vagy tele a napló
+void journal_drop(Journal *j, int slot);
+const Quest *journal_claim(Journal *j, int slot);    // Leadja. NULL, ha még nincs kész
+// Akihez most menni kell vele: leadni, vagy lejárt idő után újrakezdeni.
+const char *journal_host(const Journal *j, int slot);
+void journal_again(Journal *j, int slot);            // A lejárt küldetés újraindul
+
+// Mi történt. A visszaadott bitek: melyik helyen nőtt a számláló.
+int journal_kill(Journal *j, int kind, uint32_t dice);
+int journal_visit(Journal *j, int x, int z);         // Mező
+int journal_event(Journal *j);
+int journal_second(Journal *j);                      // Másodpercenként. A bitek: most járt le
+bool journal_add(Journal *j, int slot, int n);       // Kíséret, védekezés, gyűjtés
+int journal_game(const Journal *j, int slot);        // Ha már csak a kisjáték van hátra: TASK_
+bool journal_solve(Journal *j, int slot);
+void journal_clean(Journal *j);                      // Sérült vagy régi mentés után is érvényes legyen
 #endif
