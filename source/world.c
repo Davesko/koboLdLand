@@ -46,6 +46,13 @@ GroundId world_ground(int x, int z)
 
 PropId world_prop(int x, int z) { return cell_at(x, z).prop; }
 
+void world_both(int x, int z, GroundId *ground, PropId *prop)
+{
+    LandCell cell = cell_at(x, z);
+    *ground = cell.ground;
+    *prop = cell.prop;
+}
+
 const char *world_place_name(int x, int z)
 {
     int px, pz;

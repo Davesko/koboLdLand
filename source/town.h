@@ -46,6 +46,7 @@ bool town_here(const Npc *npc);         // Most ott van, nem épp minket kísér
 const Npc *town_near(int x, int z);     // Akivel innen beszélni lehet
 const Npc *town_find(const char *name); // NULL: nincs ilyen lakó
 enum { TASK_WAITING = 1, TASK_OFFERED, TASK_READY }; // Folyamatban, felvehető, leadható
+void town_tick(void); // Képkockánként egyszer: a teendők újra megnézhetők
 int town_task(const Npc *npc);          // A legfontosabb, amiért hozzá érdemes menni, vagy 0
 const char *town_role(const Npc *npc);
 // Hova vezet a napló adott helye, vagy üres helynél a legközelebbi küldetésadó. Hamis, ha sehova.

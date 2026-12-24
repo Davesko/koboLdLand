@@ -1350,9 +1350,11 @@ void explore_run(void)
             go(CAMP);
         }
         bool playing=scene==PLAY;
+        town_tick();
         if(playing)
         {
             update(input);
+            town_tick(); // A rajz már a léptetés utáni állapotot mutatja
             load_mark();
             vblank_hold();
             if(paint_ui_shown()) { paint_ui_draw(&heroes[local]); ui_flush(); }
