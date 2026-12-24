@@ -15,8 +15,8 @@ static int number; // Hányadik konzol, a wifi címe ebből lesz
 static bool hosting, associated;
 static WifiFromHostHandler from_host;
 static WifiFromClientHandler from_client;
-static struct { uint8_t kind, joined, live, size_low, size_high; uint8_t data[300]; } out, inbox[NET_MAX_PLAYERS - 1], *got = inbox;
-static int tick_count, lost_every;
+static struct { uint8_t kind, joined, live, kick, size_low, size_high; uint8_t data[300]; } out, inbox[NET_MAX_PLAYERS - 1], *got = inbox;
+static int tick_count, lost_every, kicked;
 
 bool Wifi_InitDefault(int flags) { (void)flags; return line_count > 0; }
 void Wifi_MultiplayerFromClientSetPacketHandler(WifiFromClientHandler h) { from_client = h; }
@@ -46,7 +46,7 @@ uint32_t Wifi_MultiplayerGetClientMask(void)
         mask |= inbox[i].joined ? 2u << i : 0;
     return mask;
 }
-void Wifi_MultiplayerKickClientByAID(int aid) { (void)aid; }
+void Wifi_MultiplayerKickClientByAID(int aid) { kicked = aid; }
 int Wifi_AssocStatus(void) { return associated ? ASSOCSTATUS_ASSOCIATED : ASSOCSTATUS_DISCONNECTED; }
 
 static int send_frame(const void *data, int size)
@@ -78,6 +78,8 @@ bool radio_tick(void)
 {
     out.joined = associated;
     out.live = hosting && net_state() == NET_HOSTING;
+    out.kick = kicked;
+    kicked = 0;
     for (int i = 0; i < line_count; i++)
         if (write(lines[i], &out, sizeof(out)) != sizeof(out))
             return false;
@@ -96,7 +98,13 @@ bool radio_tick(void)
     for (int i = 0; i < line_count; i++)
     {
         got = &inbox[i];
-        if (!got->kind || (lost_every && ++tick_count % lost_every == 0))
+        if (!hosting && got->kick == number - 1 && got->kick)
+            associated = false;
+        // Negatív veszteség: szakaszonként hosszabb időre teljesen elhallgat ez a vonal.
+        ++tick_count;
+        bool lost = lost_every > 0 ? tick_count % lost_every == 0
+                                   : lost_every && (tick_count / line_count + (number + i) * 397) % 1900 < -lost_every;
+        if (!got->kind || lost)
             continue;
         int size = got->size_low | got->size_high << 8;
         if (hosting && from_client && got->joined)

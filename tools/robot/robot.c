@@ -11,7 +11,7 @@
 //   CSARNOK=1: a ketten mód a csapatpróbát járja
 //   SIMA_DS=1: DS módban, a DSi többletmemóriája nélkül
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
-//   robot mag képkockák mappa kép negyen vesztés      Ugyanez néggyel (harman: hárommal)
+//   robot mag képkockák mappa kép negyen vesztés      Ugyanez néggyel (harman: hárommal). Negatív vesztés: ennyi kockára időnként elhallgat a rádió
 //   robot mag képkockák mappa kép mentes              Sűrűn kilép és visszalép, közben semmi se vesszen el
 //   robot mag képkockák mappa kép menu                A menükben marad: új kobold, név, törlés, csapat
 
