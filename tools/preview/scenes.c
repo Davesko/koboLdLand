@@ -7,6 +7,7 @@
 // Az élő világ képei: csarnokfokozat, társak, esemény, odú, kocsma.
 
 #include <nds.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -904,6 +905,40 @@ static void solids(void)
     }
 }
 
+// Minden világtárgy egyenként, akkora távolságból, hogy kitöltse a képet.
+static void portraits(void)
+{
+    int x = 700, z = 700;
+    while (world_ground(x, z) == GROUND_WATER || indoor(z))
+        x++;
+    int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2, y = world_height(px, pz);
+    for (int prop = 1; prop < PROP_COUNT; prop++)
+    {
+        glLoadIdentity();
+        gfx_set_origin(px, y, pz);
+        memset(preview_reach, 0, sizeof(preview_reach));
+        preview_measure = true;
+        world_draw_prop(prop, x, z);
+        preview_measure = false;
+        float wide = 0;
+        for (int i = 0; i < 4; i++)
+            wide = wide < fabsf(preview_reach[i]) ? fabsf(preview_reach[i]) : wide;
+        int32_t high = FX_ONE * world_prop_height(prop, z) / 16, back = (int32_t)(wide * 2 * 4096) * 2 + high * 2 + FX(1);
+        preview_clear(256, 192, 0x4c5a6c);
+        gfx_begin_frame();
+        gfx_set_light(29, 29, 29);
+        gfx_set_origin(px, y, pz);
+        Camera camera = { .x = px + back / 2, .y = y + back * 6 / 10, .z = pz + back * 9 / 10, .yaw = 16384 };
+        gfx_set_view(camera.x, camera.z, fx_heading(px - camera.x, pz - camera.z));
+        camera_apply(&camera, px, y + high, pz);
+        glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(3));
+        world_draw_prop(prop, x, z);
+        char name[32];
+        snprintf(name, sizeof(name), "targy_%03d", prop);
+        save(name);
+    }
+}
+
 static void flights(void)
 {
     static Hero h;
@@ -1128,6 +1163,11 @@ void scenes(void)
     if (getenv("CSAK_FAJOK"))
     {
         species();
+        return;
+    }
+    if (getenv("CSAK_TARGYAK"))
+    {
+        portraits();
         return;
     }
     if (getenv("CSAK_HELYEK"))

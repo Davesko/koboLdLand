@@ -205,8 +205,30 @@ static void helmets(const char *name, int yaw, bool legendary)
     save(name);
 }
 
+// Fegyverek és bal kézbe valók, két ritkaságban.
+static void arms(void)
+{
+    static const uint8_t items[14] = { ITEM_SWORD, ITEM_AXE, ITEM_MACE, ITEM_DAGGER, ITEM_BOW, ITEM_STAFF, ITEM_WAND,
+                                       ITEM_SPEAR, ITEM_HAMMER, ITEM_CROSSBOW, ITEM_TOTEM, ITEM_CHAKRAM, ITEM_ORB, ITEM_SWORD };
+    begin(7, 4, FX(1.5));
+    for (int i = 0; i < 28; i++)
+    {
+        KoboldLook look = { .skin = i % 6, .hair = 1 + i % 19, .hair_color = i % 16 };
+        Item worn[SLOT_COUNT] = { [SLOT_WEAPON] = { .base_id = items[i % 14], .level = 9, .rarity = 1 + i / 7 } };
+        item_set_seed(&worn[SLOT_WEAPON], i * 37);
+        if (i % 14 == 13 || i % 14 < 4)
+        {
+            worn[SLOT_OFFHAND] = (Item){ .base_id = ITEM_SHIELD, .level = 9, .rarity = 1 + i / 7 };
+            item_set_seed(&worn[SLOT_OFFHAND], i * 91);
+        }
+        show(&look, worn, 7, 4, i, 5200);
+    }
+    save("fegyver");
+}
+
 static void heads(void)
 {
+    arms();
     options("haj", LOOK_HAIR, 2600);
     options("haj_hatul", LOOK_HAIR, 13000);
     options("haj_elol", LOOK_HAIR, 0);

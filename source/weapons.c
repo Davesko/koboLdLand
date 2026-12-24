@@ -67,12 +67,23 @@ static void aura(const Grip *grip, int y, int wide, rgb gem, int frame)
 
 // --- Fajtánként --------------------------------------------------------------
 
+// Tekercsek a markolaton.
+static void wraps(int y, int count, int step, int w, int d, rgb tint)
+{
+    for (int i = 0; i <= count; i++)
+        box(0, y + i * (step + 1), 0, w - 1, 1, d, 32, TILE_LEATHER, tint);
+}
+
 static void sword(const Gear *g, const Grip *grip)
 {
     int more = g->size * 2, wide = 3 + (g->shape & 1);
     box(0, -10, 0, 2, 4, 2, 22, TILE_PLATE, g->cuff ? g->gem : g->trim);
     box(0, -6, 0, 1, 12, 2, 32, TILE_LEATHER, g->gem);
+    wraps(-4, 2, 2, 3, 3, gfx_mix(g->gem, 0, 12));
     box(0, 5, 0, 2, 3, 8 + more / 2, 32, TILE_PLATE, g->trim);
+    for (int s = -1; s <= 1; s += 2) // A keresztvas gombjai
+        box(0, 4, s * (8 + more / 2), 3, 5, 2, 24, TILE_PLATE, gfx_mix(g->trim, WHITE, 7));
+    box(0, 4, 0, 3, 5, 3, 28, TILE_ENGRAVED, g->trim);
     if (g->spikes)
         for (int s = -1; s <= 1; s += 2)
             box(0, 7, s * (7 + more / 2), 1, 5, 2, 8, TILE_BLADE, g->trim);
@@ -90,6 +101,10 @@ static void axe(const Gear *g, const Grip *grip)
     box(0, -12, 0, 2, 46, 2, 30, TILE_LOG, WHITE);
     box(0, -5, 0, 3, 9, 3, 32, TILE_LEATHER, g->trim);
     box(0, 23, 0, 3, 11, 3, 30, TILE_PLATE, g->trim);
+    box(0, -14, 0, 3, 4, 3, 24, TILE_PLATE, g->trim); // Nyélvég
+    wraps(18, 2, 1, 3, 3, gfx_mix(g->trim, 0, 10));
+    for (int s = -1; s <= 1; s += 2)
+        box(s * 3, 27, 0, 1, 2, 1, 24, TILE_PLATE, WHITE); // Szegecs
     gfx_glow(g->glow || grip->pull > 16);
     rgb steel = heat(g->glow ? g->trim : g->main, g->gem, grip);
     turned(0, 28, 2, 8192, 0, 1, 11 + more, 5, 76, TILE_BLADE, steel);
@@ -107,6 +122,9 @@ static void mace(const Gear *g, const Grip *grip)
     box(0, -11, 0, 2, 36, 2, 32, TILE_LOG, WHITE);
     box(0, -5, 0, 3, 9, 3, 32, TILE_LEATHER, g->trim);
     box(0, 20, 0, 4, 3, 4, 32, TILE_PLATE, g->trim);
+    box(0, -13, 0, 3, 4, 3, 24, TILE_PLATE, g->trim);
+    wraps(-3, 2, 2, 4, 4, gfx_mix(g->trim, 0, 11));
+    box(0, 28, 0, half + 1, 2, half + 1, 32, TILE_RIVET, g->trim); // Vaspánt a fején
     gfx_glow(grip->pull > 16);
     box(0, 23, 0, half, 12, half, 28, g->tile, heat(g->main, g->gem, grip));
     box(0, 35, 0, 2, 5, 2, 0, TILE_BLADE, g->trim);
@@ -127,6 +145,9 @@ static void dagger(const Gear *g, const Grip *grip)
     box(0, -8, 0, 2, 3, 2, 20, TILE_PLATE, g->gem);
     box(0, -5, 0, 1, 10, 2, 32, TILE_LEATHER, g->gem);
     box(0, 4, 0, 2, 2, 5 + (more & 1), 32, TILE_PLATE, g->trim);
+    wraps(-4, 2, 2, 2, 3, gfx_mix(g->gem, 0, 12));
+    for (int s = -1; s <= 1; s += 2)
+        turned(0, 5, s * (4 + (more & 1)), s * 2600, 0, 1, 4, 1, 10, TILE_PLATE, g->trim); // Fölhajló vas
     gfx_glow(g->glow || grip->pull > 16);
     rgb steel = heat(g->main, g->gem, grip);
     box(0, 6, 0, 1, 9 + more, 3, 26, TILE_BLADE, steel);
@@ -143,6 +164,8 @@ static void bow(const Gear *g, const Grip *grip, bool line)
     int nock = -(6 * 16 + grip->pull * 20 * 16 / GRIP_PULL);
     rgb wood = line ? RGB15(28, 23, 17) : heat(g->trim, g->gem, grip);
     box(0, -6, 0, 2, 12, 2, 32, TILE_LEATHER, g->gem);
+    for (int s = -1; s <= 1; s += 2)
+        box(0, s * 6 - 1, 0, 3, 2, 3, 32, TILE_PLATE, g->main); // Gyűrűk a markolat két végén
     gfx_glow(g->glow || grip->pull > 24);
     for (int s = -1; s <= 1; s += 2)
     {
@@ -218,6 +241,10 @@ static void staff(const Gear *g, const Grip *grip, int frame)
 {
     box(0, -19, 0, 2, 62, 2, 30, TILE_LOG, WHITE);
     box(0, -5, 0, 3, 10, 3, 32, TILE_LEATHER, g->trim);
+    box(0, -21, 0, 3, 5, 3, 26, TILE_PLATE, g->trim);
+    wraps(24, 2, 4, 3, 3, gfx_mix(g->trim, 0, 6));
+    turned(3, 38, 0, 0, 16384 + 900, 1, 9, 1, 28, TILE_LEATHER, g->trim); // Zsinóron lógó dísz
+    box(4, 26, 0, 2, 4, 1, 10, TILE_STRANDS, g->gem);
     box(0, 40, 0, 3 + g->shape / 2, 4, 3 + g->shape / 2, 44, TILE_PLATE, g->trim);
     for (int s = -1; s <= 1; s += 2) // Karmok a kő körül
     {
@@ -234,6 +261,10 @@ static void wand(const Gear *g, const Grip *grip)
     box(0, -7, 0, 2, 9, 2, 26, TILE_LEATHER, g->trim);
     box(0, 2, 0, 1, 18, 1, 32, TILE_LOG, WHITE);
     box(0, 18, 0, 2, 3, 2, 44, TILE_PLATE, g->trim);
+    box(0, -9, 0, 3, 3, 3, 22, TILE_PLATE, g->trim);
+    box(0, 2, 0, 3, 2, 3, 26, TILE_ENGRAVED, g->trim);
+    for (int k = 0; k < 2; k++) // Rátekeredő inda
+        turned(k ? 1 : -1, 6 + k * 6, 1, 0, k ? 4200 : -4200, 1, 5, 1, 24, TILE_STEM, gfx_mix(g->gem, WOOD, 16));
     gfx_glow(true);
     int grow = grip->pull * 3 / GRIP_PULL;
     box(0, 21, 0, 2 + grow, 7 + g->size + grow * 2, 2 + grow, 8, TILE_GEM, grip->ready ? WHITE : g->gem);
@@ -545,6 +576,14 @@ static void shield(const Item *item)
     box(1, -1, 0, 1, 2, 3, 32, TILE_LEATHER, g.trim); // Fogantyú a tenyerében
     gfx_box(&plate, g.main);
     gfx_paint_box(&plate, PAINT_SHIELD, faces);
+    if (!forged) // Vasalt perem, sarkain szegecsekkel
+    {
+        int up = plate.d * plate.top / 32;
+        box(3, plate.y - 1, 0, 2, 2, plate.d + 1, 32, TILE_PLATE, g.trim);
+        box(3, plate.y + plate.h - 1, 0, 2, 2, up + 1, 32, TILE_PLATE, g.trim);
+        for (int s = -1; s <= 1; s += 2)
+            turned(3, plate.y, s * plate.d, -s * (plate.d - up) * 5215 / plate.h, 0, 2, plate.h, 1, 32, TILE_PLATE, g.trim);
+    }
     if (forged)
     {
         box(3, plate.y, 0, 2, 2, plate.d, 32, TILE_PLATE, g.trim);
@@ -552,7 +591,12 @@ static void shield(const Item *item)
     }
     if (gfx_face_painted(PAINT_SHIELD, FACE_FRONT))
         return; // A címer teljes felülete látszódjon.
-    box(4, -2, 0, 1, 5, 2, 22, TILE_PLATE, g.trim);
+    box(4, -4, 0, 1, 8, 4, 30, TILE_ENGRAVED, gfx_mix(g.main, 0, 6)); // Dudor
+    box(5, -2, 0, 1, 4, 2, 26, TILE_PLATE, g.trim);
+    if (g.emblem == EMBLEM_GEM)
+        box(6, -1, 0, 1, 2, 1, 26, TILE_PLAIN, g.gem);
+    else if (g.emblem == EMBLEM_CROSS || g.emblem == EMBLEM_STRIPE)
+        box(4, plate.y + 2, 0, 1, plate.h - 4, 1, 32, TILE_PLATE, g.trim);
     if (g.spikes)
         turned(5, 0, 0, 0, -8192, 1, 4 + g.spikes, 1, 0, TILE_BLADE, g.trim);
 }
