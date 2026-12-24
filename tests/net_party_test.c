@@ -1308,7 +1308,15 @@ static void test_wire(void)
     }
     assert(!memcmp(&a.players[3], &b.players[3], offsetof(PlayerPacket, attack)) && a.rewards[3].hp == b.rewards[3].hp);
     assert(!memcmp(&a.hall, &b.hall, sizeof(a.hall)) && a.bond == b.bond);
+    // Bármelyik bájtja sérül, kimarad.
+    for (unsigned i = 0; i < sizeof(w); i++)
+    {
+        ((uint8_t *)&w)[i] ^= 1 + rand() % 255;
+        assert(!wire_unpack(&w, &b));
+        wire_pack(&a, WIRE_PARTS - 1, &w);
+    }
     w.part = WIRE_PARTS;
+    w.sum = wire_sum(&w, offsetof(WirePacket, sum));
     assert(!wire_unpack(&w, &b));
 }
 

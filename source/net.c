@@ -362,16 +362,28 @@ void net_lock(int mob)
 
 static int rx_count[NET_MAX_PLAYERS];
 
+static void reply(void)
+{
+    static WireReply packet;
+    packet.player = me;
+    packet.sum = wire_sum(&packet.player, sizeof(packet.player));
+    Wifi_MultiplayerClientReplyTxFrame(&packet, sizeof(packet));
+}
+
 // Csomagkezelők: itt tilos a printf, a malloc és minden lassú művelet.
 
 static void on_client_packet(Wifi_MPPacketType type, int aid, int base, int len)
 {
     if (!rx_enabled || type != WIFI_MPTYPE_REPLY)
         return;
-    if (aid < 1 || aid >= NET_MAX_PLAYERS || len < (int)sizeof(PlayerPacket))
+    if (aid < 1 || aid >= NET_MAX_PLAYERS || len < (int)sizeof(WireReply))
         return;
 
-    Wifi_RxRawReadPacket(base, sizeof(PlayerPacket), &rx_players[aid]);
+    static WireReply packet;
+    Wifi_RxRawReadPacket(base, sizeof(packet), &packet);
+    if (packet.sum != wire_sum(&packet.player, sizeof(packet.player)))
+        return;
+    rx_players[aid] = packet.player;
     rx_count[aid]++;
 }
 
@@ -382,7 +394,7 @@ static void on_host_packet(Wifi_MPPacketType type, int base, int len)
 
     static WirePacket packet;
     Wifi_RxRawReadPacket(base, sizeof(packet), &packet);
-    if (packet.part >= WIRE_PARTS)
+    if (packet.part >= WIRE_PARTS || packet.sum != wire_sum(&packet, offsetof(WirePacket, sum)))
         return;
     rx_parts[packet.part] = packet;
     rx_part_count[packet.part]++;
@@ -464,7 +476,7 @@ static void start(bool as_host)
     int result = as_host
         ? Wifi_MultiplayerHostMode(NET_MAX_PLAYERS - 1, sizeof(WirePacket),
                                    sizeof(PlayerPacket))
-        : Wifi_MultiplayerClientMode(sizeof(PlayerPacket));
+        : Wifi_MultiplayerClientMode(sizeof(WireReply));
 
     if (result != 0)
         fail("Hibás csomagméret");
@@ -795,7 +807,7 @@ void net_update(void)
             {
                 ++me.sequence; // Enélkül a gazda réginek venné a következő darabot
                 next_piece();
-                Wifi_MultiplayerClientReplyTxFrame(&me, sizeof(me));
+                reply();
             }
             break;
         case NET_CONNECTED:
@@ -933,7 +945,7 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
     else
     {
         // Minden képkockában kell új válasz, különben a gazda kiesettnek hisz.
-        Wifi_MultiplayerClientReplyTxFrame(&me, sizeof(me));
+        reply();
     }
 
     return mask;

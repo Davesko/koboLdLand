@@ -107,6 +107,17 @@ bool radio_tick(void)
         if (!got->kind || lost)
             continue;
         int size = got->size_low | got->size_high << 8;
+        // KEVER=n: átlagosan minden n. csomagban összekeveredik pár bájt. A játéknak ezt is túl kell élnie.
+        static int mix = -1;
+        static unsigned roll = 12345;
+        if (mix < 0)
+            mix = getenv("KEVER") ? atoi(getenv("KEVER")) : 0;
+        if (mix && (roll = roll * 1103515245u + 12345 + number) / 65536 % mix == 0)
+            for (int k = 0; k < 6; k++)
+            {
+                roll = roll * 1103515245u + 12345;
+                got->data[roll / 65536 % size] = k & 1 ? 255 : roll >> 8;
+            }
         if (hosting && from_client && got->joined)
             from_client(WIFI_MPTYPE_REPLY, i + 1, 0, size);
         else if (!hosting && from_host && associated)

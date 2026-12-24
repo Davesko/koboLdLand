@@ -52,6 +52,15 @@ static void move(HostPacket *view, int part, uint8_t *wire, bool pack)
         copy(&wire, (uint8_t *)&view->casino + WHEEL, sizeof(view->casino) - WHEEL, pack);
 }
 
+uint16_t wire_sum(const void *data, int size)
+{
+    const uint16_t *at = data;
+    uint32_t sum = size;
+    for (int i = 0; i < size / 2; i++)
+        sum = (sum ^ at[i]) * 0x9E3779B1u;
+    return sum >> 16;
+}
+
 uint8_t wire_tag(uint32_t id)
 {
     return id ? id % 255 + 1 : 0;
@@ -97,11 +106,12 @@ void wire_pack(const HostPacket *view, int part, WirePacket *out)
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
         out->who[i] = wire_tag(view->players[i].id);
     move((HostPacket *)view, part, out->data, true);
+    out->sum = wire_sum(out, offsetof(WirePacket, sum));
 }
 
 bool wire_unpack(const WirePacket *in, HostPacket *view)
 {
-    if (in->part >= WIRE_PARTS)
+    if (in->part >= WIRE_PARTS || in->sum != wire_sum(in, offsetof(WirePacket, sum)))
         return false;
     move(view, in->part, (uint8_t *)in->data, false);
     view->sequence = in->sequence;

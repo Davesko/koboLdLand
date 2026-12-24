@@ -22,8 +22,20 @@ typedef struct
     uint16_t sequence;
     uint8_t part;
     uint8_t who[NET_MAX_PLAYERS]; // Kiké a helyek adatai, lásd wire_tag()
-    uint8_t data[268];
+    uint8_t data[267];
+    uint16_t sum; // wire_sum() az előtte lévőkből
 } WirePacket;
+
+// Egy csatlakozó válasza.
+typedef struct
+{
+    PlayerPacket player;
+    uint16_t sum;
+} WireReply;
+
+// Ha a gép lemarad, a kiolvasás alatt felülíródhat a csomag. A félbevágott olyan legyen,
+// mintha meg sem jött volna: a benne lévő sorszámokkal különben kicímeznénk a táblákból.
+uint16_t wire_sum(const void *data, int size); // Páros méret, szóhatáron
 
 _Static_assert(sizeof(WirePacket) <= WIRE_LIMIT, "Nem fér el a wifi csomagjában");
 
