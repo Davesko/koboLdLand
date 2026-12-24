@@ -6,6 +6,7 @@
 //   robot mag képkockák mappa kép fonok               A világ ura mellett harcol
 //   robot mag képkockák mappa kép csarnok             A dungeonöket járja, térképpel is
 //   robot mag képkockák mappa kép munka               Gyűjt, mesterkedik, és világeseményekre jár
+//   robot mag képkockák mappa kép bolt               Sorra veszi a boltokat, a hét mesterséget és a megbízásokat
 //   SIMA_DS=1: DS módban, a DSi többletmemóriája nélkül
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
 //   robot mag képkockák mappa kép mentes              Sűrűn kilép és visszalép, közben semmi se vesszen el
@@ -33,10 +34,10 @@ void radio_pair(int socket, int lost);
 bool radio_tick(void);
 
 static unsigned seed;
-static int limit, clock_now, picture;
+static int limit, clock_now, picture, first_turn;
 static const char *folder;
 static int room = -1;
-static bool menus, chief, halls, works, savers;
+static bool menus, chief, halls, works, savers, trades;
 static int side;            // Két konzolnál: 1 a gazda, 2 a csatlakozó
 static pid_t partner;
 static int together, alone; // Képkockák kapcsolatban és anélkül
@@ -232,7 +233,6 @@ static bool work_think(void)
             stay += 600;
         }
     }
-    if (getenv("MUNKA") && clock_now % 500 == 0) printf("MUNKA prof %d kozel %d hely %d %d beszel %d ido %d\n", craft_mine.prof, craft_bench_near(h), h->x >> 12, h->z >> 12, town_talking(), stay);
     if (craft_game_running()) // Hol vaktában bök, hol húzza a tollat
     {
         if (dice(3))
@@ -262,6 +262,100 @@ static bool work_think(void)
     return false;
 }
 
+// Sorban: egy bolt, egy mesterség a maga műhelyében, egy megbízás. Semmi sem a véletlenen múlik.
+static bool trade_think(void)
+{
+    static int turn_at = -1, left, shop = -1;
+    if (turn_at < 0)
+        turn_at = first_turn * 5; // A párhuzamos futások máshol kezdik a sort
+    hold = 0;
+    Hero *h = &heroes[local];
+    NetParty *p = (NetParty *)net_party();
+    NetReward *me = &p->view.rewards[local];
+    if (!me->progress.level)
+        return false;
+    p->heroes[local].hp = p->heroes[local].stats.value[STAT_HP];
+    if (left-- <= 0)
+    {
+        int kinds = MARKET_TOOLS + 1, k = turn_at++ % (kinds + PROF_COUNT - 1 + 2);
+        left = 500;
+        shop = -1;
+        market_close();
+        choice_close();
+        craft_panel_leave();
+        me->garas = dice(3) ? 9000 : dice(300);
+        if (dice(2))
+            stable_mine = (Stable){ 0 };
+        if (k < kinds)
+            market_open(shop = k);
+        else if (k < kinds + PROF_COUNT - 1)
+        {
+            craft_mine.prof = k - kinds + 1;
+            craft_mine.skill = 1 + dice(SKILL_CAP);
+            craft_mine.rank = (craft_mine.skill - 1) / RANK_STEP;
+            craft_mine.known = 0xffff;
+            for (int i = 1; i < MAT_END; i++)
+                craft_mine.mats[i] = 10 + dice(60);
+            bool gems = dice(2); // Csak a felrakhatók: az első lapon legyenek
+            for (int i = 1; i < GOOD_END; i++)
+            {
+                craft_take(&craft_mine, GOOD_BASE + i, craft_have(&craft_mine, GOOD_BASE + i));
+                if (craft_good(i) && (!gems || craft_good(i)->kind >= GOOD_GEM))
+                    craft_add(&craft_mine, GOOD_BASE + i, 3);
+            }
+            for (int i = 0; i < station_count; i++)
+                if (stations[i].prof == craft_mine.prof)
+                    jump(h, stations[i].x, stations[i].z + 1);
+            left = 2000;
+        }
+        else if (k == kinds + PROF_COUNT - 1)
+            jobs_ui_board();
+        else
+            mafia_ui_open(dice(FAMILIES), true);
+    }
+    if (shop >= 0 && !market_shown() && !choice_shown() && !dice(30)) // Véletlenül bezárta
+        market_open(shop);
+    // A vállalt munka célja magától teljesül: ölés, odaérés vagy verekedés.
+    if (!dice(60))
+    {
+        const Job *j = dice(2) ? &errand_mine.job : &ties_mine.job;
+        if (j->type == JOB_HUNT)
+            jobs_ui_kill(j->target);
+        else if (j->type == JOB_BEAT)
+            jobs_ui_beat(j->target);
+        else if (j->type && j->x && !market_shown() && !craft_panel_busy())
+            jump(h, j->x, j->z);
+    }
+    if (craft_game_running())
+    {
+        tap(20 + dice(216), 24 + dice(120));
+        hold = dice(12);
+        return true;
+    }
+    if (market_shown() || choice_shown())
+    {
+        if (dice(3))
+            tap(dice(256), dice(156));
+        else
+            press(dice(2) ? 0 : dice(2) ? KEY_A : 1u << (4 + dice(4)));
+        return true;
+    }
+    if (craft_bench_near(h) && dice(4))
+    {
+        press(0);
+        if (!dice(3)) // A lapok gombjai sűrűbben, különben ritkán jönnek össze a több lépéses műveletek
+        {
+            static const uint8_t spots[][2] = { { 160, 140 }, { 200, 140 }, { 60, 143 }, { 215, 142 }, { 100, 50 }, { 100, 85 }, { 100, 105 } };
+            int k = dice(7);
+            tap(spots[k][0], spots[k][1]);
+        }
+        else if (dice(2))
+            dice(12) ? tap(dice(250), 41 + dice(114)) : tap(dice(250), 24 + dice(16));
+        return true;
+    }
+    return false;
+}
+
 static void lobby_think(void)
 {
     press(dice(12) ? 0 : side == 1 ? KEY_X : net_state() == NET_OFF ? KEY_Y : KEY_A);
@@ -269,7 +363,6 @@ static void lobby_think(void)
 
 static void think(void)
 {
-    static int hold;
     if (quester_on)
     {
         quester_think();
@@ -281,7 +374,7 @@ static void think(void)
         return;
     }
     hold = dice(3);
-    if (room >= 0 || halls || chief || works || savers)
+    if (room >= 0 || halls || chief || works || savers || trades)
         multiplayer = false;
     if (side)
     {
@@ -335,6 +428,8 @@ static void think(void)
     if (halls && hall_think())
         return;
     if (works && work_think())
+        return;
+    if (trades && trade_think())
         return;
     if (savers && !dice(300)) // Ahogy a START teszi
     {
@@ -573,6 +668,7 @@ int main(int count, char **words)
     signal(SIGBUS, fallen);
     signal(SIGABRT, fallen);
     robot_dsi = !getenv("SIMA_DS");
+    first_turn = count > 1 ? atoi(words[1]) % 8 : 0;
     seed = (count > 1 ? atoi(words[1]) : 1) * 2654435761u | 1; // Nullából sosem jutna ki
     limit = count > 2 ? atoi(words[2]) : 3000;
     folder = count > 3 ? words[3] : ".";
@@ -600,6 +696,7 @@ int main(int count, char **words)
         radio_pair(pair[2 - side], atoi(words[6]));
     }
     halls = count > 5 && !strcmp(words[5], "csarnok");
+    trades = count > 5 && !strcmp(words[5], "bolt");
     savers = count > 5 && !strcmp(words[5], "mentes");
     menus = count > 5 && !strcmp(words[5], "menu");
     setvbuf(stdout, NULL, _IOLBF, 0);
