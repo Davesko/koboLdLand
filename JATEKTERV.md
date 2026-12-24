@@ -565,7 +565,7 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
   szint utáni tartalom külön lépésekben jön.
 - **Dungeonküldetések:** a térkép a kapuhoz visz. Naponta az első győzelem minden dungeonben
   nagy bónusz: a következő szint 45%-a és garas, a kapu ki is írja (`source/daily.c`). A nap
-  éjfélkor (UTC) vált. A magas szintű karakter a gyenge dungeonben ehhez képest keveset kap.
+  a gép órája szerint éjfélkor vált. A magas szintű karakter a gyenge dungeonben ehhez képest keveset kap.
 - **Napló:** egyszerre 16 küldetés, bármelyik eldobható. Az adók fölött `!`, a leadásnál `?`.
 - **Fajták:** ölés, szörnyből eső holmi, nyúzás, gyűjtögetés, nyomkövetés, beszélgetés, időre
   szállítás, kísérés, védekezés hullámok ellen, idézett ellenfél, világesemény, érintős játék.
