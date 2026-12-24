@@ -21,6 +21,9 @@ static const Part parts[] = {
 #define PARTS ((int)(sizeof(parts) / sizeof(parts[0])))
 #define HOME_PARTS 9
 
+// Szarvasliget szigete a főváros öble előtt. Az öböl nem marja el.
+static const Oval hart = { P(36), P(25), P(3.9), P(3.9) };
+
 // e^(-1,6 d) 4096-szorosa, d 1/16-onként
 static const uint16_t fade[] = {
     4096, 3706, 3354, 3034, 2746, 2484, 2248, 2034, 1840, 1665, 1507, 1363,
@@ -90,6 +93,17 @@ Shape shape_at(int u, int v)
         if (d < 80 * 16)
             sum -= fade[d >> 4] * 5 / 2;
     }
+    if (home)
+    {
+        int x = clamp_to((px - hart.x) * 256 / hart.w, 2000), z = clamp_to((pz - hart.z) * 256 / hart.h, 2000), d = (x * x + z * z) >> 8;
+        if (d < 80 * 16)
+            sum = (sum > 0 ? sum : 0) + fade[d >> 4];
+        if (d < near)
+        {
+            out.region = LAND_HART;
+            next = 1 << 28;
+        }
+    }
     int rough = (noise_turned(nx + 210, nz + 1200, 300) * 8 + noise_turned(nx + 5, nz + 640, 130) * 5 + noise_turned(nx + 1700, nz + 88, 58) * 3) / 16 - FX_ONE / 2;
     int level = sum - 868 - rough * 2 / 5;
     out.land = 2048 + level * 5;
@@ -113,6 +127,8 @@ Oval shape_oval(LandId region)
         return (Oval){ P(82), P(9.5), P(8), P(7.5) };
     if (region == LAND_EMBER)
         return (Oval){ P(82), P(30.5), P(8), P(7.5) };
+    if (region == LAND_HART)
+        return hart;
     for (int i = 0; i < PARTS; i++)
         if (parts[i].region == region)
             return parts[i].o;
@@ -126,6 +142,7 @@ int shape_continent(LandId region)
         case LAND_GREEN: case LAND_NIGHT: case LAND_GOLD: case LAND_JUNGLE: return 1;
         case LAND_ASH: case LAND_LAVA: case LAND_SAND: return 2;
         case LAND_SNOW: case LAND_BLACK: return 3;
+        case LAND_HART: return 4;
         default: return 0;
     }
 }

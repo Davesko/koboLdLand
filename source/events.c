@@ -125,14 +125,11 @@ static void spawn_wave(NetParty *p)
     }
 }
 
-// Ahova a történet már beenged.
-static bool unlocked(const NetParty *p, int x, int z) { return story_need(x, z) <= party_story(&p->view); }
-
-static bool open_ground(const NetParty *p, int x, int z)
+static bool open_ground(int x, int z)
 {
     GroundId g = world_ground(x, z);
     return g != GROUND_WATER && g != GROUND_LAVA && world_prop(x, z) == PROP_NONE && !near_gate(x, z)
-           && !sanctuary(habitat(x, z)) && unlocked(p, x, z);
+           && !sanctuary(habitat(x, z));
 }
 
 // A nyolc irány közül a leghosszabb szabad út a karavánnak.
@@ -144,7 +141,7 @@ static void find_road(NetParty *p, int x, int z)
     for (int k = 0; k < 8; k++)
     {
         int n = 0;
-        while (n < ROAD_MAX && open_ground(p, x + ways[k][0] * (n + 1), z + ways[k][1] * (n + 1)))
+        while (n < ROAD_MAX && open_ground(x + ways[k][0] * (n + 1), z + ways[k][1] * (n + 1)))
             n++;
         if (n <= best)
             continue;
@@ -166,8 +163,7 @@ static bool place(NetParty *p, int who, int low, int high, int *x, int *y)
         const Camp *camp = camp_at(c);
         int d = distance2(a->x, a->y, camp->x * 16, camp->z * 16);
         Area there = area_at(camp->x, camp->z);
-        if (d < low * low * 256 || d > high * high * 256 || here.x != there.x || here.z != there.z
-            || !unlocked(p, camp->x, camp->z))
+        if (d < low * low * 256 || d > high * high * 256 || here.x != there.x || here.z != there.z)
             continue;
         bool awake = false;
         for (int m = 0; m < CAMP_SLOTS; m++)
@@ -244,10 +240,7 @@ static void finish(NetParty *p, bool won)
         NetReward *r = &p->view.rewards[i];
         int level = r->progress.level;
         party_gain(p, i, xp[e->kind] + level * 8, garas[e->kind] + level * 6);
-        int friends = -1;
-        for (int k = 0; k < NET_MAX_PLAYERS; k++)
-            friends += near(p, k, NEAR);
-        journal_update(&r->journal, 0, 0, KILL_EVENT, friends);
+        craft_haul(p, i, HAUL_EVENT, e->kind);
         Item item;
         if (loot_roll(&p->rng, content_mob(MOB_MINE_BRUTE), level, r->progress.class_id, &item))
             party_give(p, i, &item);

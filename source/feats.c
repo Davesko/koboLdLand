@@ -150,7 +150,7 @@ void feat_hit(NetParty *p, int j, int i)
     MobBrain *mind = &p->minds[j];
     NetReward *r = &p->view.rewards[i];
     if (mob_habits(m->kind) == MOB_SCORPION)
-        fighter_add_status(&p->heroes[i], STATUS_POISON, 1 + fighter_attack(&p->enemy[j]) / 8, 240);
+        party_ail(p, i, STATUS_POISON, 1 + fighter_attack(&p->enemy[j]) / 8, 240);
     if (mob_habits(m->kind) != MOB_GOOSE)
         return;
     // A behajtó liba szó szerint veszi a munkáját.

@@ -24,7 +24,6 @@
 #include "rests.h"
 #include "sfx.h"
 #include "shops.h"
-#include "story.h"
 #include "town.h"
 #include "world.h"
 
@@ -55,7 +54,7 @@ static int shop_of(const Rest *r, int index)
 {
     static const uint8_t early[] = { SHOP_SMITHY, SHOP_TAILOR, SHOP_BOWYER, SHOP_MAGIC };
     int level = region_level(habitat(r->x, r->z), r->x, r->z);
-    return level < 8 ? early[index % 4] : level < 13 ? SHOP_FIRE_GOODS : level < 20 ? SHOP_HUT : SHOP_EMBER_SHOP;
+    return level < 8 ? early[index % 4] : level < 13 ? SHOP_FIRE_GOODS : level < 20 ? SHOP_ICE_SMITH : SHOP_EMBER_SHOP;
 }
 
 static void pick(Hero *hero, int id)
@@ -122,7 +121,7 @@ void wayhouse_open(Hero *hero)
     snprintf(side, sizeof(side), "%d garas", DRINK_PRICE);
     choice_row(ROW_DRINK, "Gyógyital", side, "Legfeljebb kilenc fér a zsebedbe.",
                me->garas >= DRINK_PRICE && me->potions < DRINK_MAX);
-    choice_row(ROW_WORK, errand_mine.theme ? "A megbízásom" : "Kinek mi baja?", "megbízás",
+    choice_row(ROW_WORK, errand_mine.theme ? "A megbízásom" : "Hirdetőtábla", "munka",
                errand_mine.theme ? errand_title(&errand_mine) : "Mindig sír itt valaki. Fizet is.", true);
     if (r->town < 0)
     {
@@ -130,7 +129,7 @@ void wayhouse_open(Hero *hero)
         return;
     }
     // Előbb a saját földrész, utána a tengeren túliak.
-    static const char *const lands[4] = { "A szigetek", "Nyugat", "Kelet", "Észak" };
+    static const char *const lands[5] = { "A szigetek", "Nyugat", "Kelet", "Észak", "Szarvasliget" };
     int home = continent(r->x, r->z);
     for (int k = 0; k < 2 * rest_count(); k++)
     {
@@ -140,14 +139,13 @@ void wayhouse_open(Hero *hero)
         if (!rest_linked(at, i) || (land != home) != (k >= rest_count()))
             continue;
         const Settlement *s = &settlements[to->town];
-        bool found = rest_found >> to->town & 1, free = story_may_enter(to->x, to->z), rich = me->garas >= rest_fare(at, i);
+        bool found = rest_found >> to->town & 1, rich = me->garas >= rest_fare(at, i);
         snprintf(side, sizeof(side), "%d garas", rest_fare(at, i));
         char hint[72];
-        snprintf(hint, sizeof(hint), land == home ? "Felszállás most. A madár tudja az utat." : "%s, a tengeren túl. Hosszú út lesz.", lands[land & 3]);
+        snprintf(hint, sizeof(hint), land == home ? "Felszállás most. A madár tudja az utat." : "%s, a tengeren túl. Hosszú út lesz.", lands[land]);
         choice_row(ROW_FLY + i, found ? s->name : "Ismeretlen hely", found ? side : "",
-                   !found ? "Előbb jussál el oda a saját lábadon." : !free ? "Oda még nem enged a történet."
-                   : rich ? hint : "Ennyi garasod nincs.",
-                   found && free && rich);
+                   !found ? "Előbb jussál el oda a saját lábadon." : rich ? hint : "Ennyi garasod nincs.",
+                   found && rich);
     }
 }
 
@@ -225,7 +223,7 @@ static void draw_keeper(int at, int32_t x, int32_t z, int frame)
     static const uint8_t bodies[4] = { ITEM_CLOTH_BODY, ITEM_LEATHER_BODY, ITEM_CLOTH_BODY, ITEM_MAIL_BODY };
     Npc who = { .name = "", .x = r->x, .z = r->z, .shape = LOOK_KOBOLD, .breed = at % 3, .hair = at / 3 % 3,
                 .skin = at * 5 % 6, .coat = at % 4, .body = bodies[at % 4],
-                .head = r->town >= 0 ? ITEM_LEATHER_HEAD : 0, .line = -1, .trade = TRADE_SHOP, .secret = -1 };
+                .head = r->town >= 0 ? ITEM_LEATHER_HEAD : 0, .trade = TRADE_SHOP, .secret = -1 };
     town_draw_one(&who, px, pz, x, z, frame);
     nameplate_add(r->town < 0 ? "Fogadós" : "Reptetőmester", r->town < 0 ? "Pihenés, bolt" : "Repülőjárat", px,
                   world_height(px, pz) + FX(1.65), pz, RGB15(31, 30, 25), RGB15(14, 27, 31), PLATE_MARK + (r->town < 0 ? MARK_BED : MARK_BIRD), rest_near(x >> 12, z >> 12, REST_REACH) == at);

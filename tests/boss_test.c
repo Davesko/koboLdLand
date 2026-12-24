@@ -408,7 +408,6 @@ int main(int argc, char **argv)
 {
     world_init();
     nodes_init();
-    journal_init();
     static const struct { int count, classes[NET_MAX_PLAYERS]; const char *name; } teams[] = {
         { 1, { CLASS_WARRIOR }, "Harcos" },
         { 1, { CLASS_HUNTER }, "Vadász" },

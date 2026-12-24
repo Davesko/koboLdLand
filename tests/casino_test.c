@@ -295,7 +295,6 @@ int main(void)
 {
     world_init();
     nodes_init();
-    journal_init();
     test_bank();
     test_spots();
     test_felt();

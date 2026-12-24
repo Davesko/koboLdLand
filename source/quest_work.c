@@ -9,6 +9,7 @@
 #include "panel.h"
 #include "quest_draw.h"
 #include "quest_game.h"
+#include "quests.h"
 #include "regions.h"
 #include "search.h"
 #include "sfx.h"
@@ -16,16 +17,16 @@
 
 #define REACH FX(2.4)
 
-// Amivel éppen dolgozik. line: küldetésszál, vagy SEARCH_BODY.
+// Amivel éppen dolgozik. slot: hely a naplóban, vagy SEARCH_BODY: egy elit zsebei.
 typedef struct
 {
-    int line, game, kind;
+    int slot, game, kind;
     bool elite;
     int32_t x, z;
 } SpotJob;
 
 static SpotJob job;
-static struct { int line, score, tries, wait; } report; // Amíg a gazda el nem hiszi
+static struct { int score, tries, wait; } report; // Amíg a gazda el nem hiszi
 
 void quest_work_reset(void)
 {
@@ -33,13 +34,12 @@ void quest_work_reset(void)
     report.tries = 0;
 }
 
-static const Journal *journal(void) { return &net_party()->rewards[net_local_slot()].journal; }
 static const CraftSeat *seat(void) { return &net_party()->craft.seats[net_local_slot()]; }
 
-static void center(int line, int32_t *x, int32_t *z)
+static void center(int slot, int32_t *x, int32_t *z)
 {
     int a = 0, b = 0;
-    journal_spot(journal(), line, &a, &b);
+    quest_spot(journal_at(&journal_mine, slot), 0, &a, &b);
     *x = a * FX_ONE + FX_ONE / 2;
     *z = b * FX_ONE + FX_ONE / 2;
 }
@@ -48,22 +48,26 @@ static void center(int line, int32_t *x, int32_t *z)
 static bool job_here(const Hero *h, SpotJob *out)
 {
     const CraftSeat *s = seat();
+    QuestBody body;
     if (h->mount || h->aloft || h->pose.swimming)
         return false;
-    if (s->body && !fx_beyond(s->body_x * 256 - h->x, s->body_y * 256 - h->z, REACH))
+    if (quests_body(&body) && !fx_beyond(body.x - h->x, body.z - h->z, REACH))
     {
-        int line = search_line(journal(), s->body);
-        *out = (SpotJob){ SEARCH_BODY, line >= 0 ? journal_game(journal(), line) : search_game(s->body), s->body,
-                      line < 0, s->body_x * 256, s->body_y * 256 };
+        *out = (SpotJob){ body.slot, journal_game(&journal_mine, body.slot), body.kind, false, body.x, body.z };
         return true;
     }
-    for (int line = 0; line < LINES; line++)
+    if (s->body && !fx_beyond(s->body_x * 256 - h->x, s->body_y * 256 - h->z, REACH))
     {
-        int game = journal_game(journal(), line);
-        if (!game || journal_current(journal(), line)->mob)
+        *out = (SpotJob){ SEARCH_BODY, search_game(s->body), s->body, true, s->body_x * 256, s->body_y * 256 };
+        return true;
+    }
+    for (int slot = 0; slot < LOG_ROOM; slot++)
+    {
+        const Quest *q = journal_at(&journal_mine, slot);
+        if (!q || q->kind != Q_PLAY || !journal_game(&journal_mine, slot))
             continue;
-        *out = (SpotJob){ .line = line, .game = game };
-        center(line, &out->x, &out->z);
+        *out = (SpotJob){ .slot = slot, .game = q->game };
+        center(slot, &out->x, &out->z);
         if (!fx_beyond(out->x - h->x, out->z - h->z, REACH))
             return true;
     }
@@ -92,8 +96,10 @@ bool quest_work_input(const Hero *h, const Input *input)
             return true;
         }
         job = found;
+        // A küldetésé a vidékével nehezedik, nem velem.
+        int level = job.elite ? h->progress.level : journal_at(&journal_mine, job.slot)->level;
         quest_game_open(job.game, (uint32_t)(h->x ^ h->z << 7) + net_party()->rewards[net_local_slot()].progress.xp,
-                        fx_clamp(h->progress.level / 8, 0, 3), job.elite);
+                        fx_clamp(level / 10, 0, 3), job.elite);
         sfx_play(SFX_READY, 0);
         return true;
     }
@@ -109,9 +115,13 @@ bool quest_work_input(const Hero *h, const Input *input)
         return true;
     quest_game_close();
     panel_changed();
-    if (score >= SEARCH_PASS)
+    if (score >= SEARCH_PASS && !job.elite)
     {
-        report.line = job.line;
+        quests_solve(job.slot);
+        effects_burst(job.x, world_height(job.x, job.z) + FX(0.7), job.z, RGB15(31, 27, 9));
+    }
+    else if (score >= SEARCH_PASS)
+    {
         report.score = score;
         report.tries = 12;
         report.wait = 0;
@@ -124,11 +134,10 @@ static void send_report(void)
 {
     if (!report.tries)
         return;
-    bool done = report.line == SEARCH_BODY ? !seat()->body : !journal_game(journal(), report.line);
-    if (done)
+    if (!seat()->body)
     {
         report.tries = 0;
-        panel_notice(job.elite ? "Ez most már a tiéd" : "Megvan! Vidd vissza");
+        panel_notice("Ez most már a tiéd");
         effects_burst(job.x, world_height(job.x, job.z) + FX(0.7), job.z, RGB15(31, 27, 9));
         return;
     }
@@ -136,7 +145,7 @@ static void send_report(void)
         report.wait--;
     else if (!net_craft_busy())
     {
-        net_craft_action(SEARCH, report.line, report.score);
+        net_craft_action(SEARCH, SEARCH_BODY, report.score);
         report.wait = 40;
         report.tries--;
     }
@@ -159,57 +168,59 @@ void quest_work_update(void) { send_report(); }
 
 // --- Rajz ----------------------------------------------------------------------------
 
+static bool in_view(const Hero *h, int32_t x, int32_t z) { return !fx_beyond(x - h->x, z - h->z, gfx_sight) && gfx_visible(x, z, FX(3)); }
+
 // A sorompó a küldetés után festve marad.
-static void draw_barrier(const Hero *h)
+static void draw_barriers(const Hero *h)
 {
-    static int line = -1, stage;
-    if (line < 0)
+    static uint16_t barriers[4];
+    static int count = -1;
+    for (int i = count < 0 ? count = 0, 0 : quest_count; i < quest_count && count < 4; i++)
+        if (quest_at(i)->game == TASK_PAINT && quest_at(i)->kind == Q_PLAY)
+            barriers[count++] = quest_at(i)->id;
+    for (int i = 0; i < count; i++)
     {
-        Journal probe = { 0 };
-        for (line = 0; line < LINES; line++)
-        {
-            for (stage = 0; stage < STAGES; stage++)
-            {
-                probe.stage[line] = stage;
-                const Quest *q = journal_current(&probe, line);
-                if (q && q->game == TASK_PAINT)
-                    break;
-            }
-            if (stage < STAGES)
-                break;
-        }
+        const Quest *q = quest_def(barriers[i]);
+        int a, b, slot = journal_slot(&journal_mine, q->id);
+        quest_spot(q, 0, &a, &b);
+        int32_t x = a * FX_ONE + FX_ONE / 2, z = b * FX_ONE + FX_ONE / 2;
+        if (in_view(h, x, z))
+            quest_draw_barrier(journal_done(&journal_mine, q->id) || journal_ready(&journal_mine, slot), x, world_height(x, z), z);
     }
-    if (line >= LINES)
+}
+
+static void draw_body(const Hero *h, int kind, bool elite, int32_t x, int32_t z, int frame)
+{
+    if (!in_view(h, x, z))
         return;
-    Journal then = { 0 };
-    then.stage[line] = stage;
-    const Quest *q = journal_current(&then, line);
-    int32_t x = q->x * FX_ONE + FX_ONE / 2, z = q->z * FX_ONE + FX_ONE / 2;
-    const Journal *j = journal();
-    if (!fx_beyond(x - h->x, z - h->z, gfx_sight) && gfx_visible(x, z, FX(3)))
-        quest_draw_barrier(j->stage[line] > stage || (j->stage[line] == stage && j->count[line]), x, world_height(x, z), z);
+    creature_corpse(kind, elite, x, z, 0);
+    if (frame % 24 == 0 && !quest_game_shown())
+        effects_rise(x, world_height(x, z) + FX(0.5), z, FX(0.4), 2, RGB15(31, 27, 10));
 }
 
 void quest_work_draw(const Hero *h, const Camera *camera, int frame)
 {
     const CraftSeat *s = seat();
-    int32_t x = s->body_x * 256, z = s->body_y * 256;
-    if (s->body && !fx_beyond(x - h->x, z - h->z, gfx_sight) && gfx_visible(x, z, FX(3)))
+    QuestBody body;
+    if (s->body)
+        draw_body(h, s->body, true, s->body_x * 256, s->body_y * 256, frame);
+    if (quests_body(&body))
+        draw_body(h, body.kind, false, body.x, body.z, frame);
+    for (int slot = 0; slot < LOG_ROOM; slot++)
     {
-        creature_corpse(s->body, s->body_level & MOB_ELITE, x, z, 0);
-        if (frame % 24 == 0 && !quest_game_shown())
-            effects_rise(x, world_height(x, z) + FX(0.5), z, FX(0.4), 2, RGB15(31, 27, 10));
-    }
-    for (int line = 0; line < LINES; line++)
-    {
-        const Quest *q = journal_current(journal(), line);
-        if (!q || q->game != TASK_SNEAK || journal_ready(journal(), line))
+        const Quest *q = journal_at(&journal_mine, slot);
+        int32_t x, z;
+        if (!q || q->kind != Q_PLAY || journal_ready(&journal_mine, slot))
             continue;
-        center(line, &x, &z);
-        if (!fx_beyond(x - h->x, z - h->z, gfx_sight) && gfx_visible(x, z, FX(2)))
+        center(slot, &x, &z);
+        if (!in_view(h, x, z))
+            continue;
+        if (q->game == TASK_SNEAK)
             quest_draw_sleeper(x, world_height(x, z), z, fx_heading(h->x - x, h->z - z), frame);
+        else if (frame % 24 == 0 && !quest_game_shown())
+            effects_rise(x, world_height(x, z) + FX(0.5), z, FX(0.5), 2, RGB15(31, 27, 10));
     }
-    draw_barrier(h);
+    draw_barriers(h);
     if (quest_game_shown())
         quest_draw_clue(quest_game_clue(), job.x, world_height(job.x, job.z), job.z, camera->yaw, frame);
 }

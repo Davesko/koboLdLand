@@ -1,5 +1,8 @@
 # Demo: „Csak egy italra ugrottunk el, bazmeg!”
 
+**Elavult.** Ez a régi, rögzített főtörténet, a játékban már nincs benne. A mostani irány:
+[VILAG.md](VILAG.md) és a JATEKTERV.md Küldetések része. Csak a hangnem mintájának maradt itt.
+
 A 3. mérföldkő tartalma: egy város, két vadászterület, egy dungeon, 10 küldetés,
 az 1. szinttől kb. a 10.-ig. Egyedül és hárman is játszható. **[JAVASLAT]**
 

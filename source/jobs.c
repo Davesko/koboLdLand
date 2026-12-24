@@ -26,7 +26,7 @@ static const char *zone_name(int zone)
     return plan_zone_lord(zone, &kind, &low, &high);
 }
 
-static bool roll_camp(Rng *rng, bool scout, int x, int z, int level, int story, Job *out)
+static bool roll_camp(Rng *rng, bool scout, int x, int z, int level, Job *out)
 {
     // Körönként távolabb és engedékenyebben keres. Mindegyik megfelelő tábor egyforma eséllyel.
     for (int turn = 1; turn <= 4; turn++)
@@ -37,7 +37,7 @@ static bool roll_camp(Rng *rng, bool scout, int x, int z, int level, int story, 
             const Camp *camp = &baked_camps()[c];
             int d = apart(x, z, camp->x, camp->z);
             if (d < 25 * 25 || d > reach * reach || indoor(camp->z) || realm(camp->x, camp->z) != realm(x, z)
-                || continent(camp->x, camp->z) != continent(x, z) || story_need(camp->x, camp->z) > story)
+                || continent(camp->x, camp->z) != continent(x, z))
                 continue;
             if (scout ? !zone_name(zone_at(camp->x, camp->z)) || d < 60 * 60
                       : mob_peaceful(camp->kind) || giant_kind(camp->kind) || camp->chief || (turn < 4 && camp->level > level + 3 * turn))
@@ -54,21 +54,21 @@ static bool roll_camp(Rng *rng, bool scout, int x, int z, int level, int story, 
     return false;
 }
 
-static bool roll_town(Rng *rng, int x, int z, int story, Job *out)
+static bool roll_town(Rng *rng, int x, int z, Job *out)
 {
     int found = 0;
     for (int i = 0; i < baked()->rest_count; i++)
     {
         const Rest *r = &baked_rests()[i];
         if (r->town < 0 || apart(x, z, r->x, r->z) < 90 * 90 || realm(r->x, r->z) != realm(x, z)
-            || continent(r->x, r->z) != continent(x, z) || story_need(r->x, r->z) > story || rng_range(rng, 0, found++))
+            || continent(r->x, r->z) != continent(x, z) || rng_range(rng, 0, found++))
             continue;
         *out = (Job){ .type = JOB_CARRY, .target = r->town, .need = 1, .x = r->x, .z = r->z };
     }
     return found > 0;
 }
 
-bool job_roll(Rng *rng, JobType type, int x, int z, int level, int story, Job *out)
+bool job_roll(Rng *rng, JobType type, int x, int z, int level, Job *out)
 {
     *out = (Job){ 0 };
     if (type == JOB_BEAT)
@@ -77,11 +77,11 @@ bool job_roll(Rng *rng, JobType type, int x, int z, int level, int story, Job *o
         return true;
     }
     // Ahol nincs másik település, ott felderítés lesz belőle, végső soron vadászat.
-    if (type == JOB_CARRY && roll_town(rng, x, z, story, out))
+    if (type == JOB_CARRY && roll_town(rng, x, z, out))
         return true;
-    if (type != JOB_HUNT && roll_camp(rng, true, x, z, level, story, out))
+    if (type != JOB_HUNT && roll_camp(rng, true, x, z, level, out))
         return true;
-    return roll_camp(rng, false, x, z, level, story, out);
+    return roll_camp(rng, false, x, z, level, out);
 }
 
 bool job_done(const Job *j) { return j->type && j->got >= j->need; }

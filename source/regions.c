@@ -1,5 +1,4 @@
 #include "regions.h"
-#include "journal.h"
 #include "fx.h"
 #include "content.h"
 #include "land.h"
@@ -10,37 +9,37 @@
 
 #define DEEP(x,z) REALM_X+(x),REALM_THREE+(z) // Az Alvilág rajzának mezője
 #define SEABED(x,z) ABYSS_X+(x),z
-#define DIVE(x,z,dx,dz,name) {x,z,SEABED(dx,dz),name,PASS_CAVE,0},{SEABED(dx,dz),x,z,"Fel a partra",PASS_CAVE,0}
+#define DIVE(x,z,dx,dz,name) {x,z,SEABED(dx,dz),name,PASS_CAVE},{SEABED(dx,dz),x,z,"Fel a partra",PASS_CAVE}
 #define ROOM(...) ROOM_AT(__VA_ARGS__)
-#define CAVE(x,z,dx,dz,name) {x,z,DEEP(dx,dz),name,PASS_CAVE,0},{DEEP(dx,dz),x,z,"Fel a napra",PASS_CAVE,0}
-#define ROOM_AT(x,z,name,label) {x,z,name##_X,name##_Z,label,PASS_DOOR,0},{name##_X,name##_Z,x,z,"Kijárat",PASS_DOOR,0}
-#define HALL(x,z,k,name,need) {x,z,32*(k)+12,HALL_DOOR,name,PASS_HALL,need},{32*(k)+12,HALL_DOOR,x,z,"Kijárat",PASS_DOOR,0}
+#define CAVE(x,z,dx,dz,name) {x,z,DEEP(dx,dz),name,PASS_CAVE},{DEEP(dx,dz),x,z,"Fel a napra",PASS_CAVE}
+#define ROOM_AT(x,z,name,label) {x,z,name##_X,name##_Z,label,PASS_DOOR},{name##_X,name##_Z,x,z,"Kijárat",PASS_DOOR}
+#define HALL(x,z,k,name) {x,z,32*(k)+12,HALL_DOOR,name,PASS_HALL},{32*(k)+12,HALL_DOOR,x,z,"Kijárat",PASS_DOOR}
 // Hajó két tetszőleges part közt. Visszafelé ez is mindig jár.
-#define SHIP(x,z,u,w,a,b,need) {x,z,u,w,b,PASS_FERRY,need},{u,w,x,z,a,PASS_FERRY,0}
-#define BOAT(x,u,a,b,need) {x,44,u,44,b,PASS_FERRY,need},{u,44,x,44,a,PASS_FERRY,0}
+#define SHIP(x,z,u,w,a,b) {x,z,u,w,b,PASS_FERRY},{u,w,x,z,a,PASS_FERRY}
+#define BOAT(x,u,a,b) {x,44,u,44,b,PASS_FERRY},{u,44,x,44,a,PASS_FERRY}
 // Visszafelé mindig nyitva van, hogy senki ne ragadjon odaát.
-#define PORTAL(x,z,tx,tz,kind,there,need) {x,z,tx,tz,there,PASS_##kind,need},{tx,tz,x,z,"Portál haza",PASS_##kind,0}
+#define PORTAL(x,z,tx,tz,kind,there) {x,z,tx,tz,there,PASS_##kind},{tx,tz,x,z,"Portál haza",PASS_##kind}
 // A sorrend számít: 8-11 a révek, 12-től tizenkét csarnok, utánuk a többi.
 static const Passage drawn_gates[]={
     ROOM(76,43,TAVERN,"Részeg Vakond"),
     ROOM(148,43,FORGE,"Lángkohó"),
     ROOM(244,43,OBSERVATORY,"Csillagvizsgáló"),
     ROOM(67,4,MINE,"Harmadik Műszak"),
-    BOAT(94,134,"Zöldhon","Hamuföld",CH_ASH),
-    BOAT(198,230,"Hamuföld","Fagyperem",CH_ICE),
-    // A csarnokok a történettel nyílnak, ott állnak, ahová a fejezetük visz (story.def)
-    HALL(284,396,0,"Spórakert",CH_JUNGLE+3),
-    HALL(172,44,1,"Salakverem",CH_ASH+3),
-    HALL(276,44,2,"Dérkripta",CH_ICE+3),
-    HALL(28,196,3,"Mélyharang",CH_NIGHT+3),
-    HALL(140,196,4,"Tűzkereszt",CH_ASH+8),
-    HALL(44,348,5,"Holdtorony",CH_NIGHT+8),
-    HALL(68,108,6,"Vámház",6),
-    HALL(44,140,7,"Behajtóiroda",8),
-    HALL(252,278,8,"Záróra",STAGES-1),
-    HALL(132,364,9,"Visszhangakna",CH_SAND+4),
-    HALL(164,428,10,"Sókatlan",CH_SAND+8),
-    HALL(244,393,11,"Törött Égbolt",CH_JUNGLE+8),
+    BOAT(94,134,"Zöldhon","Hamuföld"),
+    BOAT(198,230,"Hamuföld","Fagyperem"),
+    // A csarnokok
+    HALL(284,396,0,"Spórakert"),
+    HALL(172,44,1,"Salakverem"),
+    HALL(276,44,2,"Dérkripta"),
+    HALL(28,196,3,"Mélyharang"),
+    HALL(140,196,4,"Tűzkereszt"),
+    HALL(44,348,5,"Holdtorony"),
+    HALL(68,108,6,"Vámház"),
+    HALL(44,140,7,"Behajtóiroda"),
+    HALL(252,278,8,"Záróra"),
+    HALL(132,364,9,"Visszhangakna"),
+    HALL(164,428,10,"Sókatlan"),
+    HALL(244,393,11,"Törött Égbolt"),
     ROOM(62,39,OFFICE,"Elöljáróság"),
     ROOM(82,37,VELVET,"Bársony Vakondtúrás"),
     ROOM(60,49,TOBACCO,"Trafik"),
@@ -52,10 +51,10 @@ static const Passage drawn_gates[]={
     ROOM(61,91,SEWER,"Csatorna"),
     ROOM(250,115,BALLROOM,"Táncterem"),
     ROOM(91,54,SHIPBAR,"Süllyedt Bögre"),
-    PORTAL(44,85,348,82,SMOKE,"Füstkapu",CH_NIGHT),
-    PORTAL(52,242,451,34,SMOKE,"Füstkapu",CH_NIGHT),
-    PORTAL(168,234,348,242,EMBER,"Parázskapu",CH_ASH),
-    PORTAL(240,226,451,202,EMBER,"Parázskapu",CH_ASH),
+    PORTAL(44,85,348,82,SMOKE,"Füstkapu"),
+    PORTAL(52,242,451,34,SMOKE,"Füstkapu"),
+    PORTAL(168,234,348,242,EMBER,"Parázskapu"),
+    PORTAL(240,226,451,202,EMBER,"Parázskapu"),
     // Alsókorty többi háza
     ROOM(72,37,TAILOR,"Szabó"),
     ROOM(59,37,BOWYER,"Íjász"),
@@ -112,8 +111,11 @@ static const Passage drawn_gates[]={
     DIVE(35,477,24,150,"Aranytavi örvény"),
     DIVE(155,485,72,152,"Sivatagi kút"),
     DIVE(299,365,120,150,"Gombaöböl"),
-    SHIP(132,332,228,332,"Szomjas-sivatag","Pöfetegdzsungel",CH_JUNGLE),
-    SHIP(228,468,228,84,"Pöfetegdzsungel","Fagyperem",CH_ICE),
+    SHIP(132,332,228,332,"Szomjas-sivatag","Pöfetegdzsungel"),
+    SHIP(228,468,228,84,"Pöfetegdzsungel","Fagyperem"),
+    // A kezdő falvak hajói a fővárosból
+    SHIP(94,34,90,175,"Zöldhon","Szarvasliget"),
+    SHIP(94,56,228,98,"Zöldhon","Dérfalva"),
     ROOM(77,38,GOLDBUTT,"Arany Csikk Kaszinó"),
 };
 const int gate_count=sizeof(drawn_gates)/sizeof(drawn_gates[0]);
@@ -139,6 +141,7 @@ static const Settlement drawn_settlements[]={
     {256,440,24,24,"Pöfetegfalva"},
     {REALM_X+64,REALM_THREE+56,40,40,"Cseppfalva"},
     {80,112,24,24,"Zsebváros"}, // A három család közös városa
+    {96,168,16,16,"Szarvasliget"},
 };
 const int settlement_count=sizeof(drawn_settlements)/sizeof(drawn_settlements[0]);
 static Settlement real_settlements[sizeof(drawn_settlements)/sizeof(drawn_settlements[0])];
@@ -309,7 +312,7 @@ int habitat(int x,int z)
     int a=x/8,b=z/8;
     if((b==5 && (a==16 || a==24 || a==28)) || (b==8 && a==2) || (b==16 && a==8)
         || (b==19 && (a==2 || a==6))) return TOWN;
-    if(x>=224) return ICE;
+    if(x>=224) return z>=64?SNOWFIELD:ICE; // A hegyek alatt Dérfalva szelíd vidéke
     if(x>=128) return FIRE;
     if(a>=5 && a<=8 && b>=12 && b<=14) return SWAMP;
     if((a==1 && b==12) || (a==3 && b==18)) return GRAVES;
@@ -318,28 +321,6 @@ int habitat(int x,int z)
     return GREEN;
 }
 bool sanctuary(int area) { return area==TOWN || area==SEA || area==LAIR; }
-int story_need(int x,int z)
-{
-    if(indoor(z)) {
-        const Passage *gate=&gates[inner_gate(x,z)];
-        int need=story_need(gate->x,gate->z);
-        return need>gate->need?need:gate->need;
-    }
-    land_to_plan(x,z,&x,&z);
-    switch(plan_realm(x,z))
-    {
-        case REALM_SMOKE: return CH_NIGHT;
-        case REALM_EMBER: return CH_ASH;
-        case REALM_DEEP: return CH_SAND;
-        case REALM_ABYSS: return CH_JUNGLE;
-        default: break;
-    }
-    int isle=island_at(x,z);
-    if(isle>=0) return isle==STORMPEAK?CH_ICE:CH_NIGHT;
-    if(z>=FAR_SOUTH) return x<104?CH_NIGHT:x<222?CH_SAND:CH_JUNGLE;
-    if(z>=SOUTH) return x<112?CH_NIGHT:x<214?CH_ASH:CH_ICE;
-    return x<124?0:x<214?CH_ASH:CH_ICE;
-}
 
 int mood(int x,int z)
 {
@@ -398,16 +379,15 @@ const char *waypoint(int x,int z,int *tx,int *tz)
     // Kontinensek közt hajó visz, legfeljebb egy átszállással. A szigetekhez úszni kell.
     int from=continent(x,z),to=continent(*tx,*tz),best=1<<30,ship=-1;
     if(!from || !to || from==to) return name;
-    int allowed=story_need(*tx,*tz)>story_need(x,z)?story_need(*tx,*tz):story_need(x,z);
     for(int i=0;i<gate_count;i++) {
         const Passage *g=&gates[i];
-        if(g->kind!=PASS_FERRY || continent(g->x,g->z)!=from || g->need>allowed) continue;
+        if(g->kind!=PASS_FERRY || continent(g->x,g->z)!=from) continue;
         int far=fx_length(g->x-x,g->z-z),rest=1<<29;
         if(continent(g->tx,g->tz)==to) rest=fx_length(g->tx-*tx,g->tz-*tz);
         else for(int k=0;k<gate_count;k++) {
             const Passage *n=&gates[k];
-            if(n->kind!=PASS_FERRY || continent(n->x,n->z)!=continent(g->tx,g->tz) || continent(n->tx,n->tz)!=to || n->need>allowed) continue;
-            int way=fx_length(n->x-g->tx,n->z-g->tz)+fx_length(n->tx-*tx,n->tz-*tz);
+            if(n->kind!=PASS_FERRY || continent(n->x,n->z)!=continent(g->tx,g->tz) || continent(n->tx,n->tz)!=to) continue;
+            int way=fx_length(n->x-g->tx,n->z-g->tz)+fx_length(n->tx-*tx,n->tz-*tz)+300; // Az átszállás is idő
             if(way<rest) rest=way;
         }
         if(rest<1<<29 && far+rest<best) { best=far+rest; ship=i; }

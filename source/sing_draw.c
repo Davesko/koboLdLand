@@ -29,7 +29,7 @@ static void disc(int x, int y, int r, int color)
 void sing_draw(void)
 {
     static const char *const lines[] = {
-        "Kilenc napja nincs cigi...", "Kilenc napja nincs álom...", "Csille, csille, hozz haza...", "BÓ-DOG VA-GYOK, BÓ-DOG!",
+        "Két perce nincs cigi...", "Tegnap óta nincs álom...", "Csille, csille, hozz haza...", "BÓ-DOG VA-GYOK, BÓ-DOG!",
     };
     int clock = sing_clock(), beat = (clock - SING_LEAD + SING_BEAT / 2) / SING_BEAT;
     wood(0, 156);

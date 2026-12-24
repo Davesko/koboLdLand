@@ -1,6 +1,6 @@
 // FOLK(nyelv, név, foglalkozás, kiáltás, magasság, torok, tempó, rekedtség, remegés)
 // Ki kicsoda: a neve alatt ez a foglalkozás látszik, és ezen a hangon szólal meg.
-// A név a source/town.c-beli lakóé, vagy a content/dialogs.def egy beszélőjéé.
+// A név a source/town.c-beli lakóé, vagy a content/quests egy beszélőjéé.
 // Új lakónak ide is kell egy sor, a folk_test figyeli.
 //
 // nyelv        Milyen halandzsán beszél, lásd voice.c: MAN dörmög, WOMAN dallamos,
@@ -58,7 +58,6 @@ FOLK(ELDER,   "Gőzös Gedeon",      "Fürdős",              NULL,         84, 
 FOLK(BRUTE,   "Pernye Bódog",      "Bányamester",         NULL,         78,  84,  78, 17,  0)
 FOLK(ELDER,   "Koldus",            "Kéregető",            NULL,        122, 114, 100, 28,  8)
 FOLK(BRUTE,   "Kidobó",            "Ajtónálló",           NULL,         82,  90,  94, 20,  0)
-FOLK(KOBOLD,  "Járókelők",         "Városlakó",           NULL,        200, 116, 114,  0,  0)
 FOLK(MAN,     "Hatszoros Hugó",    "Kasztmester",         NULL,        114,  96, 102, 11,  0)
 FOLK(MAN,     "Közös láda",        "Raktár",              "nyííííí",      420, 135,  70, 31,  0)
 FOLK(MAN,     "A kecske",          "Néz",                 "meeeeee",     290, 122,  72, 14, 31)
@@ -105,15 +104,12 @@ FOLK(NOBLE,   "Selyem Szidónia",   "Selyemzokni-főnök",   NULL,        228,  
 FOLK(KOBOLD,  "Ponyva Pongrác",    "Feketepiacos",        NULL,        158, 122, 132, 20,  5)
 FOLK(ELDER,   "Vaksi Tanú",        "Nem látott semmit",   NULL,        186, 126,  84,  4, 27)
 
-// A főszál szereplői
+// A három kezdővidék és a régi történet szereplői
 FOLK(BRUTE,   "Sztrájkoló Sanyi",  "Főszervező",          NULL,        126,  96, 130, 28,  0)
 FOLK(WHISPER, "Hívő Huba",         "A Tisztaság híve",    NULL,        192, 120,  84,  2, 14)
-FOLK(NOBLE,   "Szent Vazul",       "Kéretlen isten",      NULL,        158, 118,  70,  0, 12)
-FOLK(NOBLE,   "Fáradt Vazul",      "Szökevény",           NULL,        124, 108,  70,  9,  6)
 
 // Csak a jelenetekben szólalnak meg
 FOLK(KOBOLD,  "Te",                "Kobold",              NULL,        166, 116, 118,  9,  0)
-FOLK(BRUTE,   "Bányarém",          "Főellenség",          NULL,         72,  80,  72, 26,  0)
 
 // A fogadói megbízók és a bandák, lásd errands.c és mafia.c
 FOLK(MAN,     "Kutyaütő Kálmán", "Megbízó", NULL, 91, 89, 134, 2, 20)
@@ -131,3 +127,20 @@ FOLK(MAN,     "Horgász Huba", "Megbízó", NULL, 129, 111, 133, 6, 0)
 FOLK(WHISPER, "Csendes legény", "A Csendes Kéz", NULL, 179, 102, 136, 23, 12)
 FOLK(BRUTE,   "Kanalas legény", "Az Olajos Kanál", NULL, 76, 90, 131, 0, 20)
 FOLK(NOBLE,   "Zoknis legény", "A Selyemzokni", NULL, 128, 122, 122, 13, 20)
+
+// Szarvasliget
+FOLK(ELDER,   "Motyogó Matild",    "Fatolmács",           NULL,        198, 104,  80,  8, 10)
+FOLK(NOBLE,   "Agancs Aurél",      "Versenybíró",         NULL,        128,  96,  96,  3,  0)
+FOLK(ELDER,   "Kérges Kelemen",    "Nagy Törzsfő",        NULL,         92,  92,  74, 20,  5)
+FOLK(BRUTE,   "Dühöngő Dorka",     "Az Egyenes Ág papnője", NULL,      206, 100, 128, 18,  0)
+FOLK(WOMAN,   "Zuzmó Zsófi",       "Gyűjtögető",          NULL,        226, 114,  90,  4,  4)
+FOLK(MAN,     "Makk Marci",        "Kocsmáros",           NULL,        112,  94,  88, 12,  0)
+FOLK(BRUTE,   "Tompa Titusz",      "Vasárus",             NULL,         90,  88,  84, 10,  0)
+FOLK(MAN,     "Révész Rémusz",     "Révész",              NULL,        120, 100,  92, 16,  2)
+
+// Dérfalva
+FOLK(ELDER,   "Lassú Lőrinc",      "Versenyző",           NULL,         98,  96,  70,  6,  0)
+FOLK(NOBLE,   "Répa Rezső",        "Szakszervezeti titkár", NULL,      144, 108, 108,  5,  0)
+FOLK(WOMAN,   "Bunda Berta",       "Kocsmárosné",         NULL,        170,  90,  74, 14,  0)
+FOLK(KOBOLD,  "Ásító Ági",         "Postás",              NULL,        236, 118,  72,  2,  6)
+FOLK(BRUTE,   "Jégtörő Jákób",     "Jégtörő",             NULL,         84,  86,  76, 19,  0)

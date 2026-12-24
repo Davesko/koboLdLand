@@ -36,7 +36,8 @@ typedef struct
 // Amikor nincs mit adni: a játékos gépe ezekből ír üzenetet.
 // HAUL_KILL: nem holmi, az n a legyőzött szörny, a küldetésekhez és a Szörnykönyvhöz.
 // HAUL_MAP: kincses térkép, az n a szintje, MAP_DONE bittel egy bejárt lap helyett.
-enum { HAUL_MAP = 252, HAUL_KILL, HAUL_NOTHING, HAUL_GONE };
+// HAUL_EVENT: megnyert világesemény.
+enum { HAUL_EVENT = 251, HAUL_MAP, HAUL_KILL, HAUL_NOTHING, HAUL_GONE };
 
 #define HAUL_QUEUE 32 // Egy nagy varázslat egyszerre öt szörnyet is elvihet
 typedef struct
@@ -62,8 +63,10 @@ typedef struct
 enum { WORK_NONE, WORK_GATHER, WORK_CRAFT,
        WORK_SING, WORK_SING_BAD, // Lásd sing.h
        WORK_LUG, // + hely: elterült társat visz, lásd lug.h
-       WORK_LUG_LAST = WORK_LUG + NET_MAX_PLAYERS - 1, WORK_MASK = 15 };
-_Static_assert(WORK_LUG_LAST <= WORK_MASK, "A munka négy biten utazik");
+       WORK_LUG_LAST = WORK_LUG + NET_MAX_PLAYERS - 1,
+       WORK_DANCE, // Bulijel, lásd emote.h
+       WORK_MASK = 15 };
+_Static_assert(WORK_DANCE <= WORK_MASK, "A munka négy biten utazik");
 
 struct NetParty;
 struct NetReward;

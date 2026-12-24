@@ -4,7 +4,6 @@
 #include <stddef.h>
 
 #include "gfx.h"
-#include "story.h"
 #include "town.h"
 #include "world.h"
 
@@ -58,7 +57,7 @@ static void dungeon_mouth(int frame)
 
 void doors_draw(int32_t x, int32_t z, int frame)
 {
-    static const rgb gold = RGB15(31, 25, 7), shut = RGB15(14, 13, 15);
+    static const rgb gold = RGB15(31, 25, 7);
     glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(3) | POLY_FOG);
     for (int i = 0; i < gate_count; i++)
     {
@@ -70,17 +69,16 @@ void doors_draw(int32_t x, int32_t z, int frame)
         // Másik szoba kijárata nem látszhat át.
         if (indoor(g->z) && area_at(g->x, g->z).x != area_at(x >> 12, z >> 12).x)
             continue;
-        bool open = story_open(g);
         glPushMatrix();
         gfx_translate(gx, world_height(gx, gz), gz);
         if (g->kind == PASS_HALL)
         {
             dungeon_mouth(frame);
-            arrow(92, frame, open ? RGB15(25, 11, 31) : shut);
+            arrow(92, frame, RGB15(25, 11, 31));
         }
         else
         {
-            rgb color = !open ? shut : indoor(g->z) ? RGB15(14, 31, 17) : gold;
+            rgb color = indoor(g->z) ? RGB15(14, 31, 17) : gold;
             // Lábtörlő a küszöb előtt, fölötte a nyíl.
             int step = indoor(g->z) ? 12 : g->kind == PASS_DOOR ? -8 : -14;
             lit(0, 0, step, 17, 1, 9, 32, TILE_PLAIN, gfx_mix(color, 0, 6 + (sinLerp((frame * 300) & 32767) >> 10)));

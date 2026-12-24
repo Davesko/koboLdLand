@@ -58,23 +58,8 @@ void carry_clean(Carry *c, int class_id)
         c->bond = BOND_MAX;
     if (c->potions > CARRY_POTIONS)
         c->potions = CARRY_POTIONS;
-    for (int i = 0; i < LINES; i++)
-    {
-        if (c->journal.stage[i] > STAGES)
-            c->journal.stage[i] = STAGES;
-        const Quest *quest = journal_current(&c->journal, i);
-        if (!quest || !(c->journal.taken >> i & 1))
-        {
-            c->journal.taken &= ~(1 << i);
-            c->journal.count[i] = 0;
-        }
-        else if (c->journal.count[i] > quest->count)
-            c->journal.count[i] = quest->count;
-    }
-    for (int i = LINES; i < LINE_ROOM; i++)
-        c->journal.stage[i] = c->journal.count[i] = 0;
-    c->journal.taken &= (1 << LINES) - 1;
-    c->journal.choice &= (1 << CHAPTERS) - 1;
+    if (c->breed >= BREED_COUNT)
+        c->breed = BREED_EARED;
     if (c->grade > GRADE_MAX || c->level < GRADE_LEVEL)
         c->grade = 0;
     memset(c->spare, 0, sizeof(c->spare));
@@ -136,12 +121,12 @@ void piece_add(PieceBox *box, int part, const uint8_t bytes[PIECE])
     if (part < 0 || part >= PIECES)
         return;
     memcpy(box->data + part * PIECE, bytes, PIECE);
-    box->have |= 1u << part;
+    box->have |= 1ull << part;
 }
 
 bool piece_carry(PieceBox *box, Carry *out, uint32_t *chips)
 {
-    const uint32_t all = (1u << PIECE_WORN) - 1;
+    const uint64_t all = (1ull << PIECE_WORN) - 1;
     if ((box->have & all) != all)
         return false;
     const uint8_t *crc = box->data + STATE_SIZE;
@@ -160,7 +145,7 @@ bool piece_carry(PieceBox *box, Carry *out, uint32_t *chips)
 
 bool piece_outfit(PieceBox *box, Outfit *outfit)
 {
-    const uint32_t all = ((1u << PIECES) - 1) & ~((1u << PIECE_WORN) - 1);
+    const uint64_t all = ((1ull << PIECES) - 1) & ~((1ull << PIECE_WORN) - 1);
     if ((box->have & all) != all)
         return false;
     box->have &= ~all;

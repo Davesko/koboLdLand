@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "bag.h"
+#include "breeds.h"
 #include "craft_game.h"
 #include "craft_work.h"
 #include "duties.h"
@@ -400,7 +401,7 @@ static void finish(Hero *h, int points)
             h->bag[slot] = result.item;
     }
     if (result.bag > h->bag_size)
-        h->bag_size = result.bag;
+        h->bag_size = breed_bag(look_breed(&h->look), result.bag);
     sfx_play(score >= SCORE_PERFECT ? SFX_BLESS : score >= SCORE_GOOD ? SFX_READY : SFX_HURT, 0);
     change();
 }

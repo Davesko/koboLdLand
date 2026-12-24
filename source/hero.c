@@ -1,5 +1,6 @@
 #include "hero.h"
 
+#include "breeds.h"
 #include "sets.h"
 
 #include <string.h>
@@ -46,6 +47,7 @@ void hero_stats(const Hero *hero, const Item *item, Stats *out)
     }
     sets_add(worn, &gear);
     stats_for_player(&hero->progress, &gear, out);
+    breed_stats(look_breed(&hero->look), out);
 }
 
 static void refresh_stats(Hero *hero)
@@ -63,9 +65,13 @@ void hero_load(Hero *hero, const SaveHero *saved)
     hero->look = saved->look;
     hero->progress = (Progress){ c->class_id, c->level, c->xp };
     hero->potions = c->potions;
-    hero->bag_size = saved->bag_size;
     memcpy(hero->equipment, saved->equipment, sizeof(hero->equipment));
     memcpy(hero->bag, saved->bag, sizeof(hero->bag));
+    hero->bag_size = breed_bag(look_breed(&hero->look), saved->bag_size);
+    // Aki Bozontosból lett más, a zsebeiben hagyott holmihoz is hozzáfér.
+    for (int i = hero->bag_size; i < saved->bag_size + 4 && i < BAG_MAX; i++)
+        if (hero->bag[i].base_id)
+            hero->bag_size = i + 1;
     for (int i = 0; i < SKILL_SLOTS; i++)
         hero->skills.id[i] = c->bar[i];
 

@@ -176,6 +176,7 @@ static void test_powers(void)
     assert(lost(m) > 0 && lost(m + 1) > 0 && lost(m + 2) > 0);
 
     setup(ITEM_FANG);
+    party.view.rewards[0].breed = BREED_SHAGGY; // A Szarvas a végén még öklel is
     m = camp_mobs();
     roll(0);
     tick(10);
@@ -969,9 +970,6 @@ static void run_event(HappenKind kind)
         return;
     }
     assert(kind != HAPPEN_GIANT || mob_elite(&v->mobs[first]));
-    Journal *j = &v->rewards[2].journal;
-    j->stage[LINE_GOOSE] = 4;
-    assert(journal_current(j, LINE_GOOSE)->mob == KILL_EVENT && journal_take(j, LINE_GOOSE));
     int garas = v->rewards[2].garas, waves = 0, last = -1, from_x = e->x, from_y = e->y, road = party.happen.road;
     bool rolled = false;
     uint8_t drops = v->rewards[2].drops;
@@ -999,7 +997,6 @@ static void run_event(HappenKind kind)
             party.enemy[m].hp = 0;
     }
     assert(e->state == HAPPEN_WON && waves == (kind == HAPPEN_GIANT ? 0 : kind == HAPPEN_MOLE ? 1 : HAPPEN_WAVES));
-    assert(journal_ready(j, LINE_GOOSE));
     if (kind == HAPPEN_CARAVAN)
         assert(rolled == (road > 0) && abs(e->x - from_x) + abs(e->y - from_y) >= road);
     tick(3); // A tárgyat a következő kör adja át
@@ -1063,32 +1060,21 @@ static void mole_escapes(void)
     assert(e->state == HAPPEN_LOST && v->rewards[0].garas <= garas && !v->mobs[party.happen.first].hp);
 }
 
-// A karaván a történettel megnyíló vidékeken is elindul, a zártakra nem megy.
+// A karaván bármelyik vidéken elindul.
 static void far_roads(void)
 {
-    for (int open = 0; open < 2; open++)
+    int rolls = 0;
+    for (int c = 0, tried = 0; c < camp_count() && tried < 24; c += 131, tried++)
     {
-        int rolls = 0;
-        for (int c = 0, tried = 0; c < camp_count() && tried < 12; c += 23)
-        {
-            const Camp *camp = camp_at(c);
-            if (story_need(camp->x, camp->z) < 4)
-                continue;
-            tried++;
-            team(1, CLASS_WARRIOR, ITEM_SWORD, 20, camp->x * 16 + 8, camp->z * 16 + 8);
-            v->rewards[0].journal.stage[LINE_MAIN] = open ? STAGES : 0;
-            assert(open ? party_story(v) >= 8 : !party_story(v));
-            for (int m = 0; m < BOSS; m++)
-                party_remove_mob(&party, m);
-            camps_reset(&party);
-            if (!events_start(&party, HAPPEN_CARAVAN, 0))
-                continue;
-            const HappenView *e = &v->live.happen;
-            assert(story_need(e->x / 16, e->y / 16) <= party_story(v));
-            rolls += party.happen.road > 0 && story_need(e->x / 16, e->y / 16);
-        }
-        assert(open ? rolls > 0 : !rolls);
+        const Camp *camp = camp_at(c);
+        team(1, CLASS_WARRIOR, ITEM_SWORD, 20, camp->x * 16 + 8, camp->z * 16 + 8);
+        for (int m = 0; m < BOSS; m++)
+            party_remove_mob(&party, m);
+        camps_reset(&party);
+        if (events_start(&party, HAPPEN_CARAVAN, 0))
+            rolls += party.happen.road > 0;
     }
+    assert(rolls > 0);
 }
 
 static void test_events(void)
@@ -1283,7 +1269,6 @@ int main(void)
 {
     world_init();
     nodes_init();
-    journal_init();
     test_powers();
     test_tricks();
     test_grades();

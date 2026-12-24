@@ -1,6 +1,6 @@
-// Egyedül végigjátssza a főszálat az új kobold valódi felszerelésével: a gazda igazi
+// Egyedül végigjátssza a kezdővidéket az új kobold valódi felszerelésével: a gazda igazi
 // menetével harcol, felveszi, ami esik, és elkölti a pontjait. Azt méri, hol akad el
-// a játékos. Paraméter nélkül az első nyolc feladatot játssza minden kaszttal (make test).
+// a játékos. Paraméter nélkül az első tíz küldetést játssza minden kaszttal (make test).
 //   ./build/solo_test kaszt ügyesség mag feladatok garas [táborok]
 // Az ügyesség százalék: a jelzések és a villanások ekkora részére reagál jól.
 // A csarnokurak trükkjeire (tricks.c) nem felel, ezért náluk a kelleténél rosszabb.
@@ -460,86 +460,6 @@ static bool raid(int camp)
     return false; // Beszorult
 }
 
-static bool face_boss(void)
-{
-    for (int f = 0; f < 60 * 40 && !v->mobs[BOSS].hp; f++)
-        tick();
-    warp(BOSS_HOME_X / 16, BOSS_HOME_Y / 16 + 4);
-    pz = BOSS_HOME_Y + 64;
-    for (int f = 0; f < 60 * 60 * 8; f++)
-    {
-        if (v->boss.state == BOSS_SLEEP)
-        {
-            walk(BOSS_HOME_X, BOSS_HOME_Y + 40, 1);
-            tick();
-        }
-        else
-            fight(BOSS, false, 0, 0);
-        if (!v->mobs[BOSS].hp)
-            return true;
-        if (died())
-        {
-            stand(60);
-            return false;
-        }
-    }
-    return false;
-}
-
-static bool storm(int hall)
-{
-    int cx = 32 * hall + 12, last = -1;
-    warp(cx, HALL_DOOR - 3);
-    for (int f = 0; f < 60 * 60 * 9; f++)
-    {
-        if (v->wave >= 3)
-        {
-            stand(60);
-            warp(home.x, home.z);
-            return true;
-        }
-        HallView *h = &v->hall;
-        bool goal = h->done < h->need;
-        int x = 0, z = 0;
-        if (h->goal == GOAL_RUNES && goal)
-            hall_point(GOAL_RUNES, h->order >> (h->done * 2) & 3, &x, &z);
-        else if (h->goal == GOAL_GATHER && goal)
-        {
-            double best = 1e9;
-            for (int k = 0; k < HALL_POINTS; k++)
-            {
-                int a, b;
-                hall_point(GOAL_GATHER, k, &a, &b);
-                if (!(h->taken & 1 << k) && far(cx * 16 + a, HALL_Z * 16 + b) < best)
-                    best = far(cx * 16 + a, HALL_Z * 16 + b), x = a, z = b;
-            }
-        }
-        else if (h->goal == GOAL_PLATES && goal)
-            hall_point(GOAL_PLATES, h->taken & 1, &x, &z);
-        if (h->goal == GOAL_RUNES && goal)
-        {
-            // Más rúnára ne lépjen: középen át megy.
-            int now = h->done * 8 + v->wave;
-            static bool middle;
-            if (last != now)
-                last = now, middle = false;
-            if (far(cx * 16, HALL_Z * 16) < 14)
-                middle = true;
-            if (!middle)
-                x = z = 0;
-        }
-        fight(0, goal, cx * 16 + x, HALL_Z * 16 + z);
-        if (died())
-        {
-            warp(home.x, home.z);
-            stand(60);
-            return false;
-        }
-    }
-    warp(home.x, home.z);
-    return false;
-}
-
 // A feladat helyéhez legközelebbi tábor, a kind faj, vagy bármi a szintjéhez illő.
 static int find_camp(int x, int z, int kind, int level, int skip)
 {
@@ -553,7 +473,7 @@ static int find_camp(int x, int z, int kind, int level, int skip)
     for (int c = 0; c < camp_count(); c++)
     {
         const Camp *a = camp_at(c);
-        if (used[c] || mob_peaceful(a->kind) || realm(a->x, a->z) != realm(x, z)
+        if (used[c] || (!kind && mob_peaceful(a->kind)) || realm(a->x, a->z) != realm(x, z)
             || (kind ? a->kind != kind : abs(a->level - level) > 2 || giant_kind(a->kind) || a->chief))
             continue;
         int64_t dx = a->x - x, dz = a->z - z, d = dx * dx + dz * dz;
@@ -578,10 +498,32 @@ static bool insist(bool (*battle)(int), int arg)
     return false;
 }
 
-static bool brute(int unused)
+// A küldetés által hívott támadók: védekezés, kíséret, idézés.
+static int swarm_x, swarm_z, swarm_size;
+static bool repel(int kind)
 {
-    (void)unused;
-    return face_boss();
+    warp(swarm_x, swarm_z);
+    for (int f = 0; f < 60 * 5 && party.waves.count; f++)
+        tick();
+    act(SWARM, kind, swarm_size);
+    for (int f = 0; f < 60 * 120; f++)
+    {
+        int want = -1;
+        double best = 1e9;
+        for (int j = 0; j < CAMP_SLOTS; j++)
+            if (v->mobs[j].hp && ((j >= party.waves.first && j < party.waves.first + party.waves.count) || v->mobs[j].state & MOB_ANGRY))
+            {
+                double d = far(v->mobs[j].x, v->mobs[j].y);
+                if (d < best)
+                    best = d, want = j;
+            }
+        if (want < 0)
+            return true;
+        fight(want, false, 0, 0);
+        if (died())
+            return false;
+    }
+    return false;
 }
 
 typedef struct { int stuck, worst; } Result;
@@ -605,64 +547,67 @@ static Result campaign(int class_id, int ability, int seed, int quests, int gara
     tick();
     assert(v->players[0].id && r->progress.level == 1);
     int fights = 0, spare = 0;
+    static Journal log;
+    log = (Journal){ 0 };
+    const int region = class_id % 3; // Hogy mindhárom kezdővidék sorra kerüljön
     for (int stage = 0; stage < quests; stage++)
     {
-        const Quest *q = journal_current(&r->journal, LINE_MAIN);
+        const Quest *q = NULL;
+        for (int k = 0; k < quest_count; k++)
+        {
+            const Quest *next = quest_at(k);
+            if (quest_region(next->id) == region && journal_offered(&log, next->id, r->progress.level) && (!q || next->level < q->level))
+                q = next;
+        }
+        if (!q)
+            break;
         int died_before = deaths, trips_before = trips, drinks_before = drinks, started = frames, arrived = r->progress.level;
-        int fill = extra >= 0 ? extra : 3 + q->level / 2, lost = 0;
+        int fill = extra >= 0 ? extra : 2, lost = 0, x, z;
+        quest_spot(q, 0, &x, &z);
+        if (!x)
+            x = home.x, z = home.z;
         for (int k = 0; k < fill; k++, fights++)
         {
-            int camp = find_camp(q->x, q->z, 0, r->progress.level, k);
+            int camp = find_camp(x, z, 0, r->progress.level, k);
             if (camp < 0)
                 break;
             lost += !insist(raid, camp);
         }
-        int filler = deaths - died_before;
-        act(ACCEPT + LINE_MAIN, 0, 0);
-        assert(journal_taken(&r->journal, LINE_MAIN));
-        int hall = q->mob ? hall_index(q->mob) : -1, battle = frames, apart = 0, camp_level = 0;
-        bool won = true;
-        if (hall >= 0)
-            won = insist(storm, hall);
-        else if (q->mob == MOB_MINE_BRUTE)
-            won = insist(brute, 0);
-        else if (q->mob)
-            for (int k = 0; k < 12 && !journal_ready(&r->journal, LINE_MAIN); k++)
-            {
-                int camp = find_camp(q->x, q->z, q->mob, 0, k);
-                if (camp < 0)
-                    break;
-                const Camp *c = camp_at(camp);
-                apart = abs(c->x - q->x) + abs(c->z - q->z);
-                if (c->level > camp_level)
-                    camp_level = c->level;
-                won &= insist(raid, camp);
-            }
-        else
+        int filler = deaths - died_before, battle = frames, slot = journal_take(&log, q->id, r->progress.level);
+        assert(slot >= 0);
+        bool won = true, ready = true;
+        if (q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_SKIN)
         {
-            warp(q->x, q->z);
-            if (q->game)
-                act(SEARCH, LINE_MAIN, 100);
+            for (int k = 0, left = q->count; k < 12 && left > 0; k++)
+            {
+                int camp = find_camp(x, z, q->mob, 0, k);
+                ready = camp >= 0;
+                if (!ready)
+                    break;
+                won &= insist(raid, camp);
+                left -= camp_at(camp)->count;
+            }
         }
+        else if (q->kind == Q_SUMMON || q->kind == Q_DEFEND || q->kind == Q_ESCORT)
+            for (int left = q->count; left > 0 && won; left -= WAVE_MAX)
+            {
+                swarm_x = x, swarm_z = z;
+                swarm_size = q->kind == Q_SUMMON ? 1 | WAVE_ELITE : left < WAVE_MAX ? left : WAVE_MAX;
+                won = q->group || insist(repel, q->mob);
+            }
         battle = frames - battle;
-        bool ready = journal_ready(&r->journal, LINE_MAIN);
         if (report)
-            printf("%2d %-26.26s %2d. szint (én %2d)  halál %d+%d  fogadó %2d  ital %2d  %3d mp / %2d perc  garas %5d%s%s",
+            printf("%2d %-26.26s %2d. szint (én %2d)  halál %d+%d  fogadó %2d  ital %2d  %3d mp / %2d perc  garas %5d%s%s\n",
                    stage, q->title, q->level, arrived, filler, deaths - died_before - filler, trips - trips_before,
                    drinks - drinks_before, battle / 60, (frames - started) / 3600, r->garas, lost ? "  ELAKADT útközben" : "",
                    ready && won ? "" : "  ELAKADT");
-        if (report && camp_level)
-            printf("  tábor %d. szint, %d mezőre", camp_level, apart);
-        if (report)
-            puts("");
         out.stuck += !ready || !won || lost;
         if (deaths - died_before > out.worst)
             out.worst = deaths - died_before;
-        if (!ready)
-            r->journal.count[LINE_MAIN] = q->count;
+        log.log[slot].count = journal_need(q);
+        assert(journal_claim(&log, slot) == q);
         warp(home.x, home.z);
-        act(CLAIM + LINE_MAIN, 0, 0);
-        assert(r->journal.stage[LINE_MAIN] == stage + 1);
+        act(QUEST, q->id & 255, q->id >> 8);
         stand(120);
         study();
         try_on();
@@ -686,7 +631,6 @@ int main(int argc, char **argv)
     home.x = x >> 12;
     home.z = z >> 12;
     nodes_init();
-    journal_init();
     if (argc > 5)
     {
         extra = argc > 6 ? atoi(argv[6]) : -1;
@@ -695,8 +639,8 @@ int main(int argc, char **argv)
     }
     for (int c = CLASS_WARRIOR; c <= CLASS_WARDEN; c++)
     {
-        // Közepes játékosnak az első fejezet eleje nem lehet se fal, se séta a fogadóba.
-        Result r = campaign(c, 60, 7, 8, 0, false);
+        // Közepes játékosnak a kezdővidék eleje nem lehet se fal, se séta a fogadóba.
+        Result r = campaign(c, 60, 7, 10, 0, false);
         assert(r.stuck <= 1 && r.worst <= 4 && trips <= 8);
     }
     return 0;

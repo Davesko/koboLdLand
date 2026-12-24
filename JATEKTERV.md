@@ -47,7 +47,7 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 ### Harc és felfedezés [ELDÖNTVE]
 
 - A játék legyen kihívás. A győzelemhez számítson a kombók időzítése, a helyezkedés és az ellenfélhez választott felszerelés.
-- A történet és a szintlépések során új útvonalak és egyre összetettebb harci helyzetek nyíljanak meg.
+- A szintlépések során új útvonalak és egyre összetettebb harci helyzetek nyíljanak meg.
 - A települések és állomások között különböző lények éljenek. A játékos találjon felfedeznivalót a kijelölt úton kívül is, és lássa a világ lakóit a saját dolguk után járni.
 - Legyen meglovagolható pet, amellyel gyorsabban járhatjuk be a világot.
 
@@ -126,10 +126,6 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
 - **Első lépések [KIPRÓBÁLÁS ALATT]** (`source/tips.c`): a 6. szintig az alsó szalag a
   helyzethez illő tanácsot ad (séta, úti cél, villanó ütés, gurulás, befogás, ital,
   képesség, gyógyulás). Mind egyszer jön, és ami már ment magától, az kimarad.
-
-- **Finálé [KIPRÓBÁLÁS ALATT]** (`source/finale.c`): A Záróra leadása után a felső képernyőn
-  lefut a záró felirat, a Főtéren újra ég a Lángoszlop, és mást is mond. Szabadon tovább
-  lehet játszani. A `vilag/DEMO.md` teljes záró jelenete még hiányzik.
 
 **Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
 helyeken élnek és ott járőröznek. Ha elfutsz, hazamennek és meggyógyulnak. A
@@ -235,6 +231,24 @@ passzív hely. A képességek számai: `content/skills.def`, a passzívoké:
 - **[ELDÖNTVE]** A fában minden helyről látszik, hogy elsüthető-e (arany sáv, háromszög)
   vagy magától hat (menta sáv). A leírásra bökve teljes magyarázat nyílik
   (`source/skill_text.c`).
+
+### A három nép [ELDÖNTVE]
+
+A külső fő jegye kötött, minden más szabadon választható. A karakterkészítő első lapján alul a
+három nép, a hat kaszt és a kiválasztott leírása látszik, fent a kobold. A szabályok:
+`source/breeds.c`, a mozdulatok: `source/emote.c`.
+
+| Nép | Mindig van | Innen indul | Harcban | Úton |
+| --- | --- | --- | --- | --- |
+| Szarvas | Szarv | Szarvasliget | Kemény koponya: 15%-kal rövidebb rossz hatások, a gurulás végén öklel | Fakoma: minden negyedik fű dupla, a füvek a térképen |
+| Bozontos | Bunda | Dérfalva | Vastag bunda: +5% élet, 20%-kal kisebb fagysebzés | Nagy zsebek: négy hellyel nagyobb táska, 40-ig |
+| Nagyfülű | Nagy fül | Zöldhon | Jó fül: +2% kritikus, előbb látszik a rá készülő ütés | Hallgatózó: ládák, ritka szörnyek, messzi események a térképen |
+
+- **Mozdulatok:** aki áll, tíz másodperc után a népe módján ácsorog, aztán rágyújt. A Csapat
+  fül Bulijel gombja a népe táncát indítja, a társak is látják.
+- **Otthon:** a saját főváros boltjaiban 20%-kal olcsóbb minden. A lakók néha a népéhez szólnak,
+  néhány küldetésben más sorok jönnek, és van, amit eleve félig készen kap.
+- **Régi karakter:** a külsejéből derül ki a népe, a tábortűznél egyszer ingyen megváltoztathatja.
 
 ### Fejlődés [JAVASLAT]
 
@@ -428,17 +442,14 @@ kassza a négy tét, a győztes viszi, holtversenyben osztoznak.
 
 A főváros a kezdőhely (`content/places.def`). A lakók és a boltok:
 `source/town.c`, a mellékszálak: `source/journal.c`. Az új feladatot a
-küldetésadónál kell elvállalni, a jutalmat a naplóból is át lehet venni. A főszálat
-(`content/story.def`) annál kell leadni, akihez a történet visz.
+küldetésadónál kell elvállalni és annál leadni, akit a Napló ír.
 
 | Ki | Hol | Mit ad |
 | --- | --- | --- |
-| Bögre Mama | Részeg Vakond | A főszál első fejezete, aztán Zöldhonból indít tovább |
-| Öreg Csikk | Trafik | Felfedezés, ital garasért |
-| Tiszta Vazul | Elöljáróság | Vadászat |
-| Magányos Dezső | Céhház | Csak társsal teljesíthető feladatok |
-| Madame Puszedli | Bársony Vakondtúrás | Mellékszál |
+| Bögre Mama | Részeg Vakond | Az eltűnt kecske, Zöldhon első küldetéssora |
+| Kovász Karcsi | Pékség | Az elszabadult sütik |
 | Kampó | Főtér | Gá |
+| Magányos Dezső | Céhház | Közös munka társakkal |
 | Kormos Ilka | Kovács | Fegyver nemesítése garasért |
 
 A város öt negyedből áll, 64×64 mezőn: az óváros a főtérrel, a Bögrekikötő, a
@@ -447,11 +458,8 @@ rét. Kilenc épületbe és a csatornába lehet bemenni.
 
 A városban és környékén nyolc titok van, a Csapat fül számolja őket.
 
-A többszereplős jelenetek a `content/dialogs.def` fájlban vannak, a lakó nevéhez
-kötve. Megszólításkor előbb a jelenet jön, utána a feladat vagy a bolt. Aki
-feladatot ad vagy árul, minden jelenetét egyszer mondja el, a többiek körbejárnak.
-Hogy melyik jön szóba, a főszál állásától is függ. Ha egy feladat leadásakor nyílik
-új jelenet, az a következő feladat elé kerül.
+A küldetések párbeszédei a `content/quests/` alatt vannak, közvetlenül a küldetésük
+mellett: egy a felvételhez, egy a leadáshoz.
 
 ### Csarnokok [KIPRÓBÁLÁS ALATT]
 
@@ -464,9 +472,9 @@ hív: addig sebezhetetlen.
 **[ELDÖNTVE]** Az ajtóban két változat közül lehet választani (`source/trial.c`). Aki
 másodiknak ér oda, az elsőét kapja.
 
-| | Történet | Csapat |
+| | Egyéni | Csapat |
 | --- | --- | --- |
-| Kinek | Egyedül is végigvihető, a főszálhoz elég | Két ügyes játékosra szabva, hárman könnyebb |
+| Kinek | Egyedül is végigvihető | Két ügyes játékosra szabva, hárman könnyebb |
 | Főellenség | Gyengébb | Egyedül is kétemberes az élete |
 | Zsákmány | Sima tárgyak | Készletek, egyedi fegyverek, szív |
 
@@ -474,7 +482,7 @@ A Csapat változat próbái: a főellenség foglyot ejt, akit egy társ mellé �
 ki (különben 15 mp alatt elfogy az élete). Hosszú varázslatba kezd, amit két játékos
 képessége tör meg. Négy perc után bőszül, és háromszorosát üti.
 
-**[ELDÖNTVE]** A Záróra egyedül is végigvihető, így a főszál is. Egyedül a két követ
+**[ELDÖNTVE]** A Záróra egyedül is végigvihető. Egyedül a két követ
 felváltva kell megérinteni, a Záróra és az alvilági csarnokok ura pedig 10 szinttel
 gyengébb. Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbra is társ kell.
 
@@ -485,7 +493,7 @@ mert a fogoly nem tudna felelni rá.
 **Végjáték:** az 50. szinttől a csarnokok kapujában fokozat választható, 1-től
 10-ig (`source/grades.c`). Mindig a legjobb teljesített utáni nyílik meg. A
 magasabb fokozat erősebb ellenfeleket és jobb zsákmányt ad, és hetente váltó
-különös szabály él benne, az 5. fokozattól kettő. A Történet és a Csapat változatban
+különös szabály él benne, az 5. fokozattól kettő. Az Egyéni és a Csapat változatban
 is választható, de legendás ráadás csak a Csapatban jár.
 
 **Kincses térképek [KIPRÓBÁLÁS ALATT]** (`source/maps.c`): a 35. szinttől a csarnokok
@@ -533,41 +541,36 @@ hozzájuk. A harmadik lépés egy hősi ékszert, a hatodik egy legendás fegyve
 képességgel. Ez a tizenkét tárgy sehonnan máshonnan nem szerezhető meg, és csak a
 saját kaszt viselheti. Az állása a Napló „Kaszt" sorában látszik.
 
-### Küldetések [JAVASLAT]
+### Küldetések [ELDÖNTVE]
 
-Típusok: ölj meg, gyűjts, kísérj, beszélj, főellenség. A történet fő
-küldetésláncon halad, a mellékküldetések adják a farmolás célját. A csoport
-közös ölései mindenkinél számítanak.
+Nincs rögzített főtörténet. Minden vidéknek saját küldetései vannak: 2-3 rövid sor más-más
+szereplőktől, mellettük különállók, mind az ottani élethez kötve. A világ az első perctől
+nyitva áll, a térkép az ajánlott szintet írja ki. Mindennel lehet szintet lépni, így egy
+új karakterrel más úton is végig lehet menni.
 
-**A főszál [ELDÖNTVE]** (`content/story.def`) 55 feladat hat fejezetben. Egy fejezet egy
-földrész, saját stílussal, két dungeonnel és 8–10 szinttel. A következő földrészt a
-történet nyitja meg, visszafelé mindig szabad az út.
+A küldetések és a párbeszédeik: `content/quests/*.def`, a szabályaik: `source/journal.c`, a
+játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 
-| Fejezet | Hol | Szint | Stílus | Dungeonök |
-| --- | --- | --- | --- | --- |
-| 1. Másnap | Zöldhon | 1–9 | Másnapos nyomozás | Vámház, Behajtóiroda (előttük a bánya) |
-| 2. Akik nem alszanak | Éjerdő, Aranyerdő | 9–18 | Rémmese és szerelmi bú | Mélyharang, Holdtorony |
-| 3. Leállás | Hamuföld, Lángtorok | 18–27 | Sztrájk, a végén Vazul lebukik | Salakverem, Tűzkereszt |
-| 4. A nagy rablás | Szomjas-sivatag | 27–35 | Kincstárrablás | Visszhangakna, Sókatlan |
-| 5. Szent Vazul | Pöfetegdzsungel | 35–42 | Expedíció és szekta | Spórakert, Törött Égbolt |
-| 6. Az utolsó kör | Fagyperem, Feketejég | 42–50 | Az idő áll, utolsó buli | Dérkripta, Záróra |
+| Szint | Vidék | Mit tesz ott a füst |
+| --- | --- | --- |
+| 1-9 | Zöldhon (Nagyfülű), Szarvasliget (Szarvas), Dérfalva (Bozontos) | Nevetős; beszélnek a fákkal; lelassulnak |
+| 9-18 | Éjerdő, Aranyerdő, Zsebváros | Paranoia; falánkság; összeesküvés |
+| 17-27 | Hamuföld, Alvilág, Borostyánlépcső és Vihartű | Túlpörgés; filozofálás; időzavar |
+| 26-36 | Szomjas-sivatag, Lángtorok, Túlfüst | Délibáb; túl sok önbizalom; lebegés |
+| 35-44 | Pöfetegdzsungel, Tengerfenék, Fagyperem | Közös gombatudat; éneklés; hallgatás |
+| 43-50 | Feketejég, Hamutál | Szellemek; teljes kiütés |
 
-- **Döntés:** minden fejezet végén kettő közül kell választani. Más a jutalom, más jelenetek
-  jönnek, és a többség dönti el, mi lesz Vazullal. Két befejezés van.
-- **Kaszinó:** a rablóbandát a Piros Kaszinóban kell toborozni. Amíg a játékterem nem
-  készül el, egy jelenet és a tálcás játék áll a helyén.
-- **Tapasztalat:** nagyjából fele küldetés, fele harc. A `tests/journey_test.c` végigszámolja,
-  hogy a főszál elég-e az 50. szintig.
-- **Régi mentés:** a szint, a felszerelés és a mellékszálak maradnak, a főszál újraindul.
-- **Próbához:** az L+R+SELECT minden kaput kinyit.
-
-**Közös küldetés [ELDÖNTVE]** (`source/party_quest.c`, `source/quest_share.c`)
-
-- Ami az egyiknek sikerül (ölés, kisjáték, hely), az a közeli társának is, ha ugyanott tart.
-- Ha a társ elvállalt valamit, ami nekem is szabad, a szalagon egy bökéssel én is
-  elvállalom, nem kell visszamenni a megbízóhoz.
-- Aki már túl van egy feladaton, a segítségért jutalmat kap.
-- Aki egynél több szinttel le van maradva, 25%-kal több tapasztalatot kap, amíg utol nem ér.
+- **Kész [KIPRÓBÁLÁS ALATT]:** a három kezdővidék, 56 küldetés. A többi vidék, a kasztok és
+  a mesterségek történetei, végül az 50. szint utáni tartalom külön lépésekben jön.
+- **Napló:** egyszerre 16 küldetés, bármelyik eldobható. Az adók fölött `!`, a leadásnál `?`.
+- **Fajták:** ölés, szörnyből eső holmi, nyúzás, gyűjtögetés, nyomkövetés, beszélgetés, időre
+  szállítás, kísérés, védekezés hullámok ellen, idézett ellenfél, világesemény, érintős játék.
+- **Jutalom:** a kicsik garast és italt adnak, a sorok vége három tárgyból egyet.
+- **Csapat:** ami az egyiknek sikerül, a közeli társnak is, ha nála is fent van. A társ új
+  küldetését egy bökéssel én is elvállalhatom.
+- **Régi mentés:** a szint és a holmi marad, a küldetések állása törlődik.
+- **Tapasztalat:** a `tests/journey_test.c` számolja, hogy a kezdővidékek elvisznek-e a
+  9. szintig. Aki egynél több szinttel le van maradva a társaitól, 25%-kal többet kap.
 
 **Érintős kisjátékok [KIPRÓBÁLÁS ALATT]** (`source/quest_game.c`) Egyes küldetések
 végén a legyőzött ellenfél teteménél vagy egy helyszínen az alsó képernyőn kell
@@ -584,7 +587,7 @@ lehet, a megoldás kulcsa a felső képernyőn látszik:
 | Sorompófestés | Kifesteni a sorompót | A minta |
 | Alvó vendég | Kicsenni a kulcsot | Kinyitja-e a szemét |
 
-A főszálé (`source/story_game.c`), minden fejezetben más mozdulatokkal:
+A többi (`source/story_game.c`):
 
 | Kisjáték | Mit kell csinálni | Fent |
 | --- | --- | --- |
@@ -632,7 +635,7 @@ lehet felfutni** (`source/slope.c`): visszacsúszol, az ugrás sem segít, az ú
 
 **Fogadók és repülőjárat [ELDÖNTVE]:** az utak mentén 56 fogadó áll, tűzzel, itallal és a
 vidék szintjéhez illő bolttal. Minden településen reptetőmester vár: garasért elvisz egy
-madár a már felfedezett településekre, ha a történet odaenged. Másik világba nem megy
+madár a már felfedezett településekre. Másik világba nem megy
 (`source/rests.c` a szabály, `source/wayhouse.c` a játékos oldala).
 
 **Sötét tájak [KIPRÓBÁLÁS ALATT]:** Az Éjerdőben
@@ -650,10 +653,8 @@ ahol a világ összes csikkét elnyomták.
 **[KIPRÓBÁLÁS ALATT]** A térkép a járható úton vezet (`source/route.c`): a céltól
 visszafelé árad szét, képkockánként legfeljebb 700 mezőt. Új kaput magától megtalál.
 
-**[KIPRÓBÁLÁS ALATT]** A tájak és a kapuk a főszál állásával nyílnak
-(`story_need` a `source/regions.c`-ben, `source/story.c`), nem egyszerre. Új
-tartalomnál is ez az alapelv. A csapatból a legelőrébb járó számít, és visszafelé
-minden kapu nyitva van.
+**[ELDÖNTVE]** Minden táj és kapu nyitva van az első perctől. Aki túl korán megy valahova,
+azt az ottani szörnyek beszélik le róla.
 
 Felépítés **[ELDÖNTVE]**: folyamatos világ, menet közben számolva, mindig csak a
 játékos környéke van kibontva. A kézzel rajzolt helyek (`content/pieces.def`,
@@ -665,14 +666,11 @@ kripta, lávás mélység.
 **[ELDÖNTVE]** Fantáziadús, nagyon durva és abszurd humorú, felnőtteknek szóló
 világ: a koboldok cigiznek, isznak, bordélyba járnak és tavernákban buliznak.
 
-**Történetvázlat:** a koboldok a föld alatt őrizték a Lángmagot, ami életben
-tartja a világot. A Nagy Buli éjszakáján valaki darabokra törte, és másnap senki
-nem emlékszik semmire. A játékosok az őrök voltak, akik csak egy italra ugrottak
-el. Minden megtalált szilánk egy emlék az éjszakából, és a nyomok a saját népük
-egyik vezetőjéhez vezetnek.
+**Háttér: a Nagy Füst.** Ősi füst sodródik a világ fölött, minden tájon más fű nő, és mindenhol
+másképp vannak elszállva. Nincs válság és nincs világmentés, ez a hétköznap.
 
 Részletek: [vilag/VILAG.md](vilag/VILAG.md) (hangulat, helyek, szereplők,
-látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
+látvány).
 
 ## Zene
 
@@ -827,7 +825,6 @@ Külön modulokban vannak, így nem ütköznek.
 - Stoner vagy cigi-pia hangulat? A „Stílus” rész stoner koboldokat és mohafüvet ír,
   a `vilag/VILAG.md` cigit, piát és másnaposságot. Gergő az utóbbit tartaná meg.
 - Ki csinál zenét? (A grafika egyelőre ideiglenes, a Claude készíti.)
-- Jó-e a történetvázlat és a négy kaszt?
 
 ## Külön harci próba [JAVASLAT]
 
@@ -856,8 +853,7 @@ a `data/world.bin`-t. A `make test` szól, ha elmaradt. A kódban a rajz mezőit
 `land_from_plan` váltja a világ mezőire.
 
 A helyek rajza a `content/places.def`, a tájaké a
-`content/world.def` és a `content/pieces.def`. A történeti kapuk működnek,
-a főszál állása a karakterrel mentődik. A tartalmi terv marad a vilag/ alatt.
+`content/world.def` és a `content/pieces.def`. A tartalmi terv marad a vilag/ alatt.
 
 ### Játékmenet és térképgombok
 

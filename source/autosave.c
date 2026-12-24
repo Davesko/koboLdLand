@@ -2,12 +2,12 @@
 
 #include <string.h>
 
+#include "breeds.h"
 #include "casino_ui.h"
 #include "chart.h"
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "den_ui.h"
-#include "dialog.h"
 #include "flock.h"
 #include "gfx.h"
 #include "land.h"
@@ -18,7 +18,6 @@
 #include "pocket.h"
 #include "regions.h"
 #include "stable.h"
-#include "story.h"
 #include "town.h"
 #include "world.h"
 
@@ -74,9 +73,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     casino_day = last.gift_day;
     prefs_load(&last.prefs);
     rng_init(&craft_rng, 4711 + last.saves * 7919);
-    dialog_remember(0, last.heard);
-    for (int i = 1; i < DIALOG_WORDS; i++)
-        dialog_remember(i, last.heard_more[i - 1]);
+    journal_mine = last.journal;
     town_remember(last.secrets);
     panel_track(last.tracked);
     chart_hide(last.map_hidden);
@@ -90,8 +87,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
         last.x = new_x;
         last.z = new_z;
     }
-    // Ahová csak egy társsal jutott el, oda egyedül nem térhet vissza.
-    if (outside(&last) && (story_trial() || story_need(last.x, last.z) <= last.carry.journal.stage[LINE_MAIN]))
+    if (outside(&last))
     {
         *x = last.x;
         *z = last.z;
@@ -125,13 +121,12 @@ static void snapshot(const Hero *h)
     now.carry = *net_carry();
     int garas = now.carry.garas + craft_owed(); // Amit már eladott, de a gazda még nem könyvelt el
     now.carry.garas = garas > GARAS_MAX ? GARAS_MAX : garas;
-    now.bag_size = h->bag_size;
+    now.bag_size = breed_sack(h->bag_size);
     now.secrets = town_memory();
     now.tracked = panel_tracked();
     now.map_hidden = chart_hidden();
-    now.heard = dialog_memory(0);
-    for (int i = 1; i < DIALOG_WORDS; i++)
-        now.heard_more[i - 1] = dialog_memory(i);
+    now.journal = journal_mine;
+    journal_clean(&now.journal); // Ami folyamatban van, az betöltéskor elölről indul
     now.craft = craft_mine;
     memcpy(now.junk, pocket_mine, sizeof(now.junk));
     now.duty = duty_mine;

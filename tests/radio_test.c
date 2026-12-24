@@ -117,6 +117,7 @@ static void host(void)
     net_character(h.name, &h.look, &h.equipment[0], &h.carry, 77);
     net_gear(h.equipment, false);
     net_art(PAINT_HEAD, NULL);
+    net_quests((uint16_t[OUTFIT_QUESTS]){ [3] = 7, [OUTFIT_QUESTS - 1] = 300 | OUTFIT_READY });
     net_art(PAINT_BODY, drawing(3));
     // Mindketten rajzolnak a térképre, a másiké is odaér.
     ink_mine.count = 0;
@@ -163,7 +164,7 @@ static void client(void)
     h.carry.xp = 123;
     h.carry.potions = 1;
     h.carry.bond = 44;
-    h.carry.journal.stage[LINE_MAIN] = 2;
+    h.carry.breed = BREED_SHAGGY;
     net_purse(4321);
     net_character(h.name, &h.look, &h.equipment[0], &h.carry, 5);
     net_gear(h.equipment, false);
@@ -175,7 +176,7 @@ static void client(void)
     net_scan();
     NetPosition at[NET_MAX_PLAYERS] = { [1] = { 69 * 16, 48 * 16 } };
     at[0] = at[1];
-    bool lost = false, painted = false, inked = false;
+    bool lost = false, painted = false, inked = false, listed = false;
     for (int f = 0; f < END; f++)
     {
         on_air = f < QUIET || f >= BACK; // Közben hallgat, a gazda kiejti
@@ -192,15 +193,18 @@ static void client(void)
         // A mentésbe kerülő állás soha, egyetlen képkockára sem romolhat el.
         const Carry *c = net_carry();
         int bought = f >= GONE + 400 ? 2 : f > PURCHASE + 60 ? 1 : 0;
-        assert(c->level == 7 && c->xp == 123 && c->journal.stage[LINE_MAIN] == 2 && c->bond >= 44);
+        assert(c->level == 7 && c->xp == 123 && c->breed == BREED_SHAGGY && c->bond >= 44);
         assert(c->garas <= 345 && c->garas >= 295 && (f % 100 || c->garas == 345 - 25 * bought));
         lost |= state == NET_LOST;
         int a[2], b[2], color;
+        listed |= local_slot == 1 && net_outfit(0)->quests[3] == 7 && net_outfit(0)->quests[OUTFIT_QUESTS - 1] == (300 | OUTFIT_READY);
         inked |= local_slot == 1 && ink_count(0) == 9 && ink_line(0, 8, a, b, &color) && b[0] == 102 && b[1] == 50 && color == 1;
         painted |= local_slot == 1 && net_outfit(0)->look.horns == HORNS_RAM
                    && !memcmp(net_paint(0, PAINT_BODY), drawing(3), PAINT_BYTES);
     }
-    assert(inked);
+    assert(inked && listed);
+    if (!painted || !lost || net_carry()->potions != 3)
+        printf("%d. veszik: rajz %d, szakadás %d, ital %d\n", lost_every, painted, lost, net_carry()->potions);
     // Ha szabályosan elvész minden n., a rajz csak percek alatt ér át.
     assert((painted || lost_every <= 3) && lost && net_carry()->potions == 3 && party.view.rewards[local_slot].rarity == RARITY_RARE);
     assert(net_chips() == 4321); // A zseton is átjött, és semmi nem veszett el belőle
@@ -210,7 +214,6 @@ int main(void)
 {
     world_init();
     nodes_init();
-    journal_init();
     for (int run = 0; run < 3; run++)
     {
         int pair[2];

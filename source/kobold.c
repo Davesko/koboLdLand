@@ -3,6 +3,7 @@
 #define GFX_LISTS
 #include "gfx.h"
 
+#include "emote.h"
 #include "gear.h"
 #include "grip.h"
 #include "paint.h"
@@ -204,6 +205,18 @@ static void draw_cape(const Gear *g, int moving)
     glPopMatrix(1);
 }
 
+// A Bozontos bundája a ruha alól is kilóg: gallér, bokaszőr, mellszőr.
+static void draw_fur(const KoboldLook *look, bool dressed)
+{
+    rgb fur = look_color(look, LOOK_HAIR_COLOR), light = gfx_mix(fur, WHITE, 7);
+    box(0, 12, 0, 8, 5, 6, 24, TILE_STRANDS, fur);
+    box(0, 9, 4, 4, 5, 1, 30, TILE_STRANDS, light);
+    if (!dressed)
+        box(0, 5, 0, 7, 8, 5, 28, TILE_STRANDS, fur);
+    for (int side = -1; side <= 1; side += 2)
+        box(side * 3, 0, 0, 3, 4, 3, 24, TILE_STRANDS, fur);
+}
+
 static void draw_torso(const Item *item, const Gear *g, const KoboldLook *look, rgb skin, int moving)
 {
     static const int8_t faces[5] = { FACE_FRONT, FACE_LEFT, FACE_BACK, FACE_RIGHT, -1 };
@@ -345,15 +358,25 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
         glTranslatef32(0, -UNIT / 2, 0);
         left = right = -7400;
     }
+    const Item *weapon = &equipment[SLOT_WEAPON], *offhand = &equipment[SLOT_OFFHAND];
+    Grip grip;
+    EmoteBody mood;
+    grip_pose(&grip, weapon->base_id ? worn_kind(weapon) : KIND_ANY, offhand->base_id != 0, pose, frame);
+    emote_pose(look, pose, &grip, &mood);
+    if (pose->emote)
+    {
+        left = mood.left;
+        right = mood.right;
+        glTranslatef32(0, mood.hop, 0);
+        glRotateYi(mood.turn);
+        glRotateZi(mood.tilt);
+        glRotateXi(mood.lean);
+    }
     draw_leg(-1, left, &equipment[SLOT_LEGS], look, skin);
     draw_leg(1, right, &equipment[SLOT_LEGS], look, skin);
 
     int bob = pose->riding ? 0 : pose->moving ? (swing < 0 ? -swing : swing) / 40 : sway / 100;
     glTranslatef32(0, bob, 0);
-
-    const Item *weapon = &equipment[SLOT_WEAPON], *offhand = &equipment[SLOT_OFFHAND];
-    Grip grip;
-    grip_pose(&grip, weapon->base_id ? worn_kind(weapon) : KIND_ANY, offhand->base_id != 0, pose, frame);
 
     // A csípője fölött dől és csavarodik, a lába áll.
     glPushMatrix();
@@ -365,6 +388,8 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     glPushMatrix();
     glRotateYi(grip.body);
     draw_torso(body, &shirt, look, skin, pose->moving);
+    if (look_breed(look) == BREED_SHAGGY)
+        draw_fur(look, body->base_id != 0);
     if (equipment[SLOT_AMULET].base_id)
     {
         Gear g = gear_of(&equipment[SLOT_AMULET]);
@@ -381,13 +406,23 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
     if (weapon->base_id)
     {
         glPushMatrix();
-        glTranslatef32(grip.at.x / 4, grip.at.y / 4, grip.at.z / 4);
-        glRotateYi(grip.yaw);
-        glRotateXi(grip.pitch);
-        glRotateYi(grip.twist);
+        if (pose->emote) // A hátán
+        {
+            glTranslatef32(4 * UNIT, 6 * UNIT, -6 * UNIT);
+            glRotateZi(4500);
+        }
+        else
+        {
+            glTranslatef32(grip.at.x / 4, grip.at.y / 4, grip.at.z / 4);
+            glRotateYi(grip.yaw);
+            glRotateXi(grip.pitch);
+            glRotateYi(grip.twist);
+        }
         weapon_draw(weapon, &grip, frame);
         glPopMatrix(1);
     }
+    if (pose->emote)
+        emote_body(look, pose, &grip);
     if (offhand->base_id)
     {
         glPushMatrix();
@@ -402,8 +437,12 @@ void kobold_draw(const KoboldLook *look, const Item equipment[SLOT_COUNT],
 
     glPushMatrix();
     glTranslatef32(0, 16 * UNIT, UNIT);
-    glRotateXi(sway / 7 - grip.lean);
+    glRotateXi(sway / 7 - grip.lean + mood.nod);
+    glRotateYi(mood.shake);
+    glRotateZi(mood.tip);
     kobold_head(look, &equipment[SLOT_HEAD]);
+    if (pose->emote)
+        emote_head(look, pose);
     glPopMatrix(1);
     glPopMatrix(1);
     glPopMatrix(1);
@@ -422,6 +461,11 @@ void kobold_far(const KoboldLook *look, const Item equipment[SLOT_COUNT])
     else
         box(0, 0, 0, 5, 16, 4, 34, TILE_SKIN, skin);
     box(0, 16, 1, 8, 12, 7, 28, TILE_SKIN, skin);
+    if (look->horns != HORNS_NONE) // A fajta messziről is látszik
+        for (int side = -1; side <= 1; side += 2)
+            box(side * 7, 27, 0, 1, 11, 1, 8, TILE_STEM, look_color(look, LOOK_HORN_COLOR));
+    else if (look_breed(look) == BREED_SHAGGY)
+        box(0, 11, 0, 8, 6, 6, 24, TILE_STRANDS, look_color(look, LOOK_HAIR_COLOR));
     if (look->ears != EARS_NONE)
         box(0, 21, -1, 14, 6, 1, 38, TILE_SKIN, gfx_mix(skin, 0, 4));
     if (head->base_id)

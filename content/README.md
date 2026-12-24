@@ -24,11 +24,12 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `world.def` | A világ térképe a darabokból |
 | `sites.def` | A vadon helyszínei: fogadók, tanyák, romok, természeti csodák. Utána `make bake` |
 | `places.def` | Városok, szobák és csarnokok nagy rajzai, a jelkulccsal együtt |
+| `quests/*.def` | Küldetések vidékenként, a párbeszédeikkel. A formátum: `quests/all.def` |
 | `shops.def` | Boltok: árufajta és szinthatárok |
 | `pets.def` | Hátasok és kísérők, árral és szinttel |
 | `tame.def` | Szelídíthető szörnyek és a képességük |
 | `powers.def` | A legendás fegyverek képességei |
-| `dialogs.def` | A lakók jelenetei, a lakó nevéhez kötve (a lakók: `source/town.c`) |
+
 
 ## Szabályok
 
@@ -44,7 +45,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
   Utána `make bake`, mert a táborok előre készülnek.
   A 41–61. számú mobok a ritkák, a sorrendjüket a `packs.c` használja.
 - Módosítás után futtasd: `make test`. Ez az egyensúlyt is ellenőrzi.
-- A `dialogs.def` szövegei lehetnek ékezetesek, mert az alsó képernyő betűi
+- A küldetések párbeszédei lehetnek ékezetesek, mert az alsó képernyő betűi
   ismerik a magyar betűket. A `make test` szól, ha egy szöveg 90 karakternél
   hosszabb, ismeretlen jel van benne, a jelenet lakója nem létezik, egy azonosító
   kétszer szerepel, vagy Tiszta Vazul káromkodik.

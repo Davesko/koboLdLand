@@ -4,6 +4,8 @@
 #ifndef LOOK_H
 #define LOOK_H
 
+#include <stdbool.h>
+
 #include "rng.h"
 
 // Mentésbe és hálózatra is így megy, bájtonként egy választás. A sorrend a
@@ -92,11 +94,17 @@ int look_scale(int size); // SIZES közül: százalék
 void look_clean(KoboldLook *look);        // Hibás érték helyett az első
 KoboldLook look_first(void);              // Ezzel nyílik a karakterkészítő
 KoboldLook look_random(Rng *rng);
+void look_step(KoboldLook *look, int option, int d);   // A fajtájának járó következő érték
 KoboldLook look_legacy(int old);          // Az 1. játékváltozatok egybájtos külseje
 
 // A városlakók néhány szóval leírt külseje, a többit a sorszámuk adja.
+// A három nép. A fő jegyéről ismerni meg: szarva csak a Szarvasnak van, nagy füle csak a
+// Nagyfülűnek, a Bozontos pedig csupa szőr. Így a külső magában is megmondja.
 typedef enum { BREED_HORNED, BREED_SHAGGY, BREED_EARED, BREED_COUNT } BreedId;
 typedef enum { STYLE_BEANIE, STYLE_DREADS, STYLE_MOHAWK, STYLE_COUNT } StyleId;
+BreedId look_breed(const KoboldLook *look);
+void look_set_breed(KoboldLook *look, int breed);      // Megkapja a jegyét, a másikét elveszti
+bool look_fits(int breed, int option, int value);      // Választhatja-e
 KoboldLook look_folk(int breed, int style, int skin, int number);
 
 #endif

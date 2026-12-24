@@ -5,7 +5,6 @@
 
 #include "baked.h"
 #include "load.h"
-#include "story.h"
 #include "world.h"
 
 #define W       GLOBE_W
@@ -153,7 +152,7 @@ static void spread(int budget)
         if (z < D - 1) visit(x, z + 1, cost);
         if (costs[at] & ARRIVAL)
             for (int i = 0; i < link_count; i++)
-                if (spot(links[i]->tx, links[i]->tz) == at && story_open(links[i]))
+                if (spot(links[i]->tx, links[i]->tz) == at)
                     visit(globe_of(links[i]->x), globe_of(links[i]->z), level + HOP);
     }
 }

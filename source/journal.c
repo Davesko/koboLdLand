@@ -1,272 +1,361 @@
 #include "journal.h"
-#include "content.h"
-#include "hall.h"
-#include "land.h"
-#include "regions.h"
-#include "stats.h"
+
 #include <stddef.h>
+#include <string.h>
 
-#define REACH 96 // Ennyire kell megközelíteni a helyet, 1/16 mező
+#include "baked.h"
+#include "camps.h"
+#include "content.h"
+#include "fx.h"
+#include "land.h"
+#include "look.h"
+#include "packs.h"
+#include "regions.h"
+#include "world.h"
 
-// A mellékszálak feladatai. A tapasztalat a szintből számolódik (reward), a garas is, ha 0.
-#define SIDE(title,story,goal,level,mob,count,x,z,squad,game,trail,garas,gift) \
-    {title,story,goal,mob,count,0,x,z,garas,gift,squad,game,trail,level,NULL,NULL,{NULL,NULL},0}
-#define VISIT(title,story,goal,level,x,z,gift) SIDE(title,story,goal,level,0,1,x,z,false,TASK_NONE,NULL,0,gift)
-#define KILL(title,story,goal,level,mob,count,x,z,gift) SIDE(title,story,goal,level,MOB_##mob,count,x,z,false,TASK_NONE,NULL,0,gift)
-// Az összeszámolt ellenfelek után az utolsó tetemet is át kell kutatni.
-#define LOOT(title,story,goal,level,mob,count,game,x,z,gift) SIDE(title,story,goal,level,MOB_##mob,count+1,x,z,false,TASK_##game,NULL,0,gift)
-#define PLAY(title,story,goal,level,game,x,z,gift) SIDE(title,story,goal,level,0,1,x,z,false,TASK_##game,NULL,0,gift)
-#define SQUAD(title,story,goal,level,mob,count,x,z,gift) SIDE(title,story,goal,level,mob,count,x,z,true,TASK_NONE,NULL,0,gift)
+#define REACH 6 // Ennyi mezőre kell megközelíteni a helyet
 
-// Kampó nyomai a tótól a Libatelepig.
-static int16_t feathers[][2]={{44,120},{40,126},{45,133},{40,140},{44,148}};
+Journal journal_mine;
 
-static Quest side[LINES-1][16]={
-    [LINE_ROADS-1]={
-        VISIT("Volt tüzed, bazmeg","Csikk szerint a Lángoszlop csak sértett.","Nézd meg a Főtéren a Lángoszlopot.",1,69,42,0),
-        VISIT("Füstös falu","A füst a házból jön. Ezt fájlalják.","Érd el a délkeleti falut.",3,76,68,0),
-        VISIT("Az elhagyott bánya","A budi tizenöt lépésre van. Számold meg.","Keresd meg északon a bányát.",4,68,4,0),
-        VISIT("A negyedik tárna","Fény pislákol. Vagy valaki imádkozik.","Lépj be a Harmadik Műszakba.",5,MINE_X,MINE_Z-1,GIFT_GEAR),
-        VISIT("Temetésen a halott fizet","Egy sírban részletfizetés folyik.","Látogasd meg a Fizetős temetőt.",6,12,100,0),
-        PLAY("Sorompó a semmiben","Kerülhetnéd. De így nem is látszik.","Fesd át a Vámsorompót!",7,PAINT,68,132,0),
-        VISIT("Gyöngyvám","A révész elvesztette az iránytűjét. Kétszer.","Ússz ki a Gyöngyzátony tüzéhez.",8,108,44,GIFT_GEAR),
-        VISIT("A malom árnyéka","Az erdő közepén liszt helyett fény hull.","Érd el Szarvasliget főútját.",11,104,176,GIFT_GEAR),
-        KILL("Eloltani a fényt","A molyok megették a lámpás kanócát.","Győzz le 2 Lámpásmolyt.",12,LANTERN,2,104,176,GIFT_UNIQUE),
-        VISIT("Ahová a füst megy","Valahova csak száll az a sok kifújt füst.","Menj át a Füstkapun az Adósnegyedben.",14,348,82,0),
-        KILL("A harmadik zongora","Erről senki nem beszélt. Elvadult.","Győzz le egy Vad zongorát Túlfüstben.",16,WILD_PIANO,1,362,72,GIFT_UNIQUE),
-        VISIT("Lávafürdő","Aki ásít, azt hazaküldik szégyenében.","Járj a lávatavaknál Hamuföldön.",20,164,102,0),
-        KILL("Aki elnyomta","Félig szívott óriások. Bosszúsak.","Győzz le 2 Csikkgólemet a Hamutálban.",25,STUB,2,362,233,GIFT_UNIQUE),
-        VISIT("Az északi lencse","A tudósok szerint a buli ma sem ér véget.","Lépj be Dértorony csillagdájába.",44,OBSERVATORY_X,OBSERVATORY_Z-1,GIFT_GEAR),
-        VISIT("Befagyott flotta","A hajók tudták, hová mennek. A tél is.","Keresd meg az Utolsó Tükröt.",46,240,227,GIFT_UNIQUE),
-    },
-    [LINE_HUNT-1]={
-        KILL("Forog az erdő","A farkasok csendet kérnek. Kissé harapnak.","Győzz le 3 Farkast.",2,WOLF,3,52,52,0),
-        LOOT("Rendezetlen iratok","A csontváz aláírna, csak szétesett a keze.","4 Adós csontváz. Egyet rakj is össze!",6,BONES,4,BONES,12,100,GIFT_GEAR),
-        KILL("Nehéz műszak","A helyettes is lekéste a budit.","Győzz le 2 Bányarémet.",7,MINE_BRUTE,2,68,10,0),
-        LOOT("Ollótörés","A rákok idegen poggyászban pózolnak.","3 Zátonyolló. Nyisd ki a bőröndjüket!",8,REEF_CRAB,3,LOCK,108,44,0),
-        KILL("Az arany hátán","A páncél alatt él a valódi bogár.","Győzz le 3 Borostyánbogarat.",15,SCARAB,3,108,240,GIFT_GEAR),
-        KILL("Homokóra","A jós már megírta a jelentésedet.","Győzz le 2 Homokjóst.",17,SANDMAGE,2,108,240,GIFT_UNIQUE),
-        KILL("Hamu és vas","A titán a hivatali időt sem tartja be.","Teríts le egy Kohótitánt.",21,LAVA_GIANT,1,172,52,GIFT_GEAR),
-        LOOT("Csúszós üzlet","Bőrnek jó volna. Csak leég a cipész.","5 Magmakígyó. Egyet nyúzz is meg!",24,MAGMA,5,PEEL,166,203,GIFT_GEAR),
-        LOOT("Túlöltözött","Negyven réteg gyolcs. Harminckét fokban.","3 Göngyölt múmia. Egyet csomagolj ki!",31,MUMMY,3,PEEL,204,404,GIFT_UNIQUE),
-        LOOT("Gyomormosás","Az expedíció felszerelését valami megette.","4 Pöfeteg. Halászd ki, ami benne van!",37,PUFFER,4,SCRUB,268,380,GIFT_GEAR),
-        LOOT("A fagy őre","A kapu őrének jégbe fagyott a szíve.","2 Jégőr. Az egyik szívét olvaszd ki!",44,WARDEN_ICE,2,ICE,260,52,GIFT_UNIQUE),
-    },
-    [LINE_SQUAD-1]={
-        SQUAD("Írjátok a többihez","Közös adósság, közös élmény.","Egy társsal: 6 bármilyen szörny.",3,KILL_ANY,6,52,52,GIFT_GEAR),
-        SQUAD("Létszámleépítés","A libák hárman járnak. Ti is.","Egy társsal: 6 Behajtó liba.",5,MOB_GOOSE,6,44,132,0),
-        SQUAD("Csoportos vécészünet","A Bányarém társaságra vágyik.","Egy társsal: a Bányarém.",6,MOB_MINE_BRUTE,1,68,10,GIFT_GEAR),
-        SQUAD("Aláírás két tanúval","A Gúnár csak pecsétre hallgat.","Egy társsal: Gúnár, Behajtóiroda.",9,MOB_GANDER,1,44,140,GIFT_UNIQUE),
-        SQUAD("Bajban a szomszéd","Akit kirabolnak, az utána fizet. Néha.","Egy társsal: győztes világesemény.",12,KILL_EVENT,1,52,60,GIFT_UNIQUE),
-        SQUAD("Kollektív szerződés","Az igazgató csak küldöttséggel tárgyal.","Egy társsal: Üllőkirály, Salakverem.",22,MOB_ANVIL,1,172,44,GIFT_GEAR),
-        SQUAD("Közös konyha","Kettőtökből már kijön egy főfogás.","Egy társsal: Sómaró, Sókatlan.",35,MOB_BRINE,1,164,428,GIFT_GEAR),
-        SQUAD("Kertbarátok köre","Hozzatok ásót. Meg sebkötözőt.","Egy társsal: Spóraanya, Spórakert.",39,MOB_MOTHER,1,284,396,GIFT_UNIQUE),
-        SQUAD("Hídőrség","Ketten keljetek át a Szélhídon.","Egy társsal: 3 Dérfarkas.",44,MOB_RIMEWOLF,3,108,280,GIFT_GEAR),
-        SQUAD("A vihar szeme","A villám tollat hagyott a hóban.","Egy társsal: 2 Viharsólyom.",46,MOB_THUNDERBIRD,2,108,280,GIFT_UNIQUE),
-        SQUAD("Utolsó kör","A céhből eddig senki nem jött vissza.","Egy társsal: A Záróra.",50,MOB_CLOSING,1,252,278,GIFT_UNIQUE),
-    },
-    [LINE_VELVET-1]={
-        LOOT("Férfi a gatyában","Egy vendég gatyáját megette egy nyálka.","3 Nyálka. Halászd ki a gatyát!",3,SLIME,3,SCRUB,52,108,0),
-        PLAY("Csak bőgni járok","Egy vendég a Dőlt toronynál aludt el.","Lopd vissza tőle a szobakulcsot!",6,SNEAK,12,124,0),
-        KILL("Csendes estét","A spóramanók az ablak alatt szerenádoznak.","Győzz le 4 Spóramanót.",7,SPORE,4,60,108,GIFT_GEAR),
-        KILL("Pontos könyvelés","A Fővámos a szomorúságot is megvámolta.","Győzd le a Fővámost.",8,TOLLMAN,1,68,108,0),
-        KILL("Diszkréció","A Gúnár mindent látott, és mindent leírt.","Győzd le a Gúnárt.",9,GANDER,1,44,140,GIFT_UNIQUE),
-        KILL("Csendrendelet","Rudi harangja a sivatag alatt kong.","Győzd le Kongót a Visszhangaknában.",31,ECHO,1,132,364,GIFT_GEAR),
-        KILL("Ezüstleves","Lili kanalát is megette a szakács.","Győzd le Sómarót a Sókatlanban.",35,BRINE,1,164,428,GIFT_UNIQUE),
-        KILL("A lopott csillag","Pál lencséje a dzsungelre mutat.","Öld meg Szilánkurat a Törött Égbolton.",42,PRISM,1,244,393,GIFT_UNIQUE),
-    },
-    [LINE_GOOSE-1]={
-        SIDE("Gá.","Gá.","Gá? (Valami tó. Talán.)",2,0,1,44,116,false,TASK_NONE,NULL,1,0),
-        SIDE("Gá!","Gá, gá.","Gá... (Kövesd a tollakat?)",4,0,sizeof(feathers)/sizeof(feathers[0]),44,120,false,TASK_NONE,feathers,2,0),
-        SIDE("Gá gá gá","Gá.","Gá! (Rákokra mutat. 2 darab.)",8,MOB_REEF_CRAB,2,108,44,false,TASK_NONE,NULL,3,GIFT_GEAR),
-        SIDE("...","Kampó könnyezik.","(Egy sírra néz a temetőben.)",8,0,1,12,100,false,TASK_NONE,NULL,3412,GIFT_UNIQUE),
-        SIDE("Gá, gá!","Kampó megtörli a szemét. Szolgálatban van.","Gá! (Segíts egy világeseményben.)",10,KILL_EVENT,1,52,60,false,TASK_NONE,NULL,4,GIFT_GEAR),
-    },
+// --- A content/quests táblázatai ----------------------------------------------
+
+#define AT(px, pz) .x = px, .z = pz
+#define VISIT(px, pz) .kind = Q_VISIT, .count = 1, AT(px, pz)
+#define TRAIL(points) .kind = Q_TRAIL, .count = sizeof(points) / sizeof(points[0]), .trail = points
+#define KILL(kind_, n, px, pz) .kind = Q_KILL, .mob = MOB_##kind_, .count = n, AT(px, pz)
+#define DROP(kind_, n, what, px, pz) .kind = Q_DROP, .mob = MOB_##kind_, .count = n, .thing = what, AT(px, pz)
+#define SKIN(kind_, n, play, px, pz) .kind = Q_SKIN, .mob = MOB_##kind_, .count = (n) + 1, .game = TASK_##play, AT(px, pz)
+#define PICK(form, n, what, px, pz) .kind = Q_PICK, .shape = SHAPE_##form, .count = n, .thing = what, AT(px, pz)
+#define PLAY(play, px, pz) .kind = Q_PLAY, .count = 1, .game = TASK_##play, AT(px, pz)
+#define TALK(what) .kind = Q_TALK, .thing = what
+#define RUSH(what, tens) .kind = Q_RUSH, .count = tens, .thing = what
+#define ESCORT(kind_, px, pz) .kind = Q_ESCORT, .mob = MOB_##kind_, .count = 1, AT(px, pz)
+#define DEFEND(kind_, n, px, pz) .kind = Q_DEFEND, .mob = MOB_##kind_, .count = n, AT(px, pz)
+#define SUMMON(kind_, px, pz) .kind = Q_SUMMON, .mob = MOB_##kind_, .count = 1, AT(px, pz)
+#define EVENT() .kind = Q_EVENT, .count = 1
+#define GROUP .group = true
+
+#define SAY(who, text)
+#define KIN(breed, who, text)
+#define STAGE(text)
+#define DONE()
+#define QUEST(id_, level_, giver_, taker_, after_, title_, story_, goal_, prize_, ...) \
+    { .id = id_, .level = level_, .giver = giver_, .taker = taker_, .after = after_, .title = title_, \
+      .story = story_, .goal = goal_, .prize = PRIZE_##prize_, __VA_ARGS__ },
+
+// Kampó tollai a tótól a Libatelepig.
+static const int16_t feathers[][2] = { { 44, 120 }, { 40, 126 }, { 45, 133 }, { 40, 140 }, { 44, 148 } };
+// Ahol a kecske járt a főváros körül.
+static const int16_t goat_tracks[][2] = { { 69, 47 }, { 60, 58 }, { 75, 70 }, { 66, 84 } };
+// A sértett fák sora Szarvasligetben.
+static const int16_t angry_trees[][2] = { { 96, 170 }, { 92, 181 }, { 109, 184 }, { 114, 173 } };
+// A leglassabb verseny bójái Dérfalvától.
+static const int16_t slow_race[][2] = { { 251, 124 }, { 257, 130 }, { 262, 122 }, { 254, 116 } };
+
+static Quest quests[] = {
+#include "quests/all.def"
 };
-#undef VISIT
-#undef KILL
-#undef PLAY
-
-// A főszál: content/story.def
-#define CHAPTER(key,title,place,low,high)
-#define CHOOSE(mild,harsh)
-#define VISIT(...) 0,1,0,__VA_ARGS__
-#define KILL(mob,count,...) MOB_##mob,count,0,__VA_ARGS__
-#define PLAY(game,...) -TASK_##game,1,0,__VA_ARGS__ // A mob helyén a játék, a journal_init teszi a helyére
-#define QUEST(level,giver,taker,title,story,goal,gift,...) \
-    {title,story,goal,__VA_ARGS__,0,gift,false,TASK_NONE,NULL,level,giver,taker,{NULL,NULL},0},
-static Quest story[]={
-#include "story.def"
-};
-#undef CHAPTER
-#undef CHOOSE
+#undef SAY
+#undef KIN
+#undef STAGE
+#undef DONE
 #undef QUEST
-_Static_assert(sizeof(story)/sizeof(story[0])==STAGES,"A story.def feladatainak száma a mentés része");
 
-#define QUEST(...)
-#define CHOOSE(mild,harsh)
-#define CHAPTER(key,title,place,low,high) {title,place,CH_##key,low,high},
-const Chapter chapters[CHAPTERS]={
-#include "story.def"
-};
-#undef CHAPTER
-#undef CHOOSE
-// Minden fejezet utolsó feladatánál dönteni kell.
-#define CHAPTER(key,title,place,low,high)
-#define CHOOSE(mild,harsh) {mild,harsh},
-static const char *const choices[CHAPTERS][2]={
-#include "story.def"
-};
+const int quest_count = sizeof(quests) / sizeof(quests[0]);
+_Static_assert(sizeof(quests) / sizeof(quests[0]) < 512, "A sorszámok kilenc biten férnek el");
 
-int chapter_of(int stage)
+const Quest *quest_at(int index) { return (unsigned)index < (unsigned)quest_count ? &quests[index] : NULL; }
+
+const Quest *quest_def(int id)
 {
-    int k=CHAPTERS-1;
-    while(k && stage<chapters[k].first) k--;
-    return k;
-}
-
-static int chapter_end(int k) { return (k+1<CHAPTERS?chapters[k+1].first:STAGES)-1; }
-
-bool journal_harsh(const Journal *j) { return __builtin_popcount(j->choice)>CHAPTERS/2; }
-
-static Quest *quest_at(int line,int stage)
-{
-    if(line<0 || line>=LINES || stage>=(line==LINE_MAIN?STAGES:16)) return NULL;
-    Quest *q=line==LINE_MAIN?&story[stage]:&side[line-1][stage];
-    return q->title?q:NULL;
-}
-
-const Quest *journal_current(const Journal *j,int line)
-{
-    return line<0 || line>=LINES?NULL:quest_at(line,j->stage[line]);
-}
-
-// Az utat a küldetések, a harcot a szörnyek fizetik: a szint felét-felét adják.
-static void reward(Quest *q,bool main)
-{
-    q->xp=(int)xp_to_next(q->level<LEVEL_MAX?q->level:LEVEL_MAX-1)*(main?48:22)/100;
-    if(!q->garas) q->garas=main?30+q->level*10:20+q->level*8;
-}
-
-void journal_init(void)
-{
+    static uint16_t index[QUEST_MAX];
     static bool ready;
-    if(ready) return;
-    ready=true;
-    for(int k=0;k<CHAPTERS;k++)
-        for(int i=0;i<2;i++) story[chapter_end(k)].options[i]=choices[k][i];
-    for(int line=0;line<LINES;line++)
-        for(int k=0;quest_at(line,k);k++)
+    if (!ready)
+        for (int i = 0; i < quest_count; i++)
+            index[quests[i].id] = i + 1;
+    ready = true;
+    return id > 0 && id < QUEST_MAX && index[id] ? &quests[index[id] - 1] : NULL;
+}
+
+int quest_region(int id) { return (id - 1) / QUEST_BLOCK; }
+
+const char *region_title(int region)
+{
+    static const char *const names[REGIOS] = { "Zöldhon", "Szarvasliget", "Dérfalva" };
+    return (unsigned)region < REGIOS && names[region] ? names[region] : "";
+}
+
+static int apart(int x, int z, int a, int b) { return (x - a) * (x - a) + (z - b) * (z - b); }
+
+// A legközelebbi tábor, ahol ez a faj lakik.
+static void nearest_camp(int kind, int *x, int *z)
+{
+    int best = 1 << 30, from_x = *x, from_z = *z;
+    for (int c = 0; c < baked()->camp_count; c++)
+    {
+        const Camp *camp = &baked_camps()[c];
+        int d = camp->kind == kind ? apart(from_x, from_z, camp->x, camp->z) : best;
+        if (d < best)
         {
-            Quest *q=quest_at(line,k);
-            if(q->mob<0)
-            {
-                q->game=-q->mob;
-                q->mob=0;
-            }
-            LAND_FIX(*q);
-            if(q->mob && q->mob!=KILL_EVENT)
-            {
-                int x=q->x,z=q->z;
-                hunting_ground(&x,&z);
-                q->x=x;
-                q->z=z;
-            }
-            reward(q,line==LINE_MAIN);
-            if(line==LINE_MAIN) continue;
-            // Mellékfeladat csak oda szól, ahová már el lehet jutni.
-            int hall=q->mob && q->mob<KILL_EVENT?hall_index(q->mob):-1;
-            q->need=hall<0?story_need(q->x,q->z):gates[HALL_GATE+2*hall].need;
+            best = d;
+            *x = camp->x;
+            *z = camp->z;
         }
-    for(unsigned k=0;k<sizeof(feathers)/sizeof(feathers[0]);k++)
-    {
-        int x,z;
-        land_from_plan(feathers[k][0],feathers[k][1],&x,&z);
-        feathers[k][0]=x;
-        feathers[k][1]=z;
     }
 }
 
-bool journal_offered(const Journal *j,int line)
+// A táborokat végignézni drága: csak akkor teszi a helyére, amikor először kell.
+static void place(Quest *q)
 {
-    const Quest *q=journal_current(j,line);
-    return q && !journal_taken(j,line) && j->stage[LINE_MAIN]>=q->need;
+    if (q->placed || q->trail)
+        return;
+    int x, z;
+    land_from_plan(q->x, q->z, &x, &z);
+    if (q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_SKIN)
+        nearest_camp(q->mob, &x, &z);
+    q->x = x;
+    q->z = z;
+    q->placed = true;
 }
 
-const char *journal_host(const Journal *j,int line)
+void quest_spot(const Quest *q, int step, int *x, int *z)
 {
-    static const char *const hosts[LINES]={"Bögre Mama","Öreg Csikk","Tiszta Vazul","Magányos Dezső","Madame Puszedli","Kampó"};
-    if(line<0 || line>=LINES) return "";
-    if(line==LINE_HUNT && vazul_gone(j->stage[LINE_MAIN])) return "Etelka"; // A növény vezeti tovább az ügyeket
-    const Quest *q=journal_current(j,line);
-    return !q || !q->giver?hosts[line]:journal_ready(j,line)?q->taker:q->giver;
-}
-
-bool journal_taken(const Journal *j,int line)
-{
-    return journal_current(j,line) && (j->taken>>line&1);
-}
-
-bool journal_ready(const Journal *j,int line)
-{
-    return journal_taken(j,line) && j->count[line]>=journal_current(j,line)->count;
-}
-
-bool journal_take(Journal *j,int line)
-{
-    if(!journal_offered(j,line)) return false;
-    j->taken|=1<<line;
-    j->count[line]=0;
-    return true;
-}
-
-void journal_spot(const Journal *j,int line,int *x,int *z)
-{
-    const Quest *q=journal_current(j,line);
-    if(!q) return;
-    int step=j->count[line]<q->count?j->count[line]:q->count-1;
-    *x=q->trail && journal_taken(j,line)?q->trail[step][0]:q->x;
-    *z=q->trail && journal_taken(j,line)?q->trail[step][1]:q->z;
-}
-
-int journal_game(const Journal *j,int line)
-{
-    const Quest *q=journal_current(j,line);
-    return journal_taken(j,line) && j->count[line]==q->count-1?q->game:TASK_NONE;
-}
-
-bool journal_solve(Journal *j,int line)
-{
-    if(!journal_game(j,line)) return false;
-    ++j->count[line];
-    return true;
-}
-
-void journal_update(Journal *j,int x,int z,int kill,int mates)
-{
-    for(int i=0;i<LINES;i++)
+    if (q->trail)
     {
-        const Quest *q=journal_current(j,i);
-        if(!journal_taken(j,i) || j->count[i]>=q->count || (q->squad && !mates) || journal_game(j,i)) continue;
-        if(kill?(q->mob!=kill && (q->mob!=KILL_ANY || kill==KILL_EVENT)):q->mob!=0) continue;
-        int to_x=0,to_z=0;
-        journal_spot(j,i,&to_x,&to_z);
-        int dx=x-to_x*16,dz=z-to_z*16;
-        if(kill || dx*dx+dz*dz<=REACH*REACH) ++j->count[i];
+        step = step < q->count ? step : q->count - 1;
+        land_from_plan(q->trail[step][0], q->trail[step][1], x, z);
+        return;
     }
+    place(&quests[q - quests]);
+    *x = q->x;
+    *z = q->z;
 }
 
-const Quest *journal_claim(Journal *j,int line,int option)
+static bool open_ground(int x, int z)
 {
-    if(!journal_ready(j,line)) return NULL;
-    const Quest *q=journal_current(j,line);
-    if(q->options[0])
+    GroundId g = world_ground(x, z);
+    int32_t wx = x * FX_ONE + FX_ONE / 2, wz = z * FX_ONE + FX_ONE / 2, px = wx, pz = wz;
+    world_push_out(&px, &pz, FX(0.3)); // Ház falában ne legyen
+    return px == wx && pz == wz && g != GROUND_WATER && g != GROUND_LAVA && world_prop(x, z) == PROP_NONE && !near_gate(x, z);
+}
+
+void quest_item_spot(const Quest *q, int k, int *x, int *z)
+{
+    // Aranymetszés szerint körben: sosem egymáson, és mindig ugyanott.
+    static const int8_t round[16][2] = { { 10, 0 }, { -7, 7 }, { 1, -10 }, { 6, 8 }, { -10, -2 }, { 8, -5 }, { -3, 9 }, { -4, -9 },
+                                         { 9, 4 }, { -9, 3 }, { 4, -9 }, { 3, 10 }, { -8, -6 }, { 10, -2 }, { -5, 8 }, { -1, -10 } };
+    int at_x, at_z, far = 5 + k * 7 % 10;
+    quest_spot(q, 0, &at_x, &at_z);
+    for (int turn = 0; turn < 16; turn++)
     {
-        int bit=1<<chapter_of(j->stage[line]);
-        j->choice=option?j->choice|bit:j->choice&~bit;
+        const int8_t *way = round[(k + turn * 3) & 15];
+        *x = at_x + way[0] * far / 10;
+        *z = at_z + way[1] * far / 10;
+        if (open_ground(*x, *z))
+            return;
     }
-    ++j->stage[line];
-    j->count[line]=0;
-    j->taken&=~(1<<line);
+    *x = at_x;
+    *z = at_z;
+}
+
+// --- A napló -------------------------------------------------------------------
+
+const Quest *journal_at(const Journal *j, int slot)
+{
+    return (unsigned)slot < LOG_ROOM ? quest_def(j->log[slot].id) : NULL;
+}
+
+int journal_slot(const Journal *j, int id)
+{
+    for (int i = 0; i < LOG_ROOM && id; i++)
+        if (j->log[i].id == id)
+            return i;
+    return -1;
+}
+
+int journal_used(const Journal *j)
+{
+    int n = 0;
+    for (int i = 0; i < LOG_ROOM; i++)
+        n += j->log[i].id != 0;
+    return n;
+}
+
+bool journal_done(const Journal *j, int id) { return id > 0 && id < QUEST_MAX && j->done[id >> 5] >> (id & 31) & 1; }
+
+bool journal_offered(const Journal *j, int id, int level)
+{
+    const Quest *q = quest_def(id);
+    return q && level + 4 >= q->level && !journal_done(j, id) && journal_slot(j, id) < 0 && (!q->after || journal_done(j, q->after));
+}
+
+int journal_need(const Quest *q) { return q->kind == Q_TALK || q->kind == Q_RUSH ? 0 : q->count; }
+
+bool journal_ready(const Journal *j, int slot)
+{
+    const Quest *q = journal_at(j, slot);
+    return q && !(j->log[slot].state & LOG_FAILED) && j->log[slot].count >= journal_need(q);
+}
+
+int journal_head(int id, int breed)
+{
+    // A párbeszédben a KIN() sor mondja el, miért.
+    static const uint8_t knack[][2] = {
+        { 39, BREED_HORNED }, { 34, BREED_HORNED }, { 29, BREED_HORNED }, { 2, BREED_SHAGGY }, { 49, BREED_SHAGGY },
+        { 64, BREED_SHAGGY }, { 6, BREED_EARED }, { 3, BREED_EARED }, { 59, BREED_EARED },
+    };
+    for (unsigned i = 0; i < sizeof(knack) / sizeof(knack[0]); i++)
+        if (knack[i][0] == id && knack[i][1] == breed)
+            return quest_def(id)->count / 2;
+    return 0;
+}
+
+int journal_take(Journal *j, int id, int level)
+{
+    if (!journal_offered(j, id, level))
+        return -1;
+    for (int i = 0; i < LOG_ROOM; i++)
+        if (!j->log[i].id)
+        {
+            j->log[i] = (LogEntry){ .id = id };
+            journal_again(j, i);
+            return i;
+        }
+    return -1;
+}
+
+void journal_again(Journal *j, int slot)
+{
+    const Quest *q = journal_at(j, slot);
+    if (q)
+        j->log[slot] = (LogEntry){ .id = q->id, .left = q->kind == Q_RUSH ? q->count * 10 : 0 };
+}
+
+void journal_drop(Journal *j, int slot)
+{
+    if ((unsigned)slot < LOG_ROOM)
+        j->log[slot] = (LogEntry){ 0 };
+}
+
+const Quest *journal_claim(Journal *j, int slot)
+{
+    if (!journal_ready(j, slot))
+        return NULL;
+    const Quest *q = journal_at(j, slot);
+    j->done[q->id >> 5] |= 1u << (q->id & 31);
+    journal_drop(j, slot);
     return q;
+}
+
+const char *journal_host(const Journal *j, int slot)
+{
+    const Quest *q = journal_at(j, slot);
+    return !q ? "" : j->log[slot].state & LOG_FAILED ? q->giver : q->taker;
+}
+
+bool journal_add(Journal *j, int slot, int n)
+{
+    const Quest *q = journal_at(j, slot);
+    if (!q || j->log[slot].count >= journal_need(q))
+        return false;
+    int count = j->log[slot].count + n;
+    j->log[slot].count = count > journal_need(q) ? journal_need(q) : count;
+    return true;
+}
+
+int journal_kill(Journal *j, int kind, uint32_t dice)
+{
+    int changed = 0;
+    kind = mob_base(kind);
+    for (int i = 0; i < LOG_ROOM; i++)
+    {
+        const Quest *q = journal_at(j, i);
+        if (!q || q->mob != kind || journal_ready(j, i))
+            continue;
+        if ((q->kind == Q_DEFEND || q->kind == Q_SUMMON) && !(j->log[i].state & LOG_BUSY))
+            continue;
+        if (q->kind == Q_ESCORT || (q->kind == Q_SKIN && journal_game(j, i)))
+            continue;
+        // Harmadszorra biztosan esik.
+        if (q->kind == Q_DROP && (dice >> i * 2 & 3) == 0 && ++j->log[i].left < 3)
+            continue;
+        j->log[i].left = 0;
+        if (journal_add(j, i, 1))
+            changed |= 1 << i;
+    }
+    return changed;
+}
+
+int journal_visit(Journal *j, int x, int z)
+{
+    int changed = 0;
+    for (int i = 0; i < LOG_ROOM; i++)
+    {
+        const Quest *q = journal_at(j, i);
+        if (!q || (q->kind != Q_VISIT && q->kind != Q_TRAIL) || journal_ready(j, i))
+            continue;
+        int to_x, to_z;
+        quest_spot(q, j->log[i].count, &to_x, &to_z);
+        if (apart(x, z, to_x, to_z) <= REACH * REACH && journal_add(j, i, 1))
+            changed |= 1 << i;
+    }
+    return changed;
+}
+
+int journal_event(Journal *j)
+{
+    int changed = 0;
+    for (int i = 0; i < LOG_ROOM; i++)
+    {
+        const Quest *q = journal_at(j, i);
+        if (q && q->kind == Q_EVENT && journal_add(j, i, 1))
+            changed |= 1 << i;
+    }
+    return changed;
+}
+
+int journal_second(Journal *j)
+{
+    int late = 0;
+    for (int i = 0; i < LOG_ROOM; i++)
+    {
+        const Quest *q = journal_at(j, i);
+        if (!q || q->kind != Q_RUSH || !j->log[i].left || --j->log[i].left)
+            continue;
+        j->log[i].state |= LOG_FAILED;
+        late |= 1 << i;
+    }
+    return late;
+}
+
+int journal_game(const Journal *j, int slot)
+{
+    const Quest *q = journal_at(j, slot);
+    return q && q->game && j->log[slot].count == q->count - 1 ? q->game : TASK_NONE;
+}
+
+bool journal_solve(Journal *j, int slot) { return journal_game(j, slot) && journal_add(j, slot, 1); }
+
+void journal_clean(Journal *j)
+{
+    for (int i = 0; i < LOG_ROOM; i++)
+    {
+        LogEntry *e = &j->log[i];
+        const Quest *q = quest_def(e->id);
+        bool twice = false;
+        for (int k = 0; k < i; k++)
+            twice |= e->id && j->log[k].id == e->id;
+        if (!q || twice || journal_done(j, e->id))
+        {
+            *e = (LogEntry){ 0 };
+            continue;
+        }
+        if (e->count > journal_need(q))
+            e->count = journal_need(q);
+        e->state &= LOG_FAILED; // Ami folyamatban volt, az elölről indul
+        if (q->kind == Q_RUSH && !e->left)
+            e->state |= LOG_FAILED;
+        if (q->kind == Q_DEFEND && e->count < q->count)
+            e->count = 0;
+    }
 }

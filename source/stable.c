@@ -9,7 +9,6 @@
 #include "panel.h"
 #include "pets.h"
 #include "ride.h"
-#include "story.h"
 #include "world.h"
 
 Stable stable_mine;
@@ -43,7 +42,7 @@ const char *stable_adopt(const Hero *hero, int garas, int animal)
 {
     if (stable_owns(animal))
         return "Már a tiéd";
-    if (hero->progress.level < stable_level(animal) && !story_trial())
+    if (hero->progress.level < stable_level(animal))
         return "Ehhez még fejlődnöd kell";
     if (garas < stable_price(animal))
         return "Nincs elég garas";

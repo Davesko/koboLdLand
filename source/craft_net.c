@@ -1,4 +1,5 @@
 #include "craft_net.h"
+#include "breeds.h"
 #include "fx.h"
 
 #include <string.h>
@@ -103,6 +104,9 @@ static void gather(NetParty *p, int i, int index, int hits)
         if (hits == 3 && rng_chance(&p->rng, 1, 5))
             craft_haul(p, i, craft_rare(node->group), 1);
     }
+    // A Szarvas rábeszéli a növényt a dupla adagra.
+    if (!chest && node->group == GROUP_HERB && p->view.rewards[i].breed == BREED_HORNED && rng_chance(&p->rng, 1, BREED_LUCK))
+        n *= 2;
     craft_haul(p, i, kind, n);
 }
 
@@ -348,7 +352,7 @@ bool craft_act(NetParty *p, int i)
         case BUY:
         {
             Item item = shop_item(a->arg, a->arg2);
-            int price = item.base_id ? shop_price(&item) : 0;
+            int price = item.base_id ? shop_cost(a->arg, r->breed, &item) : 0;
             if (price && r->garas >= price && r->progress.level >= item.level && party_give(p, i, &item))
                 r->garas -= price;
             return true;

@@ -9,7 +9,14 @@
 #include "journal.h"
 #include "kobold.h"
 #include "packs.h"
-#include "story.h"
+
+static Outfit nobody;
+const Outfit *net_outfit(int slot) { (void)slot; return &nobody; }
+void net_quests(const uint16_t *list) { (void)list; }
+bool panel_fighting(void) { return false; }
+void panel_track(int slot) { (void)slot; }
+void jobs_ui_board(void) { }
+void effects_rise(int32_t x, int32_t y, int32_t z, rgb c) { (void)x; (void)y; (void)z; (void)c; }
 
 static int failures;
 static HostPacket packet;
@@ -38,9 +45,6 @@ void card(int x, int y, int w, int h, int c) { (void)x; (void)y; (void)w; (void)
 void label(int x, int y, int c, const char *text) { (void)x; (void)y; (void)c; (void)text; }
 int minimap_ground_color(GroundId g) { return UI_GROUND + 2 * (g == GROUND_BRIDGE ? GROUND_PATH : g); }
 int minimap_prop_color(PropId p) { return p == PROP_NONE ? -1 : NIGHT; }
-bool story_open(const Passage *gate) { (void)gate; return true; }
-bool story_may_enter(int x, int z) { (void)x; (void)z; return true; }
-int story_stage(void) { return 0; }
 const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
 void route_update(int x, int z, int a, int b) { (void)x; (void)z; (void)a; (void)b; }
@@ -457,7 +461,6 @@ int main(void)
     world_init();
     nodes_init();
     every_node_gathers();
-    journal_init();
     town_init();
     test_bosses();
     test_filter();

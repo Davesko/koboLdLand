@@ -1,0 +1,34 @@
+// A küldetésnapló élete a saját gépemen: ölések, utak, gyűjtögetés, kísérés,
+// védekezés, időre szállítás, és a közeli társakkal közös haladás. A szabályok:
+// journal.h. A gazda csak a jutalmat adja (prizes.h) és a támadókat (waves.h).
+
+#ifndef QUESTS_H
+#define QUESTS_H
+
+#include "camera.h"
+#include "hero.h"
+
+void quests_reset(void);
+void quests_kill(int kind); // Az én vagy egy közeli társ ölése
+void quests_event(void);
+void quests_update(Hero *hero); // Képkockánként, a gazda csomagja után
+// Az A gomb: felveszi a holmit, elindítja a védekezést vagy az idézést. Igaz, ha az övé volt.
+bool quests_input(const Hero *hero, const Input *input);
+const char *quests_hint(const Hero *hero); // Az A gomb felirata, vagy NULL
+void quests_draw(const Hero *hero, int frame);
+
+int quests_take(int id);             // Az új helye a naplóban, vagy -1
+bool quests_claim(int slot, int pick); // Hamis: most nem lehet
+void quests_solve(int slot);         // Sikerült a kisjátéka
+bool quests_away(const char *name);  // Ezt a lakót épp kísérem: nincs a helyén
+
+// A tetem, amin még dolga van. Hamis: nincs.
+typedef struct { int slot, kind; int32_t x, z; } QuestBody;
+bool quests_body(QuestBody *out);
+// Hova vezet: a lakóhoz nem, azt a town_goal tudja. Hamis, ha nincs helye.
+bool quests_goal(int slot, int *x, int *z);
+
+int quests_shared(void);             // Egy közeli társ küldetése, amit én is elvállalhatok, vagy 0
+const char *quests_share_hint(void); // A szalag szövege, vagy NULL
+
+#endif

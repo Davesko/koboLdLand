@@ -1,5 +1,7 @@
 #include "shops.h"
 
+#include "look.h"
+
 static const struct { const char *name; uint8_t ware, low, high; } shops[] = {
 #define SHOP(id, key, name, ware, low, high) { name, WARE_##ware, low, high },
 #include "shops.def"
@@ -65,4 +67,15 @@ int shop_price(const Item *item)
     const ItemDef *def = content_item(item->base_id);
     int price = 12 + item->level * 7 + (def && def->slot == SLOT_WEAPON ? item->level * 5 : 0);
     return price * (item->rarity == RARITY_COMMON ? 1 : 2);
+}
+
+int shop_kin(int shop)
+{
+    return shop <= SHOP_CATHEDRAL ? BREED_EARED : shop == SHOP_HUT ? BREED_SHAGGY : shop == SHOP_HART ? BREED_HORNED : -1;
+}
+
+int shop_cost(int shop, int breed, const Item *item)
+{
+    int price = shop_price(item);
+    return shop_kin(shop) == breed ? price * 80 / 100 : price;
 }

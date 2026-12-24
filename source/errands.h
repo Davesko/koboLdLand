@@ -22,8 +22,8 @@ extern Errand errand_mine;
 void errand_clean(Errand *e);
 int errand_themes(void);
 // Új lánc a hely körül. Hamis, ha semmit sem talált hozzá.
-bool errand_roll(Rng *rng, int x, int z, int level, int story, Errand *out);
-bool errand_next(Rng *rng, int x, int z, int level, int story, Errand *e); // Hamis: ez volt az utolsó lépés
+bool errand_roll(Rng *rng, int x, int z, int level, Errand *out);
+bool errand_next(Rng *rng, int x, int z, int level, Errand *e); // Hamis: ez volt az utolsó lépés
 const char *errand_who(const Errand *e);
 const char *errand_title(const Errand *e);
 const char *errand_plea(const Errand *e); // Mit akar

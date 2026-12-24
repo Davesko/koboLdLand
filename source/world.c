@@ -5,6 +5,7 @@
 
 #include "fx.h"
 #include "land.h"
+#include "look.h"
 #include "load.h"
 #include "plan.h"
 #include "regions.h"
@@ -227,11 +228,16 @@ void world_init(void)
     moved = true;
 }
 
-void world_start(int32_t *x, int32_t *z)
+void world_start(int32_t *x, int32_t *z) { world_home(BREED_EARED, x, z); }
+
+void world_home(int breed, int32_t *x, int32_t *z)
 {
-    // Alsókorty főtere, szemben a Lángoszloppal.
+    // Szarvasliget kereszteződése, Dérfalva főutcája, Alsókorty főtere a Lángoszloppal szemben.
+    static const uint8_t at[][2] = { [BREED_HORNED] = { 106, 177 }, [BREED_SHAGGY] = { 251, 118 }, [BREED_EARED] = { 68, 48 } };
     int cell_x, cell_z;
-    land_from_plan(68, 48, &cell_x, &cell_z);
+    if ((unsigned)breed >= BREED_COUNT)
+        breed = BREED_EARED;
+    land_from_plan(at[breed][0], at[breed][1], &cell_x, &cell_z);
     *x = cell_x * FX_ONE;
     *z = cell_z * FX_ONE;
 }

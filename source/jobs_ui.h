@@ -11,6 +11,7 @@ void jobs_ui_kill(int kind);           // Legyőztünk egy szörnyet
 void jobs_ui_beat(int family);         // Megvertünk egy bandát
 void jobs_ui_open(void);               // A Munkáim lista
 void jobs_ui_offer(const Hero *hero);  // Megbízás a fogadóban
+void jobs_ui_board(void);              // Megbízás egy hirdetőtáblán
 void jobs_ui_pay(int arg);             // Sorba áll a gazdához, lásd wage_arg
 Rng *jobs_ui_rng(void);
 

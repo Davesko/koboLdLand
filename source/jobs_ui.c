@@ -43,7 +43,7 @@ static void advance(void)
     static char text[112];
     Errand was = errand_mine;
     sfx_play(SFX_BLESS, 0);
-    if (errand_next(&craft_rng, at_x, at_z, level(), party_story(net_party()), &errand_mine))
+    if (errand_next(&craft_rng, at_x, at_z, level(), &errand_mine))
     {
         jobs_ui_pay(wage_arg(WAGE_STEP, 0));
         job_text(&errand_mine.job, text, sizeof(text));
@@ -130,7 +130,7 @@ void jobs_ui_open(void)
         choice_row(ROW_DROP, "Otthagyom a megbízást", "", hint, true);
     }
     else
-        choice_row(0, "Nincs megbízásod", "", "A fogadókban és a reptetőknél mindig akad egy.", false);
+        choice_row(0, "Nincs megbízásod", "", "Minden település hirdetőtábláján akad egy.", false);
     if (ties_mine.job.type)
     {
         job_text(&ties_mine.job, text, sizeof(text));
@@ -171,7 +171,7 @@ static void answer(Hero *hero, int id)
     sfx_play(SFX_READY, 0);
 }
 
-void jobs_ui_offer(const Hero *hero)
+static void offer_at(int x, int z)
 {
     if (errand_mine.theme)
     {
@@ -182,11 +182,10 @@ void jobs_ui_offer(const Hero *hero)
     choice_open("Megbízás", answer);
     // Ugyanitt ugyanaz vár, amíg mást nem kér. Másik fogadóban új.
     static int asked_x, asked_z;
-    int x = hero->x >> 12, z = hero->z >> 12;
     if (!offer.theme || (asked_x - x) * (asked_x - x) + (asked_z - z) * (asked_z - z) > 400)
     {
         offer = (Errand){ 0 };
-        errand_roll(&craft_rng, x, z, level(), party_story(net_party()), &offer);
+        errand_roll(&craft_rng, x, z, level(), &offer);
         asked_x = x;
         asked_z = z;
     }
@@ -205,3 +204,6 @@ void jobs_ui_offer(const Hero *hero)
     choice_row(ROW_TAKE, "Elvállalom", side, errand_plea(&offer), true);
     choice_row(ROW_OTHER, "Valaki más?", "", "Akad itt még, aki sír.", true);
 }
+
+void jobs_ui_offer(const Hero *hero) { offer_at(hero->x >> 12, hero->z >> 12); }
+void jobs_ui_board(void) { offer_at(at_x, at_z); }

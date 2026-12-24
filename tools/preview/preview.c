@@ -7,6 +7,7 @@
 #include "map_pins.h"
 #include "minimap.h"
 #include "arena_creator.h"
+#include "emote.h"
 #include "bag.h"
 #include "gear.h"
 #include "gfx.h"
@@ -41,7 +42,6 @@ void stable_choose(Hero *hero, int id) { (void)hero; (void)id; }
 const char *stable_adopt(const Hero *hero, int garas, int id) { (void)hero; (void)garas; (void)id; return ""; }
 int stable_level(int id) { return id; }
 int stable_price(int id) { return id; }
-bool story_trial(void) { return false; }
 
 static const char *folder;
 static int most, total, drawn;
@@ -139,6 +139,23 @@ static void random_look(void)
     save("veletlen");
 }
 
+// Soronként egy nép: ácsorog kétszer, cigizik kétszer, táncol háromszor.
+static void moods(void)
+{
+    static const uint8_t mood[7] = { EMOTE_IDLE, EMOTE_IDLE, EMOTE_SMOKE, EMOTE_SMOKE, EMOTE_DANCE, EMOTE_DANCE, EMOTE_DANCE };
+    static const uint8_t beat[7] = { 40, 110, 50, 120, 10, 30, 52 };
+    begin(7, 3, FX(1.5));
+    for (int i = 0; i < 21; i++)
+    {
+        KoboldLook look = look_folk(i / 7, 1, i / 7 * 3, i / 7);
+        Item worn[SLOT_COUNT] = { [SLOT_WEAPON] = { .base_id = ITEM_AXE } };
+        int32_t x, y;
+        view(7, 3, i % 7, i / 7, &x, &y);
+        kobold_draw(&look, worn, &(KoboldPose){ .emote = mood[i % 7], .beat = beat[i % 7] }, x, y, 0, 2200, 0);
+    }
+    save("mozdulatok");
+}
+
 static void gear_sheet(const char *name, int family, int yaw)
 {
     static const uint8_t sets[4][4] = {
@@ -188,6 +205,15 @@ static void tap(Hero *hero, int x, int y, int to_x, int to_y)
 static void creator(void)
 {
     creator_open();
+    for (int i = 0; i < 3; i++)
+    {
+        static const char *const names[] = { "keszito_nagyfulu", "keszito_szarvas", "keszito_bozontos" };
+        arena_preview();
+        sub(names[i]);
+        arena_creator_update(&(Input){ .pressed = KEY_RIGHT });
+    }
+    arena_creator_update(&(Input){ .pressed = KEY_DOWN });
+    arena_creator_update(&(Input){ .pressed = KEY_RIGHT });
     arena_preview();
     sub("keszito_kaszt");
     arena_creator_update(&(Input){ .pressed = KEY_A });
@@ -458,6 +484,7 @@ int main(int count, char **args)
     options("alkat", LOOK_BUILD, 1200);
     options("bor", LOOK_SKIN, 1200);
     random_look();
+    moods();
     gear_sheet("lemez", 0, 1800);
     gear_sheet("lanc", 1, 1800);
     gear_sheet("bor_pancel", 2, 1800);

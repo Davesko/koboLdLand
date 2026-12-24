@@ -101,23 +101,21 @@ static void convert(SaveHero *h)
     memset(h->craft.spare, 0, sizeof(h->craft.spare));
 }
 
-// A második változatig a napló hat szálból állt, és 14 feladatos főszálból.
-static void convert_story(SaveHero *h)
+// A harmadik változatig a történet naplója a Carry része volt: a második előtt 40, utána
+// 48 bájt. A szint, a garas és a holmi marad, a küldetések elölről indulnak.
+static void convert_story(SaveHero *h, int old_size)
 {
-    enum { OLD_CARRY = 40, OLD_LINES = 6, OLD_JOURNAL = 2 * OLD_LINES + 1 };
-    // Eddig egyezik a mellékszálak régi és új sorrendje.
-    static const uint8_t same[OLD_LINES] = { 0, 7, 4, 4, 8, 5 };
-    uint8_t *carry = (uint8_t *)&h->carry, *end = (uint8_t *)(h + 1), old[OLD_LINES];
-    int at = offsetof(Carry, journal), grow = sizeof(Carry) - OLD_CARRY;
-    int grade = carry[at + OLD_JOURNAL];
-    memmove(carry + sizeof(Carry), carry + OLD_CARRY, end - carry - OLD_CARRY - grow);
-    memcpy(old, carry + at, sizeof(old));
+    uint8_t *carry = (uint8_t *)&h->carry, *end = (uint8_t *)(h + 1);
+    int old_journal = old_size == 40 ? 13 : 16, at = offsetof(Carry, breed), grade = carry[at + old_journal];
+    memmove(carry + sizeof(Carry), carry + old_size, end - carry - old_size);
+    memset(end - (old_size - sizeof(Carry)), 0, old_size - sizeof(Carry));
     memset(carry + at, 0, sizeof(Carry) - at);
-    for (int i = 0; i < OLD_LINES; i++)
-        h->carry.journal.stage[i] = old[i] < same[i] ? old[i] : same[i];
     h->carry.grade = grade;
-    h->heard = 0; // Más történet, más jelenetek
     h->tracked = 0;
+    h->spare3 = 0;
+    memset(h->spare4, 0, sizeof(h->spare4));
+    if (h->style == LOOK_CHOSEN)
+        h->style = LOOK_OLD; // Fajtát egyszer ingyen választhat
 }
 
 static CopyState read_copy(int file, int copy)
@@ -139,10 +137,10 @@ static CopyState read_copy(int file, int copy)
         return COPY_BAD;
     // A rövidebb, régi mentés vége 0.
     memset(record.bytes + h->size, 0, sizeof(record) - sizeof(Header) - h->size);
-    if (h->version < 3 && file < SAVE_SLOTS)
-        convert_story(&record.hero);
     if (h->version < 2 && file < SAVE_SLOTS)
         convert(&record.hero);
+    if (h->version < 4 && file < SAVE_SLOTS)
+        convert_story(&record.hero, h->version < 3 ? 40 : 48);
     return COPY_OK;
 }
 
@@ -187,7 +185,8 @@ static bool clean_hero(SaveHero *h)
         h->bag_size = 20;
     if (h->bag_size > SAVE_BAG)
         h->bag_size = SAVE_BAG;
-    if (h->tracked >= LINES)
+    journal_clean(&h->journal);
+    if (h->tracked >= LOG_ROOM)
         h->tracked = 0;
     clean_items(h->bag, SAVE_BAG);
     clean_items(h->equipment, SLOT_COUNT);
@@ -209,6 +208,7 @@ static bool clean_hero(SaveHero *h)
         paint_starter(&h->paint);
     }
     look_clean(&h->look);
+    h->carry.breed = look_breed(&h->look);
     h->paint.stock[0] = 0;
     for (int i = 1; i < PAINT_COLORS; i++)
         if (h->paint.stock[i] > PAINT_MAX)
@@ -435,6 +435,7 @@ void save_new(SaveHero *h, const char name[NAME_MAX_LEN], int class_id, int weap
     paint_starter(&h->paint);
     h->bag_size = 20;
     h->carry = carry_new(class_id, 1);
+    h->carry.breed = look_breed(&h->look);
     h->carry.potions = 3;
     h->carry.garas = START_GARAS;
     give(&h->equipment[SLOT_WEAPON], weapon, RARITY_COMMON);

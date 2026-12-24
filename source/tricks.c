@@ -211,7 +211,7 @@ static void finish(NetParty *p)
             if (inside(p, i) && !(t->taken & 1 << i))
             {
                 strike(p, i, 90, false);
-                fighter_add_status(&p->heroes[i], STATUS_POISON, 6, 300);
+                party_ail(p, i, STATUS_POISON, 6, 300);
             }
 }
 
@@ -257,7 +257,7 @@ static void step(NetParty *p, int i)
             {
                 p->tricks.hit |= 1 << i;
                 strike(p, i, 120, false);
-                fighter_add_status(&p->heroes[i], STATUS_SLOW, 40, 120);
+                party_ail(p, i, STATUS_SLOW, 40, 120);
             }
             break;
         case TRICK_CURRENT:
