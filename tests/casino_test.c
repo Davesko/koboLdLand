@@ -213,6 +213,32 @@ static void test_poker(void)
     assert(c->chips[0] == worth && worth >= 2900 && worth <= 3000);
 }
 
+// Aki kör közben ment el, annak a tétje nem a helyére érkezőé.
+static void test_heir(void)
+{
+    start(2, 900000);
+    for (int i = 0; i < 2; i++)
+    {
+        bid(i, BID_SIT, TABLE_BLACKJACK, 0, 0);
+        bid(i, BID_STAKE, 0, 0, 500);
+    }
+    for (int i = 0; i < 2; i++)
+        bid(i, BID_READY, TABLE_BLACKJACK, 0, 0);
+    for (int guard = 0; c->blackjack.phase == BJ_BET; guard++)
+    {
+        assert(guard < 60);
+        tick(1);
+    }
+    party.casino.ghosts = 2;
+    casino_arrive(&party, 1, 70, &in[1].bid);
+    assert(!c->blackjack.seats[1].bet[0] && !party.casino.ghosts && c->blackjack.seats[0].bet[0] == 500);
+    for (int t = 0; t < 60 * 60; t++)
+    {
+        tick(1);
+        assert(c->chips[1] == 70);
+    }
+}
+
 static void test_slots(void)
 {
     start(3, 100000);
@@ -301,6 +327,7 @@ int main(void)
     test_roulette();
     test_blackjack();
     test_poker();
+    test_heir();
     test_slots();
     test_wire();
     puts("Kaszinó: a zseton a helyén");

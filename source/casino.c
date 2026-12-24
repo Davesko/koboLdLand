@@ -201,8 +201,8 @@ void casino_leave(NetParty *p, int i)
     stand_all(p, i);
     // Ami még az asztalon van, a házé: a helyére más jöhet.
     memset(c->roulette.sum[i], 0, sizeof(c->roulette.sum[i]));
-    if (c->blackjack.phase == BJ_BET || c->blackjack.phase == BJ_PAY)
-        c->blackjack.seats[i] = (BlackjackSeat){ 0 };
+    c->blackjack.seats[i] = (BlackjackSeat){ 0 };
+    p->casino.ghosts &= ~(1 << i);
     p->casino.ride_on[i] = 0;
     for (int k = 0; k < PUNTERS; k++)
     {
