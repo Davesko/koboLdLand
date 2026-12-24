@@ -6,6 +6,7 @@
 #include "casino.h"
 #include "flora.h"
 #include "signs.h"
+#include "trims.h"
 #include "wilds.h"
 
 #include <nds.h>
@@ -552,6 +553,8 @@ static void prop_shape(PropId prop, int x, int z, bool snowy)
             else if(!flora_draw(prop,seed,scenery,snowy,now,simple) && !wilds_draw(prop,x,z,seed,now,simple) && !landmark_draw(prop,x,z,seed,now,simple)) draw_town(prop,x,z,seed);
             break;
     }
+    if(!simple)
+        trims_draw(prop,seed,cold_roof(scenery)?RGB15(14,24,31):hot_roof(scenery)?RGB15(31,13,6):seed%2?RGB15(20,30,23):RGB15(31,23,15));
 }
 
 static void draw_prop(PropId prop, int x, int z, int32_t y, bool snowy)

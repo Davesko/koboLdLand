@@ -186,6 +186,59 @@ static void gear_sheet(const char *name, int family, int yaw)
     save(name);
 }
 
+// Minden fejfedőforma: fajtánként egy sor, elölről vagy hátulról. A haj oszloponként más.
+static void helmets(const char *name, int yaw, bool legendary)
+{
+    static const uint8_t items[4] = { ITEM_PLATE_HEAD, ITEM_MAIL_HEAD, ITEM_LEATHER_HEAD, ITEM_CLOTH_HEAD };
+    begin(6, 4, FX(1.5));
+    for (int i = 0; i < 24; i++)
+    {
+        KoboldLook look = { .skin = i % 6, .ears = 1 + i % 9, .hair = 1 + i % (HAIR_COUNT - 1), .hair_color = i % 16, .eye_color = 4 };
+        Item worn[SLOT_COUNT] = { [SLOT_HEAD] = { .base_id = items[i / 6], .level = 9, .rarity = legendary ? 4 : 1 } };
+        int seed = SEED_FIRST;
+        do
+            worn[SLOT_HEAD].affixes[EXTRA_SEED].extra = seed;
+        while (gear_of(&worn[SLOT_HEAD]).shape != i % 6 && ++seed < 255);
+        if (seed < 255)
+            show(&look, worn, 6, 4, i, yaw);
+    }
+    save(name);
+}
+
+// Fegyverek és bal kézbe valók, két ritkaságban.
+static void arms(void)
+{
+    static const uint8_t items[14] = { ITEM_SWORD, ITEM_AXE, ITEM_MACE, ITEM_DAGGER, ITEM_BOW, ITEM_STAFF, ITEM_WAND,
+                                       ITEM_SPEAR, ITEM_HAMMER, ITEM_CROSSBOW, ITEM_TOTEM, ITEM_CHAKRAM, ITEM_ORB, ITEM_SWORD };
+    begin(7, 4, FX(1.5));
+    for (int i = 0; i < 28; i++)
+    {
+        KoboldLook look = { .skin = i % 6, .hair = 1 + i % 19, .hair_color = i % 16 };
+        Item worn[SLOT_COUNT] = { [SLOT_WEAPON] = { .base_id = items[i % 14], .level = 9, .rarity = 1 + i / 7 } };
+        item_set_seed(&worn[SLOT_WEAPON], i * 37);
+        if (i % 14 == 13 || i % 14 < 4)
+        {
+            worn[SLOT_OFFHAND] = (Item){ .base_id = ITEM_SHIELD, .level = 9, .rarity = 1 + i / 7 };
+            item_set_seed(&worn[SLOT_OFFHAND], i * 91);
+        }
+        show(&look, worn, 7, 4, i, 5200);
+    }
+    save("fegyver");
+}
+
+static void heads(void)
+{
+    arms();
+    options("haj", LOOK_HAIR, 2600);
+    options("haj_hatul", LOOK_HAIR, 13000);
+    options("haj_elol", LOOK_HAIR, 0);
+    options("haj_oldalt", LOOK_HAIR, 8192);
+    options("szakall", LOOK_BEARD, 2600);
+    helmets("fejfedo", 2600, false);
+    helmets("fejfedo_elol", 0, true);
+    helmets("fejfedo_hatul", 13000, false);
+}
+
 void sub(const char *name)
 {
     ui_flush();
@@ -472,6 +525,18 @@ int main(int count, char **args)
         scenes();
         return 0;
     }
+    if (getenv("CSAK_FEJ"))
+    {
+        heads();
+        gear_sheet("lemez", 0, 1800);
+        gear_sheet("lanc", 1, 1800);
+        gear_sheet("bor_pancel", 2, 1800);
+        gear_sheet("szovet", 3, 1800);
+        gear_sheet("lemez_hatul", 0, 14000);
+        gear_sheet("szovet_hatul", 3, 14000);
+        printf("A legtöbb lap egy koboldon: %d, átlag %d\n", most, total / drawn);
+        return 0;
+    }
     if (getenv("CSAK_KISJATEK"))
     {
         world_init();
@@ -486,8 +551,7 @@ int main(int count, char **args)
     quest_games();
     quest_props();
     quest_things();
-    options("haj", LOOK_HAIR, 2600);
-    options("haj_hatul", LOOK_HAIR, 13000);
+    heads();
     options("szem", LOOK_EYES, 0);
     options("orr", LOOK_NOSE, 3600);
     options("orrmeret", LOOK_NOSE_SIZE, 3600);
@@ -499,7 +563,6 @@ int main(int count, char **args)
     options("szaj", LOOK_MOUTH, 0);
     options("ful", LOOK_EARS, 1200);
     options("szarv", LOOK_HORNS, 2600);
-    options("szakall", LOOK_BEARD, 2600);
     options("disz", LOOK_MARKS, 0);
     options("minta", LOOK_PATTERN, 1200);
     options("farok", LOOK_TAIL, 12000);

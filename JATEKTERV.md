@@ -21,6 +21,9 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 - **[ELDÖNTVE]** Nyílt világ felfedezhető helyekkel, zónaváltás nélkül.
 - **[ELDÖNTVE]** Mindenki saját koboldot alakít ki, és a viselt felszerelés
   látszik rajta.
+- **[ELDÖNTVE]** A stílus részletes, kockás: a haj, a ruha, a fegyver, a szörny és
+  az épület is több rétegből áll (karima, varrás, csat, tekercs, virágláda), de
+  semmi nem lóghat át máson. Az apróságok csak közelről látszanak (`trims`).
 - **[JAVASLAT]** Saját világ, nevek és grafika. A WoW és a Diablo csak hangulati
   minta, semmit nem veszünk át belőlük.
 

@@ -47,70 +47,141 @@ static void eyes(int side, int y, int z, int size, rgb color)
     gfx_glow(false);
 }
 
+// Ugyanaz, mintás felülettel: bunda, páncél, kő.
+static void hide(int x, int y, int z, int w, int h, int d, int top, int tile, rgb color)
+{
+    if (tinted)
+        color = gfx_mix(color, tint, tinted);
+    gfx_box(&(Box){ x, y, z, w, h, d, top, tile, tile, tile }, color);
+}
+
 static void slime(bool warning, int frame)
 {
     // Lélegzik, ütés előtt összehúzza magát.
     int wave = sinLerp((frame * 500) & 32767) * 2 / FX_ONE;
     int flat = warning ? 4 : wave;
-    rgb color = warning ? RGB15(28, 24, 6) : RGB15(12, 28, 12);
-    plain(0, 0, 0, 13 + flat, 9 - flat, 13 + flat, 28, color);
-    plain(0, 9 - flat, 0, 11 + flat, 6, 11 + flat, 14, gfx_mix(color, WHITE, 6));
-    eyes(5, 6 - flat / 2, 13 + flat, 2, warning ? RED : RGB15(3, 5, 3));
+    rgb color = warning ? RGB15(28, 24, 6) : RGB15(12, 28, 12), light = gfx_mix(color, WHITE, 6), deep = gfx_mix(color, 0, 8);
+    plain(0, 0, 0, 16 + flat, 2, 16 + flat, 28, deep); // Tócsa, amiben ül
+    plain(0, 1, 0, 13 + flat, 8 - flat, 13 + flat, 29, color);
+    plain(0, 9 - flat, 0, 12 + flat, 6, 12 + flat, 20, light);
+    plain(0, 15 - flat, -1, 7 + flat, 2, 7 + flat, 20, gfx_mix(color, WHITE, 12));
+    gfx_glow(true);
+    plain(-6, 13 - flat, 7, 2, 2, 2, 20, WHITE); // Csillogás
+    gfx_glow(false);
+    plain(9, 2, 12 + flat, 2, 4, 2, 12, light); // Lecsorgó cseppek
+    plain(-10, 1, 12 + flat, 2, 6, 2, 12, light);
+    plain(0, 3 - flat / 2, 13 + flat, 4, 2, 1, 32, warning ? RGB15(20, 3, 3) : RGB15(4, 11, 4)); // Száj
+    eyes(6, 7 - flat / 2, 13 + flat, 3, WHITE);
+    for (int i = -1; i <= 1; i += 2)
+        plain(i * 6 + (warning ? -i : 0), 7 - flat / 2, 14 + flat, 1, 3, 1, 32, warning ? RED : RGB15(3, 5, 3));
 }
 
 static void wolf(rgb coat, bool warning, int frame)
 {
-    int step = sinLerp((frame * 1600) & 32767) * 4 / FX_ONE;
+    int step = sinLerp((frame * 1600) & 32767) * 4 / FX_ONE, wag = sinLerp((frame * 900) & 32767) * 3 / FX_ONE;
     rgb fur = warning ? RGB15(28, 20, 8) : coat;
-    rgb dark = gfx_mix(fur, 0, 11);
+    rgb dark = gfx_mix(fur, 0, 11), pale = gfx_mix(fur, WHITE, 11);
     for (int i = -1; i <= 1; i += 2)
     {
-        plain(i * 4, 0, 9 + i * step, 2, 9, 2, 32, dark);
-        plain(i * 4, 0, -9 - i * step, 2, 9, 2, 32, dark);
+        hide(i * 4, 3, 9 + i * step, 2, 8, 2, 38, TILE_STRANDS, dark);
+        hide(i * 5, 3, -9 - i * step, 2, 9, 3, 32, TILE_STRANDS, dark);
+        plain(i * 4, 0, 10 + i * step, 2, 3, 3, 28, pale); // Mancs
+        plain(i * 5, 0, -8 - i * step, 2, 3, 3, 28, pale);
         plain(i * 4, 25, 13, 2, 6, 2, 0, dark); // Fül
+        plain(i * 2, 13, 25, 1, 3, 1, 4, WHITE); // Agyar
     }
-    plain(0, 8, 0, 6, 10, 13, 26, fur);
-    plain(0, 14, 14, 6, 11, 6, 26, fur);
-    plain(0, 14, 22, 3, 5, 4, 26, dark);
-    plain(0, 14, -16, 2, 4, 6, 20, dark);
+    hide(0, 8, -3, 6, 10, 11, 27, TILE_STRANDS, fur);
+    hide(0, 8, 8, 8, 13, 5, 24, TILE_STRANDS, gfx_mix(fur, WHITE, 5)); // Sörény
+    hide(0, 17, -4, 2, 4, 9, 12, TILE_STRANDS, dark); // Gerincszőr
+    hide(0, 14, 14, 6, 11, 6, 26, TILE_STRANDS, fur);
+    plain(0, 14, 22, 3, 5, 4, 26, pale);
+    plain(0, 17, 26, 2, 2, 1, 26, RGB15(4, 3, 4)); // Orr
+    hide(wag / 2, 12, -15, 2, 5, 5, 28, TILE_STRANDS, fur);
+    hide(wag, 15, -20, 3, 7, 3, 8, TILE_STRANDS, pale);
     eyes(3, 20, 20, 1, warning ? RED : YELLOW);
 }
 
 static void crab(rgb color)
 {
-    plain(0, 3, 0, 14, 9, 11, 22, color);
+    rgb dark = gfx_mix(color, 0, 10), light = gfx_mix(color, WHITE, 6);
+    hide(0, 3, 0, 14, 7, 11, 28, TILE_SCALES, color);
+    hide(0, 10, -1, 12, 4, 9, 18, TILE_STUDS, light); // Páncél hátán bütykök
+    plain(0, 2, 3, 11, 3, 9, 30, gfx_mix(color, WHITE, 14));
     for (int i = -1; i <= 1; i += 2)
     {
-        plain(i * 15, 5, 10, 5, 9, 6, 17, color);
-        plain(i * 12, 0, -5, 3, 5, 3, 32, gfx_mix(color, 0, 10));
+        hide(i * 14, 5, 6, 3, 4, 5, 28, TILE_SCALES, dark);
+        hide(i * 16, 4, 13, 5, 9, 5, 22, TILE_SCALES, color); // Olló, két ágra nyílva
+        plain(i * 13, 7, 20, 2, 5, 4, 10, light);
+        plain(i * 19, 7, 20, 2, 5, 4, 10, light);
+        for (int k = 0; k < 3; k++)
+            plain(i * 15, 0, -8 + k * 5, 3, 6, 1, 14, dark);
+        plain(i * 4, 13, 8, 1, 5, 1, 32, dark); // Szemnyél
     }
-    eyes(4, 11, 9, 2, RGB15(4, 3, 4));
+    eyes(4, 17, 8, 2, WHITE);
+    for (int i = -1; i <= 1; i += 2)
+        plain(i * 4, 18, 9, 1, 2, 1, 32, RGB15(4, 3, 4));
 }
 
 static void spore(rgb color)
 {
-    plain(0, 0, 0, 8, 12, 8, 26, color);
-    gfx_box(&(Box){ 0, 12, 0, 15, 11, 15, 9, TILE_CAP, TILE_CAP, TILE_CAP }, WHITE);
+    rgb pale = gfx_mix(color, WHITE, 12);
+    hide(0, 0, 0, 8, 12, 8, 26, TILE_STEM, pale);
+    plain(0, 9, 0, 10, 2, 10, 24, color); // Gallér
+    for (int i = -1; i <= 1; i += 2)
+    {
+        plain(i * 5, -1, 5, 3, 3, 4, 26, pale); // Láb, kar
+        plain(i * 10, 4, 2, 2, 5, 2, 20, pale);
+    }
+    plain(0, 11, 0, 13, 2, 13, 32, gfx_mix(color, 0, 9)); // Lemezek
+    hide(0, 13, 0, 15, 6, 15, 26, TILE_CAP, WHITE);
+    hide(0, 19, 0, 12, 5, 12, 10, TILE_CAP, WHITE);
+    plain(0, 2, 8, 2, 2, 1, 32, RGB15(6, 2, 7));
     eyes(4, 5, 8, 2, WHITE);
 }
 
 static void ember(rgb color)
 {
     gfx_glow(true);
-    plain(0, 0, 0, 10, 13, 10, 24, color);
-    gfx_box(&(Box){ 0, 13, 0, 8, 18, 8, 0, TILE_LAVA, TILE_LAVA, TILE_LAVA }, WHITE);
+    plain(0, 2, 0, 9, 11, 9, 28, color);
+    hide(0, 13, 0, 8, 18, 8, 0, TILE_LAVA, WHITE);
+    for (int i = -1; i <= 1; i += 2) // Oldalra csapó lángnyelvek
+        hide(i * 7, 11, -2 * i, 3, 11, 3, 0, TILE_LAVA, WHITE);
     gfx_glow(false);
-    eyes(4, 6, 10, 2, RGB15(5, 2, 1));
+    hide(0, 0, 0, 11, 4, 11, 26, TILE_ROCK, RGB15(12, 9, 9)); // Megfeketedett kéreg
+    for (int i = -1; i <= 1; i += 2)
+        hide(i * 9, 6, 3, 3, 6, 4, 20, TILE_ROCK, RGB15(14, 10, 9));
+    plain(0, 4, 9, 4, 2, 1, 32, RGB15(31, 29, 12));
+    eyes(4, 7, 9, 2, RGB15(5, 2, 1));
 }
 
 // Kohótitán és Jégőr.
 static void giant(rgb color)
 {
-    plain(0, 0, 0, 16, 38, 16, 24, color);
-    gfx_box(&(Box){ 0, 6, 16, 7, 12, 2, 16, TILE_GEM, TILE_GEM, TILE_GEM }, WHITE);
+    rgb dark = gfx_mix(color, 0, 12), light = gfx_mix(color, WHITE, 7);
     for (int i = -1; i <= 1; i += 2)
-        gfx_box(&(Box){ i * 14, 36, 0, 4, 10, 5, 0, TILE_BLADE, TILE_BLADE, TILE_BLADE }, WHITE);
-    eyes(5, 29, 15, 2, WHITE);
+    {
+        hide(i * 8, 0, 0, 7, 11, 8, 28, TILE_ROCK, dark);
+        hide(i * 9, 0, 2, 8, 4, 10, 28, TILE_PLATE, light);
+        hide(i * 22, 10, 3, 6, 14, 6, 38, TILE_ROCK, color); // Alkar, ököl
+        hide(i * 22, 4, 3, 7, 8, 7, 28, TILE_RIVET, light);
+        hide(i * 19, 24, 0, 8, 10, 9, 18, TILE_PLATE, dark); // Vállvas
+        hide(i * 21, 32, 0, 2, 8, 2, 0, TILE_BLADE, WHITE);
+        hide(i * 11, 42, 0, 3, 4, 3, 28, TILE_STEM, WHITE); // Szarv két darabból
+        hide(i * 14, 44, 0, 3, 11, 3, 0, TILE_STEM, WHITE);
+    }
+    hide(0, 9, 0, 14, 12, 12, 40, TILE_ROCK, color);
+    hide(0, 21, 0, 17, 11, 14, 24, TILE_ROCK, color);
+    hide(0, 10, 0, 15, 3, 13, 32, TILE_LEATHER, RGB15(16, 11, 8));
+    hide(0, 9, 13, 4, 5, 1, 32, TILE_PLATE, WHITE);
+    gfx_glow(true);
+    gfx_box(&(Box){ 0, 19, 13, 6, 10, 2, 16, TILE_GEM, TILE_GEM, TILE_GEM }, light); // A szíve izzik
+    gfx_glow(false);
+    hide(0, 31, 2, 10, 13, 10, 28, TILE_ROCK, light);
+    plain(0, 40, 11, 9, 2, 2, 28, dark); // Szemöldök
+    plain(0, 33, 12, 6, 2, 1, 32, RGB15(5, 3, 4));
+    for (int i = -1; i <= 1; i += 2)
+        plain(i * 4, 34, 12, 1, 4, 1, 4, WHITE);
+    eyes(5, 37, 11, 2, WHITE);
 }
 
 static void goose(rgb color, bool warning, int frame)
@@ -119,9 +190,12 @@ static void goose(rgb color, bool warning, int frame)
     for (int i = -1; i <= 1; i += 2)
     {
         plain(i * 3, 0, i * step, 2, 7, 3, 26, RGB15(31, 16, 3));
-        plain(i * (warning ? 12 : 8), 10, -1, warning ? 6 : 1, 6, 7, 22, color);
+        hide(i * (warning ? 12 : 8), 9, -2, warning ? 6 : 1, 7, 8, 22, TILE_STRANDS, gfx_mix(color, 0, 4));
     }
-    plain(0, 6, -1, 7, 11, 11, 22, color);
+    hide(0, 6, -1, 7, 11, 11, 22, TILE_STRANDS, color);
+    hide(0, 13, -13, 4, 5, 3, 10, TILE_STRANDS, color); // Fartoll
+    plain(0, 26, 9, 3, 2, 3, 32, RGB15(24, 5, 6)); // Behajtó-nyakkendő
+    plain(0, 21, 11, 1, 6, 1, 20, RGB15(24, 5, 6));
     plain(0, 14, 8, 2, 17, 2, 28, color);
     plain(0, 29, 10, 4, 6, 5, 24, color);
     plain(0, 30, 16, 2, 2, 4, 20, RGB15(31, 16, 3));
@@ -139,8 +213,12 @@ static void bones(bool warning, int frame)
     }
     plain(0, 11, 0, 5, 3, 3, 32, bone);
     plain(0, 14, 0, 2, 5, 2, 32, bone);
-    plain(0, 18, 0, 8, 7, 4, 28, bone);
-    plain(0, 27, 1, 6, 10, 6, 28, bone);
+    for (int k = 0; k < 3; k++) // Bordák
+        plain(0, 17 + k * 3, 0, 8 - (k == 0) * 2, 2, 4, 30, bone);
+    plain(0, 17, 0, 1, 10, 2, 32, gfx_mix(bone, 0, 9));
+    plain(0, 29, 1, 6, 8, 6, 28, bone);
+    plain(0, 26, 2, 5, 3, 5, 32, gfx_mix(bone, 0, 6)); // Állkapocs
+    plain(0, 29, 7, 1, 2, 1, 16, RGB15(5, 4, 5));
     plain(11, 16, 6, 4, 6, 1, 32, RGB15(31, 29, 20)); // A tartozása papíron
     eyes(3, 31, 7, 1, warning ? RED : RGB15(6, 26, 14));
 }
@@ -150,11 +228,11 @@ static void shade(bool warning, int frame)
 {
     int sway = sinLerp((frame * 420) & 32767) * 3 / FX_ONE;
     rgb dusk = warning ? RGB15(20, 8, 22) : RGB15(7, 6, 13);
-    plain(sway, 4, 0, 7, 14, 6, 44, dusk);
-    plain(0, 18, 0, 12, 17, 9, 24, dusk);
+    hide(sway, 4, 0, 7, 14, 6, 44, TILE_CLOTH, dusk);
+    hide(0, 18, 0, 12, 17, 9, 24, TILE_CLOTH, dusk);
     plain(0, 33, 2, 8, 12, 8, 22, gfx_mix(dusk, WHITE, 3));
     for (int i = -1; i <= 1; i += 2)
-        plain(i * 15, warning ? 26 : 14, 6 + i * sway, 3, 17, 3, 10, dusk);
+        hide(i * 15, warning ? 26 : 14, 6 + i * sway, 3, 17, 3, 10, TILE_CLOTH, dusk);
     eyes(4, 37, 10, 2, warning ? RED : RGB15(31, 30, 15));
 }
 
@@ -165,13 +243,13 @@ static void magma(bool warning, int frame)
     for (int i = 3; i >= 0; i--)
     {
         int swing = sinLerp((frame * 700 + i * 6000) & 32767) * 6 / FX_ONE;
-        plain(swing, 0, -9 - i * 11, 8 - i, 12 - i * 2, 6, 24, scale);
+        hide(swing, 0, -9 - i * 11, 8 - i, 12 - i * 2, 6, 24, TILE_SCALES, scale);
         gfx_glow(true);
         gfx_box(&(Box){ swing, 10 - i * 2, -9 - i * 11, 4, 4, 5, 10, TILE_LAVA, TILE_LAVA, TILE_LAVA }, WHITE);
         gfx_glow(false);
     }
-    plain(0, 0, 3, 8, 24, 7, 26, scale);
-    plain(0, 21, 9, 9, 9, 11, 25, scale);
+    hide(0, 0, 3, 8, 24, 7, 26, TILE_SCALES, scale);
+    hide(0, 21, 9, 9, 9, 11, 25, TILE_SCALES, scale);
     gfx_glow(true);
     plain(0, 20, 14, 6, 3, 8, 32, RGB15(31, 13, 2));
     gfx_glow(false);
@@ -268,19 +346,19 @@ static void scorpion(bool warning, int frame)
 {
     int step = sinLerp((frame * 1700) & 32767) * 3 / FX_ONE;
     rgb shell = warning ? RGB15(31, 18, 6) : RGB15(27, 17, 8), dark = gfx_mix(shell, 0, 9);
-    plain(0, 4, 0, 10, 8, 14, 24, shell);
+    hide(0, 4, 0, 10, 8, 14, 24, TILE_SCALES, shell);
     for (int i = -1; i <= 1; i += 2)
     {
         for (int k = 0; k < 3; k++)
-            plain(i * 14, 0, (k - 1) * 8 + (k & 1 ? step : -step), 6, 5, 1, 20, dark);
-        plain(i * 11, 5, 18, 3, 4, 8, 28, dark);
-        plain(i * 12, 4, 27, 5, 7, 5, 14, shell); // Olló
+            hide(i * 14, 0, (k - 1) * 8 + (k & 1 ? step : -step), 6, 5, 1, 20, TILE_SCALES, dark);
+        hide(i * 11, 5, 18, 3, 4, 8, 28, TILE_SCALES, dark);
+        hide(i * 12, 4, 27, 5, 7, 5, 14, TILE_SCALES, shell); // Olló
     }
     // A farok ívben a feje fölé hajlik, ütés előtt hátrahúzza.
     int back = warning ? 4 : 0;
-    plain(0, 8, -16, 4, 9, 4, 28, shell);
-    plain(0, 16, -20, 4, 9, 4, 28, shell);
-    plain(0, 24, -17 - back, 3, 6, 6, 28, shell);
+    hide(0, 8, -16, 4, 9, 4, 28, TILE_SCALES, shell);
+    hide(0, 16, -20, 4, 9, 4, 28, TILE_SCALES, shell);
+    hide(0, 24, -17 - back, 3, 6, 6, 28, TILE_SCALES, shell);
     gfx_glow(true);
     plain(0, 24, -8 - back, 2, 4, 4, 6, warning ? RED : RGB15(20, 31, 6));
     gfx_glow(false);
@@ -305,11 +383,11 @@ static void bat(bool warning, int frame)
     int flap = sinLerp((frame * 1900) & 32767) * 3200 / FX_ONE, hover = sinLerp((frame * 500) & 32767) * 3 / FX_ONE;
     rgb fur = warning ? RGB15(29, 15, 9) : RGB15(15, 10, 17);
     glTranslatef32(0, (22 + hover) * UNIT, 0);
-    plain(0, 0, 0, 7, 11, 7, 24, fur);
-    plain(0, 9, 6, 6, 8, 6, 26, fur);
+    hide(0, 0, 0, 7, 11, 7, 24, TILE_STRANDS, fur);
+    hide(0, 9, 6, 6, 8, 6, 26, TILE_STRANDS, fur);
     for (int i = -1; i <= 1; i += 2)
     {
-        plain(i * 4, 16, 5, 2, 8, 2, 0, fur);
+        hide(i * 4, 16, 5, 2, 8, 2, 0, TILE_STRANDS, fur);
         glPushMatrix();
         glTranslatef32(i * 6 * UNIT, 8 * UNIT, 0);
         glRotateZi(i * flap);
@@ -324,15 +402,15 @@ static void angler(bool warning, int frame)
     int sway = sinLerp((frame * 700) & 32767) * 5 / FX_ONE, hover = sinLerp((frame * 300) & 32767) * 4 / FX_ONE;
     rgb skin = warning ? RGB15(30, 16, 10) : RGB15(9, 14, 20), dark = gfx_mix(skin, 0, 10);
     glTranslatef32(0, (14 + hover) * UNIT, 0);
-    plain(0, 0, 0, 11, 18, 14, 24, skin);
-    plain(0, -2, 10, 10, 6, 10, 28, dark);
-    plain(sway, 5, -19, 2, 9, 7, 40, dark);
+    hide(0, 0, 0, 11, 18, 14, 24, TILE_SCALES, skin);
+    hide(0, -2, 10, 10, 6, 10, 28, TILE_SCALES, dark);
+    hide(sway, 5, -19, 2, 9, 7, 40, TILE_SCALES, dark);
     for (int i = -3; i <= 3; i += 2)
         plain(i * 3, 4, 19, 1, 5, 1, 8, WHITE);
     for (int i = -1; i <= 1; i += 2)
-        plain(i * 13, 6, -2, 4, 2, 6, 14, dark);
-    plain(0, 17, 6, 1, 12, 1, 32, dark);
-    plain(0, 28, 12, 1, 1, 7, 32, dark);
+        hide(i * 13, 6, -2, 4, 2, 6, 14, TILE_SCALES, dark);
+    hide(0, 17, 6, 1, 12, 1, 32, TILE_SCALES, dark);
+    hide(0, 28, 12, 1, 1, 7, 32, TILE_SCALES, dark);
     gfx_glow(true);
     plain(0, 21, 19, 4, 7, 4, 10, warning ? RED : RGB15(20, 31, 24));
     gfx_glow(false);
@@ -347,10 +425,10 @@ static void treasure_mole(int frame)
     for (int i = -1; i <= 1; i += 2)
     {
         plain(i * 9, 0, 8 + i * step, 4, 4, 5, 24, pink);
-        plain(i * 8, 0, -8 - i * step, 4, 4, 4, 24, fur);
+        hide(i * 8, 0, -8 - i * step, 4, 4, 4, 24, TILE_STRANDS, fur);
     }
-    plain(0, 3, 0, 11, 13, 14, 20, fur);
-    plain(0, 6, 15, 6, 7, 5, 16, fur);
+    hide(0, 3, 0, 11, 13, 14, 20, TILE_STRANDS, fur);
+    hide(0, 6, 15, 6, 7, 5, 16, TILE_STRANDS, fur);
     plain(0, 8, 20, 2, 3, 2, 20, pink);
     eyes(4, 13, 17, 1, WHITE);
     gfx_box(&(Box){ 0, 14, -5, 9, 13, 8, 12, TILE_CLOTH, TILE_CLOTH, TILE_CLOTH }, RGB15(26, 19, 10));
@@ -375,7 +453,7 @@ static int bar_height(int kind)
         case MOB_WOLF: case MOB_LYNX: return 37;
         case MOB_SPORE: return 32;
         case MOB_EMBER: return 38;
-        case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: return 54;
+        case MOB_LAVA_GIANT: case MOB_WARDEN_ICE: return 60;
         case MOB_GOOSE: return 40;
         case MOB_BONES: return 42;
         case MOB_MINE_BRUTE: return 76;
@@ -421,9 +499,14 @@ static void resident_draw(int kind, bool warning, int frame)
             plain(0,12,10,2,10,2,0,YELLOW);
             break;
         case MOB_SANDMAGE:
-            plain(0,0,0,10,24,9,16,RGB15(22,10,4));
+            hide(0,0,0,11,24,10,16,TILE_CLOTH,RGB15(26,13,6));
+            plain(0,0,0,12,2,11,30,YELLOW);
+            hide(0,10,0,8,3,8,32,TILE_STRIPES,RGB15(31,22,8));
+            for(int s=-1;s<=1;s+=2) hide(9*s,14,3,3,8,4,20,TILE_CLOTH,RGB15(29,16,8));
             plain(0,22,0,8,12,7,30,warning?alert:RGB15(6,5,7));
-            plain(0,32,0,12,11,11,3,RGB15(31,22,8));
+            hide(0,21,1,9,5,8,28,TILE_CLOTH,RGB15(31,22,8)); // Kendő
+            hide(0,32,0,12,4,11,30,TILE_STRIPES,RGB15(31,22,8));
+            hide(0,36,0,9,8,8,4,TILE_CLOTH,RGB15(31,24,12));
             plain(12,0,3,1,30,1,32,RGB15(12,5,2));
             plain(12,29,3,3,7,3,4,RGB15(10,31,24));
             eyes(4,26,7,1,YELLOW);
@@ -433,10 +516,11 @@ static void resident_draw(int kind, bool warning, int frame)
             bool moth=kind==MOB_LANTERN;
             int flap=sinLerp(frame*700&32767)*5/FX_ONE;
             rgb wing=warning?alert:moth?RGB15(8,29,17):RGB15(9,12,30);
-            plain(0,10,0,5,13,7,25,wing);
+            hide(0,10,0,5,13,7,25,TILE_STRANDS,wing);
+            hide(0,11,-10,3,4,5,10,TILE_STRANDS,gfx_mix(wing,WHITE,8));
             for(int s=-1;s<=1;s+=2)
             {
-                plain(10*s,15+flap/2,0,6,6,moth?9:5,20,wing);
+                hide(10*s,15+flap/2,0,6,6,moth?9:5,20,TILE_STRANDS,wing);
                 plain(18*s,16+flap,0,4,moth?8:3,5,12,moth?YELLOW:WHITE);
             }
             gfx_glow(true);
@@ -494,10 +578,10 @@ static void brute(const BossView *b, int frame)
                         TILE_LEATHER }, WHITE);
     gfx_box(&(Box){ 0, 13, 0, 18, 24, 13, 27, TILE_CLOTH, TILE_CLOTH, TILE_CLOTH }, cloth);
     gfx_box(&(Box){ 0, 15, 1, 19, 4, 14, 32, TILE_LEATHER, TILE_LEATHER, TILE_LEATHER }, WHITE);
-    plain(0, 36, 3, 13, 16, 12, 28, skin);                 // Fej
+    hide(0, 36, 3, 13, 16, 12, 28, TILE_SKIN, skin);                 // Fej
     plain(0, 38, 17, 7, 6, 4, 26, gfx_mix(skin, 0, 5));    // Orr
     for (int i = -1; i <= 1; i += 2)
-        plain(i * 17, 43, 2, 5, 5, 2, 12, skin);           // Fül
+        hide(i * 17, 43, 2, 5, 5, 2, 12, TILE_SKIN, skin);           // Fül
     gfx_box(&(Box){ 0, 50, 3, 15, 8, 14, 20, TILE_PLATE, TILE_PLATE, TILE_PLATE },
             RGB15(31, 25, 9));                             // Sisak
     gfx_glow(true);
@@ -507,7 +591,7 @@ static void brute(const BossView *b, int frame)
         eyes(6, 44, 15, 2, windup ? WHITE : RGB15(31, 9, 3));
 
     // A bal karja lóg, a jobban a csákány. A nyíl felé lendül fel, aztán lecsap.
-    plain(-22, 14 , step, 5, 21, 6, 32, skin);
+    hide(-22, 14 , step, 5, 21, 6, 32, TILE_SKIN, skin);
     glPushMatrix();
     glTranslatef32(22 * UNIT, 34 * UNIT, 0);
     int angle = -3500;
@@ -516,7 +600,7 @@ static void brute(const BossView *b, int frame)
     else if (b->state == BOSS_RECOVER)
         angle = -2400;
     glRotateXi(angle);
-    plain(0, -20, 0, 5, 22, 5, 32, skin);
+    hide(0, -20, 0, 5, 22, 5, 32, TILE_SKIN, skin);
     gfx_box(&(Box){ 0, -48, 0, 2, 44, 2, 32, TILE_LOG, TILE_LOG, TILE_LOG }, WHITE);
     gfx_box(&(Box){ 0, -50, 0, 5, 7, 18, 24, TILE_BLADE, TILE_BLADE, TILE_BLADE },
             windup ? signal_color(b->attack) : WHITE);
