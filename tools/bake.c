@@ -194,6 +194,43 @@ static void add_camp(Camp c)
         }
 }
 
+// A piramis és a palota lába körben áll, belül üres: aki oda születik, azt nem látni
+// és nem elérni, ő viszont kilő. A falka szélének is ki kell férnie.
+static bool inside_landmark(int x, int z)
+{
+    enum { FAR = 14, MARGIN = 4 };
+    for (int cz = z - FAR; cz <= z + FAR; cz++)
+        for (int cx = x - FAR; cx <= x + FAR; cx++)
+        {
+            PropId prop = world_prop(cx, cz);
+            if (world_prop_half(prop) < 2)
+                continue;
+            int reach = world_prop_reach(prop, cz) + MARGIN;
+            if (abs(cx - x) <= reach && abs(cz - z) <= reach)
+                return true;
+        }
+    return false;
+}
+
+// Ahol egy jóval gyengébb vidék kezdődik a közelben, ott csendes sáv marad: a kezdőre
+// ne a szomszéd dzsungel vesse rá magát.
+static bool over_weak_land(int x, int z)
+{
+    int level = region_level(habitat(x, z), x, z);
+    for (int far = 8; far <= 16; far += 8)
+        for (int k = 0; k < 8; k++)
+        {
+            static const int8_t ways[8][2] = { { 0, 4 }, { 3, 3 }, { 4, 0 }, { 3, -3 }, { 0, -4 }, { -3, -3 }, { -4, 0 }, { -3, 3 } };
+            int nx = x + ways[k][0] * far / 4, nz = z + ways[k][1] * far / 4;
+            if (nx < 0 || nz < 0 || nx >= REGION_WIDTH || nz >= OUTDOOR_DEPTH)
+                continue;
+            int area = habitat(nx, nz);
+            if (dry(nx, nz) && !sanctuary(area) && region_pack(area, 0) && region_level(area, nx, nz) + 10 <= level)
+                return true;
+        }
+    return false;
+}
+
 static bool good_camp(int x, int z)
 {
     int32_t start_x, start_z;
@@ -210,7 +247,8 @@ static bool good_camp(int x, int z)
         if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL
             || world_prop(x, z + i) == PROP_CAVE_WALL)
             return false;
-    return indoor(z) || (steepness(x, z) < FX(0.5) && stands_free(x, z, FX(0.5)));
+    return indoor(z) || (steepness(x, z) < FX(0.5) && stands_free(x, z, FX(0.5)) && !inside_landmark(x, z)
+                         && !over_weak_land(x, z));
 }
 
 static const Pack *lives_there(int area, int kind)

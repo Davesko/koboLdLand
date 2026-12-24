@@ -120,12 +120,18 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
 - A befogott célpont befogva marad, amíg a játékos nem vált. Ha meghal vagy
   messze kerül, a befogás megszűnik, magától sosem ugrik másikra.
 
+- **Fellélegzés [KIPRÓBÁLÁS ALATT]** (`source/breath.c`): négy nyugodt másodperc után
+  magától visszajön az élet, másodpercenként 4%. Szintlépéskor minden seb begyógyul.
+  A fogadó tüze azonnal gyógyít, a harcban továbbra is az ital és a képesség segít.
+
 **Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
 helyeken élnek és ott járőröznek. Ha elfutsz, hazamennek és meggyógyulnak. A
 legyőzöttek 2,5 perc múlva térnek vissza, de csak ha mindenki legalább 34 mezőre van.
 Egyszerre 12 lehet ébren. A többi, még alvó falkát a gépek maguk rajzolják ki a
 helyére (`source/herds.c`), ezért már a ködből látszanak. A helyüket a
-`make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. A mobtanyákon
+`make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. Nagy építmény
+mellé nem kerül tábor, és ahol egy vidék legalább tíz szinttel erősebb a szomszédjánál, ott
+üres sáv marad. Aki fának vagy sziklának feszül üldözés közben, megkerüli. A mobtanyákon
 vezér él, mellette láda.
 
 **[ELDÖNTVE]** Vidékenként nyolc-kilenc faj él, a fele valódi állat, a fele képtelenség.
@@ -677,7 +683,7 @@ látvány) és [vilag/DEMO.md](vilag/DEMO.md) (a 3. mérföldkő története).
 - **[ELDÖNTVE]** Konzolonként hat karakter, a választó egy tábortűz: a koboldok
   körülötte ülnek, a kiválasztott feláll. Törölni a név visszaírásával lehet.
 - **[ELDÖNTVE]** Új karakter 1. szintről, alap cuccal és egy képességgel indul.
-  Képességpont szintenként egy jár. A 8. szint alattiak
+  Képességpont szintenként egy jár. A 12. szint alattiak
   gyengébb ellenfelekkel harcolnak, a Bányarém a csapat legerősebbjéhez igazodik.
 - **[ELDÖNTVE]** Automatikus mentés 5 percenként, kis ikonnal, mert a kártyára írás
   megakasztja a játékot. Harcban legfeljebb 10 percig vár. A Menü fülön Mentés gomb

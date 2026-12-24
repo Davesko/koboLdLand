@@ -241,6 +241,7 @@ vadonban laknak, a nyúl, a szarvas és a többi békés állat pedig elfut elő
   ingyenes és teljesen meggyógyít, van ital és bolt is.
 - **Repülőjárat**: a települések reptetőmesterénél (kék madár mellett) az A gomb nyitja a
   listát. Csak oda visz, ahol már jártál, és garasba kerül.
+- **Harcon kívül** pár nyugodt másodperc után magától gyógyulsz, szintlépéskor azonnal.
 - **Ha egyedül esel el**, a legközelebbi településen vagy fogadóban térsz magadhoz.
 
 Alsókortyban, a főtér közelében indulsz. A központi
