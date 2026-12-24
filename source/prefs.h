@@ -36,7 +36,8 @@ typedef struct
 {
     uint8_t pick[PREF_ROOM]; // Hányadik választás él
     uint8_t place[PREF_PLACES];   // PUT_
-    uint8_t spare[10];
+    uint8_t tips;                 // Melyik tanácsot látta már, lásd tips.h
+    uint8_t spare[9];
 } Prefs;
 
 extern Prefs prefs_mine;

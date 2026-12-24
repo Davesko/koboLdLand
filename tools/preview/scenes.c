@@ -24,6 +24,7 @@
 #include "poker.h"
 #include "roulette.h"
 #include "camera.h"
+#include "effects.h"
 #include "chest.h"
 #include "choice.h"
 #include "craft_work.h"
@@ -56,6 +57,8 @@
 #include "panel.h"
 #include "save.h"
 #include "story.h"
+#include "tips.h"
+#include "ui.h"
 #include "menu_style.h"
 #include "regions.h"
 #include "ride.h"
@@ -674,6 +677,16 @@ static void panels(void)
     panel_changed();
     panel_draw(heroes, 1, 0, 0);
     sub("panel_jatek");
+    for (int i = 0; i < TIP_COUNT; i++) // Egyik tanács se lógjon ki a szalagból
+    {
+        assert(ui_text_width(tips_text(i)) <= 136);
+        panel_notice(tips_text(i));
+        panel_changed();
+        panel_draw(heroes, 1, 0, 0);
+    }
+    sub("tanacs");
+    for (int i = 0; i < 120; i++)
+        panel_draw(heroes, 1, 0, 0);
     touch(110, 170);
     panel_draw(heroes, 1, 0, 0);
     sub("naplo");
@@ -1001,6 +1014,21 @@ static void families(void)
     town_close();
 }
 
+// A Főtér a történet végén: ég a Lángoszlop.
+static void pillar(void)
+{
+    int stage = packet.rewards[0].journal.stage[LINE_MAIN];
+    packet.players[0].id = 1;
+    packet.rewards[0].journal.stage[LINE_MAIN] = STAGES;
+    at(70, 43); // Az oszlop mellett
+    for (int f = 0; f < 200; f++)
+        effects_update(hero.x, hero.z, f);
+    look_at(hero.x, hero.z, FX(7), FX(13));
+    effects_draw();
+    save("langoszlop");
+    packet.rewards[0].journal.stage[LINE_MAIN] = stage;
+}
+
 void scenes(void)
 {
     world_init();
@@ -1043,6 +1071,7 @@ void scenes(void)
         return;
     if (getenv("CSAK_REPULES"))
         return;
+    pillar();
     plates();
     callings();
     dens();

@@ -274,6 +274,15 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/net_party_test tests/net_party_test.c source/wire.c $(PARTY_C)
 	$(V)./build/net_party_test
+	$(V)$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -g -Itests/stub -Isource -Icontent \
+		-o build/solo_test tests/solo_test.c source/prefs.c source/save.c source/names.c source/wire.c $(PARTY_C)
+	$(V)./build/solo_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Isource -Icontent \
+		-o build/tips_test tests/tips_test.c source/tips.c
+	$(V)./build/tips_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/stub -Isource -Icontent \
+		-o build/finale_test tests/finale_test.c source/finale.c
+	$(V)./build/finale_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/journey_test tests/journey_test.c source/wire.c $(PARTY_C)
@@ -294,7 +303,7 @@ test:
 	$(V)./build/craft_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/quest_game_test tests/quest_game_test.c source/fx.c source/rng.c
+		-o build/quest_game_test tests/quest_game_test.c source/fx.c source/rng.c -lm
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \

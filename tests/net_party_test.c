@@ -939,6 +939,39 @@ static ArenaMob *duel(int kind, int level, int dx)
     return m;
 }
 
+// Akit folyó választ el a játékostól, az feladja és hazamegy: ne legyen céltábla, és a
+// harc is érjen véget. Akit csak egy fa, az megkerüli.
+static void test_shore(void)
+{
+    int tried = 0;
+    for (int z = 100; z < 2200 && tried < 12; z += 5)
+        for (int x = 100; x < 3900 && tried < 12; x++)
+        {
+            // A két part közt mindenhol víz, az ellenfél partja egyenes.
+            bool river = world_ground(x, z) != GROUND_WATER && world_ground(x + 1, z) == GROUND_WATER
+                         && world_ground(x + 7, z) != GROUND_WATER;
+            for (int k = -4; k <= 4 && river; k++)
+                for (int d = -2; d <= 4 && river; d++)
+                    river = (world_ground(x + d, z + k) == GROUND_WATER) == (d >= 1);
+            if (!river || !region_pack(habitat(x, z), 0))
+                continue;
+            tried++;
+            ArenaMob *m = duel(MOB_BONES, 10, 40);
+            int slot = m - v->mobs;
+            in[0].x = (x + 7) * 16;
+            in[0].y = z * 16;
+            party_add_mob(&party, slot, MOB_BONES, 10, (x - 1) * 16, z * 16);
+            party.camps.camp[slot] = CAMP_LENT;
+            party.minds[slot].leashed = true;
+            camps_alert(&party, slot, 0);
+            int f = 0;
+            for (; f < 900 && party.minds[slot].state == MOB_HUNT; f++)
+                tick(1);
+            assert(f > 1 && f < 900);
+        }
+    assert(tried);
+}
+
 static void until_warning(ArenaMob *m)
 {
     for (int f = 0; f < 900 && !m->warning; f++) tick(1);
@@ -1347,6 +1380,7 @@ int main(void)
     test_trial();
     test_loot();
     test_combat();
+    test_shore();
     test_feats();
     test_search();
     test_study();

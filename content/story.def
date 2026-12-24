@@ -17,7 +17,7 @@ QUEST(1, "Bögre Mama", "Bögre Mama", "A hányás vámot szed",
 QUEST(2, "Bögre Mama", "Bögre Mama", "Az első szilánk",
       "Egy darab a tegnapból. Kilenc részben.", "Rakd össze az emléket a kocsmában!", GIFT_NONE, PLAY(PUZZLE, IN_ROOM(TAVERN, 12, 8)))
 QUEST(3, "Bögre Mama", "Bögre Mama", "Gá",
-      "A libák a számlát jöttek behajtani.", "Zavarj el 5 Behajtó libát.", GIFT_NONE, KILL(GOOSE, 5, 44, 132))
+      "A libák a számlát jöttek behajtani.", "Zavarj el 5 Behajtó libát.", GIFT_NONE, KILL(GOOSE, 5, 47, 152))
 QUEST(5, "Bögre Mama", "Bögre Mama", "Kilenc nap",
       "A második szilánkot egy bányász nyelte le.", "Győzd le a Bányarémet.", GIFT_UNIQUE, KILL(MINE_BRUTE, 1, 68, 10))
 QUEST(6, "Bögre Mama", "Iktató Olga", "Két példányban",

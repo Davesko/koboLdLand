@@ -459,7 +459,7 @@ void camps_alert(NetParty *p, int mob, int player)
             continue;
         room -= m != mob;
         mind->state = MOB_HUNT;
-        mind->blocked = 0;
+        mind->blocked = mind->tries = mind->detour = mind->paces = 0;
         p->target[m] = player;
         if (p->swing[m] < 25)
             p->swing[m] = 25 + 14 * helpers; // Ne egyszerre üssenek
@@ -617,6 +617,35 @@ static void land(NetParty *p, int j)
     }
 }
 
+// Az üldöző lépése. Ha egy helyben topog, egyre hosszabb ívben oldalra kerül,
+// felváltva a két irányba.
+static bool chase(NetParty *p, int j, int x, int y)
+{
+    ArenaMob *m = &p->view.mobs[j];
+    MobBrain *mind = &p->minds[j];
+    if (++mind->paces >= 16)
+    {
+        mind->paces = 0;
+        // Víznél nem kerül: ott a blocked számol, és végül hazamegy.
+        if (!mind->blocked && distance2(m->x, m->y, mind->past_x, mind->past_y) < 6 * 6)
+        {
+            mind->tries++;
+            mind->detour = mind->tries < 6 ? 20 * mind->tries : 120;
+        }
+        mind->past_x = m->x;
+        mind->past_y = m->y;
+    }
+    if (mind->detour)
+    {
+        mind->detour--;
+        int side = (mind->tries + j) & 1 ? 1 : -1, dx = x - m->x, dy = y - m->y;
+        if (step(p, j, m->x - dy * side, m->y + dx * side))
+            return true;
+        mind->detour = 0; // Arra víz van
+    }
+    return step(p, j, x, y);
+}
+
 static void hunt(NetParty *p, int j)
 {
     HostPacket *v = &p->view;
@@ -675,7 +704,7 @@ static void hunt(NetParty *p, int j)
     int range = mob_reach(m->kind) - 7;
     if (best <= range * range)
     {
-        mind->blocked = 0;
+        mind->blocked = mind->tries = mind->detour = 0; // Odaért
         if (!p->swing[j] && boss_kind(m->kind))
         {
             if (!trick_quiet(&v->live.trick))
@@ -692,7 +721,7 @@ static void hunt(NetParty *p, int j)
     if (fighter_speed_pct(enemy) < 100)
         pace *= 2;
     if ((v->sequence + j) % pace == 0)
-        mind->blocked = step(p, j, v->players[target].x, v->players[target].y)
+        mind->blocked = chase(p, j, v->players[target].x, v->players[target].y)
                             ? 0 : mind->blocked + 1;
 }
 

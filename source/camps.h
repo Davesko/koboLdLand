@@ -50,6 +50,9 @@ typedef struct
     int16_t face;          // Erre nézett, amikor ütni kezdett
     uint16_t rest;
     uint8_t purse, robbed; // Ellopott garas, és hogy kitől
+    // Kerülőút, ha egy fának vagy sziklának feszül.
+    uint8_t paces, detour, tries;
+    uint16_t past_x, past_y;
 } MobBrain;
 
 typedef struct

@@ -29,6 +29,7 @@ static char screen[4096]; // Minden kirajzolt szöveg
 
 bool story_open(const Passage *gate) { (void)gate; return true; }
 const HostPacket *net_party(void) { return &packet; }
+int party_story(const HostPacket *v) { return v->rewards[0].journal.stage[LINE_MAIN]; }
 int net_local_slot(void) { return 0; }
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 bool net_craft_busy(void) { return false; }

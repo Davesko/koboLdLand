@@ -18,7 +18,7 @@
 #define TOUGH_PCT      400 // A content életéhez képest
 #define MOB_ATTACK_PCT 180
 #endif
-#define EASY_LEVEL     8   // Ezalatt szintenként enyhébbek
+#define EASY_LEVEL     12  // Ezalatt szintenként enyhébbek
 #define PERFECT_POWER  330
 
 bool party_newer(uint16_t next, uint16_t old)
@@ -110,8 +110,8 @@ void party_place_mob(NetParty *p, int slot, int kind, int level, int x, int y)
     int fierce = boss_kind(kind) ? 130 : MOB_ATTACK_PCT;
     if (level < EASY_LEVEL) // A kezdő még csak egy képességet ismer
     {
-        tough -= tough * (EASY_LEVEL - level) * 5/100;
-        fierce -= fierce * (EASY_LEVEL - level) * 6/100;
+        tough -= tough * (EASY_LEVEL - level) * 3/100;
+        fierce -= fierce * (EASY_LEVEL - level) * 4/100;
     }
     stats.value[STAT_HP] = stats.value[STAT_HP] * tough / 100;
     stats.value[STAT_ATTACK] = stats.value[STAT_ATTACK] * fierce / 100;
@@ -466,7 +466,12 @@ void party_gain(NetParty *p,int i,int xp,int garas)
     NetReward *r=&p->view.rewards[i];
     if(quest_behind(p,i)) xp+=xp/4; // Aki lemaradt, az gyorsabban ér a társai nyomába
     r->garas=fx_clamp(r->garas+garas,0,GARAS_MAX);
-    if(progress_add_xp(&r->progress,xp)) equip(p,i,false);
+    if(!progress_add_xp(&r->progress,xp)) return;
+    equip(p,i,false);
+    if(!fighter_alive(&p->heroes[i])) return;
+    // Szintlépéskor minden seb begyógyul.
+    p->heroes[i].hp=p->heroes[i].stats.value[STAT_HP];
+    p->heroes[i].mana=p->heroes[i].stats.value[STAT_MANA];
 }
 
 // Egy játékos zsákmánya a táblázatból (content/loot.def). Mindenkinek külön dob.

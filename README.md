@@ -130,9 +130,9 @@ Y a következő lap, X véletlen koboldot dob.
 A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal indulhatsz. A Haverokkal menüben X a gazda, Y a keresés.
 
 - D-pad mozgás, B ugrás, Y gurulás, L/R kamera, SELECT világtérkép, L + SELECT napszak.
-- A próba idejére minden kapu és táj nyitva van, a hátasokhoz nem kell szint, és
-  az új kobold 60 000 garassal indul. L + R + SELECT visszaadja a történet zárait és a
-  szinteket, még egyszer megint mindent kinyit.
+- A tájakat a főszál nyitja. A próba idejére az új kobold 60 000 garassal indul. Az
+  L + R + SELECT minden kaput kinyit, és a hátasokhoz sem kell szint, még egyszer
+  visszaadja a zárakat.
 - L + R + START bekapcsolja a terhelésmérőt az alsó képernyőn: a legnehezebb kép ideje,
   hány kép késett az utolsó másodpercben, mennyire van tele a rajzoló, és mennyit spórol
   a játék. Ugyanígy kapcsol ki.
@@ -241,6 +241,7 @@ vadonban laknak, a nyúl, a szarvas és a többi békés állat pedig elfut elő
   ingyenes és teljesen meggyógyít, van ital és bolt is.
 - **Repülőjárat**: a települések reptetőmesterénél (kék madár mellett) az A gomb nyitja a
   listát. Csak oda visz, ahol már jártál, és garasba kerül.
+- **Szintlépéskor** minden sebed begyógyul. Magától nem jön vissza az élet: ital, képesség vagy fogadó kell.
 - **Ha egyedül esel el**, a legközelebbi településen vagy fogadóban térsz magadhoz.
 
 Alsókortyban, a főtér közelében indulsz. A központi
