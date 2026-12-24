@@ -326,7 +326,9 @@ void guide_draw(const Hero *h)
         if (i == chosen)
             ui_fill(6, y, LIST_W - 4, ENTRY_H - 1, DEEP);
         draw_stars(LIST_W - 21, y + 13, book_stars(list[i]));
-        label(10, y + 3, i == chosen ? MINT : special ? PLUM : PAPER, ui_name(content_mob(list[i])->name));
+        const char *name = ui_name(content_mob(list[i])->name);
+        int over = 10 + ui_text_width(name) - (LIST_W + 2); // A leghosszabb nevek kicsit balrább kezdődnek
+        label(10 - fx_clamp(over, 0, 5), y + 3, i == chosen ? MINT : special ? PLUM : PAPER, name);
     }
     for (int i = 0; i < 2; i++)
     {

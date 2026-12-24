@@ -281,6 +281,15 @@ static bool work_think(void)
             stay += 600;
         }
     }
+    if (choice_shown()) // Éjféli kereskedő, mester, vándor
+    {
+        p->view.rewards[local].garas = dice(4) ? 3000 : dice(400);
+        if (dice(2))
+            press(dice(2) ? 0 : dice(5) ? KEY_A : KEY_DOWN);
+        else
+            tap(dice(256), 24 + dice(132));
+        return true;
+    }
     if (craft_game_running()) // Hol vaktában bök, hol húzza a tollat
     {
         if (dice(3))
