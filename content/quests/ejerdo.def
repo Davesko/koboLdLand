@@ -34,7 +34,7 @@ SAY("Te", "Itt egy feljelentés. Ellened.")
 SAY("Kukucs Kálmán", "Végre! Tizenkét éve várom, hogy valaki engem is észrevegyen!")
 
 QUEST(76, 12, "Kukucs Kálmán", "Kukucs Kálmán", 75, "Az arc az ablakban", "Kálmán ablakából éjjel egy arc néz be.",
-      "Rajzold le az arcot a főtéren!", DRINKS, PLAY(FACE, 51, 246))
+      "Rajzold le az arcot a festőállványnál!", DRINKS, PLAY(FACE, 51, 246), THING(EASEL, "Festőállvány"))
 SAY("Kukucs Kálmán", "Éjjel benézett valaki az ablakomon. Szemtelenség! Az az ÉN dolgom!")
 SAY("Te", "Hogy nézett ki?")
 SAY("Kukucs Kálmán", "Borzasztóan. Három tanúm van, és mindhárom én vagyok. Rajzoltasd le a téren!")
@@ -44,7 +44,7 @@ SAY("Te", "Az ablakod belülről tükröz, Kálmán.")
 SAY("Kukucs Kálmán", "Szóval egész idő alatt én lestem magam. Mocskos disznó vagyok. Büszke vagyok rám.")
 
 QUEST(77, 13, "Kukucs Kálmán", "Rezzenő Regő", 76, "Az őr őrének az őre", "Regő és Kálmán egymást védi az árnyéktól.",
-      "Védd meg az őrhelyet nyolc Éjlidérctől!", CHOICE, DEFEND(SHADE, 8, 52, 227))
+      "Védd meg az őrtornyot nyolc Éjlidérctől!", CHOICE, DEFEND(SHADE, 8, 52, 227), THING(TOWER, "Őrtorony"))
 SAY("Kukucs Kálmán", "Regővel megegyeztünk. Ő figyel engem, én őt. Így legalább mindig van valaki.")
 SAY("Te", "Ez egészen szép. Mondhatni barátság.")
 SAY("Kukucs Kálmán", "NE MONDD KI! Ettől jönnek elő a lidércek. Ott az útnál. Tartsd fel őket!")
@@ -65,7 +65,7 @@ SAY("Te", "Valaki kopog alulról.")
 SAY("Sírásó Simon", "Az a panaszkönyv miatt van. Most jött meg a kedve írni.")
 
 QUEST(79, 11, "Sírásó Simon", "Sírásó Simon", 78, "Kinek a lába ez?", "Összekeveredtek a csontok a kriptánál.",
-      "Rakd össze a csontvázat a kriptánál!", DRINKS, PLAY(BONES, 57, 243))
+      "Rakd össze a csontvázat a nyitott sírnál!", DRINKS, PLAY(BONES, 57, 243), THING(GRAVE, "Szétszórt csontváz"))
 SAY("Sírásó Simon", "Leejtettem egy bácsit. Illetve kettőt. Most van egy bácsi három lábbal.")
 SAY("Te", "És a másik?")
 SAY("Sírásó Simon", "Ő egy lábbal, viszont két állkapoccsal. Ő a hangosabbik. Rakd rendbe őket!")
@@ -86,7 +86,7 @@ SAY("Te", "Nem is tudtam, hogy nős vagy.")
 SAY("Sírásó Simon", "Ő sem. Balra a harmadik kő. Nagyon jó hallgatóság.")
 
 QUEST(81, 15, "Sírásó Simon", "Sírásó Simon", 80, "A túlórázó halott", "Valaki lent nem hajlandó meghalni.",
-      "Hívd elő az örök élőt a temetőnél!", CHOICE, SUMMON(BONES, 64, 247))
+      "Kopogj a síron, és verd le az örök élőt!", CHOICE, SUMMON(BONES, 64, 247), THING(GRAVE, "Az örök élő sírja"))
 SAY("Sírásó Simon", "Van egy lakóm, aki hatvan éve halott, de nem írja alá.")
 SAY("Te", "Mit nem ír alá?")
 SAY("Sírásó Simon", "Hogy átvette. Addig hivatalosan él, és jár neki az ebéd. Hívd ki, és győzd meg!")
@@ -98,7 +98,7 @@ SAY("Sírásó Simon", "Jogilag tökéletes. Ma végre én ehetem meg az ebédj�
 
 // --- Különállók ---
 QUEST(82, 9, "Rettegő Renáta", "Rettegő Renáta", 0, "Ne nyisd ki!", "Renáta kocsmája zárva. Neki is.",
-      "Törd fel a Félős Fogadó zárját!", DRINKS, PLAY(LOCK, 48, 241))
+      "Törd fel a Félős Fogadó ajtajának zárját!", DRINKS, PLAY(LOCK, 48, 241), THING(DOOR, "A Félős Fogadó ajtaja"))
 SAY("Rettegő Renáta", "Biztonsági okból bezártam a pincét. Aztán elrejtettem a kulcsot. Magam elől is.")
 SAY("Te", "És a sör?")
 SAY("Rettegő Renáta", "Bent. Egyedül. A sötétben. Szegény. Nyisd ki, de hangtalanul, mert megijedek!")
@@ -128,7 +128,7 @@ SAY("Néma Gizi", "Negyven éve nem beszéltem ennyit! Hol is kezdjem? Szóval 1
 SAY("Te", "Mennem kell.")
 
 QUEST(85, 14, "Bibircsók Böske", "Bibircsók Böske", 0, "Nem bájital", "Böske főz valamit. Nem banya.",
-      "Keverd ki a levest a tónál!", DRINKS, PLAY(MIX, 39, 236))
+      "Keverd ki a levest a tóparti üstben!", DRINKS, PLAY(MIX, 39, 236), THING(CAULDRON, "Böske üstje"))
 SAY("Bibircsók Böske", "Ez nem bájital. Ez leves. Hogy béka van benne? A tyúklevesben meg tyúk van!")
 SAY("Te", "A tyúkleves nem suttog.")
 SAY("Bibircsók Böske", "Mert nem figyelsz rá. Keverd meg, de csak jobbra. Balra kinő a szakállam.")
@@ -148,7 +148,7 @@ SAY("Te", "Akkor jó, nem?")
 SAY("Kukucs Kálmán", "Senki. Nem. Jön. Most akkor kit nézzek?!")
 
 QUEST(87, 16, "Néma Gizi", "Bibircsók Böske", 84, "Hazakísérsz?", "Gizi fél egyedül. Az erdő is tőle.",
-      "Kísérd el Gizit a Holdtóhoz!", COINS, ESCORT(WOLF, 40, 204))
+      "Kísérd el Gizit a Holdtóhoz!", COINS, ESCORT(WOLF, 40, 204), THING(FLAG, "Holdtó partja"))
 SAY("Néma Gizi", "Elkísérnél a tóhoz? Mesélnék közben. Végre van hangom, de az erdő már ismeri mindet.")
 SAY("Te", "Mennyi ideig tart?")
 SAY("Néma Gizi", "Az út öt perc. A mese kétszáz év. De gyorsan mondom!")
@@ -158,7 +158,7 @@ SAY("Te", "A farkasok az út felénél feladták. Az egyik sírt.")
 SAY("Bibircsók Böske", "A nagymamás résznél? Ott én is szoktam.")
 
 QUEST(88, 18, "Rettegő Renáta", "Rettegő Renáta", 83, "A szekrényben", "Renáta szekrényében tényleg van valami.",
-      "Hívd ki a szekrényből, ami benne van!", CHOICE, SUMMON(BEAR, 60, 226), GROUP)
+      "Nyisd ki a szekrényt, és verd le, ami kijön!", CHOICE, SUMMON(BEAR, 60, 226), GROUP, THING(WARDROBE, "A szekrény"))
 SAY("Rettegő Renáta", "Mondom évek óta: van valami a szekrényben. Azt mondták, képzelődöm!")
 SAY("Te", "Hol van most?")
 SAY("Rettegő Renáta", "Kivittem a szekrényt az erdő szélére. Éjjel rágyújtott odabent. Ne menj egyedül!")

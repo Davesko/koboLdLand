@@ -13,6 +13,7 @@ void quest_work_reset(void);
 bool quest_work_input(const Hero *hero, const Input *input);
 void quest_work_update(void); // A gazda csomagja után
 const char *quest_work_hint(const Hero *hero); // Az A gomb felirata, vagy NULL
+const char *quest_work_name(int game); // Melyik munka: "Dobolás"
 void quest_work_draw(const Hero *hero, const Camera *camera, int frame);
 // Kisjáték közben a tetemet vagy a helyet nézi. Hova nézzen: x, y, z.
 void quest_work_camera(const Hero *hero, Camera *camera, int32_t *x, int32_t *y, int32_t *z);

@@ -7,6 +7,7 @@
 #include "craft_work.h"
 #include "daily.h"
 #include "effects.h"
+#include "camps.h"
 #include "fx.h"
 #include "gfx.h"
 #include "jobs_ui.h"
@@ -24,7 +25,6 @@
 
 #define SHARE     400          // Ennyin belül közös a haladás, 16 egység egy mező
 #define GRAB      FX(1.5)
-#define NEAR_SPOT 7            // Mező: itt lehet elindítani, amit a helyen kell
 #define LEAVE     30           // Ennyire távolodva abbamarad
 #define LULL      150          // Képkocka két hullám közt
 #define BATCH     3
@@ -458,16 +458,71 @@ static bool item_here(const Hero *h, int *slot, int *index)
     return false;
 }
 
+bool quests_threat(const Hero *h)
+{
+    const HostPacket *v = net_party();
+    if (panel_fighting())
+        return true;
+    for (int i = 0; i < MOB_COUNT; i++)
+    {
+        const ArenaMob *m = &v->mobs[i];
+        if (!m->hp || mafia_peace(&v->live.mafia, i))
+            continue;
+        int32_t range = m->state & MOB_ANGRY ? FX(8) : mob_peaceful(m->kind) ? 0 : FX(5);
+        if (range && !fx_beyond(m->x * 256 - h->x, m->y * 256 - h->z, range))
+            return true;
+    }
+    return false;
+}
+
+// Holmit harc közelében is fel lehet kapni, csak az ne legyen ott, akit ütni kell.
+static bool pressed_hard(const Hero *h)
+{
+    const HostPacket *v = net_party();
+    for (int i = 0; i < MOB_COUNT; i++)
+    {
+        const ArenaMob *m = &v->mobs[i];
+        if (m->hp && !mafia_peace(&v->live.mafia, i) && !fx_beyond(m->x * 256 - h->x, m->y * 256 - h->z, m->state & MOB_ANGRY ? FX(4) : FX(1.6)))
+            return true;
+    }
+    return false;
+}
+
+bool quests_place(int slot, int32_t *x, int32_t *z)
+{
+    const Quest *q = journal_at(&journal_mine, slot);
+    int a, b;
+    if (!q || q->hall || journal_ready(&journal_mine, slot) || journal_mine.log[slot].state & LOG_FAILED
+        || (q->kind != Q_PLAY && q->kind != Q_DEFEND && q->kind != Q_SUMMON && q->kind != Q_TRAIL && q->kind != Q_ESCORT))
+        return false;
+    quest_spot(q, journal_mine.log[slot].count, &a, &b);
+    *x = middle(a);
+    *z = middle(b);
+    return true;
+}
+
+int quests_item(int slot, int k, int32_t *x, int32_t *z)
+{
+    const Quest *q = journal_at(&journal_mine, slot);
+    int a, b;
+    if (!q || q->kind != Q_PICK || k >= PICK_SPOTS(q) || journal_ready(&journal_mine, slot))
+        return -1;
+    quest_item_spot(q, k, &a, &b);
+    *x = middle(a);
+    *z = middle(b);
+    return !(journal_mine.log[slot].left >> k & 1);
+}
+
+bool quests_inside(const Quest *q, int x, int z) { return q->hall && in_hall(z) && inner_gate(x, z) == HALL_GATE + 2 * (q->hall - 1); }
+
 static int start_here(const Hero *h)
 {
     for (int i = 0; i < LOG_ROOM; i++)
     {
         const Quest *q = journal_at(&journal_mine, i);
-        int x, z;
-        if (!q || (q->kind != Q_DEFEND && q->kind != Q_SUMMON) || journal_ready(&journal_mine, i) || journal_mine.log[i].state & LOG_BUSY)
-            continue;
-        quest_spot(q, 0, &x, &z);
-        if (within(h, x, z, NEAR_SPOT))
+        int32_t x, z;
+        if (q && (q->kind == Q_DEFEND || q->kind == Q_SUMMON) && !(journal_mine.log[i].state & LOG_BUSY) && quests_place(i, &x, &z)
+            && !fx_beyond(x - h->x, z - h->z, QUEST_REACH))
             return i;
     }
     return -1;
@@ -480,7 +535,7 @@ bool quests_input(const Hero *h, const Input *input)
     int slot, k;
     if (!(input->pressed & KEY_A) || !free_hands(h))
         return false;
-    if (item_here(h, &slot, &k))
+    if (!pressed_hard(h) && item_here(h, &slot, &k))
     {
         int x, z;
         quest_item_spot(journal_at(&journal_mine, slot), k, &x, &z);
@@ -491,7 +546,7 @@ bool quests_input(const Hero *h, const Input *input)
         progress(slot);
         return true;
     }
-    if (panel_fighting() || (slot = start_here(h)) < 0)
+    if ((slot = start_here(h)) < 0 || quests_threat(h))
         return false;
     journal_mine.log[slot].state |= LOG_BUSY;
     lull = LULL - 40;
@@ -506,12 +561,20 @@ const char *quests_hint(const Hero *h)
     int slot, k;
     if (!free_hands(h))
         return NULL;
-    if (item_here(h, &slot, &k))
-        snprintf(text, sizeof(text), "A: %s", journal_at(&journal_mine, slot)->thing);
-    else if (!panel_fighting() && (slot = start_here(h)) >= 0)
-        snprintf(text, sizeof(text), journal_at(&journal_mine, slot)->kind == Q_DEFEND ? "A: Jöhetnek!" : "A: Előhívom");
-    else
+    if (!pressed_hard(h) && item_here(h, &slot, &k))
+        snprintf(text, sizeof(text), "A: Felveszed (%s)", journal_at(&journal_mine, slot)->thing);
+    else if ((slot = start_here(h)) < 0)
         return NULL;
+    else if (quests_threat(h))
+        return "Előbb rázd le a szörnyeket!";
+    else if (journal_at(&journal_mine, slot)->kind == Q_DEFEND)
+        snprintf(text, sizeof(text), "A: Jöhetnek! (%s)", journal_at(&journal_mine, slot)->thing);
+    else
+    {
+        // A cél első fele a mozdulat: "Üsd meg a gongot, és ..."
+        const char *goal = journal_at(&journal_mine, slot)->goal;
+        snprintf(text, sizeof(text), "A: %.*s", (int)strcspn(goal, ",!"), goal);
+    }
     return text;
 }
 
@@ -593,7 +656,8 @@ bool quests_goal(int slot, int *x, int *z)
         return false;
     if (q->kind == Q_ESCORT && !(journal_mine.log[slot].state & LOG_BUSY))
         return false;
-    if (q->kind > Q_EVENT)
+    const PlayerPacket *me = &net_party()->players[net_local_slot()];
+    if (q->kind > Q_EVENT || quests_inside(q, me->x / 16, me->y / 16))
         return false;
     if (q->kind == Q_EVENT)
     {
@@ -615,59 +679,8 @@ bool quests_goal(int slot, int *x, int *z)
 
 // --- Rajz ----------------------------------------------------------------------------
 
-static void draw_item(int shape, int32_t x, int32_t z, int frame)
-{
-    static const Box parts[][2] = {
-        { { 0, 0, 0, 8, 10, 7, 20, TILE_CLOTH, TILE_CLOTH, TILE_CLOTH }, { 0, 10, 0, 3, 4, 3, 26, TILE_CLOTH, TILE_CLOTH, TILE_CLOTH } },
-        { { 0, 0, 0, 4, 10, 4, 30, TILE_PLAIN, TILE_PLAIN, TILE_PLAIN }, { 0, 10, 0, 2, 5, 2, 32, TILE_PLAIN, TILE_PLAIN, TILE_PLAIN } },
-        { { 0, 0, 0, 6, 5, 6, 30, TILE_PLAIN, TILE_PLAIN, TILE_PLAIN }, { 0, 5, 0, 5, 4, 5, 16, TILE_PLAIN, TILE_PLAIN, TILE_PLAIN } },
-        { { 0, 1, 0, 7, 1, 9, 32, TILE_PLAIN, TILE_PLAIN, TILE_PLAIN }, { 0, 2, 0, 5, 1, 6, 32, TILE_PLAIN, TILE_PLAIN, TILE_PLAIN } },
-        { { -2, 0, 0, 2, 12, 2, 6, TILE_MOSS, TILE_MOSS, TILE_MOSS }, { 3, 0, 1, 3, 9, 3, 4, TILE_MOSS, TILE_MOSS, TILE_MOSS } },
-        { { 0, 0, 0, 9, 9, 8, 32, TILE_PLANKS, TILE_PLANKS, TILE_PLANKS }, { 0, 9, 0, 10, 2, 9, 32, TILE_PLANKS, TILE_PLANKS, TILE_PLANKS } },
-    };
-    static const rgb colors[][2] = {
-        { RGB15(23, 17, 10), RGB15(27, 21, 13) }, { RGB15(8, 22, 11), RGB15(24, 17, 9) }, { RGB15(30, 14, 9), RGB15(31, 23, 12) },
-        { RGB15(29, 27, 21), RGB15(31, 31, 27) }, { RGB15(10, 26, 9), RGB15(16, 30, 11) }, { RGB15(26, 18, 9), RGB15(30, 22, 12) },
-    };
-    int32_t y = world_height(x, z);
-    glPushMatrix();
-    gfx_translate(x, y, z);
-    glRotateYi((x + z) & 32767);
-    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(6) | POLY_FOG);
-    for (int i = 0; i < 2; i++)
-        gfx_box(&parts[shape][i], colors[shape][i]);
-    glPopMatrix(1);
-    if (((frame + (x >> 8)) & 31) == 0)
-        effects_rise(x, y + FX(0.5), z, FX(0.3), 1, RGB15(31, 27, 10));
-}
-
 void quests_draw(const Hero *h, int frame)
 {
-    for (int i = 0; i < LOG_ROOM; i++)
-    {
-        const Quest *q = journal_at(&journal_mine, i);
-        int x, z;
-        if (!q || journal_ready(&journal_mine, i))
-            continue;
-        if (q->kind != Q_PICK && q->kind != Q_DEFEND && q->kind != Q_SUMMON && q->kind != Q_TRAIL)
-            continue;
-        quest_spot(q, journal_mine.log[i].count, &x, &z);
-        if (!within(h, x, z, 36))
-            continue;
-        if (q->kind == Q_PICK)
-        {
-            for (int k = 0; k < PICK_SPOTS(q); k++)
-            {
-                if (journal_mine.log[i].left >> k & 1)
-                    continue;
-                quest_item_spot(q, k, &x, &z);
-                if (!fx_beyond(middle(x) - h->x, middle(z) - h->z, gfx_sight) && gfx_visible(middle(x), middle(z), FX(1)))
-                    draw_item(q->shape, middle(x), middle(z), frame);
-            }
-        }
-        else if (frame % 10 == 0 && !(journal_mine.log[i].state & LOG_BUSY) && !fx_beyond(middle(x) - h->x, middle(z) - h->z, gfx_sight))
-            effects_rise(middle(x), world_height(middle(x), middle(z)) + FX(0.2), middle(z), FX(0.6), 2, RGB15(31, 26, 8));
-    }
     const Quest *q = guest.slot < 0 ? NULL : journal_at(&journal_mine, guest.slot);
     const Npc *npc = q ? town_find(q->giver) : NULL;
     if (npc && !fx_beyond(guest.x - h->x, guest.z - h->z, gfx_sight) && gfx_visible(guest.x, guest.z, FX(2)))

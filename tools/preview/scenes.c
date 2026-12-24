@@ -58,6 +58,8 @@
 #include "tips.h"
 #include "ui.h"
 #include "menu_style.h"
+#include "quest_guide.h"
+#include "quests.h"
 #include "regions.h"
 #include "renown.h"
 #include "ride.h"
@@ -85,6 +87,7 @@ void net_mate(int species, int hue, int level) { (void)species; (void)hue; (void
 const Passage *doors_here(int32_t x, int32_t z) { (void)x; (void)z; return NULL; }
 const char *drops_hint(void) { return NULL; }
 const char *quest_work_hint(const Hero *hero) { (void)hero; return NULL; }
+const char *quest_work_name(int game) { (void)game; return "Munka"; }
 NetState net_state(void) { return NET_OFF; }
 bool net_give(const Item *item, int to) { (void)item; (void)to; return false; }
 bool autosave_now(const Hero *hero) { (void)hero; return true; }
@@ -564,6 +567,72 @@ static void hud(void)
     memset(packet.mobs, 0, sizeof(packet.mobs));
     target_update(&hero, &packet, -1);
     overlay_show(false);
+}
+
+// Küldetések helyszínei úgy, ahogy játék közben látszanak: messziről, odaérve, vadászaton.
+static void guided(int id, int back, const char *file, int phase)
+{
+    int x, z;
+    memset(&journal_mine, 0, sizeof(journal_mine));
+    journal_mine.log[0] = (LogEntry){ .id = id };
+    panel_track(0);
+    quest_spot(quest_def(id), 0, &x, &z);
+    if (!phase)
+        for (int a = 0; a < 16; a++) // Szabad helyről nézzük
+        {
+            int tx = x + (sinLerp(a * 2048) * back >> 12), tz = z + (cosLerp(a * 2048) * back >> 12);
+            if (world_ground(tx, tz) != GROUND_WATER && world_prop(tx, tz) == PROP_NONE)
+            {
+                stand(tx, tz);
+                break;
+            }
+        }
+    else
+        stand(x, z + back);
+    hero.x += FX(0.3);
+    hero.y = world_height(hero.x, hero.z);
+    hero.fighter.hp = 100;
+    overlay_init();
+    overlay_show(true);
+    quest_guide_reset();
+    for (int i = 0; i < 8; i++)
+        quest_guide_update(&hero, false);
+    overlay_flush();
+    int32_t gx = x * FX_ONE + FX_ONE / 2, gz = z * FX_ONE + FX_ONE / 2;
+    int16_t yaw = fx_heading(gx - hero.x, gz - hero.z);
+    for (int pass = 0; pass < 6; pass++)
+    {
+        preview_clear(512, 384, 0x9ab4d8);
+        gfx_begin_frame();
+        gfx_set_light(27, 27, 27);
+        gfx_set_origin(hero.x, hero.y, hero.z);
+        Camera camera = { .x = hero.x - fx_mul(sinLerp(yaw), FX(4)), .y = hero.y + FX(2.2), .z = hero.z - fx_mul(cosLerp(yaw), FX(4)), .yaw = yaw };
+        gfx_set_view(camera.x, camera.z, yaw);
+        camera_apply(&camera, hero.x + fx_mul(sinLerp(yaw), FX(1)), hero.y + FX(0.9), hero.z + fx_mul(cosLerp(yaw), FX(1)));
+        world_draw(&camera);
+        town_draw(hero.x, hero.z, 20);
+        hero_draw(&hero, 20);
+        quests_draw(&hero, 20);
+        quest_guide_draw(&hero, 20);
+        nameplate_draw(20, true);
+        nameplate_upload();
+    }
+    preview_overlay();
+    save(file);
+    overlay_show(false);
+}
+
+static void guide_views(void)
+{
+    guided(107, 2, "vezet_kad", 1);
+    guided(128, 2, "vezet_szef", 1);
+    guided(15, 6, "vezet_gong", 1);
+    guided(27, 34, "vezet_messze", 0);
+    guided(97, 5, "vezet_makk", 1);
+    guided(60, 2, "vezet_jeg", 1);
+    guided(317, 6, "vezet_szinpad", 1);
+    guided(1, 4, "vezet_nyom", 1);
+    memset(&journal_mine, 0, sizeof(journal_mine));
 }
 
 // A karakterkészítő felső képe: a három nép a saját kapuja előtt.
@@ -1076,6 +1145,7 @@ void scenes(void)
     if (getenv("CSAK_TERKEP"))
         return panels();
     hud();
+    guide_views();
     if (getenv("CSAK_HUD"))
         return;
     if (getenv("CSAK_REPULES"))

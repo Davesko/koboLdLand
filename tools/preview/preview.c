@@ -19,6 +19,8 @@
 #include "pocket.h"
 #include "quest_draw.h"
 #include "quest_game.h"
+#include "quest_props.h"
+#include "journal.h"
 #include "craft_work.h"
 #include "creature.h"
 #include "effects.h"
@@ -384,6 +386,24 @@ static void quest_props(void)
     save("sorompo_vakond");
 }
 
+// A küldetések helyszíneinek tárgyai, laponként tizenkettő, elölről és ferdén.
+static void quest_things(void)
+{
+    int32_t x = FX(68.5), z = FX(132.5), y = world_height(x, z);
+    for (int page = 0; page * 12 + 1 < THING_COUNT; page++)
+    {
+        stage(x, z, FX(8.6), FX(5));
+        for (int i = 0; i < 12 && page * 12 + 1 + i < THING_COUNT; i++)
+        {
+            int prop = page * 12 + 1 + i;
+            quest_prop_draw(prop, x + (i % 4 * 2 - 3) * FX(1.35), y, z + FX(3.6) - i / 4 * FX(3.2), 16384 + 2600, 30);
+        }
+        char name[32];
+        snprintf(name, sizeof(name), "helyszin_%d", page + 1);
+        save(name);
+    }
+}
+
 // A küldetések kisjátékai, pár mozdulattal megkezdve.
 static void quest_games(void)
 {
@@ -457,6 +477,7 @@ int main(int count, char **args)
         world_init();
         quest_games();
         quest_props();
+        quest_things();
         return 0;
     }
     scenes();
@@ -464,6 +485,7 @@ int main(int count, char **args)
     painting();
     quest_games();
     quest_props();
+    quest_things();
     options("haj", LOOK_HAIR, 2600);
     options("haj_hatul", LOOK_HAIR, 13000);
     options("szem", LOOK_EYES, 0);

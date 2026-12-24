@@ -2,7 +2,7 @@
 
 // --- A Nagy Sütőverseny ---
 QUEST(97, 9, "Dagadt Dömötör", "Dagadt Dömötör", 0, "Még egy szeletet", "Dömötör megette a versenytortáját. Éjjel.",
-      "Szedj öt marék aranymogyorót!", COINS, PICK(ROUND, 5, "Aranymogyoró", 62, 356))
+      "Szedj öt marék aranymogyorót!", COINS, PICK(NUT, 5, "Aranymogyoró", 62, 356))
 SAY("Dagadt Dömötör", "Tragédia! Valaki megette a versenytortámat! Tizenkét emelet volt!")
 SAY("Te", "Tejszínes a szád. Meg a füled is.")
 SAY("Dagadt Dömötör", "Alva jártam! Az nem számít! Hozz mogyorót, holnapra újat kell sütnöm.")
@@ -41,7 +41,7 @@ SAY("Te", "Kiürültek. Volt, amelyik énekelt közben.")
 SAY("Hordós Hortenzia", "Az a tavalyi évjárat. Szép hangja van, de lábszaga.")
 
 QUEST(101, 15, "Hordós Hortenzia", "Dagadt Dömötör", 100, "A torta nem áll meg", "A két torta összenőtt, és ingadozik.",
-      "Egyensúlyozd a tortát a főtéren!", CHOICE, PLAY(BALANCE, 51, 367))
+      "Egyensúlyozd a tortát a főtéren!", CHOICE, PLAY(BALANCE, 51, 367), THING(CAKE, "Emeletes torta"))
 SAY("Hordós Hortenzia", "Dömötörrel összevesztünk, aztán összeborultunk. A torták is. Most egy torta van.")
 SAY("Te", "Ez jó hír, nem?")
 SAY("Hordós Hortenzia", "Huszonnégy emelet, és berúgott. Valakinek át kell vinnie a téren. Rád gondoltunk.")
@@ -61,7 +61,7 @@ SAY("Te", "Hatan voltak. Az egyik azt mondta, még hallani fogok róluk.")
 SAY("Makkos Márió", "Baj van. Ha egy mókus megígér valamit, azt elássa, és tavasszal előveszi.")
 
 QUEST(103, 13, "Makkos Márió", "Makkos Márió", 102, "A diós széf", "A keresztapa odúja be van zárva.",
-      "Nyisd ki a diós széfet az erdőben!", DRINKS, PLAY(CRACK, 40, 420))
+      "Tekerd ki a diós széf zárját az erdőben!", DRINKS, PLAY(CRACK, 40, 420), THING(SAFE, "Diós széf"))
 SAY("Makkos Márió", "A Keresztapa egy odúban tartja az egész éves diót. Számzár van rajta.")
 SAY("Te", "Egy mókusnak számzára van?")
 SAY("Makkos Márió", "Négyig tud számolni, úgyhogy ne aggódj. De azt a négyet nagyon komolyan veszi.")
@@ -81,7 +81,7 @@ SAY("Te", "Te is mókus vagy?")
 SAY("Mókus Mihály", "Csak a nevem az. De ezt nekik ne mondd. Tíz éve színlelek.")
 
 QUEST(105, 17, "Mókus Mihály", "Makkos Márió", 104, "A Keresztmókus", "A Keresztapa személyesen jön a dióért.",
-      "Állj ki a Keresztmókus ellen az erdőben!", CHOICE, SUMMON(SQUIRREL, 38, 426))
+      "Üsd meg a gongot, és győzd le a Keresztmókust!", CHOICE, SUMMON(SQUIRREL, 38, 426), THING(GONG, "Mókusgong"))
 SAY("Mókus Mihály", "Kiderült, hogy a dió lisztből volt. Dömötör sütötte. A Keresztapa megsértődött.")
 SAY("Te", "Mennyire?")
 SAY("Mókus Mihály", "Levette a bojtját a farkáról. Ez náluk a legrosszabb. Az erdőben vár.")
@@ -102,7 +102,7 @@ SAY("Te", "Nyertem egy pohárkészletet.")
 SAY("Vadkörte Vali", "Az az enyém volt! De tartsd meg. A tavalyi főnyeremény is én voltam.")
 
 QUEST(107, 11, "Vadkörte Vali", "Vadkörte Vali", 106, "Taposni tudni kell", "A must akkor jó, ha ütemre tapossák.",
-      "Dobold a taposás ütemét a kádnál!", DRINKS, PLAY(DRUM, 58, 372))
+      "Dobold a taposás ütemét a kádnál!", DRINKS, PLAY(DRUM, 58, 372), THING(TUB, "Taposókád"))
 SAY("Vadkörte Vali", "A taposóim elvesztették a ritmust. Az egyik keringőzik, a másik menekül.")
 SAY("Te", "Mi elől?")
 SAY("Vadkörte Vali", "A keringőző elől. Dobolj nekik valami egyszerűt! Bal, jobb, bal, hányás, jobb.")
@@ -122,7 +122,7 @@ SAY("Te", "És mit csinálsz vele?")
 SAY("Nyílhegy Nelli", "Hordom. Nézd, milyen jó a bélése.")
 
 QUEST(109, 14, "Aranykezű Ottó", "Aranykezű Ottó", 0, "Mindent bearanyoz", "Ottó keze ragad az aranytól.",
-      "Súrold le az aranyat a kútnál!", DRINKS, PLAY(SCRUB, 53, 376))
+      "Súrold le az aranyat a kútról!", DRINKS, PLAY(SCRUB, 53, 376), THING(WELL, "Bearanyozott kút"))
 SAY("Aranykezű Ottó", "Ne fogj velem kezet! Múltkor a sógorommal fogtam. Itt van, nézd.")
 SAY("Te", "Szép szobor.")
 SAY("Aranykezű Ottó", "Pislog, ha ételt lát. Dörzsöld le róla az aranyat, mert vasárnap ebéd van!")
@@ -142,7 +142,7 @@ SAY("Te", "Ezt mind elmondta?")
 SAY("Ezeréves Eugénia", "Egyetlen reccsenéssel. Mi már fél reccsenésből értjük egymást.")
 
 QUEST(111, 15, "Hordós Hortenzia", "Hordós Hortenzia", 0, "Hazaviszed a hordót?", "Egy hordó haza akar menni. Részeg.",
-      "Védd meg a borospincét nyolc disznótól!", COINS, DEFEND(BOAR, 8, 61, 384))
+      "Védd meg a boroshordókat nyolc disznótól!", COINS, DEFEND(BOAR, 8, 61, 384), THING(BARRELS, "Borospince"))
 SAY("Hordós Hortenzia", "Kiömlött egy hordó törköly az úton. Megérezték a disznók. Jön az egész család.")
 SAY("Te", "Mennyi az egész család?")
 SAY("Hordós Hortenzia", "Nyolc, meg a sógor. De a sógor nem harcol, ő csak a zenét hozza. Tartsd a pincét!")
@@ -152,7 +152,7 @@ SAY("Te", "A sógor tényleg hozott zenét.")
 SAY("Hordós Hortenzia", "Ugye? Lehet, hogy hozzámegyek.")
 
 QUEST(112, 18, "Ezeréves Eugénia", "Ezeréves Eugénia", 110, "Az erdő gyomra", "Valami az erdőben mindent megeszik.",
-      "Hívd elő a nagy falánkot, és verd le!", CHOICE, SUMMON(BOAR, 57, 332), GROUP)
+      "Terített asztalhoz csald a nagy falánkot!", CHOICE, SUMMON(BOAR, 57, 332), GROUP, THING(FEAST, "Terített asztal"))
 SAY("Ezeréves Eugénia", "Északon hallgatnak a fák. Valami végigette őket. A csendet is megette.")
 SAY("Te", "Mi az?")
 SAY("Ezeréves Eugénia", "Malac volt. Ezer éve kapott tőlem egy almát. Azóta kéri a másodikat. Vigyél társat!")

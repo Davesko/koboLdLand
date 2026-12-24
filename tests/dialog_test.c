@@ -330,6 +330,44 @@ static void test_flow(void)
     town_draw(TAVERN_X * FX_ONE, (TAVERN_Z - 2) * FX_ONE, 0);
 }
 
+// A küldetés tárgya szabad helyen áll: nem lakó mellett (ott az A beszél), nem kapun,
+// és nem egy másik küldetés tárgyán, kivéve, ha egyszerre nem lehet nálam a kettő.
+static void test_things(void)
+{
+    for (int i = 0; i < quest_count; i++)
+    {
+        const Quest *q = quest_at(i);
+        bool stands = q->kind == Q_PLAY || q->kind == Q_DEFEND || q->kind == Q_SUMMON;
+        if (q->hall || (!stands && q->kind != Q_TRAIL && q->kind != Q_ESCORT && q->kind != Q_PICK))
+            continue;
+        if (!q->prop || !q->thing)
+            printf("%d: %s\n", q->id, q->title);
+        CHECK(q->prop && q->prop < THING_COUNT && q->thing, q->title);
+        for (int k = 0; k < (q->kind == Q_PICK ? PICK_SPOTS(q) : 1); k++)
+        {
+            int x, z, a, b;
+            if (q->kind == Q_PICK)
+                quest_item_spot(q, k, &x, &z);
+            else
+                quest_spot(q, 0, &x, &z);
+            CHECK(!near_gate(x, z) || !stands, q->title);
+            for (int n = 0; n < town_count && (stands || q->kind == Q_PICK); n++)
+            {
+                int dx = npcs[n].x - x, dz = npcs[n].z - z;
+                CHECK(!npcs[n].name[0] || dx * dx + dz * dz >= (stands ? 5 * 5 : 3 * 3), q->title);
+            }
+            for (int j = 0; j < i && stands; j++)
+            {
+                const Quest *other = quest_at(j);
+                if (other->hall || (other->kind != Q_PLAY && other->kind != Q_DEFEND && other->kind != Q_SUMMON))
+                    continue;
+                quest_spot(other, 0, &a, &b);
+                CHECK((a - x) * (a - x) + (b - z) * (b - z) >= 5 * 5, q->title);
+            }
+        }
+    }
+}
+
 int main(void)
 {
     world_init();
@@ -340,6 +378,7 @@ int main(void)
     test_folk();
     test_quests();
     test_flow();
+    test_things();
     if (failures)
         printf("%d hiba a párbeszédekben\n", failures);
     else

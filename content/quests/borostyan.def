@@ -22,7 +22,7 @@ SAY("Te", "És kinyitod?")
 SAY("Jövendő Julis", "Megjósoltam, hogy kinyitom. Látod, mennyi baj van ezzel a szakmával?")
 
 QUEST(195, 20, "Jövendő Julis", "Jövendő Julis", 194, "A hiányzó jövő", "Julis rúnái a múlt hétre mutatnak.",
-      "Rakd rendbe a jósló rúnákat!", DRINKS, PLAY(RUNE, 113, 241))
+      "Vésd újra a jósló rúnákat a kőbe!", DRINKS, PLAY(RUNE, 113, 241), THING(RUNES, "Jósló rúnakő"))
 SAY("Jövendő Julis", "A rúnáim elromlottak. Tegnap megjósolták a tegnapelőttöt. Pontosan! De kinek kell?")
 SAY("Te", "És mi lesz holnap?")
 SAY("Jövendő Julis", "Megjavítod őket. Vagy ma. Ezt nem írják ki rendesen. Rajzold újra mindet!")
@@ -42,7 +42,7 @@ SAY("Te", "És mit felelt?")
 SAY("Tegnapi Tódor", "Azt már megette a bogár. Tizenöt éve élünk bizonytalanságban.")
 
 QUEST(197, 24, "Tegnapi Tódor", "Jövendő Julis", 196, "A holnapi Tódor", "Jön Tódor a holnapból. Dühös.",
-      "Állítsd meg az időből kilógó homokjóst!", CHOICE, SUMMON(SANDMAGE, 105, 243))
+      "Fordítsd meg a homokórát, és győzd le a jóst!", CHOICE, SUMMON(SANDMAGE, 105, 243), THING(HOURGLASS, "Repedt homokóra"))
 SAY("Tegnapi Tódor", "Írtam magamnak. 'Este érted megyek. Holnapi Tódor.' Mit követtem el ellenem?!")
 SAY("Te", "Talán a leves miatt.")
 SAY("Tegnapi Tódor", "Állj közém és közém! Ha legyőzöd, holnap nem jövök el, tehát ma sem jöttem!")
@@ -63,7 +63,7 @@ SAY("Te", "Nincs is szakállad.")
 SAY("Villám Vilmos", "Mert mindig leég. De ott van, lélekben.")
 
 QUEST(199, 21, "Villám Vilmos", "Villám Vilmos", 198, "A nagy villámhárító", "Vilmos magához hívná a vihart.",
-      "Állítsd fel a rudat a csúcson!", DRINKS, PLAY(BALANCE, 110, 282))
+      "Állítsd fel a villámhárítót a csúcson!", DRINKS, PLAY(BALANCE, 110, 282), THING(ROD, "Villámhárító"))
 SAY("Villám Vilmos", "Terv: egy hosszú rúd, a végén én. Csak te tartod. Egyensúly kérdése az egész!")
 SAY("Te", "És engem nem fog megcsapni?")
 SAY("Villám Vilmos", "De, ha szerencséd van!")
@@ -83,7 +83,7 @@ SAY("Te", "Mióta vagytok együtt?")
 SAY("Viharvert Vanda", "Az ötödik villám óta. Akkor látott először élesen.")
 
 QUEST(201, 26, "Viharvert Vanda", "Villám Vilmos", 200, "A nyolcadik", "Jön egy vihar, ami Vilmos nevét tudja.",
-      "Szállj szembe a Névre szóló viharral!", CHOICE, SUMMON(THUNDERBIRD, 107, 280), GROUP)
+      "Hívd le a vihart a rúdnál, és győzd le!", CHOICE, SUMMON(THUNDERBIRD, 107, 280), GROUP, THING(ROD, "Vihart hívó rúd"))
 SAY("Viharvert Vanda", "Jön egy vihar, és a nevén szólítja. Ez már nem időjárás, ez kapcsolat. Féltékeny vagyok.")
 SAY("Te", "Mit tegyek?")
 SAY("Viharvert Vanda", "Verd meg. Vigyél társat, és ne viselj sisakot! Mondjuk én viselnék.")
@@ -94,7 +94,7 @@ SAY("Villám Vilmos", "Féltékeny volt? RÁM? Ez jobb, mint a málna!")
 
 // --- Különállók ---
 QUEST(202, 17, "Viharvert Vanda", "Viharvert Vanda", 0, "Széltől is óvott ruhák", "Vanda ruháit elfújta a szél. Mindet.",
-      "Szedd össze a hat elfújt gatyát!", COINS, PICK(SACK, 6, "Elfújt gatya", 110, 279))
+      "Szedd össze a hat elfújt gatyát!", COINS, PICK(PANTS, 6, "Elfújt gatya", 110, 279))
 SAY("Viharvert Vanda", "Ez a szél mindent visz. Tegnap a gatyákat vitte. Ma visszahozta, de nem ide.")
 SAY("Te", "Mind a tiéd?")
 SAY("Viharvert Vanda", "Egyik sem. Jönnek-mennek. Nálunk a ruhatár időjárás kérdése.")
@@ -102,7 +102,7 @@ DONE()
 SAY("Viharvert Vanda", "Hat gatya. Ez jó számodra, tartsd meg. Délután úgyis elviszi a szél.")
 
 QUEST(203, 18, "Tegnapi Tódor", "Tegnapi Tódor", 0, "Megállt az óra", "A lépcső órája hétfőn ragadt.",
-      "Oldd ki a borostyánba ragadt órát!", DRINKS, PLAY(ICE, 105, 241))
+      "Oldd ki a borostyánba ragadt órát!", DRINKS, PLAY(ICE, 105, 241), THING(AMBER_CLOCK, "Borostyánba zárt óra"))
 SAY("Tegnapi Tódor", "Az óra beleragadt a borostyánba. Hétfő van. Harmadik éve. A hétfő, érted?!")
 SAY("Te", "Ez borzasztó.")
 SAY("Tegnapi Tódor", "Olvaszd ki, könyörgöm! Még emlékszem a péntekre. Szaga volt. Sörszaga.")
@@ -112,7 +112,7 @@ SAY("Te", "Holnap szerda.")
 SAY("Tegnapi Tódor", "Ne! Egyszerre csak egyet! Nem bírja a szívem!")
 
 QUEST(204, 20, "Jövendő Julis", "Jövendő Julis", 0, "Csillagtérkép tegnapra", "A csillagok ma máshol lesznek, mint voltak.",
-      "Kösd össze a csillagokat az oltárnál!", COINS, PLAY(STARS, 103, 240))
+      "Kösd össze a csillagokat az oltárnál!", COINS, PLAY(STARS, 103, 240), THING(TELESCOPE, "Csillagoltár"))
 SAY("Jövendő Julis", "Valaki átrendezte az eget. Tegnap még göncöl volt, ma fazék. Ez nem ugyanaz a sors!")
 SAY("Te", "Mit jelent a fazék?")
 SAY("Jövendő Julis", "Hogy leves lesz. Ne nevess! Tódor holnap belehal egy levesbe! Majdnem.")
@@ -120,7 +120,7 @@ DONE()
 SAY("Jövendő Julis", "Megint göncöl. Hosszú út, nagy szerelem, enyhe hasmenés. A megszokott.")
 
 QUEST(205, 21, "Viharvert Vanda", "Viharvert Vanda", 0, "Szélgitár", "A tornyok húrjai hamisan fütyülnek.",
-      "Hangold be a szélhúrokat!", DRINKS, PLAY(TUNE, 113, 281))
+      "Hangold be a szélhúrokat!", DRINKS, PLAY(TUNE, 113, 281), THING(STRINGS, "Szélhúrok"))
 SAY("Viharvert Vanda", "Hallod ezt a vijjogást? Az a szélgitár. Vilmos húrozta be, éjjel, villámmal.")
 SAY("Te", "És ez baj?")
 SAY("Viharvert Vanda", "Minden farkas azt hiszi, hogy randira hívják. Hangold be, mielőtt megjönnek!")
@@ -130,7 +130,7 @@ SAY("Te", "Ő elájult.")
 SAY("Viharvert Vanda", "Nálunk ez ugyanaz.")
 
 QUEST(206, 22, "Jövendő Julis", "Jövendő Julis", 0, "Előre bosszú", "Julist holnap megtámadják. Kezdjük ma!",
-      "Védd meg az oltárt kilenc homokjóstól!", COINS, DEFEND(SANDMAGE, 9, 107, 238))
+      "Védd meg az oltárt kilenc homokjóstól!", COINS, DEFEND(SANDMAGE, 9, 107, 238), THING(ALTAR, "Jósoltár"))
 SAY("Jövendő Julis", "Holnap megtámadnak a konkurens jósok. Ők is tudják. Ezért ma jönnek. Ezt is tudtam.")
 SAY("Te", "Akkor miért nem mentél el tegnap?")
 SAY("Jövendő Julis", "Mert láttam, hogy te megvédesz. Remélem, nem rontod el a hírnevemet!")
@@ -140,7 +140,7 @@ SAY("Te", "Most is van nadrágom.")
 SAY("Jövendő Julis", "Ó. Akkor az majd holnap lesz.")
 
 QUEST(207, 24, "Tegnapi Tódor", "Tegnapi Tódor", 203, "A leves eredete", "Vissza kell követni a levest a múltba.",
-      "Kövesd a leves nyomát a lépcsőn!", COINS, TRAIL(soup_trail))
+      "Kövesd a leves nyomát a lépcsőn!", COINS, TRAIL(soup_trail), THING(SPILL, "Levesfolt"))
 SAY("Tegnapi Tódor", "Rájöttem! Ha a levest vissza tudom vezetni a forrásáig, megtudom, ki főzi holnap!")
 SAY("Te", "Hogyan követünk egy levest?")
 SAY("Tegnapi Tódor", "Csöpög. Végig a lépcsőn. Négy foltot láttam, mielőtt még lecsöppentek volna.")
@@ -149,7 +149,7 @@ SAY("Te", "A nyom körbeér. A te konyhádból indul, és a te konyhádba vezet.
 SAY("Tegnapi Tódor", "Szóval ÉN mérgezem magam a saját főztömmel. Ezt a feleségem is megmondta. Holnap.")
 
 QUEST(208, 19, "Villám Vilmos", "Villám Vilmos", 0, "Málnaíz mindenkinek", "Vilmos lekvárt főzne a villámból.",
-      "Keverd ki a villámlekvárt a tűznél!", DRINKS, PLAY(MIX, 108, 283))
+      "Keverd ki a villámlekvárt az üstben!", DRINKS, PLAY(MIX, 108, 283), THING(CAULDRON, "Villámlekváros üst"))
 SAY("Villám Vilmos", "Megosztom a világgal a málnát! Lekvárban! Egy fazék, sok cukor, és egy kis ég.")
 SAY("Te", "Van benne málna?")
 SAY("Villám Vilmos", "Minek? Attól csak málnaíze lenne! Keverd, én addig felfelé nézek, és remélek.")

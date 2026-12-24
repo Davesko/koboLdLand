@@ -12,7 +12,7 @@ SAY("Te", "Na?")
 SAY("Fejjel Lefelé Frigyes", "Elfelejtettem a kérdést. De a válasz gyönyörű volt.")
 
 QUEST(170, 18, "Fejjel Lefelé Frigyes", "Fejjel Lefelé Frigyes", 169, "Kihullott gondolatok", "Aki fejjel lefelé lóg, abból kiesik.",
-      "Szedj össze öt elejtett gondolatot!", DRINKS, PICK(ROUND, 5, "Elejtett gondolat", 400, 405))
+      "Szedj össze öt elejtett gondolatot!", DRINKS, PICK(THOUGHT, 5, "Elejtett gondolat", 400, 405))
 SAY("Fejjel Lefelé Frigyes", "A fejjel lefelé élet hátránya: ami az eszembe jut, az ki is esik rajta.")
 SAY("Te", "A gondolataid a földön hevernek?")
 SAY("Fejjel Lefelé Frigyes", "Kerekek, meleg a tapintásuk. Ne lépj rájuk, mert akkor te gondolod őket tovább!")
@@ -31,7 +31,7 @@ SAY("Te", "Ott egy kocsma van.")
 SAY("Barlangi Benedek", "Szent ég. Tizenegy évig háttal ültem egy KOCSMÁNAK?")
 
 QUEST(172, 22, "Barlangi Benedek", "Barlangi Benedek", 171, "Árnyékbáb", "Benedek régi barátai árnyékból vannak.",
-      "Hangold be a barlang visszhangját!", COINS, PLAY(TUNE, 391, 412))
+      "Hangold be a visszhang húrjait a barlangban!", COINS, PLAY(TUNE, 391, 412), THING(STRINGS, "Visszhang-húrok"))
 SAY("Barlangi Benedek", "Bámultam a falat, és árnyékok beszéltek hozzám. Most itt a kocsma, és elhallgattak.")
 SAY("Te", "Hiányoznak?")
 SAY("Barlangi Benedek", "Az egyikkel lakást is néztünk. Hangold be a visszhangot, hadd búcsúzzak el tőlük!")
@@ -41,7 +41,7 @@ SAY("Te", "Ez mély.")
 SAY("Barlangi Benedek", "Ne mondd. Inkább kérj egy sört, mert most mindjárt sírok.")
 
 QUEST(173, 24, "Barlangi Benedek", "Fejjel Lefelé Frigyes", 172, "A végső kérdés", "Két bölcs, egy kérdés, sok denevér.",
-      "Védd meg a vitát kilenc denevértől!", CHOICE, DEFEND(BAT, 9, 404, 409))
+      "Védd meg a vitaemelvényt kilenc denevértől!", CHOICE, DEFEND(BAT, 9, 404, 409), THING(PODIUM, "Vitaemelvény"))
 SAY("Barlangi Benedek", "Ma este végre leülünk Frigyessel. Vagyis én leülök, ő lelóg. Eldöntjük a végső kérdést.")
 SAY("Te", "Mi az élet értelme?")
 SAY("Barlangi Benedek", "Mi? Nem! Hogy ki fizeti a kört! Jönnek a fiatal denevérek zavarogni. Tartsd fel őket!")
@@ -72,7 +72,7 @@ SAY("Te", "Szívesen. Csüccs.")
 SAY("Irattári Irma", "Ne visszaéljen vele!")
 
 QUEST(176, 23, "Irattári Irma", "Irattári Irma", 175, "A saját gondolatod", "Irma talált valamit, ami a tiéd.",
-      "Rakd össze az elfelejtett gondolatot!", COINS, PLAY(PUZZLE, 406, 419))
+      "Rakd össze az összetört gondolatot a kövön!", COINS, PLAY(PUZZLE, 406, 419), THING(SCRAPS, "Összetört gondolat"))
 SAY("Irattári Irma", "Van itt egy darabokra tört gondolat. Az Ön nevére szól. Hat éve hever itt.")
 SAY("Te", "Mi az?")
 SAY("Irattári Irma", "Bizalmas. Csak Ön rakhatja össze. Ha sír közben, ott a zsebkendő, az is talált tárgy.")
@@ -82,7 +82,7 @@ SAY("Te", "'Kéne venni kenyeret.'")
 SAY("Irattári Irma", "Hat éve éhes, és nem tudta, miért. Ilyenkor érzem, hogy van értelme a munkámnak.")
 
 QUEST(177, 26, "Irattári Irma", "Irattári Irma", 176, "A közös gondolat", "Valamit mindenki egyszerre felejtett el.",
-      "Hívd ki a Nagy Feledést a hídnál!", CHOICE, SUMMON(MUMMY, 414, 409))
+      "Nyisd ki az aktákat, és győzd le a Feledést!", CHOICE, SUMMON(MUMMY, 414, 409), THING(DESK, "Elfeledett akták"))
 SAY("Irattári Irma", "Van egy akta, amit az egész világ egyszerre felejtett el. Kimászott a fiókból.")
 SAY("Te", "Mi van benne?")
 SAY("Irattári Irma", "Ha tudnánk! Most odakint jár, és mindenkiből kiszedi, hova indult. Hova is küldtem Önt?")
@@ -94,7 +94,7 @@ SAY("Irattári Irma", "Tegye vissza. Senkinek egy szót se.")
 
 // --- Különállók ---
 QUEST(178, 17, "Nyirkos Nándor", "Nyirkos Nándor", 0, "Nap a sötétben", "Nándor nem tudja, mikor van zárás.",
-      "Ütögesd meg a cseppkőóra ütemét!", DRINKS, PLAY(DRUM, 400, 410))
+      "Ütögesd meg a cseppkőóra ütemét!", DRINKS, PLAY(DRUM, 400, 410), THING(DRIPS, "Cseppkőóra"))
 SAY("Nyirkos Nándor", "Nincs nappal. Nincs este. Van egy vendégem, aki 'csak egyre' jött be. Nyolc éve.")
 SAY("Te", "Óra nincs?")
 SAY("Nyirkos Nándor", "Cseppkőóra van, de kiesett az ütemből. Verd vissza neki! Akkor talán bezárhatok.")
@@ -112,7 +112,7 @@ DONE()
 SAY("Csepp Csongor", "Csepp. Csepp. Csepp. Hallod? Ez a béke hangja. Meg a tető.")
 
 QUEST(180, 21, "Hívő Huba", "Hívő Huba", 0, "Tiszta kétely", "Huba már nem biztos a tisztaságban.",
-      "Súrold le Huba kételyeit a falról!", COINS, PLAY(SCRUB, 387, 418))
+      "Súrold le Huba kételyeit a falról!", COINS, PLAY(SCRUB, 387, 418), THING(WALL, "Kételyek fala"))
 SAY("Hívő Huba", "Egész életemben a tisztaságban hittem. Aztán leejtettem egy zsemlét, és FELVETTEM.")
 SAY("Te", "És megetted?")
 SAY("Hívő Huba", "Finom volt. Azóta írom a falra a kételyeimet. Mosd le, mielőtt a többiek elolvassák!")
@@ -141,7 +141,7 @@ SAY("Te", "Itt az álom. Egy nagy tóról szól, amiben sör van, és mindenki t
 SAY("Spóra Soma", "Az az enyém volt. Tizenkét éve várom, hogy folytatódjon. Hagyj magamra.")
 
 QUEST(183, 25, "Csepp Csongor", "Irattári Irma", 179, "Fel a fényre?", "Csongor hat éve nem mert kimenni.",
-      "Kísérd el Csongort a hídig és vissza!", COINS, ESCORT(BAT, 412, 409))
+      "Kísérd el Csongort a hídhoz!", COINS, ESCORT(BAT, 412, 409), THING(FLAG, "A híd"))
 SAY("Csepp Csongor", "Hat éve nem hagytam el a műhelyt. Félek, hogy odakint is csepeg. Vagy hogy nem.")
 SAY("Te", "Menjünk egy kört!")
 SAY("Csepp Csongor", "Csak a hídig! És ha sírok, az csepegés volt, érted? CSEPEGÉS.")
@@ -151,7 +151,7 @@ SAY("Te", "Mit csináljunk vele?")
 SAY("Irattári Irma", "Selejtezzük. Írja alá itt, meg itt. Ide pedig rajzoljon egy denevért.")
 
 QUEST(184, 27, "Fejjel Lefelé Frigyes", "Fejjel Lefelé Frigyes", 173, "Az ősdenevér", "A legelső denevér felébredt. Kérdez.",
-      "Felelj meg az ősdenevérnek!", CHOICE, SUMMON(BAT, 391, 420), GROUP)
+      "Üsd meg a gongot, és győzd le az ősdenevért!", CHOICE, SUMMON(BAT, 391, 420), GROUP, THING(GONG, "Visszhang-gong"))
 SAY("Fejjel Lefelé Frigyes", "A legelső denevér még állva aludt. Most felébredt, és tudni akarja, ki fordította meg.")
 SAY("Te", "És ki volt az?")
 SAY("Fejjel Lefelé Frigyes", "Én. Viccből. Kétszáz éve. Vigyél magaddal valakit, aki jól fut!")

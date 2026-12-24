@@ -2,7 +2,7 @@
 
 // --- A végtelen házibuli ---
 QUEST(361, 43, "Házibuli Henrik", "Házibuli Henrik", 0, "Belépő: egy lélek", "Henrik bulija 1200 éve tart. Fáradt.",
-      "Szedd össze az elhagyott hat poharat!", COINS, PICK(BOTTLE, 6, "Szellempohár", 243, 223))
+      "Szedd össze az elhagyott hat poharat!", COINS, PICK(CUP, 6, "Szellempohár", 243, 223))
 SAY("Házibuli Henrik", "HEEEJ! Bulizunk! Ezerkétszáz éve! Megállás nélkül! Segíts rajtam.")
 SAY("Te", "Hogy mi?")
 SAY("Házibuli Henrik", "Azt mondtam: SEGÍTS RAJTAM, hurrá! Szedd össze a poharakat, azzal kezdődik a vége!")
@@ -21,7 +21,7 @@ SAY("Te", "Mit tudnék tenni?")
 SAY("Kísértet Kornélia", "Vess véget a bulinak. Vagy hívjanak meg végre! De ezt nem mondtam.")
 
 QUEST(363, 45, "Kísértet Kornélia", "Kísértet Kornélia", 362, "Szellemhang", "Kornélia huhogása berozsdásodott.",
-      "Hangold be Kornélia huhogását!", DRINKS, PLAY(TUNE, 234, 227))
+      "Hangold be Kornélia huhogó húrjait!", DRINKS, PLAY(TUNE, 234, 227), THING(STRINGS, "Huhogó húrok"))
 SAY("Kísértet Kornélia", "Régen megőszültek tőlem. Most azt mondom, 'huúú', és azt hiszik, a kályha.")
 SAY("Te", "Mutasd!")
 SAY("Kísértet Kornélia", "Huúúü... köhh! Látod? Porol. Hangolj be, még ma éjjel fellépek náluk!")
@@ -29,7 +29,7 @@ DONE()
 SAY("Kísértet Kornélia", "HUÚÚÚÚ! Ez az! Láttad, hogy ugrott le a zoknid?")
 
 QUEST(364, 47, "Kísértet Kornélia", "Házibuli Henrik", 363, "Utolsó vendégek", "Aki 1200 éve táncol, az nem megy haza.",
-      "Tessékelj ki tíz csontvázat a buliból!", COINS, DEFEND(BONES, 10, 247, 227))
+      "Védd meg a pultot tíz csontváztól!", COINS, DEFEND(BONES, 10, 247, 227), THING(DEEJAY, "A buli pultja"))
 SAY("Kísértet Kornélia", "Ma éjjel záróra! Én huhogok, te kitessékelsz! Ne tapsolj, mert akkor ráadást adnak!")
 SAY("Te", "Kik ezek?")
 SAY("Kísértet Kornélia", "A tánckar. Már csak csont és ritmus. Vigyázz, a térdük kattog!")
@@ -37,7 +37,7 @@ DONE()
 SAY("Házibuli Henrik", "Csend van. CSEND van! Halljátok? Ez a legszebb szám, amit ezer éve játszottunk!")
 
 QUEST(365, 49, "Házibuli Henrik", "Kísértet Kornélia", 364, "A DJ, aki nem áll le", "A zenegép nem halt meg. Csak a DJ.",
-      "Húzd ki a DJ-t a lejátszóból!", CHOICE, SUMMON(FROST, 252, 212))
+      "Húzd ki a DJ-pultot, és győzd le a DJ-t!", CHOICE, SUMMON(FROST, 252, 212), THING(DEEJAY, "DJ-pult"))
 SAY("Házibuli Henrik", "Mindenki hazament, csak a DJ nem. Lefagyott, még életében, a kedvenc számánál.")
 SAY("Te", "Mi a szám?")
 SAY("Házibuli Henrik", "Ezerkétszáz éve ugyanaz a hat másodperc. A tücsök is sír tőle. Vess neki véget!")
@@ -48,7 +48,7 @@ SAY("Kísértet Kornélia", "Csak egy kis házibuli. Négyen. Tízig! Hozok pog�
 
 // --- A kísértethajó ---
 QUEST(366, 43, "Matróz Manó", "Matróz Manó", 0, "Hajó a jégben", "Manó hajója kísért. Manó nem tud róla.",
-      "Törd ki a hajóharangot a jégből!", COINS, PLAY(ICE, 238, 219))
+      "Olvaszd ki a hajóharangot a jégből!", COINS, PLAY(ICE, 238, 219), THING(ICED_BELL, "Befagyott hajóharang"))
 SAY("Matróz Manó", "Ahoj! Hajóm a Rozoga Rozália! Holnap kifutunk! Mint tegnap, és előtte négyszáz éve.")
 SAY("Te", "Manó, te átlátszó vagy.")
 SAY("Matróz Manó", "Sápadt! Kevés a citrom! Törd ki a harangot, mert nélküle nincs indulás!")
@@ -74,7 +74,7 @@ DONE()
 SAY("Fagyos Berci", "Kösz. Kettő még visszaintett. Az egyik értékelést is hagyott: 'Hideg víz, jó társaság.'")
 
 QUEST(369, 49, "Fagyos Berci", "Matróz Manó", 368, "Kifutás", "A Rozália elindul. Négyszáz év késéssel.",
-      "Verd le a jeget őrző rémet!", CHOICE, SUMMON(WALRUS, 252, 234))
+      "Törd fel a jeget a hajónál, győzd le a rémet!", CHOICE, SUMMON(WALRUS, 252, 234), THING(ICEBERG, "Befagyott hajó"))
 SAY("Fagyos Berci", "Megvan a legénység. Félig élő, félig nem. Demokratikus. Csak a jég őre nem enged.")
 SAY("Te", "Mit őriz?")
 SAY("Fagyos Berci", "A parkolást. Négyszáz évnyi büntetés van a Rozálián. Fizesd ki neki. Ököllel.")
@@ -117,7 +117,7 @@ DONE()
 SAY("Fagyos Berci", "Végre átment egy jelentés! Azt válaszolták: 'Milyen medvék?'")
 
 QUEST(374, 47, "Házibuli Henrik", "Házibuli Henrik", 372, "Partidob", "A dobos meghalt. Azóta sokkal jobb.",
-      "Üsd a szellemdobos ritmusát!", DRINKS, PLAY(DRUM, 246, 226))
+      "Üsd a ritmust a szellemdobokon!", DRINKS, PLAY(DRUM, 246, 226), THING(DRUMS, "Szellemdobok"))
 SAY("Házibuli Henrik", "A dobosunk meghalt, de nem hagyta abba! Csak átesik a dobon! Segíts be, ember!")
 SAY("Te", "Hol a dobos?")
 SAY("Házibuli Henrik", "Épp rajtad ül. Vedd át a bal kezét!")
@@ -125,7 +125,7 @@ DONE()
 SAY("Házibuli Henrik", "Ez volt! Az utolsó ütésnél három szellem újra meghalt a gyönyörtől!")
 
 QUEST(375, 48, "Matróz Manó", "Kísértet Kornélia", 371, "Éjféli randevú", "Manó randizna Kornéliával. Fél tőle.",
-      "Kísérd el Manót a keleti jégre!", COINS, ESCORT(FROST, 262, 228))
+      "Kísérd el Manót a keleti jégre!", COINS, ESCORT(FROST, 262, 228), THING(FLAG, "Randevú a jégen"))
 SAY("Matróz Manó", "Randim lesz! Kornéliával! Csak félek a szellemektől. Elkísérsz?")
 SAY("Te", "Manó, te is...")
 SAY("Matróz Manó", "Én is félek, na! Ezért kérlek téged!")
@@ -133,7 +133,7 @@ DONE()
 SAY("Kísértet Kornélia", "Átnyúltunk egymás kezén. Szó szerint. Olyan romantikus volt, hogy megfagyott a hold.")
 
 QUEST(376, 50, "Kísértet Kornélia", "Kísértet Kornélia", 0, "Akitől a szellem fél", "A szellemek is látnak valamit. Fekete.",
-      "Állj ki a szellemek réme ellen!", CHOICE, SUMMON(POLAR_BEAR, 242, 200), GROUP)
+      "Kopogj a síron, és győzd le a szellemek rémét!", CHOICE, SUMMON(POLAR_BEAR, 242, 200), GROUP, THING(GRAVE, "A szellemek réme"))
 SAY("Kísértet Kornélia", "Mi, szellemek is látunk valakit éjjelente. Olyan, mint egy medve, csak nincs benne medve.")
 SAY("Te", "Mi van benne helyette?")
 SAY("Kísértet Kornélia", "Hétfő. Az összes hétfő. Vigyél magaddal mindenkit, akit szeretsz, vagy aki tartozik!")

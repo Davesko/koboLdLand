@@ -52,11 +52,15 @@ static const struct { uint8_t bit, color; const char *name; } marks[] = {
 };
 enum { MARKS = sizeof(marks) / sizeof(marks[0]), MARK_BITS = MOB_POISONED | MOB_STUNNED | MOB_SLOWED | MOB_MARKED | MOB_OPEN };
 
+static int on_board = -1;
+bool target_shown(void) { return on_board >= 0; }
+
 void target_update(const Hero *hero, const HostPacket *view, int locked)
 {
     static struct { int who, kind, level, hp, max, state; } was = { .who = -1 };
     char text[64];
     int who = hero->fighter.hp ? choose(hero, view, locked) : -1;
+    on_board = who;
     if (who < 0)
     {
         if (was.who >= 0)
@@ -65,6 +69,8 @@ void target_update(const Hero *hero, const HostPacket *view, int locked)
         return;
     }
     const ArenaMob *m = &view->mobs[who];
+    if (was.who < 0) // Addig a küldetés sora állt itt
+        overlay_clear(STRIP_TARGET, 0, overlay_height(STRIP_TARGET));
     bool other = was.who != who || was.kind != m->kind || was.level != m->level;
     int state = m->state & MARK_BITS;
     if (other)

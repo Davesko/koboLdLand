@@ -828,8 +828,20 @@ Npc npcs[] = {
 };
 const int town_count = sizeof(npcs) / sizeof(npcs[0]);
 
+static bool folk_near(int x, int z, int reach)
+{
+    for (int i = 0; i < town_count; i++)
+    {
+        int dx = npcs[i].x - x, dz = npcs[i].z - z;
+        if (npcs[i].name[0] && dx * dx + dz * dz < reach * reach)
+            return true;
+    }
+    return false;
+}
+
 void town_init(void)
 {
+    journal_folk(folk_near);
     static bool ready;
     for (int i = 0; i < town_count && !ready; i++)
         LAND_FIX(npcs[i]);
@@ -993,8 +1005,8 @@ bool town_goal(int slot, int x, int z, int *to_x, int *to_z)
     {
         if (quests_goal(slot, to_x, to_z))
             return true;
-        if (q->kind >= Q_EVENT)
-            return false; // Majd ha lesz esemény
+        if (q->kind != Q_ESCORT)
+            return false; // Most nincs hova menni: bent van a csarnokban, vagy nincs esemény
         host = town_find(q->giver); // Kísérni innen kell
     }
     else if (q)

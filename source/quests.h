@@ -9,6 +9,7 @@
 #include "hero.h"
 #include "journal.h"
 
+#define QUEST_REACH FX(2.4) // A küldetés helyének fényköre: ezen belül az övé az A gomb
 #define CAST_RANGE 200 // Ennyin belül kell ellenfél, hogy a képesség számítson
 void quests_reset(void);
 void quests_fought(int event); // EVENT_ a net_party.h-ból
@@ -19,6 +20,12 @@ void quests_update(Hero *hero); // Képkockánként, a gazda csomagja után
 bool quests_input(const Hero *hero, const Input *input);
 const char *quests_hint(const Hero *hero); // Az A gomb felirata, vagy NULL
 void quests_draw(const Hero *hero, int frame);
+// Aki rám támad vagy túl közel van. Ilyenkor az A üt, és semmi nem kezdődik el.
+bool quests_threat(const Hero *hero);
+// Ahol a feladat tárgya áll: munkahely, védeni való, hívóhely, a következő nyom, a kíséret célja.
+bool quests_place(int slot, int32_t *x, int32_t *z);
+int quests_item(int slot, int k, int32_t *x, int32_t *z); // A k. szétszórt holmi: 1 ott van, 0 felvették, -1 nincs több
+bool quests_inside(const Quest *q, int x, int z); // Abban a dungeonben vagyok, ahová a küldetés szól
 
 int quests_take(int id);             // Az új helye a naplóban, vagy -1
 void quests_reward(const Quest *q, char *out, int size); // A jutalom egy sorban
