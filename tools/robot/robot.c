@@ -8,8 +8,10 @@
 //   robot mag képkockák mappa kép munka               Gyűjt, mesterkedik, és világeseményekre jár
 //   SIMA_DS=1: DS módban, a DSi többletmemóriája nélkül
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
+//   robot mag képkockák mappa kép mentes              Sűrűn kilép és visszalép, közben semmi se vesszen el
 //   robot mag képkockák mappa kép menu                A menükben marad: új kobold, név, törlés, csapat
 
+#include "craft_game.h"
 #include "../../source/explore.c"
 #include "overlay.h"
 #include "ui.h"
@@ -34,17 +36,21 @@ static unsigned seed;
 static int limit, clock_now, picture;
 static const char *folder;
 static int room = -1;
-static bool menus, chief, halls, works;
+static bool menus, chief, halls, works, savers;
 static int side;            // Két konzolnál: 1 a gazda, 2 a csatlakozó
 static pid_t partner;
 static int together, alone; // Képkockák kapcsolatban és anélkül
 static uint32_t keys, before;
 static touchPosition finger;
 
+static int hold;
 static int dice(int n)
 {
-    seed = seed * 1103515245u + 12345u;
-    return (int)((seed >> 8) % (unsigned)n);
+    // xorshift: a lineáris kongruencia alsó bitjei egymáshoz igazodtak, egyes esetek sosem jöttek ki
+    seed ^= seed << 13;
+    seed ^= seed >> 17;
+    seed ^= seed << 5;
+    return (int)(seed % (unsigned)n);
 }
 
 // --- Pótlékok ---------------------------------------------------------------
@@ -157,12 +163,14 @@ static void grow(int slot)
     hero.carry.level = level > hero.carry.level ? level : hero.carry.level;
     if (dice(2))
     {
-        hero.craft.prof = 1 + dice(6);
+        hero.craft.prof = 1 + dice(PROF_COUNT - 1);
         hero.craft.skill = 1 + dice(300);
         hero.craft.rank = (hero.craft.skill - 1) / RANK_STEP;
         hero.craft.known = 0xffff;
         for (int i = 1; i < MAT_END; i++)
             hero.craft.mats[i] = dice(40);
+        for (int i = 1; i < GOOD_END; i++)
+            craft_add(&hero.craft, GOOD_BASE + i, 1 + dice(8));
     }
     hero.mounts = hero.pets = 0xfe;
     hero.chips = dice(5000);
@@ -191,7 +199,7 @@ static bool work_think(void)
     {
         stay = 200 + dice(700);
         const HappenView *e = &p->view.live.happen;
-        int kind = dice(5);
+        int kind = dice(6);
         if (kind < 2)
         {
             const Node *n = node_at(dice(node_count()));
@@ -200,7 +208,15 @@ static bool work_think(void)
         else if (kind == 2)
         {
             const Station *t = &stations[dice(station_count)];
+            for (int i = 0; i < 200 && craft_mine.prof && t->prof != craft_mine.prof; i++)
+                t = &stations[dice(station_count)];
             jump(h, t->x, t->z + 1);
+        }
+        else if (kind == 5)
+        {
+            int gang = dice(GANGS), x, z;
+            mafia_spot(mafia_route(gang), p->mafia.done[gang], &x, &z);
+            jump(h, x + 1, z + 1);
         }
         else if (kind == 3 && town_count)
         {
@@ -215,6 +231,28 @@ static bool work_think(void)
                 jump(h, e->x / 16, e->y / 16 + 1);
             stay += 600;
         }
+    }
+    if (getenv("MUNKA") && clock_now % 500 == 0) printf("MUNKA prof %d kozel %d hely %d %d beszel %d ido %d\n", craft_mine.prof, craft_bench_near(h), h->x >> 12, h->z >> 12, town_talking(), stay);
+    if (craft_game_running()) // Hol vaktában bök, hol húzza a tollat
+    {
+        if (dice(3))
+            tap(20 + dice(216), 24 + dice(120));
+        hold = dice(12);
+        return true;
+    }
+    if (craft_bench_near(h) && !town_talking() && !dice(6))
+    {
+        static const uint8_t spots[][2] = { { 128, 142 }, { 100, 50 }, { 100, 70 }, { 100, 90 }, { 160, 140 }, { 160, 140 }, { 240, 110 } };
+        int k = dice(7);
+        tap(spots[k][0], spots[k][1]);
+        return true;
+    }
+    if (!dice(400))
+        craft_use(h, 1 + dice(GOOD_END - 1));
+    if (mafia_ui_offer(h, net_party()) && !dice(20))
+    {
+        press(KEY_A);
+        return true;
     }
     if (craft_gather.node >= 0 || (craft_work_hint(h) && dice(3)) || (happen_hint(h, net_party()) && dice(2)))
     {
@@ -243,7 +281,7 @@ static void think(void)
         return;
     }
     hold = dice(3);
-    if (room >= 0 || halls || chief || works)
+    if (room >= 0 || halls || chief || works || savers)
         multiplayer = false;
     if (side)
     {
@@ -257,11 +295,31 @@ static void think(void)
         const PlayerPacket *mate = &net_party()->players[!local];
         if (scene == PLAY && !dice(400) && mate->id && mate->x)
             jump(&heroes[local], mate->x / 16 + dice(3) - 1, mate->y / 16 + 1);
+        if (scene == PLAY && lug_fallen(net_party(), !local) && lug_reach(net_party(), local) < 0 && !lug_work() && !dice(20))
+            jump(&heroes[local], mate->x / 16, mate->y / 16);
+        // Néha az egyik elterül: a másik felsegíti, viszi vagy otthagyja.
+        if (side == 1 && scene == PLAY && !dice(1500))
+        {
+            NetParty *p = (NetParty *)net_party();
+            int who = dice(2);
+            if (p->view.players[who].id)
+                p->heroes[who].hp = 0;
+        }
+        if (scene == PLAY && lug_hint(net_party(), local) && !dice(60))
+        {
+            tap(128, 142);
+            return;
+        }
     }
     if (scene != PLAY)
     {
-        if (scene == CAMP && !dice(3))
+        if (scene == CAMP && !savers && !dice(3))
             grow(campfire_slot());
+        if (savers && scene == CAMP)
+        {
+            press(dice(6) ? 0 : dice(3) ? KEY_A : dice(2) ? KEY_LEFT : KEY_RIGHT);
+            return;
+        }
         switch (dice(6))
         {
             case 0: case 1: press(KEY_A); break;
@@ -278,6 +336,13 @@ static void think(void)
         return;
     if (works && work_think())
         return;
+    if (savers && !dice(300)) // Ahogy a START teszi
+    {
+        autosave_now(&heroes[local]);
+        net_leave();
+        go(CAMP);
+        return;
+    }
     if (menus && !dice(200))
     {
         net_leave();
@@ -373,6 +438,56 @@ void ui_text_center(int x, int y, const char *text, int color, bool shadow)
     ui_text(x - ui_text_width(text) / 2, y, text, color, shadow);
 }
 
+// Kilépés és visszalépés után mindennek meg kell lennie.
+static int compared;
+static void keepsake(void)
+{
+    static struct { bool known; Item worn[SLOT_COUNT], bag[BAG_MAX]; uint32_t xp, chips; int garas, level, x, z; Craft craft; Journal journal; } memo[SAVE_SLOTS];
+    static bool playing;
+    static int slot;
+    const Hero *h = &heroes[local];
+    const NetReward *r = &net_party()->rewards[local];
+    if (scene != PLAY)
+    {
+        playing = false;
+        if (scene == CREATE || scene == DELETING || !savers) // Más kobold kerülhet a helyére
+            memset(memo, 0, sizeof(memo));
+        return;
+    }
+    if (!r->progress.level)
+        return;
+    if (!playing)
+    {
+        slot = campfire_slot();
+        typeof(memo[0]) *m = &memo[slot];
+        if (m->known)
+        {
+            compared++;
+            #define SAME(what, ok) if (!(ok)) printf("MENTÉS: %s nem egyezik, %d. hely, %d. kocka\n", what, slot, clock_now)
+            SAME("viselt tárgy", !memcmp(m->worn, h->equipment, sizeof(m->worn)));
+            for (int i = 0; i < h->bag_size; i++)
+                SAME("táska", !memcmp(&m->bag[i], &h->bag[i], sizeof(Item)));
+            SAME("szint", m->level == r->progress.level && m->xp == r->progress.xp);
+            if (m->garas != r->garas) printf("MENTÉS: garas %d helyett %d\n", m->garas, r->garas);
+            if (m->chips != net_chips()) printf("MENTÉS: zseton %u helyett %u\n", m->chips, net_chips());
+            SAME("mesterség", !memcmp(&m->craft, &craft_mine, sizeof(Craft)));
+            for (int i = 0; i < LOG_ROOM; i++)
+                SAME("napló", m->journal.log[i].id == journal_mine.log[i].id);
+        }
+    }
+    playing = true;
+    typeof(memo[0]) *m = &memo[slot];
+    memcpy(m->worn, h->equipment, sizeof(m->worn));
+    memcpy(m->bag, h->bag, sizeof(h->bag));
+    m->xp = r->progress.xp;
+    m->level = r->progress.level;
+    m->garas = r->garas + craft_owed();
+    m->chips = net_chips();
+    m->craft = craft_mine;
+    m->journal = journal_mine;
+    m->known = true;
+}
+
 static int crowded;
 static void check(void)
 {
@@ -397,6 +512,7 @@ void cothread_yield_irq(int irq)
 {
     (void)irq;
     check();
+    keepsake();
     if (side && scene == PLAY)
         net_state() == NET_HOSTING || net_state() == NET_CONNECTED ? together++ : alone++;
     static NetState was_state;
@@ -406,6 +522,7 @@ void cothread_yield_irq(int irq)
         mates += net_party()->players[i].id != 0;
     if (side && (net_state() != was_state || mates != was_id))
         printf("%d. konzol, %d. kocka: kapcsolat %d, latszik %d jatekos, szin %d\n", side, clock_now, net_state(), mates, scene);
+    if (getenv("SZIN")) { static int sc=-1; if (sc!=(int)scene) printf("SZIN %d %d\n", clock_now, sc=scene); }
     was_state = net_state();
     was_id = mates;
     bool gone = !radio_tick();
@@ -421,6 +538,8 @@ void cothread_yield_irq(int irq)
     if (++clock_now >= limit || gone)
     {
         printf("Kész: mag %u, %d képkocka, szint %d\n", seed, clock_now, heroes[local].progress.level);
+        if (savers)
+            printf("%d visszalépés összevetve\n", compared);
         if (side)
             printf("%s: %d képkocka kapcsolatban, %d anélkül\n", side == 1 ? "Gazda" : "Csatlakozó", together, alone);
         fflush(stdout);
@@ -454,7 +573,7 @@ int main(int count, char **words)
     signal(SIGBUS, fallen);
     signal(SIGABRT, fallen);
     robot_dsi = !getenv("SIMA_DS");
-    seed = count > 1 ? atoi(words[1]) : 1;
+    seed = (count > 1 ? atoi(words[1]) : 1) * 2654435761u | 1; // Nullából sosem jutna ki
     limit = count > 2 ? atoi(words[2]) : 3000;
     folder = count > 3 ? words[3] : ".";
     picture = count > 4 ? atoi(words[4]) : 0;
@@ -481,6 +600,7 @@ int main(int count, char **words)
         radio_pair(pair[2 - side], atoi(words[6]));
     }
     halls = count > 5 && !strcmp(words[5], "csarnok");
+    savers = count > 5 && !strcmp(words[5], "mentes");
     menus = count > 5 && !strcmp(words[5], "menu");
     setvbuf(stdout, NULL, _IOLBF, 0);
     preview_blind = true;

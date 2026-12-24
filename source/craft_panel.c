@@ -381,6 +381,13 @@ static void finish(Hero *h, int points)
 {
     score = points;
     page = PAGE_RESULT;
+    if (craft_recipe(craft_mine.prof, recipe)->out == OUT_ITEM && craft_free_slot(h) < 0)
+    {
+        // Játék közben telt meg: ne vesszen oda se az anyag, se a mű.
+        page = PAGE_DETAIL;
+        tell("Közben betelt a táska");
+        return;
+    }
     if (!craft_make(&craft_rng, &craft_mine, recipe, score, h->progress.level, &result))
     {
         page = PAGE_DETAIL;
