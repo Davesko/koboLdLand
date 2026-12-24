@@ -592,12 +592,19 @@ static int walking(int i)
     if(i==local) return b?MATE_WALK(b->species,b->hue,b->level):stable_mine.pet;
     return a->mate?MATE_WALK(a->mate,a->mate_hue,a->mate_level):a->pet&15;
 }
+// Aki épp viszi. Ha most ugrott ide, a kirajzolt helye egy képkockáig még a régi: oda nem rángathat.
+static int carried_by(int i)
+{
+    int by=lug_carrier(net_party(),i);
+    return by>=0 && !fx_beyond(heroes[by].x-heroes[i].x,heroes[by].z-heroes[i].z,LUG_LEASH*256+FX(2))?by:-1;
+}
+
 // Aki elterült, fekszik. Akit visznek, a cipelője vállán.
 static void lay(int i)
 {
     const HostPacket *v=net_party();
     Hero *h=&heroes[i];
-    int by=lug_carrier(v,i);
+    int by=carried_by(i);
     h->pose.fallen=lug_fallen(v,i) && !h->mount;
     if(by<0) return;
     h->x=heroes[by].x;
@@ -831,7 +838,7 @@ static void update(Input input)
         h->z=before_z+(h->z-before_z)*2/3;
     }
     // Akit visznek, a cipelőjével megy.
-    int by=lug_carrier(v,local);
+    int by=carried_by(local);
     if(by>=0)
     {
         h->x=heroes[by].x;
