@@ -14,7 +14,6 @@
 
 #include "chart.h"
 #include "bag.h"
-#include "calling.h"
 #include "lug.h"
 #include "map_pins.h"
 #include "maps.h"
@@ -433,6 +432,7 @@ static void find_map(Hero *hero, int k)
     panel_notice("Jelet tettem a térképre");
 }
 
+static void show_calling(void);
 static void open_maps(void)
 {
     int n=maps_count(),level=net_party()->rewards[net_local_slot()].progress.level;
@@ -602,7 +602,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
                 if(x<85) detail=-1;
                 else
                 {
-                    show_master(detail==ROW_DUTY?TRADE_MASTER+craft_mine.prof:TRADE_CALLING);
+                    if(detail==ROW_DUTY) show_master(TRADE_MASTER+craft_mine.prof);
+                    else show_calling();
                     panel_close();
                 }
             }
@@ -1452,54 +1453,56 @@ static void draw_tree(const NetReward *r)
 static int my_class(void) { return net_party()->rewards[net_local_slot()].progress.class_id; }
 static int my_level(void) { return net_party()->rewards[net_local_slot()].progress.level; }
 
-// A kasztküldetés sora és lapja a Naplóban.
+// A kaszt történetének soron lévő része a Naplóban: így azt is tudni, hol folytatódik.
+static void calling_state(const Quest *q,char *out,int size)
+{
+    if(journal_slot(&journal_mine,q->id)>=0) snprintf(out,size,"nálad");
+    else if(my_level()>=q->level) snprintf(out,size,"új");
+    else snprintf(out,size,"%d. szint",q->level);
+}
+
 static void draw_calling_row(int y)
 {
-    const Calling *c=&calling_mine;
-    int cls=my_class();
-    const CallingDef *d=calling_def(cls,c->step);
-    bool offered=calling_offered(c,cls,my_level());
+    const Quest *q=quest_def(journal_calling(&journal_mine,my_class()));
     char buf[32];
     card(5,y,246,BOOK_ROW-1,INK);
     label(12,y+3,MUTE,"Kaszt");
-    label(68,y+3,c->taken?PAPER:MUTE,d?d->title:"Teljesítve");
-    if(!d) return;
-    if(c->taken) snprintf(buf,sizeof(buf),"%d/%d",c->count,d->count);
-    else if(offered) snprintf(buf,sizeof(buf),"új");
-    else snprintf(buf,sizeof(buf),"%d. szint",calling_level(c->step));
-    label(247-ui_text_width(buf),y+3,calling_ready(c,cls)?GOLD:c->taken?MINT:MUTE,buf);
+    label(68,y+3,q?PAPER:MUTE,q?q->title:"Kitanultad");
+    if(!q) return;
+    calling_state(q,buf,sizeof(buf));
+    label(247-ui_text_width(buf),y+3,MINT,buf);
 }
 
 static void draw_calling(void)
 {
-    const Calling *c=&calling_mine;
-    int cls=my_class();
-    const CallingDef *d=calling_def(cls,c->step);
-    char buf[96],goal[48];
+    const Quest *q=quest_def(journal_calling(&journal_mine,my_class()));
+    char buf[96];
     card(4,25,248,91,INK);
-    if(d)
+    if(q)
     {
-        label(12,31,GOLD,d->title);
-        snprintf(buf,sizeof(buf),"%d / %d",c->step+1,CALLING_STEPS);
+        int slot=journal_slot(&journal_mine,q->id);
+        label(12,31,GOLD,q->title);
+        snprintf(buf,sizeof(buf),"%d / %d",(q->id-QUEST_CLASSES)%CLASS_STEPS+1,CLASS_STEPS);
         label(244-ui_text_width(buf),31,MUTE,buf);
-        label(12,45,PAPER,d->story[0]);
-        label(12,57,PAPER,d->story[1]);
-        calling_goal(d,goal,sizeof(goal));
-        snprintf(buf,sizeof(buf),"%s %s",goal,ui_name(calling_target(d)));
-        label(12,72,MINT,buf);
-        calling_reward(cls,c->step,buf,sizeof(buf));
-        label(12,86,GOLD,buf);
-        if(calling_ready(c,cls)) snprintf(buf,sizeof(buf),"Kész! Vissza Hugóhoz, a Céhházba.");
-        else if(c->taken) snprintf(buf,sizeof(buf),"%d / %d",c->count,d->count);
-        else if(calling_offered(c,cls,my_level())) snprintf(buf,sizeof(buf),"Hugónál veheted fel, a Céhházban.");
-        else snprintf(buf,sizeof(buf),"%d. szinttől.",calling_level(c->step));
-        label(12,101,PAPER,buf);
+        label(12,46,MUTE,q->story);
+        label(12,60,MINT,q->goal);
+        if(my_level()<q->level) snprintf(buf,sizeof(buf),"%d. szinttől vehető fel",q->level);
+        else snprintf(buf,sizeof(buf),slot<0?"Itt veheted fel: %s":"Ő vár vissza: %s",slot<0?q->giver:q->taker);
+        label(12,80,PAPER,buf);
+        label(12,95,GOLD,q->prize==PRIZE_GIFT?"A jutalma a kasztod saját tárgya":"Csak a te kasztodé");
     }
-    else label(12,43,MINT,"Hugó már nem tud mit kérni tőled.");
+    else label(12,43,MINT,"Kitanultad a kasztodat. Senki nem hitte volna.");
     card(7,119,72,31,SLATE);
     label(21,131,PAPER,"Vissza");
     card(85,119,164,31,GOLD);
-    ui_text_center(167,129,"Út Hugóhoz",NIGHT,false);
+    ui_text_center(167,129,"Mutasd a térképen",NIGHT,false);
+}
+
+static void show_calling(void)
+{
+    const Quest *q=quest_def(journal_calling(&journal_mine,my_class()));
+    const Npc *npc=q?town_find(journal_slot(&journal_mine,q->id)<0?q->giver:q->taker):NULL;
+    if(npc) chart_mark(npc->x,npc->z);
 }
 
 // A mesterség küldetése a Naplóban: az utolsó sor és a lapja.
@@ -1592,7 +1595,7 @@ static void draw_quest(int local)
     else if(ready) snprintf(buf,sizeof(buf),"Leadás: %s",q->taker);
     else snprintf(buf,sizeof(buf),"%d / %d",e->count,q->count);
     label(12,74,e->state&LOG_FAILED?ROSE:PAPER,buf);
-    snprintf(buf,sizeof(buf),"+%d XP   +%d garas%s",prize_xp(q),prize_garas(q),q->prize==PRIZE_CHOICE?"   választható tárgy":q->prize==PRIZE_DRINKS?"   +2 ital":"");
+    snprintf(buf,sizeof(buf),"+%d XP   +%d garas%s",prize_xp(q),prize_garas(q),q->prize==PRIZE_CHOICE?"   választható tárgy":q->prize==PRIZE_GIFT?"   kaszttárgy":q->prize==PRIZE_DRINKS?"   +2 ital":"");
     label(12,87,GOLD,buf);
     int x=me->x/16,z=me->y/16,a,b;
     if(town_goal(detail,x,z,&a,&b))

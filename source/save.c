@@ -259,7 +259,6 @@ static bool clean_hero(SaveHero *h)
     ink_clean(&h->ink);
     if (h->chips > CHIPS_MAX)
         h->chips = CHIPS_MAX;
-    calling_clean(&h->calling, cls->id);
     return true;
 }
 

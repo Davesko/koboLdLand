@@ -1,0 +1,509 @@
+// A kasztok történetei: kasztonként kilenc rész, a kaszt sorrendjében (445-, 454-, 463-,
+// 472-, 481-, 490-). Csak a kaszt veheti fel, és pontosan az ajánlott szinttől. A negyedik
+// és a kilencedik rész jutalma a kaszt saját tárgya.
+
+// --- Harcos: a Tökéletes Pofon ---
+QUEST(445, 5, "Hatszoros Hugó", "Pofon Piusz", 0, "Ajánlólevél, ököllel", "Hugó harcos volt. Két napig.",
+      "Vidd el az ajánlólevelet Pofon Piusznak!", COINS, TALK("Ajánlólevél"))
+SAY("Hatszoros Hugó", "Harcos? Én is az voltam. Két napig. Aztán megütöttem a főnököt. Ő volt a mesterem.")
+SAY("Te", "És mi lett?")
+SAY("Hatszoros Hugó", "Megköszönte. Piusz ilyen. Itt az ajánlólevél, a vérfolt az enyém, azt ne számítsd be!")
+DONE()
+SAY("Pofon Piusz", "Hugó ajánl? Akkor biztosan tehetségtelen vagy. Kiváló. Van honnan fejlődni.")
+SAY("Te", "Mit tanítasz?")
+SAY("Pofon Piusz", "Békét. Létezik egy pofon, ami után mindkét fél bocsánatot kér. Negyven éve keresem.")
+
+QUEST(446, 9, "Pofon Piusz", "Pofon Piusz", 445, "Az alappofon", "Aki pofozni akar, előbb köszönjön.",
+      "Használd a képességeidet harcban!", COINS, CAST(20))
+SAY("Pofon Piusz", "A Tökéletes Pofon húsz rossz pofonnal kezdődik. Adj ki húszat, és figyeld az arcukat!")
+SAY("Te", "Mit látok majd rajta?")
+SAY("Pofon Piusz", "Meglepetést. Aztán a tenyered. Aztán önismeretet.")
+DONE()
+SAY("Te", "Húsz pofon. Egyikük sem kért bocsánatot.")
+SAY("Pofon Piusz", "És te?")
+SAY("Te", "...Én egyszer.")
+SAY("Pofon Piusz", "Na látod! Félúton vagyunk!")
+
+QUEST(447, 13, "Pofon Piusz", "Pofon Piusz", 446, "Csuklóból, nem dühből", "A pofon zene. A tenyér a dob.",
+      "Dobold le a pofon ritmusát!", DRINKS, PLAY(DRUM, 72, 72))
+SAY("Pofon Piusz", "Aki dühből üt, az siet. Hallgasd: csitt, csatt, szünet. A szünetben van a bölcsesség.")
+SAY("Te", "És a csattban?")
+SAY("Pofon Piusz", "Abban a fog. Van a városon kívül egy dob, gyakorolj rajta, az nem perel!")
+DONE()
+SAY("Pofon Piusz", "Hallottam idáig. A harmadik ütemnél egy öregúr sírva kibékült a fiával.")
+SAY("Te", "A dobszótól?")
+SAY("Pofon Piusz", "Nem, őt közben én pofoztam. De jó ritmusra!")
+
+QUEST(448, 18, "Pofon Piusz", "Pofon Piusz", 447, "Ne fejezd be a mondatot", "A legjobb pofon megelőz egy rosszabbat.",
+      "Szakíts félbe nyolc nagy ütést!", GIFT, BREAK(8))
+SAY("Pofon Piusz", "Mikor a másik nagy levegőt vesz, és hátrahúzza a kezét, akkor mondd neki: NEM.")
+SAY("Te", "Szóban?")
+SAY("Pofon Piusz", "Tenyérben. Nyolcszor vágj közbe. Az anyósommal is így maradt fenn a béke.")
+DONE()
+SAY("Pofon Piusz", "Nyolc nagy ütés, ami sosem történt meg. Ez a legszebb, amit harcos alkothat: semmi.")
+SAY("Pofon Piusz", "Tessék, a bütykös gyűrűm. Tompítja az ütést. Az ő oldalukon nem, csak a tiéden.")
+
+QUEST(449, 23, "Pofon Piusz", "Pofon Piusz", 448, "Fejjel a falnak", "A kecskék nem értik a szép szót.",
+      "Vitázz nyolc Kőszáli kecskével!", COINS, KILL(GOAT, 8, 129, 27))
+SAY("Pofon Piusz", "A hamuföldi kecske a világ legmakacsabb lénye. Ha őt meg tudod győzni, bárkit.")
+SAY("Te", "Miről győzzem meg?")
+SAY("Pofon Piusz", "Mindegy. Ő úgyis ellene van.")
+DONE()
+SAY("Te", "Nyolc kecske. Az utolsó majdnem bólintott, de csak lendületet vett.")
+SAY("Pofon Piusz", "Harminc éve nem jutott senki ennyire kecskével. Írok rólad a naplómba. Tenyérrel.")
+
+QUEST(450, 28, "Pofon Piusz", "Pofon Piusz", 449, "Éjszakai műszak", "Piusz kidobó is. Ma te vagy az.",
+      "Tartsd távol a tíz részeg gnómot!", CHOICE, DEFEND(GNOME, 10, 75, 70))
+SAY("Pofon Piusz", "Este kidobó vagyok. A gnómok zárás után jönnek, és azt kérik, hogy dobjam BE őket.")
+SAY("Te", "És te mit szoktál csinálni?")
+SAY("Pofon Piusz", "Megérteni őket. Attól fáradok így el. Ma te érted meg mind a tízet, a déli mezőn!")
+DONE()
+SAY("Pofon Piusz", "Tíz kidobás, nulla harag. Az egyik üzent, hogy te vagy a legjobb, aki valaha elhajította.")
+
+QUEST(451, 33, "Pofon Piusz", "Pofon Piusz", 450, "Ölelés vagy pofon", "Ami ölel, az is fájhat. Ami üt, gyógyíthat.",
+      "Üss vissza nyolc Ölelő kaktuszt!", COINS, KILL(CACTUS, 8, 198, 354))
+SAY("Pofon Piusz", "A sivatagban él egy növény, ami ölelésbe csomagolja a pofont. Ő a mi ellentétünk.")
+SAY("Te", "Mi pofonba csomagoljuk az ölelést?")
+SAY("Pofon Piusz", "...Várj, ezt leírom. Menj, tanulmányozd a kaktuszt! Páncélban!")
+DONE()
+SAY("Te", "Fájt. De az egyik után tényleg jobban lettem.")
+SAY("Pofon Piusz", "Mert megfordítottad! Közel járunk! Bizsereg a tenyerem! Vagy tüske van benne.")
+
+QUEST(452, 38, "Pofon Piusz", "Pofon Piusz", 451, "Aki sosem megy haza", "Sómaró miatt rúgták ki Piuszt is, Hugót is.",
+      "Dobd ki Sómarót a Sókatlanból!", CHOICE, KILL(BRINE, 1, 0, 0), HALL(10))
+SAY("Pofon Piusz", "Egyszer kidobtam egy vendéget. Visszajött. Kidobtam. Harminc évig csináltuk.")
+SAY("Te", "Sómaró volt az?")
+SAY("Pofon Piusz", "Ő. A barátom is lehetett volna, ha egyszer kifizeti. Dobd ki helyettem, végleg!")
+DONE()
+SAY("Pofon Piusz", "Kidobtad? És mit mondott?")
+SAY("Te", "Hogy szép este volt, és írd a többihez.")
+SAY("Pofon Piusz", "...A rohadék. Hiányozni fog.")
+
+QUEST(453, 42, "Pofon Piusz", "Pofon Piusz", 452, "A Tökéletes Pofon", "Valaki akkora, hogy csak a tökéletes jó neki.",
+      "Add ki a Tökéletes Pofont Lángtoroknál!", GIFT, SUMMON(LAVA_GIANT, 198, 206))
+SAY("Pofon Piusz", "Itt az idő. Él egy óriás a láva mellett, aki még sosem kért bocsánatot. Semmiért.")
+SAY("Te", "Miért pont én?")
+SAY("Pofon Piusz", "Mert én már csak ütni tudok. Te közben megállsz gondolkodni. Az a szünet kell bele!")
+DONE()
+SAY("Te", "Lekevertem neki. Csend lett. Aztán bocsánatot kért. Aztán én is. Aztán sírtunk.")
+SAY("Pofon Piusz", "Negyven év! LÉTEZIK! Gyere ide, hadd öleljelek meg! Vagy pofozzalak! Mindegy már!")
+SAY("Pofon Piusz", "Itt a Rendteremtő. Hugó lopta el tőlem, én vissza. Most már béke van benne. Üssél vele!")
+
+// --- Vadász: a nyíl, ami még repül ---
+QUEST(454, 5, "Hatszoros Hugó", "Céltalan Celeszta", 0, "Ajánlólevél, hátba lőve", "Hugó vadász volt. A gomba visszalőtt.",
+      "Vidd el az ajánlólevelet Celesztának!", COINS, TALK("Lyukas ajánlólevél"))
+SAY("Hatszoros Hugó", "Vadász? Annak is álltam. Gombát lőttem. Visszalőtt. Azóta csak zacskósat eszem.")
+SAY("Te", "Ki tudna tanítani?")
+SAY("Hatszoros Hugó", "Celeszta. Sosem talált el semmit. De annyira nem, hogy az már tehetség!")
+DONE()
+SAY("Céltalan Celeszta", "Gyere közelebb! Ja, itt állsz? Bocs, az ott egy hordó volt, akinek köszöntem.")
+SAY("Céltalan Celeszta", "Harminc éve kilőttem egy nyilat. Még nem esett le. Segítesz megkeresni?")
+
+QUEST(455, 9, "Céltalan Celeszta", "Céltalan Celeszta", 454, "Mellé, de szépen", "Lőni könnyű. Eltalálni sértő.",
+      "Használd a képességeidet harcban!", COINS, CAST(20))
+SAY("Céltalan Celeszta", "Hogy megértsd a nyilamat, értened kell az elengedést. Húsz lövés! Vagy ami nálad van.")
+SAY("Te", "Találnom is kell?")
+SAY("Céltalan Celeszta", "Ha már ott a célpont, illik. De ne légy vele tolakodó!")
+DONE()
+SAY("Te", "Mind a húsz talált.")
+SAY("Céltalan Celeszta", "Jesszus. Mindegyik? Nem unalmas? Na, majd leszoktatlak róla.")
+
+QUEST(456, 13, "Céltalan Celeszta", "Céltalan Celeszta", 455, "Szélnyomok", "A nyíl elrepült a város fölött. Kétszer.",
+      "Kövesd a nyíl útját a várostól délre!", COINS, TRAIL(arrow_path))
+SAY("Céltalan Celeszta", "Ahol elrepült, ott minden kicsit balra dől. Fű, kerítés, egy özvegyasszony.")
+SAY("Te", "És te ezt látod?")
+SAY("Céltalan Celeszta", "Nem, drágám, én alig látlak téged. De hallom, ahogy a világ ferdén áll!")
+DONE()
+SAY("Te", "Négy nyomot találtam. Az utolsónál egy tehén mutatott az égre.")
+SAY("Céltalan Celeszta", "Szóval emelkedik! Mondtam én! Az a nyíl többre hivatott!")
+
+QUEST(457, 18, "Céltalan Celeszta", "Céltalan Celeszta", 456, "A nyíl szemével", "Hogy elkapd, légy előbb célpont.",
+      "Térj ki tíz ütés elől!", GIFT, DODGE(10))
+SAY("Céltalan Celeszta", "Tudod, mit érez a célpont? Azt, hogy a világ közepe. Aztán arrébb lép. Vagy nem.")
+SAY("Te", "Szóval hagyjam, hogy üssenek?")
+SAY("Céltalan Celeszta", "Hagyd, hogy AKARJANAK ütni. És te addigra légy máshol. Tízszer!")
+DONE()
+SAY("Céltalan Celeszta", "Ügyes. Az egyik biztosan még most is a hűlt helyedet üti.")
+SAY("Céltalan Celeszta", "Tessék, egy elhibázott nyílhegy. Szerencsét hoz: ami egyszer mellément, az szabad.")
+
+QUEST(458, 23, "Céltalan Celeszta", "Céltalan Celeszta", 457, "Légi tanúk", "A keselyűk látták. És megadóztatták.",
+      "Hallgass ki nyolc Adókeselyűt!", COINS, KILL(VULTURE, 8, 128, 25))
+SAY("Céltalan Celeszta", "A nyíl átrepült az adókeselyűk légterén. Harminc év légtéradó! Kamattal!")
+SAY("Te", "Fizetni megyek?")
+SAY("Céltalan Celeszta", "Beszélgetni. A te stílusodban. Kérdezd meg, merre ment!")
+DONE()
+SAY("Te", "Azt mondták, északnyugatnak fordult, és közben egyre fiatalabb lett.")
+SAY("Céltalan Celeszta", "Ez rá vall. Én is ezt csinálnám, ha senki se figyelne.")
+
+QUEST(459, 28, "Céltalan Celeszta", "Céltalan Celeszta", 458, "Ami a földet nem éri", "Túlfüstön minden lebeg. Ott mindent látnak.",
+      "Rajzold ki a nyíl pályáját a csillagokból!", CHOICE, PLAY(STARS, 357, 75))
+SAY("Céltalan Celeszta", "Van egy hely, ahol az is megmarad, amit elfújtak. A nyíl arra járhatott. Kösd össze!")
+SAY("Te", "Mit?")
+SAY("Céltalan Celeszta", "Ami fényes, azt azzal, ami szintén. Így születik minden csillagkép. Meg minden hülyeség.")
+DONE()
+SAY("Te", "Összekötöttem. Egy nyíl jött ki belőle. Meg egy arc. A tiéd, fiatalon.")
+SAY("Céltalan Celeszta", "...Milyen szép voltam. Mondd még! Hazudhatsz is!")
+
+QUEST(460, 33, "Céltalan Celeszta", "Céltalan Celeszta", 459, "Vaktában, bizalommal", "Celeszta bevallja: akkor is vaktában lőtt.",
+      "Használd negyvenszer a képességeidet!", COINS, CAST(40))
+SAY("Céltalan Celeszta", "Elárulom: nem céloztam. Becsuktam a szemem, mert féltem. És szép volt az íve.")
+SAY("Te", "Ez a nagy titok?")
+SAY("Céltalan Celeszta", "Az, hogy aki fél, az is lőhet. Menj, lőj negyvenet, és ne szégyelld, ha reszket a kezed!")
+DONE()
+SAY("Te", "Reszketett.")
+SAY("Céltalan Celeszta", "És?")
+SAY("Te", "Talált.")
+SAY("Céltalan Celeszta", "Na, most már vadász vagy. Kár érted.")
+
+QUEST(461, 38, "Céltalan Celeszta", "Céltalan Celeszta", 460, "Éjszakai légifolyosó", "A baglyok látták utoljára. Hallgatnak.",
+      "Bírj szóra nyolc Éjbaglyot!", COINS, KILL(OWL, 8, 262, 32))
+SAY("Céltalan Celeszta", "A fagyperemi baglyok tudják, hova ment. De ott mindenki hallgat, a baglyok is.")
+SAY("Te", "És hogy bírom szóra őket?")
+SAY("Céltalan Celeszta", "Hát, a keselyűknél is bejött valami.")
+DONE()
+SAY("Te", "Annyit mondtak: 'HU.' És felfelé néztek.")
+SAY("Céltalan Celeszta", "Huh! Az Égbolt! Beleállt az ÉGBE! Eltaláltam valamit! ÉLETEMBEN ELŐSZÖR!")
+
+QUEST(462, 42, "Céltalan Celeszta", "Céltalan Celeszta", 461, "Telitalálat", "Ezért van megrepedve az ég.",
+      "Vedd ki a nyilat Szilánkúrból!", GIFT, KILL(PRISM, 1, 0, 0), HALL(11))
+SAY("Céltalan Celeszta", "A Törött Égbolt. Én törtem el, ugye? Szilánkúr őrzi. Kérd el a nyilamat, finoman!")
+SAY("Te", "Mennyire finoman?")
+SAY("Céltalan Celeszta", "Mint aki eltörte az eget, és visszakéri a követ.")
+DONE()
+SAY("Te", "Itt a nyilad. Még meleg volt. Remegett, mint aki most is repül.")
+SAY("Céltalan Celeszta", "Szervusz, drágám. Mekkora utad volt... Tudod mit? Nem kell. Lődd ki megint!")
+SAY("Céltalan Celeszta", "Ezzel. Utolsó Figyelmeztetés a neve. Én sosem találtam vele. Te légy türelmes hozzá!")
+
+// --- Mágus: az Örök Láng ---
+QUEST(463, 5, "Hatszoros Hugó", "Láng Leopold", 0, "Ajánlólevél, megpörkölve", "Hugó mágus volt. A dékán most is ég.",
+      "Vidd el az ajánlólevelet Leopoldnak!", COINS, TALK("Pörkölt ajánlólevél"))
+SAY("Hatszoros Hugó", "Mágus? Voltam. Felgyújtottam a dékánt. Azt mondta, ez nem volt a tananyagban.")
+SAY("Te", "És aki most tanít?")
+SAY("Hatszoros Hugó", "Leopold. Ő a dékán. Mondd meg neki, hogy bocs! A levélben is benne van, a füstöt nézd!")
+DONE()
+SAY("Láng Leopold", "Hugó. Hm. Hat éve füstölök miatta. Tudod, miért nem haragszom? Mert azóta nem fázom.")
+SAY("Láng Leopold", "Egy dolog hiányzik az életemből: egy láng, ami MINDIG elsőre gyullad. Az Örök Láng.")
+
+QUEST(464, 9, "Láng Leopold", "Láng Leopold", 463, "Van tüzed?", "Húsz szikra kell, mire az ember kérni mer.",
+      "Használd a képességeidet harcban!", COINS, CAST(20))
+SAY("Láng Leopold", "A mágia egyetlen kérdés: van tüzed? Húszszor kérdezd meg a világtól, jó hangosan!")
+SAY("Te", "És ha azt feleli, nincs?")
+SAY("Láng Leopold", "Akkor most már lesz neki.")
+DONE()
+SAY("Te", "Húszból tizenkilenc begyulladt.")
+SAY("Láng Leopold", "És a huszadik?")
+SAY("Te", "A szemöldököm.")
+SAY("Láng Leopold", "Gratulálok a diplomához!")
+
+QUEST(465, 13, "Láng Leopold", "Láng Leopold", 464, "Gyúlékony alapanyagok", "A szikra kevés. Kell alá valami jó.",
+      "Keverd ki az öngyújtófolyadékot!", DRINKS, PLAY(MIX, 72, 72))
+SAY("Láng Leopold", "Pálinka, sárkánykönny, és egy csepp megbánás. Keverd ki a városon kívül. JÓ messze.")
+SAY("Te", "Miért olyan messze?")
+SAY("Láng Leopold", "Mert a laborom szép volt. Volt.")
+DONE()
+SAY("Láng Leopold", "Zöld a füstje, és halkan dúdol. Hibátlan. Meg se kóstold! Na jó, egy kortyot.")
+
+QUEST(466, 18, "Láng Leopold", "Láng Leopold", 465, "Láncreakció", "Két fél varázslat egy egész hiba.",
+      "Kombózz tizenkétszer!", GIFT, COMBO(12))
+SAY("Láng Leopold", "Tegyél rá valamit, aztán robbantsd fel! Ez a teljes tananyag. Négy év volt, tandíjjal.")
+SAY("Te", "Ennyi?")
+SAY("Láng Leopold", "Volt még tornaóra. Azt felmentéssel oldottam meg.")
+DONE()
+SAY("Láng Leopold", "Tizenkét reakció. Az ablakok a szomszéd utcában is kitörtek. Tanári pályád van!")
+SAY("Láng Leopold", "Tessék, a kormos pecsétgyűrűm. Hivatalos pecsét: égéskár.")
+
+QUEST(467, 23, "Láng Leopold", "Láng Leopold", 466, "Csillag a pohárban", "Az Örök Lánghoz csillagtűz kell. Részeg.",
+      "Szerezd vissza a csillagot a Holdfalótól!", CHOICE, KILL(MOON, 1, 0, 0), HALL(5))
+SAY("Láng Leopold", "Fiatalon pálinkába ejtettem egy csillagot. A csillag berúgott, és felment a Holdtoronyba.")
+SAY("Te", "És ott mi lett vele?")
+SAY("Láng Leopold", "A Holdfaló lenyelte. Azóta csuklik. Szedd ki belőle, amíg világít!")
+DONE()
+SAY("Te", "Itt a csillag. Végig arról beszélt, hogy ő szeret engem, és hogy ez nem az ital.")
+SAY("Láng Leopold", "Ez az én csillagom!")
+
+QUEST(468, 28, "Láng Leopold", "Láng Leopold", 467, "A láng, ami harap", "A tűz kígyóban lakik. A kígyó nem albérletet ad.",
+      "Csillapíts le nyolc Magmakígyót!", COINS, KILL(MAGMA, 8, 162, 206))
+SAY("Láng Leopold", "A csillag kialszik, ha nincs hol laknia. A magmakígyók tudják, hogy él meg a tűz testben.")
+SAY("Te", "Mit kérdezzek tőlük?")
+SAY("Láng Leopold", "Semmit. Figyeld, mi marad belőlük utoljára meleg!")
+DONE()
+SAY("Te", "A szívük. Az marad meleg.")
+SAY("Láng Leopold", "A szív! Giccses, de fizikailag stimmel.")
+
+QUEST(469, 33, "Láng Leopold", "Láng Leopold", 468, "Túlmelegedés", "Leopold kipróbálta. Három napig világított.",
+      "Használd negyvenszer a képességeidet!", COINS, CAST(40))
+SAY("Láng Leopold", "Lenyeltem a csillagot. Szívben lakjon, nem? Azóta olvasni tudok a saját gyomromnál.")
+SAY("Te", "Add ide!")
+SAY("Láng Leopold", "Vedd át! De neked előbb be kell melegedned hozzá. Negyven varázslat, pihenés nélkül!")
+DONE()
+SAY("Te", "Érzem. Itt bent. Csuklik.")
+SAY("Láng Leopold", "Az ő! Ne igyál rá vizet, megsértődik!")
+
+QUEST(470, 38, "Láng Leopold", "Láng Leopold", 469, "Tűz a víz alatt", "Ha a mélyben is ég, akkor tényleg örök.",
+      "Némíts el nyolc Sípoló teáskannát!", COINS, KILL(TEAPOT, 8, 576, 100))
+SAY("Láng Leopold", "A Tengerfenéken a teáskannák víz alatt forrnak. HOGYAN? Tudnunk kell! Menj le, és verd ki!")
+SAY("Te", "A titkot, vagy a gőzt?")
+SAY("Láng Leopold", "Tudományos szempontból mindegy!")
+DONE()
+SAY("Te", "Megvan. Azért forrnak, mert dühösek. Ennyi.")
+SAY("Láng Leopold", "Érzelem... A láng, amit nem lehet eloltani, az egy SÉRTŐDÉS! Zseniális!")
+
+QUEST(471, 42, "Láng Leopold", "Láng Leopold", 470, "Az Örök Láng", "A csillag kijózanodott. Előbújik.",
+      "Szelídítsd meg a lángot Lángtoroknál!", GIFT, SUMMON(EMBER, 198, 206))
+SAY("Láng Leopold", "Csillag, szív, sértődés. Ha most kiengeded, vagy örökké ég, vagy te. Esetleg mindkettő.")
+SAY("Te", "Hol engedjem ki?")
+SAY("Láng Leopold", "A vulkánnál. Ott legalább nem tűnik fel, ha elrontjuk!")
+DONE()
+SAY("Te", "Megszelídült. Elsőre gyullad. Mindig.")
+SAY("Láng Leopold", "Mutasd... Igen. IGEN! Hat év után először gyújtok rá anélkül, hogy leégne valami!")
+SAY("Láng Leopold", "Gömbbe zártam neked. Részeg Csillag. Ha csuklik, simogasd meg, és ne állj elé!")
+
+// --- Sámán: családi ebéd a túlvilággal ---
+QUEST(472, 5, "Hatszoros Hugó", "Dobos Dorottya", 0, "Ajánlólevél, odaátról", "Hugót a halott nagyapja ajánlotta be.",
+      "Vidd el az ajánlólevelet Dorottyának!", COINS, TALK("Suttogó ajánlólevél"))
+SAY("Hatszoros Hugó", "Sámánnak a nagyapám ajánlott be. Halott volt már. Ezért hittek neki.")
+SAY("Te", "Akkor kitől kapok ajánlást?")
+SAY("Hatszoros Hugó", "Tessék, ezt ő írta. Ne olvasd el, csúnyán beszél. Vidd el Dorottyának!")
+DONE()
+SAY("Dobos Dorottya", "Csend legyen, vendég van! Nem neked szóltam. A dédanyámnak. Meg a tizenegy testvérének.")
+SAY("Dobos Dorottya", "Az őseim háromszáz éve nem beszélnek egymással. Rajtam keresztül üzengetnek. Segíts!")
+
+QUEST(473, 9, "Dobos Dorottya", "Dobos Dorottya", 472, "Kopogtatás odaátra", "Az ősök csak ritmusra nyitnak ajtót.",
+      "Dobold ki az ősök hívójelét!", COINS, PLAY(DRUM, 84, 78))
+SAY("Dobos Dorottya", "Családi ebédet szervezek. Élők, holtak, egy asztal. Előbb hívjuk fel őket. Dobbal!")
+SAY("Te", "És ha nem veszik fel?")
+SAY("Dobos Dorottya", "Akkor alszanak. Halottak, szeretnek aludni. Dobolj hangosabban!")
+DONE()
+SAY("Dobos Dorottya", "Felvették! Mindenki egyszerre kiabál! Pont, mint karácsonykor!")
+
+QUEST(474, 13, "Dobos Dorottya", "Dobos Dorottya", 473, "Kéz a kézben, ököllel", "Egy ütés tőled, egy a nagyapádtól.",
+      "Kombózz tizenkétszer!", DRINKS, COMBO(12))
+SAY("Dobos Dorottya", "Nagyapó azt mondja, akkor jön, ha méltó vagy hozzá. Verekedjetek együtt egyet!")
+SAY("Te", "Ő honnan üt?")
+SAY("Dobos Dorottya", "Belőled. Egy a tiéd, a következő az övé. Aki először kér bocsánatot, az mosogat.")
+DONE()
+SAY("Dobos Dorottya", "Azt mondja, jó az állad, és hogy gyenge a balod. Ez nála szerelmi vallomás.")
+
+QUEST(475, 18, "Dobos Dorottya", "Dobos Dorottya", 474, "Nagyi három fogsora", "Dédi fog nélkül nem jön. Hiú.",
+      "Szerezd vissza a három fogsort!", GIFT, DROP(SKULL, 3, "Dédi fogsora", 67, 238))
+SAY("Dobos Dorottya", "Dédi nem jön el, mert nincs meg a foga. Elvitték a koponyák az éjerdei temetőnél.")
+SAY("Te", "Három fogsora volt?")
+SAY("Dobos Dorottya", "Hétköznapi, ünnepi, és egy harapós. Azt óvatosan fogd meg!")
+DONE()
+SAY("Te", "Az egyik megharapott.")
+SAY("Dobos Dorottya", "Az az ünnepi. Dédi hálás, neked adja a tizenharmadik fogát. Viseld a nyakadban!")
+
+QUEST(476, 23, "Dobos Dorottya", "Dobos Dorottya", 475, "Távoli rokonok", "Az alvilági ág sértődött. És be van kötözve.",
+      "Hívj meg hét Göngyölt múmiát!", COINS, KILL(MUMMY, 7, 414, 364))
+SAY("Dobos Dorottya", "Van egy ág az Alvilágban, akikkel egy kanál miatt vesztünk össze. Hívd meg őket!")
+SAY("Te", "Múmiák. Nem fognak ellenkezni?")
+SAY("Dobos Dorottya", "De. Családunk szokása előbb ütni, aztán elfogadni a meghívást.")
+DONE()
+SAY("Dobos Dorottya", "Jönnek! És hozzák a kanalat! Háromszáz éve várjuk azt a kanalat!")
+
+QUEST(477, 28, "Dobos Dorottya", "Dobos Dorottya", 476, "Dédi levese", "A recept megvan. Dédi szerint rosszul.",
+      "Főzd meg Dédi levesét!", CHOICE, PLAY(MIX, 84, 78))
+SAY("Dobos Dorottya", "Most a leves. Dédi diktálja, én közvetítem, te kevered. Só, még só, 'mit csinál ez ott'.")
+SAY("Te", "Az is hozzávaló?")
+SAY("Dobos Dorottya", "Nem, azt rólad mondta. Balra keverd! BALRA! Bocs, ez is ő volt.")
+DONE()
+SAY("Dobos Dorottya", "Azt mondja: 'Ehető.' Háromszáz éve nem dicsért így meg senkit!")
+
+QUEST(478, 33, "Dobos Dorottya", "Dobos Dorottya", 477, "Nagyapó hangja", "Kongó Nagyapó hangján káromkodik.",
+      "Hozd vissza Nagyapó hangját Kongótól!", CHOICE, KILL(ECHO, 1, 0, 0), HALL(9))
+SAY("Dobos Dorottya", "Baj van. Nagyapó hangja beszorult egy aknába. Kongó használja, és kér vele hitelt.")
+SAY("Te", "A nagyapád nevében?")
+SAY("Dobos Dorottya", "Már három lovat vett rá! Szerezd vissza a hangot, a lovakat tartsa meg!")
+DONE()
+SAY("Te", "Itt a hang. Végig ordított az úton. Tanultam pár új szót.")
+SAY("Dobos Dorottya", "Azok a családi áldások!")
+
+QUEST(479, 38, "Dobos Dorottya", "Halk Emánuel", 478, "Meghívó a csendnek", "Kell valaki, aki csendet tart az asztalnál.",
+      "Vidd el a meghívót Halk Emánuelnek!", COINS, TALK("Ebédmeghívó"))
+SAY("Dobos Dorottya", "Ha ennyi rokon összejön, valaki meghal. Megint. Emánuel tud csendet tartani, hívd el!")
+SAY("Te", "A Fagyperemre menjek egy meghívóval?")
+SAY("Dobos Dorottya", "Írtam bele levest is. Folyik. Siess!")
+DONE()
+SAY("Halk Emánuel", "...")
+SAY("Te", "Eljössz?")
+SAY("Halk Emánuel", "(Suttogva) Hetven éve nem hívtak sehova. Kérlek, ne nézz ide egy percig.")
+
+QUEST(480, 42, "Dobos Dorottya", "Dobos Dorottya", 479, "A családi ebéd", "Mindenki itt van. Hívatlanok is.",
+      "Védd meg az ebédet tizenkét holttól!", GIFT, DEFEND(BONES, 12, 75, 70))
+SAY("Dobos Dorottya", "Megterítettem a déli mezőn. Mindenki eljött! Meg a szomszéd temető is, a szagra!")
+SAY("Te", "Hányan vannak?")
+SAY("Dobos Dorottya", "Tizenketten, és repetát kérnek! Tartsd fel őket, amíg Dédi elmondja a pohárköszöntőt!")
+DONE()
+SAY("Dobos Dorottya", "Dédi átadta a kanalat. Nagyapó sírt. Emánuel felállt, és azt mondta: 'Hangosabban!'")
+SAY("Te", "Akkor kibékültek?")
+SAY("Dobos Dorottya", "Dehogy, már a sótartón veszekszenek. De EGYÜTT. Tessék, Nagyapó Haragja. Rád hagyta!")
+
+// --- Árnyékpenge: meglepetésbuli magamnak ---
+QUEST(481, 5, "Hatszoros Hugó", "Senki Szabolcs", 0, "Ajánlólevél, ellopva", "Hugó tolvaj volt. A saját zsebét lopta ki.",
+      "Vidd el az ajánlólevelet Szabolcsnak!", COINS, TALK("Üres boríték"))
+SAY("Hatszoros Hugó", "Tolvaj? Voltam. Elloptam egy libát, és kiderült, hogy behajtó. Itt a levél Szabolcsnak.")
+SAY("Te", "Ebben a borítékban nincs semmi.")
+SAY("Hatszoros Hugó", "Látod? Már el is vitte. Ennyire jó.")
+DONE()
+SAY("Senki Szabolcs", "Te látsz engem? Komolyan? Huszonhét éve senki se vett észre!")
+SAY("Senki Szabolcs", "Olyan jól lopakodom, hogy a születésnapomat is elfelejtette mindenki. Én is majdnem.")
+
+QUEST(482, 9, "Senki Szabolcs", "Senki Szabolcs", 481, "Titkos szervezőbizottság", "Szabolcs bulit szervez. Magának. Titokban.",
+      "Lopakodj el Szabolcs mellett!", COINS, PLAY(SNEAK, 72, 72))
+SAY("Senki Szabolcs", "Meglepetésbulit akarok. De meg kell lepődnöm! Szóval úgy szervezd, hogy ne tudjak róla!")
+SAY("Te", "Most mondtad el.")
+SAY("Senki Szabolcs", "Basszus. Jó, elfelejtem. Gyakorolj lopakodni, hogy ne vegyelek észre!")
+DONE()
+SAY("Senki Szabolcs", "Hol voltál? Nem láttalak. Miért van rajtad papírcsákó?")
+SAY("Te", "Semmi, semmi.")
+SAY("Senki Szabolcs", "Tökéletes!")
+
+QUEST(483, 13, "Senki Szabolcs", "Senki Szabolcs", 482, "Nem is én voltam", "A kitérés művészet. A kitérő válasz is.",
+      "Térj ki tizenkét ütés elől!", COINS, DODGE(12))
+SAY("Senki Szabolcs", "Gyanús vagy nekem. Szervezel valamit? Ne mondd el! De ha kérdezem, térj ki!")
+SAY("Te", "Szép időnk van.")
+SAY("Senki Szabolcs", "JÓ! És most élesben, tizenkétszer, ütéssel!")
+DONE()
+SAY("Senki Szabolcs", "Na, mit csináltál egész nap?")
+SAY("Te", "Szép időnk volt.")
+SAY("Senki Szabolcs", "Olyan büszke vagyok rád, és fogalmam sincs, miért.")
+
+QUEST(484, 18, "Senki Szabolcs", "Senki Szabolcs", 483, "Túl sok szemtanú", "Az éjerdei szemek mindent látnak. És kibeszélnek.",
+      "Hunyj szemet nyolc Pislogó szemre!", GIFT, KILL(EYE, 8, 44, 189))
+SAY("Senki Szabolcs", "Az Éjerdő szemei suttognak. Azt mondják, készül valami. NE MONDD EL, MI!")
+SAY("Te", "Nem mondom.")
+SAY("Senki Szabolcs", "Csukd be őket, mielőtt elszólják magukat! Izgulok! Miért izgulok?")
+DONE()
+SAY("Senki Szabolcs", "Csend van. Már semmit se tudok. Csodás érzés, évek óta erre vágytam.")
+SAY("Senki Szabolcs", "Itt egy lopott jegygyűrű. Az enyém volt. Elloptam magamtól, a menyasszony észre se vette.")
+
+QUEST(485, 23, "Hatszoros Hugó", "Hatszoros Hugó", 484, "Lufik, feltűnés nélkül", "Hugó is benne van. Ő hozta a lufikat. Elszálltak.",
+      "Szedd össze az öt zsák lufit!", DRINKS, PICK(SACK, 5, "Zsák lufi", 66, 90))
+SAY("Hatszoros Hugó", "Pszt! Beszállok Szabolcs bulijába. Ő az egyetlen, aki nem rúgott ki. Nem vett észre.")
+SAY("Te", "Mit hoztál?")
+SAY("Hatszoros Hugó", "Lufit. Öt zsákkal. Elejtettem a várostól délre. Feltűnés nélkül szedd össze, jó?")
+DONE()
+SAY("Te", "Itt a lufi. Egy zsák végig rajtam lógott, és repültem egy kicsit.")
+SAY("Hatszoros Hugó", "Látta valaki?")
+SAY("Te", "Mindenki.")
+SAY("Hatszoros Hugó", "Akkor csak Szabolcsnak ne szóljanak!")
+
+QUEST(486, 28, "Hatszoros Hugó", "Csali Csilla", 485, "Tortát rablóra bízni", "A legjobb torta a szultán széfjében van.",
+      "Kérd meg Csali Csillát, hogy segítsen!", COINS, TALK("Tortarendelés"))
+SAY("Hatszoros Hugó", "Torta kell. A legjobb a szultáné. Van a sivatagban egy rabló, a legtitkosabb. Rá van írva.")
+SAY("Te", "Hogy ő a legtitkosabb?")
+SAY("Hatszoros Hugó", "A hátára. Nem lehet eltéveszteni.")
+DONE()
+SAY("Csali Csilla", "Tortarablás? Ez a legszebb, amire valaha felkértek! Kinek lesz?")
+SAY("Te", "Senkinek.")
+SAY("Csali Csilla", "A SENKI Szabolcsnak?! A példaképem! Azt hittem, csak legenda!")
+
+QUEST(487, 33, "Csali Csilla", "Hatszoros Hugó", 486, "Édes betörés", "A torta háromemeletes. A széf kettő.",
+      "Nyisd ki a tortaszéfet!", CHOICE, PLAY(CRACK, 178, 370))
+SAY("Csali Csilla", "A torta a palota hűtött széfjében van. Én eltorlaszolom az őrt. Mesélek neki magamról.")
+SAY("Te", "És ha megszólal a riasztó?")
+SAY("Csali Csilla", "Énekeljünk rá! Boldog születésnapot! Senki se gyanakszik arra, aki énekel!")
+DONE()
+SAY("Hatszoros Hugó", "Megvan! Hol a harmadik emelete?")
+SAY("Te", "Csilla a szolgálati díjnak hívta.")
+SAY("Hatszoros Hugó", "Rendben. A gyertya még hiányzik. Meg valaki, aki emlékszik rá, hány éves.")
+
+QUEST(488, 38, "Hatszoros Hugó", "Hatszoros Hugó", 487, "Aki emlékszik", "Spóraanya pesztrálta Szabolcsot. Nem engedné el.",
+      "Kérdezd ki Spóraanyát a Spórakertben!", CHOICE, KILL(MOTHER, 1, 0, 0), HALL(0))
+SAY("Hatszoros Hugó", "Szabolcsnak egyetlen pesztrája volt: Spóraanya. Ő tudja, hány éves. De nem ad ki gyereket.")
+SAY("Te", "Szabolcs felnőtt.")
+SAY("Hatszoros Hugó", "Neki mondd! És vigyél kardot is a mondanivalódhoz!")
+DONE()
+SAY("Te", "Negyvenhárom. És azt üzeni, vegyen sapkát.")
+SAY("Hatszoros Hugó", "Negyvenhárom gyertya! Minden készen áll! Már csak ő hiányzik! ...Hol van egyáltalán?")
+
+QUEST(489, 42, "Hatszoros Hugó", "Senki Szabolcs", 488, "MEGLEPETÉS!", "Szabolcs árnyéka is eljött. Féltékeny.",
+      "Kapd el Szabolcs árnyékát az Éjerdőben!", GIFT, SUMMON(SHADE, 60, 226))
+SAY("Hatszoros Hugó", "Baj van! Szabolcs árnyéka megszökött az Éjerdőbe. Megsértődött, hogy őt nem hívtuk!")
+SAY("Te", "Az árnyékát?")
+SAY("Hatszoros Hugó", "Nélküle Szabolcs TÉNYLEG láthatatlan! Nem fogjuk tudni, kinek kiabáljunk! Hozd vissza!")
+DONE()
+SAY("Te", "MEGLEPETÉS!")
+SAY("Senki Szabolcs", "Mi... Lufi? Torta? Ez... ez NEKEM? Én erről TÉNYLEG nem tudtam! Elfelejtettem!")
+SAY("Senki Szabolcs", "Láttatok. Mindenki látott. Tessék, a Visszajáró. Eldobod, visszajön. Mint ti hozzám.")
+
+// --- Rúnavár: az ajtó ---
+QUEST(490, 5, "Hatszoros Hugó", "Gránit Gréta", 0, "Ajánlólevél, kőbe vésve", "Hugó rúnavár volt. Ráépült egy fal.",
+      "Vidd el az ajánlólevelet Grétának!", COINS, TALK("Kőtábla, 40 kiló"))
+SAY("Hatszoros Hugó", "Rúnavár? Voltam. Jól álltam. Annyira, hogy rám építettek egy falat. Itt a levél!")
+SAY("Te", "Ez egy kőtábla.")
+SAY("Hatszoros Hugó", "Gréta csak ezt olvassa. Ne hajlítsd be!")
+DONE()
+SAY("Gránit Gréta", "Állj. Ki vagy. Mit akarsz. Tedd le a levelet a többihez, a fal lesz.")
+SAY("Gránit Gréta", "Egy ajtót őrzök. Kilencszáz éve. Hogy mi van mögötte? ...Ezt még senki se kérdezte.")
+
+QUEST(491, 9, "Gránit Gréta", "Gránit Gréta", 490, "Ne nyúlj hozzá!", "Az ajtón rúnák vannak. Kopnak.",
+      "Rajzold újra az ajtó rúnáit!", COINS, PLAY(RUNE, 84, 78))
+SAY("Gránit Gréta", "Megkopott a felirat. Rajzold újra! Ott a minta a mezőn, egy kövön. A másodpéldány.")
+SAY("Te", "Mi áll rajta?")
+SAY("Gránit Gréta", "Azt mondták, fontos. Én nem olvasom, én őrzöm.")
+DONE()
+SAY("Te", "Elolvastam. Azt írja: 'TOLNI'.")
+SAY("Gránit Gréta", "...Kilencszáz éve húzogatom.")
+
+QUEST(492, 13, "Gránit Gréta", "Gránit Gréta", 491, "Eddig, és ne tovább", "Aki őriz, az megállít. Időben.",
+      "Szakíts félbe nyolc nagy ütést!", DRINKS, BREAK(8))
+SAY("Gránit Gréta", "Nem nyitjuk ki. Előbb tanulj meg nemet mondani! Aki nagyot akar ütni, állítsd meg!")
+SAY("Te", "Udvariasan?")
+SAY("Gránit Gréta", "A fal is udvarias. Megvárja, hogy nekimenj.")
+DONE()
+SAY("Gránit Gréta", "Nyolc NEM. Szép, kerek, tömör nemek. Az egyiket kitenném a lakásomba.")
+
+QUEST(493, 18, "Gránit Gréta", "Gránit Gréta", 492, "Ami átfér a kulcslyukon", "Denevérek járnak az ajtó mögül. Fáznak.",
+      "Állíts meg nyolc Csaholó denevért!", GIFT, KILL(BAT, 8, 395, 392))
+SAY("Gránit Gréta", "Denevérek másznak ki a kulcslyukon. Lefelé mennek, az Alvilágba. Kérdezd ki őket!")
+SAY("Te", "Mit láttak odabent?")
+SAY("Gránit Gréta", "Ezt kell megtudni. Én nem kukucskálok. Elvből. Meg mert kicsi a lyuk.")
+DONE()
+SAY("Te", "Azt mondják, odabent valaki áll. És őriz valamit.")
+SAY("Gránit Gréta", "Hogy... KOLLÉGÁM VAN? Tessék, a repedt rúnaköved. Izgatottságomban repedt meg.")
+
+QUEST(494, 23, "Gránit Gréta", "Gránit Gréta", 493, "Páncél a páncélnak", "A borostyánbogár ajtót rág. Pont ilyet.",
+      "Magyarázd el hét Borostyánbogárnak!", COINS, KILL(SCARAB, 7, 103, 231))
+SAY("Gránit Gréta", "Rágásnyomok az ajtón. Borostyánbogár. Azt hiszi, ő is fal, és testvért keres.")
+SAY("Te", "Ez szinte megható.")
+SAY("Gránit Gréta", "Az. Menj, és magyarázd el nekik, hogy egyke!")
+DONE()
+SAY("Gránit Gréta", "Nem rágják többé. Kopogtam az ajtón, hogy elmondjam a kollégának. Visszakopogott!")
+
+QUEST(495, 28, "Gránit Gréta", "Gránit Gréta", 494, "Házaló veszedelem", "Gnómok jöttek. Ajtót árulnak.",
+      "Tarts fel tíz házaló gnómot!", CHOICE, DEFEND(GNOME, 10, 75, 70))
+SAY("Gránit Gréta", "Gnómok jönnek délről. Új ajtót akarnak eladni. HITELRE. A régit elvinnék.")
+SAY("Te", "És ha tényleg jobb az új?")
+SAY("Gránit Gréta", "Kilencszáz éve ismerem ezt az ajtót. Nem cserélem le egy fiatalabbra!")
+DONE()
+SAY("Gránit Gréta", "Elmentek. Egy kilincset itt hagytak ajándékba. Nem rossz kilincs. De ezt nem mondtam.")
+
+QUEST(496, 33, "Gránit Gréta", "Gránit Gréta", 495, "A pótkulcs", "A kulcsot elfelejtették. Tehát Túlfüstön van.",
+      "Nyisd ki az elfelejtett kulcsosládát!", COINS, PLAY(LOCK, 341, 79))
+SAY("Gránit Gréta", "Kinyitnám. Nem kíváncsiságból. Udvariasságból. De a kulcsot valaki elfelejtette.")
+SAY("Te", "Ki?")
+SAY("Gránit Gréta", "Nem emlékszem. Tehát én. Ami elfelejtődik, Túlfüstre száll. Keresd meg a ládát!")
+DONE()
+SAY("Te", "Itt a kulcs. Rajta egy cetli: 'Gréta, be ne menj! Üdv, Gréta.'")
+SAY("Gránit Gréta", "Hm. Szép írásom volt.")
+
+QUEST(497, 38, "Gránit Gréta", "Gránit Gréta", 496, "A zárókő", "Ha az ajtó nyílik, a falnak kell tartania.",
+      "Üsd ki a zárókövet az Izzóőrből!", CHOICE, KILL(CINDER, 1, 0, 0), HALL(4))
+SAY("Gránit Gréta", "Ha kinyitjuk, a boltív leszakad. Kell a zárókő. Az Izzóőr mellében van, a Tűzkeresztben.")
+SAY("Te", "Hogy került oda?")
+SAY("Gránit Gréta", "Odaadtam neki a szívemet. Kőből volt. Rövid románc, kétszáz év.")
+DONE()
+SAY("Gránit Gréta", "Megvan. Mondott valamit?")
+SAY("Te", "Azt, hogy mindig is tolni kellett volna.")
+SAY("Gránit Gréta", "...Menjünk ahhoz az ajtóhoz.")
+
+QUEST(498, 42, "Gránit Gréta", "Gránit Gréta", 497, "Mi van az ajtó mögött", "Az ajtó túloldala Lángtoroknál nyílik.",
+      "Állj a másik őr elé!", GIFT, SUMMON(GARGOYLE, 198, 206))
+SAY("Gránit Gréta", "Az ajtó mögötti folyosó Lángtoroknál ér ki. Ott áll a másik őr. Menj elé, én itt tolom!")
+SAY("Te", "És ha harcolni akar?")
+SAY("Gránit Gréta", "Kilencszáz éve őriz engem TŐLEM. Persze hogy harcolni akar!")
+DONE()
+SAY("Te", "Letette a fegyvert. Azt kérdezte, te is húztad-e.")
+SAY("Gránit Gréta", "Egész végig egymástól őriztük a semmit. Ma este vacsorázunk. Van egy jó ajtóm hozzá.")
+SAY("Gránit Gréta", "Tessék, a Zárókő. Már nem kell zárnia semmit. Nyiss vele, amit csak akarsz!")

@@ -8,9 +8,11 @@
 #include "camera.h"
 #include "hero.h"
 
+#define CAST_RANGE 200 // Ennyin belül kell ellenfél, hogy a képesség számítson
 void quests_reset(void);
+void quests_fought(int event); // EVENT_ a net_party.h-ból
 void quests_kill(int kind); // Az én vagy egy közeli társ ölése
-void quests_event(void);
+void quests_note(int kind); // Q_EVENT, Q_CAST, Q_COMBO, Q_DODGE, Q_BREAK
 void quests_update(Hero *hero); // Képkockánként, a gazda csomagja után
 // Az A gomb: felveszi a holmit, elindítja a védekezést vagy az idézést. Igaz, ha az övé volt.
 bool quests_input(const Hero *hero, const Input *input);

@@ -4,7 +4,8 @@
 #include "net_party.h"
 #include "prizes.h"
 #include "drop_table.h"
-#include "calling.h"
+#include "orders.h"
+#include "prizes.h"
 #include "duties.h"
 #include "packs.h"
 #include "sets.h"
@@ -326,18 +327,21 @@ static void test_crafts(void)
     press(0, DUTY);
     tick(30);
     assert(v->rewards[0].last_drop.base_id == ITEM_IRON_RING);
-    // A kasztküldetés: a gazda a saját kaszt tárgyát adja, a szint alatt semmit.
+    // A kaszt történetének vége: a saját kaszt legendás tárgya. Más kaszté semmit sem ad.
     int coins = v->rewards[0].garas, cls = v->rewards[0].progress.class_id;
-    v->rewards[0].progress.level = calling_level(CALLING_STEPS - 1) - 1;
-    in[0].arg = CALLING_STEPS - 1;
-    press(0, CALLING);
-    assert(v->rewards[0].garas == coins);
-    v->rewards[0].progress.level++;
-    press(0, CALLING);
+    const Quest *last = quest_def(QUEST_CLASSES + cls * CLASS_STEPS - 1);
+    in[0].arg = last->id & 255;
+    in[0].arg2 = last->id >> 8;
+    press(0, QUEST);
     tick(30);
-    assert(v->rewards[0].garas == coins + calling_garas(CALLING_STEPS - 1));
+    assert(v->rewards[0].garas == coins + prize_garas(last));
     assert(v->rewards[0].last_drop.base_id == ITEM_CALL_WARRIOR + cls - 1);
     assert(v->rewards[0].last_drop.rarity == RARITY_LEGENDARY && item_valid(&v->rewards[0].last_drop));
+    // A városi megrendelés bére.
+    coins = v->rewards[0].garas;
+    in[0].arg = 10;
+    press(0, ORDER);
+    assert(v->rewards[0].garas == coins + order_garas(100));
     v->rewards[0].progress.level = level;
     in[0].arg = PROF_SMITH;
     int before = v->rewards[0].garas;
@@ -1112,7 +1116,8 @@ static void test_prizes(void)
             {
                 Item a, b;
                 bool any = prize_item(q, content_classes[c].id, k, &a);
-                assert(any == (q->prize == PRIZE_CHOICE));
+                bool gift = q->prize == PRIZE_GIFT && !k && quest_class(q->id) == content_classes[c].id;
+                assert(any == (q->prize == PRIZE_CHOICE || gift));
                 if (!any) continue;
                 assert(prize_item(q, content_classes[c].id, k, &b) && !memcmp(&a, &b, sizeof(a)) && item_valid(&a));
                 assert(content_item(a.base_id)->min_level <= q->level + 1);

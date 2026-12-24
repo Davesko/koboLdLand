@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "bestiary.h"
-#include "calling.h"
 #include "effects.h"
 #include "feed.h"
 #include "maps.h"
@@ -21,6 +20,7 @@
 #include "world.h"
 
 Craft craft_mine;
+bool craft_bag_room = true;
 Rng craft_rng;
 Gather craft_gather = { .node = -1 };
 
@@ -221,7 +221,6 @@ bool craft_work_input(const Hero *h, Input *input)
     return true;
 }
 
-static int my_class(void) { return net_party()->rewards[net_local_slot()].progress.class_id; }
 
 static void take_map(int n)
 {
@@ -269,7 +268,6 @@ static void receive(const CraftSeat *seat)
         {
             // A nevesített a fajának is számít, a könyvben külön lapja van.
             duty_note(&craft_mine, DUTY_KILL, mob_base(haul.n), 1);
-            calling_note(my_class(), CALLING_KILL, mob_base(haul.n));
             write_book(haul.n);
             jobs_ui_kill(haul.n);
             quests_kill(haul.n);
@@ -278,7 +276,7 @@ static void receive(const CraftSeat *seat)
         }
         if (haul.kind == HAUL_EVENT)
         {
-            quests_event();
+            quests_note(Q_EVENT);
             continue;
         }
         if (haul.kind == HAUL_MAP)
@@ -314,7 +312,7 @@ void craft_work_update(Hero *h, int local)
     const HostPacket *v = net_party();
     if (use_wait)
         use_wait--;
-    calling_room = craft_free_slot(h) >= 0;
+    craft_bag_room = craft_free_slot(h) >= 0;
     for (unsigned i = 0; i < sizeof(magic_wait) / sizeof(magic_wait[0]); i++)
         magic_wait[i] -= magic_wait[i] > 0;
     if (owed && !use_wait && !net_craft_busy() && v->rewards[local].hp)

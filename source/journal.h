@@ -12,6 +12,8 @@
 #define QUEST_MAX 512 // A sorszámok 1-511
 #define QUEST_BLOCK 24 // Egy vidék ennyi sorszámot kap, lásd quest_region
 #define QUEST_HALLS 409 // Innen a dungeonöké
+#define QUEST_CLASSES 445 // Innen a kasztoké, sorban CLASS_STEPS darab mindegyiké
+#define CLASS_STEPS 9
 
 typedef enum
 {
@@ -27,7 +29,12 @@ typedef enum
     Q_ESCORT, // A megbízót el kell kísérni a helyre, félúton rajtaütnek
     Q_DEFEND, // A helyen count támadót kell visszaverni, hullámokban
     Q_SUMMON, // A helyen elő kell hívni egy elit szörnyet
-    Q_EVENT,  // Megnyert világesemény
+    Q_EVENT,  // Megnyert világesemény. Innentől nincs helye, bárhol megy
+    Q_CAST,   // count képesség ellenfél közelében
+    Q_COMBO,
+    Q_DODGE,  // Kitérés egy ütés elől
+    Q_BREAK,  // Félbeszakított nagy ütés
+    Q_KINDS,
 } QuestKind;
 
 // Érintős kisjáték, a küldetés történetéhez szabva: quest_game.c, story_game.c
@@ -35,7 +42,7 @@ enum { TASK_NONE, TASK_SCRUB, TASK_ICE, TASK_BONES, TASK_LOCK, TASK_PEEL, TASK_P
        TASK_PUZZLE, TASK_LAMP, TASK_FACE, TASK_DRUM, TASK_TUNE, TASK_PIPES, TASK_BALANCE, TASK_MIX, TASK_CRACK,
        TASK_RUNE, TASK_STARS, TASK_SIGN, TASK_COUNT };
 
-enum { PRIZE_COINS, PRIZE_DRINKS, PRIZE_CHOICE }; // Garas, garas és ital, három tárgyból egy
+enum { PRIZE_COINS, PRIZE_DRINKS, PRIZE_CHOICE, PRIZE_GIFT }; // Garas, garas és ital, három tárgyból egy, a kaszt saját tárgya
 enum { SHAPE_SACK, SHAPE_BOTTLE, SHAPE_ROUND, SHAPE_PAPER, SHAPE_HERB, SHAPE_CRATE }; // A szétszórt holmi alakja
 
 typedef struct
@@ -75,10 +82,11 @@ extern const int quest_count;
 const Quest *quest_at(int index);     // Sorban mind
 const Quest *quest_def(int id);       // NULL: nincs ilyen
 int quest_region(int id);             // REGIO_
+int quest_class(int id);              // CLASS_, amelyiké, vagy 0
 const char *region_title(int region); // A naplóban
 enum { REGIO_GREEN, REGIO_HART, REGIO_FROST, REGIO_NIGHT, REGIO_GOLD, REGIO_POCKET, REGIO_ASH, REGIO_DEEP,
        REGIO_AMBER, REGIO_DESERT, REGIO_LAVA, REGIO_SMOKE, REGIO_JUNGLE, REGIO_ABYSS, REGIO_ICE, REGIO_BLACK,
-       REGIO_ASHTRAY, REGIO_HALLS, REGIOS };
+       REGIO_ASHTRAY, REGIO_HALLS, REGIO_CLASS, REGIOS };
 void quest_spot(const Quest *q, int step, int *x, int *z); // Mező. A szörnyeknél a legközelebbi táboruk
 void quest_item_spot(const Quest *q, int k, int *x, int *z); // A k. szétszórt holmi helye
 #define PICK_SPOTS(q) ((q)->count + 3) // Ennyi van belőle szétszórva
@@ -87,6 +95,8 @@ const Quest *journal_at(const Journal *j, int slot); // NULL: üres
 int journal_slot(const Journal *j, int id);          // -1: nincs nálunk
 int journal_used(const Journal *j);
 bool journal_done(const Journal *j, int id);
+void journal_be(int class_id);                       // Kié a napló. 0: mindegyik kaszté
+int journal_calling(const Journal *j, int class_id); // A kaszt történetének soron lévő része, vagy 0
 bool journal_offered(const Journal *j, int id, int level); // Most elvállalható
 int journal_need(const Quest *q);
 bool journal_ready(const Journal *j, int slot);
@@ -101,7 +111,7 @@ void journal_again(Journal *j, int slot);            // A lejárt küldetés új
 // Mi történt. A visszaadott bitek: melyik helyen nőtt a számláló.
 int journal_kill(Journal *j, int kind, uint32_t dice);
 int journal_visit(Journal *j, int x, int z);         // Mező
-int journal_event(Journal *j);
+int journal_note(Journal *j, int kind);              // Q_EVENT vagy utána következő
 int journal_second(Journal *j);                      // Másodpercenként. A bitek: most járt le
 bool journal_add(Journal *j, int slot, int n);       // Kíséret, védekezés, gyűjtés
 int journal_game(const Journal *j, int slot);        // Ha már csak a kisjáték van hátra: TASK_

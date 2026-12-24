@@ -11,6 +11,7 @@
 
 extern Craft craft_mine;
 extern Rng craft_rng;
+extern bool craft_bag_room; // Van szabad hely a táskában
 
 typedef struct
 {

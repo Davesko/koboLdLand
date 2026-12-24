@@ -192,7 +192,7 @@ int chart_npc_icon(int npc, int *color, See *kind)
     const Npc *n = &npcs[npc];
     if (n->shape == LOOK_NONE || !n->name[0] || !town_here(n))
         return -1;
-    if ((n->trade == TRADE_CALLING || town_task(n)) && chart_sees(SEE_QUEST))
+    if (town_task(n) && chart_sees(SEE_QUEST))
     {
         char role = town_role(n)[0];
         if (role == '!' || role == '?')
@@ -202,7 +202,7 @@ int chart_npc_icon(int npc, int *color, See *kind)
             return role == '!' ? MARK_ASK : MARK_DONE;
         }
     }
-    bool master = n->trade == TRADE_CALLING || (n->trade > TRADE_MASTER && n->trade < TRADE_MASTER + PROF_COUNT);
+    bool master = n->trade == TRADE_ORDERS || (n->trade > TRADE_MASTER && n->trade < TRADE_MASTER + PROF_COUNT);
     *kind = master ? SEE_MASTER : n->trade != TRADE_NONE ? SEE_SHOP : SEE_FOLK;
     *color = master ? MINT : n->trade != TRADE_NONE ? BLUE : PAPER;
     return mark_trade(n->trade);

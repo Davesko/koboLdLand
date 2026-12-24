@@ -10,10 +10,10 @@
 #define SAVE_H
 
 #include "bestiary.h"
-#include "calling.h"
 #include "ink.h"
 #include "journal.h"
 #include "maps.h"
+#include "orders.h"
 #include "carry.h"
 #include "casino.h"
 #include "craft.h"
@@ -56,7 +56,7 @@ typedef struct
     PaintBox paint;          // Tégelyek és a festett holmik rajza
     uint8_t junk[JUNK_END];  // A limlomzseb
     Duty duty;               // A mester küldetéssora
-    Calling calling;         // A kasztom küldetéssora
+    Orders orders;           // A városi megrendelések. Régen a kasztküldetésé volt
     Flock flock;             // Szelíd társak
     Den den;                 // Az odúm
     Bestiary book;           // Szörnykönyv
@@ -76,7 +76,7 @@ typedef struct
     Journal journal;         // Küldetésnapló
 } SaveHero;
 
-_Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Calling) == 4, "A zseb mérete a mentés része");
+_Static_assert(JUNK_END == 32 && sizeof(Duty) == 4 && sizeof(Orders) == 4, "A zseb mérete a mentés része");
 _Static_assert(sizeof(Craft) == 112, "A Craft mérete a mentés része");
 _Static_assert(sizeof(SaveHero) == 1144 + 24 + sizeof(PaintBox) + 40 + sizeof(Flock) + sizeof(Den) + sizeof(Bestiary) + sizeof(Maps) + sizeof(Ink) + 8 + 2 * BOOK_MORE + sizeof(MafiaTies) + sizeof(Errand) + 24 + 8 + 32 + sizeof(Journal), "A SaveHero mérete a mentés része");
 

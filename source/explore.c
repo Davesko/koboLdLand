@@ -10,7 +10,6 @@
 #include "autosave.h"
 #include "banner.h"
 #include "boot.h"
-#include "calling.h"
 #include "campfire.h"
 #include "disk.h"
 #include "name_entry.h"
@@ -867,9 +866,9 @@ static void update(Input input)
             if(r->casts!=casts && known)
             {
                 own_cast(h,r);
-                if(r->cast<CAST_LIGHT && enemy_within(h,CALLING_RANGE*256)) calling_note(r->progress.class_id,CALLING_CAST,r->cast);
+                if(r->cast<CAST_LIGHT && enemy_within(h,CAST_RANGE*256)) quests_note(Q_CAST);
             }
-            if(r->events!=events && known) { tell_event(r); calling_event(r->progress.class_id,r->event); }
+            if(r->events!=events && known) { tell_event(r); quests_fought(r->event); }
             casts=r->casts;
             events=r->events;
             known=true;
