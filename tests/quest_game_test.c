@@ -388,7 +388,9 @@ int main(void)
                 quest_game_open(game, seed, hard, seed & 1);
                 while (!g.over)
                 {
-                    int x = rng_range(&rng, 0, 255), y = rng_range(&rng, 22, 191);
+                    int x = rng_range(&rng, 0, 255), y = rng_range(&rng, 0, 191);
+                    if (rng_chance(&rng, 1, 8)) y = rng_chance(&rng, 1, 2) ? 0 : 191; // A legszélére húzva is
+                    if (y < 22) x = x * 3 / 4; // Ott jobbra a B gomb van
                     if (rng_chance(&rng, 1, 40)) pen = (Input){ 0 };
                     else if (!pen.touching) { touch(x, y); aim(y, x * 3 / 4); }
                     else if (glide(8)) aim(x, y);

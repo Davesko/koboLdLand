@@ -98,10 +98,11 @@ void ui_flush(void)
 
 static void touch_rows(int y, int h)
 {
+    int end = y + h < UI_HEIGHT ? y + h : UI_HEIGHT;
     if (y < dirty_top)
-        dirty_top = y;
-    if (y + h > dirty_bottom)
-        dirty_bottom = y + h;
+        dirty_top = y > 0 ? y : 0;
+    if (end > dirty_bottom)
+        dirty_bottom = end;
 }
 
 uint8_t *ui_row(int y)
@@ -182,8 +183,19 @@ void ui_skill_small(int skill_id, int x, int y)
     }
 }
 
+// A tollal húzott dolgok a képernyő szélén kilógnak: ami kívül van, az nem íródhat a memóriába.
 void ui_fill(int x, int y, int w, int h, int color)
 {
+    if (x < 0)
+        w += x, x = 0;
+    if (y < 0)
+        h += y, y = 0;
+    if (w > UI_WIDTH - x)
+        w = UI_WIDTH - x;
+    if (h > UI_HEIGHT - y)
+        h = UI_HEIGHT - y;
+    if (w <= 0 || h <= 0)
+        return;
     touch_rows(y, h);
     for (int row = y; row < y + h; row++)
         memset(&screen[row * UI_WIDTH + x], color, w);
