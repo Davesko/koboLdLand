@@ -267,8 +267,8 @@ static void trace(void)
 
 static void lobby_think(void);
 
-// Két konzolnál a gazda csak áll, és a csatlakozó küldetéseit teszi könnyűvé: mindenki
-// sebezhetetlen, a csatlakozó közelében egy ütés elég. Minden más a rádión át megy.
+// Több konzolnál a gazda csak áll, és a csatlakozók küldetéseit teszi könnyűvé: mindenki
+// sebezhetetlen, egy csatlakozó közelében egy ütés elég. Minden más a rádión át megy.
 static void quester_host(void)
 {
     if (scene == LOBBY)
@@ -291,17 +291,41 @@ static void quester_host(void)
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
         p->heroes[i].hp = p->heroes[i].stats.value[STAT_HP];
     p->view.hall.done = p->view.hall.need;
-    const PlayerPacket *guest = &p->view.players[1];
-    for (int m = 0; m < MOB_COUNT && guest->id; m++)
-        if (p->enemy[m].hp > 1 && abs(p->view.mobs[m].x - guest->x) < 48 && abs(p->view.mobs[m].y - guest->y) < 48)
-            p->view.mobs[m].hp = p->enemy[m].hp = 1;
-    if (guest->id && in_hall(guest->y / 16) != in_hall(heroes[local].z >> 12)) // A csarnokba együtt mennek
-        jump(&heroes[local], guest->x / 16, guest->y / 16);
-    if (getenv("KULD_NYOM") && guest->id && clock_now % 60 == 0)
-        for (int c = 0; c < camp_count(); c++)
-            if (p->camps.dead[c] && abs(camp_at(c)->x - guest->x / 16) < 40 && abs(camp_at(c)->z - guest->y / 16) < 40)
-                printf("  gazda: ures tabor %d: %d,%d fajta %d lakoi %d halott %x ora %d, szorva %d\n", c, camp_at(c)->x, camp_at(c)->z,
-                       camp_at(c)->kind, camp_at(c)->count, p->camps.dead[c], p->camps.timer[c], p->view.camps.fallen);
+    bool follow = in_hall(heroes[local].z >> 12); // Amíg valaki bent van, a gazda is ott marad
+    for (int i = 1; i < NET_MAX_PLAYERS; i++)
+    {
+        const PlayerPacket *guest = &p->view.players[i];
+        if (!guest->id)
+            continue;
+        for (int m = 0; m < MOB_COUNT; m++)
+            if (p->enemy[m].hp > 1 && abs(p->view.mobs[m].x - guest->x) < 48 && abs(p->view.mobs[m].y - guest->y) < 48)
+                p->view.mobs[m].hp = p->enemy[m].hp = 1;
+        follow &= habitat(guest->x / 16, guest->y / 16) != habitat(heroes[local].x >> 12, heroes[local].z >> 12);
+        if (in_hall(guest->y / 16) && !in_hall(heroes[local].z >> 12)) // A csarnokba együtt mennek
+            jump(&heroes[local], guest->x / 16, guest->y / 16);
+        if (getenv("KULD_NYOM") && clock_now % 60 == 0 && i == 1)
+        {
+            printf("  gazda: dungeon %d hullam %d feladat %d/%d vegzett %x, bent", dungeon(p->area), p->view.wave, p->view.hall.done, p->view.hall.need, p->cleared);
+            for (int k = 0; k < NET_MAX_PLAYERS; k++)
+                printf(" %d", p->view.players[k].id ? dungeon(habitat(p->view.players[k].x / 16, p->view.players[k].y / 16)) : -1);
+            printf("\n");
+            printf("  gazda: esemeny %d allapot %d hullam %d elso %d; hullam %d+%d kie %d, banda %d+3, helyek", p->view.live.happen.kind, p->view.live.happen.state, p->view.live.happen.wave, p->happen.first, p->waves.first, p->waves.count, p->waves.who, p->view.live.mafia.gang ? p->view.live.mafia.first : 0);
+            for (int m = 0; m < CAMP_SLOTS; m++)
+                printf(" %d:%d/%d/%d", p->camps.camp[m], p->view.mobs[m].kind, p->view.mobs[m].hp, p->minds[m].state);
+            printf("\n");
+        }
+        if (getenv("KULD_NYOM") && clock_now % 60 == 0)
+            for (int c = 0; c < camp_count(); c++)
+                if (p->camps.dead[c] && abs(camp_at(c)->x - guest->x / 16) < 40 && abs(camp_at(c)->z - guest->y / 16) < 40)
+                    printf("  gazda: ures tabor %d: %d,%d fajta %d lakoi %d halott %x ora %d, szorva %d\n", c, camp_at(c)->x, camp_at(c)->z,
+                           camp_at(c)->kind, camp_at(c)->count, p->camps.dead[c], p->camps.timer[c], p->view.camps.fallen);
+    }
+    for (int i = 1; i < NET_MAX_PLAYERS && follow; i++)
+        if (p->view.players[i].id)
+        {
+            jump(&heroes[local], p->view.players[i].x / 16, p->view.players[i].y / 16);
+            break;
+        }
     press(0);
 }
 

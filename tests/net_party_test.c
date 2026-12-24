@@ -660,6 +660,52 @@ static ArenaMob *face_boss(int hall, int players, bool group, int level)
     return &v->mobs[0];
 }
 
+static void go(int i, int hall)
+{
+    in[i].x = hall < 0 ? 200*16 : (32*hall+12)*16 + 40*i;
+    in[i].y = hall < 0 ? 200*16 : HALL_Z*16 + 60;
+}
+
+// Egyszerre egy dungeon él: a második csapat vár, de senki alól nem tűnik el a csata.
+static void test_two_halls(void)
+{
+    face_boss(3, 1, false, 30);
+    in[2] = in[0]; in[2].id = 3;
+    party_welcome(&party, 2, &(Carry){ .level = 30 });
+    go(2, 3); go(0, -1); // A főellenséggel már csak a harmadik játékos harcol
+    tick(5);
+    assert(v->wave == 2 && v->mobs[0].kind == hall_boss(3));
+    go(0, 5);
+    tick(5);
+    assert(v->wave == 2 && v->mobs[0].kind == hall_boss(3));
+    assert(hall_elsewhere(v, 32*5+12, HALL_Z) && !hall_elsewhere(v, 32*3+12, HALL_Z) && !hall_elsewhere(v, 200, 200));
+    // Aki csak álldogál, az fél perc után átadja a helyét, de nem előbb.
+    NetParty before = party;
+    for (int t = 0; t < 40*COMBAT_FPS && dungeon(party.area) == 4; t++)
+    {
+        for (int m = 0; m < WAVE_COUNT; m++) party.minds[m].state = MOB_PATROL;
+        party.heroes[2].hp = party.heroes[2].stats.value[STAT_HP];
+        in[2].x = (32*3+12)*16 + 150; in[2].y = HALL_Z*16 + 100;
+        assert(t < 40*COMBAT_FPS - 1);
+        tick(1);
+    }
+    assert(dungeon(party.area) == 6);
+    party = before;
+    go(2, 3);
+    // Aki végzett, az hiába álldogál még bent: a másik csapat sorra kerül.
+    party.enemy[0].hp = 0;
+    v->hall.need = 0;
+    for (int t = 0; t < 600 && dungeon(party.area) == 4; t++) tick(1);
+    assert(dungeon(party.area) == 6 && v->wave == 0 && v->mobs[0].hp);
+    // Amikor ők is végeztek, nem indul újra az első, amíg az ott állók ki nem mennek.
+    v->wave = 3;
+    for (int m = 0; m < WAVE_COUNT; m++) party_remove_mob(&party, m);
+    tick(30);
+    assert(dungeon(party.area) == 6 && v->wave == 3);
+    go(2, -1); tick(3); go(2, 3); tick(3);
+    assert(dungeon(party.area) == 4 && v->wave == 0);
+}
+
 static void test_trial(void)
 {
     const TrialView *t = &v->trial;
@@ -1328,6 +1374,7 @@ int main(void)
     test_camps();
     test_roads();
     test_rare();
+    test_two_halls();
     test_trial();
     test_loot();
     test_combat();

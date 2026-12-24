@@ -472,6 +472,10 @@ kör megtartása, gyűjtés, két kő egyszerre. Az urak csapása a talajon lát
 A Vámház, a Behajtóiroda és a Záróra ura óriás, nem kábítható, és kétszer segítséget
 hív: addig sebezhetetlen.
 
+Egyszerre egy dungeon él, azé, aki elkezdte. Aki közben egy másikba lép be, annak kiírja,
+hogy előbb a társai végeznek. Aki végzett, vagy fél perce mozdulatlanul áll bent, az nem
+tartja fel a többieket.
+
 **[ELDÖNTVE]** Az ajtóban két változat közül lehet választani (`source/trial.c`). Aki
 másodiknak ér oda, az elsőét kapja.
 
