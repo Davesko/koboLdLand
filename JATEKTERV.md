@@ -248,8 +248,11 @@ passzív hely. A képességek számai: `content/skills.def`, a passzívoké:
   csillag címet ad. A játékos gépe számol, a karakterrel mentődik.
 - **[ELDÖNTVE]** Négy készlet esik a főellenségektől, páncélfajtánként egy
   (`source/sets.c`). Két darab jellemzőt ad, négy a gurulást erősíti.
-- **[ELDÖNTVE]** A limlom külön zsebbe megy, nem foglal helyet. Minden boltos megveszi
-  egyben, és a tárgyakat is átveszi (Eladás oldal, Y).
+- **[ELDÖNTVE]** A limlom külön zsebbe megy, nem foglal helyet. Az Eladás oldalon (Y)
+  minden látszik, ami nálad van, és mindennek van ára: tárgy, limlom, alapanyag,
+  készlet, varázstárgy. A: egy darab, X: az egész kupac. Két gomb adja el egyben a
+  limlomot és a gyengébb felszerelést. Az értékes holmira visszakérdez
+  (`source/stash.c`, `source/sell_page.c`).
 - Esélyek ritkaság szerint: 60%, 27%, 10%, 2,7%, 0,3%.
 - **[KIPRÓBÁLÁS ALATT]** A tárgy a földre esik, fényoszloppal, és oda kell menni
   érte (`source/drops.c`). Mindenki csak a sajátját látja.
@@ -733,7 +736,8 @@ játékosok tömbje.
 | Tartalék | 78 |
 
 - **Tempó:** ami nem fér bele egy képkockába, attól a kép ritkul, de a játék nem
-  lassul: a kimaradt lépést az `explore.c` rajz nélkül pótolja (`catch_up`). A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
+  lassul: a kimaradt lépést az `explore.c` rajz nélkül pótolja (`catch_up`), de csak akkor,
+  ha belefér (`load_room`), különben a pótlás okozna akadozást. A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
   Makefile-ban), a legforróbb függvények a gyors memóriában vannak (`ITCM_CODE`).
   A `source/load.c` méri a képkockát, és ha betelik, egyszerűbbek
   a távoli alakok, aztán lassan közelebb jön a köd. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
@@ -848,3 +852,28 @@ A Gombok lapon mind a hat hely külön állítható. Választható a négy képe
 a táskában kijelölt gyorsital, konkrét használható készlet vagy varázstárgy,
 nyereg, társ, közös nyereg és társ, illetve üres hely. Az elrendezés a
 kobolddal mentődik. A műhely a térkép alatti szalagról érhető el.
+
+### Boltok, jelek és varázstárgyak
+
+- **Főváros:** Alsókorty falai közt nincs szörny. Ami oda esne, a nyugati kapu
+  előtti rétre kerül, a vadászfeladatok célja is.
+- **Ajtók:** kilépéskor az ajtó mindig mögötted van (`source/arrive.c`).
+- **Batyus Böbe** a főtéren hátizsákot árul 25, 30, 35 és 40 hellyel. A következő
+  méret a többi boltban is kapható.
+- **Hókusz Hubert** a főtéren varázstárgyat árul. Egyből egy elég: nem fogy el,
+  csak pihen. Ritkán ládából is kijön, és bármelyik térképgombra kitehető.
+
+| Varázstárgy | Mit tesz | Pihen |
+|---|---|---|
+| Ugrókő | Öt lépést ugrasz előre, falon nem visz át | 10 mp |
+| Mágnespatkó | Magadhoz rántja és lelassítja a közeli szörnyeket | 25 mp |
+| Kincsinga | Megjelöli a legközelebbi teli ládát | 30 mp |
+| Dacos tükör | 6 mp-ig alig sebeznek | 35 mp |
+| Jégóra | 3 mp-re megfagy, ami közel van | 40 mp |
+| Semmiköpeny | 8 mp-ig egy szörny se lát | 45 mp |
+
+- **Jelek:** minden boltfajtának, mesternek és helynek saját jele van, a térképen és a
+  névtáblán ugyanaz (`source/marks.c`).
+- **Térképkártya:** egy jelre bökve kártya nyílik: ki vagy mi ez, és mire jó. Az
+  Odavezet gomb teszi ki a célt, a Ne vezess veszi le. Üres helyre bökve oda kerül
+  a saját jel.

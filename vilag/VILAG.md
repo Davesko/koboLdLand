@@ -386,6 +386,8 @@ A Nagy Buli énekese. Ugyanazt a számot énekli azóta, mert az elsőre senki n
 | **A kecske** | Törzsvendég, a buliban ő volt a pap | Semmit. Mindent látott | Nem szól. Néz |
 | **Pacás Pista** | Festéket árul a mesterek sorában | Egyszer olyat festeni, ami meg is szárad | Szétszórt: közben is fest, többnyire téged |
 | **Nyihaha Ubul** | Hátasokat és kísérőket árul az Alsókorty főterén | Eladni a sárkányt, mielőtt az adja el őt | Kupec: mindent dicsér, a szagát is |
+| **Batyus Böbe** | Hátizsákot árul Alsókorty főterén | Megtalálni a férjét az egyik zsákban | Büszke minden varrásra, a cipzárra nem |
+| **Hókusz Hubert** | Varázstárgyat árul Alsókorty főterén | Visszakapni a három köpenyt, amit eladott | Garanciát ad mindenre, a következményekre nem |
 | **Suttogó Szilárd** | A Csendes Kéz feje | Hogy közelebb hajolj | Halk, udvarias, minden mondata fenyegetés |
 | **Kanalas Keresztély** | Az Olajos Kanál feje | Hogy megkóstold | Szakácsnyelven beszél verésről |
 | **Selyem Szidónia** | A Selyemzokni feje | Az ötödik férjet | Úrinő, négy lépcsőbalesettel |
