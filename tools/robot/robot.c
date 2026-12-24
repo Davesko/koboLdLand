@@ -873,7 +873,7 @@ static void check(void)
     if (crowded == 60) // A következő képet tényleg megrajzolja, és megszámolja, mi látszik
         printf("SOK LAP %d itt: %d %d\n", gfx_count, h->x >> 12, h->z >> 12);
     if (crowded == 61)
-        printf("LÁTSZIK %d itt: %d %d\n", preview_polygons, h->x >> 12, h->z >> 12);
+        printf("LÁTSZIK %d lap %d csúcs itt: %d %d\n", preview_polygons, preview_corners, h->x >> 12, h->z >> 12);
 }
 
 void preview_overlay(void);

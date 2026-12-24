@@ -9,7 +9,7 @@ typedef struct { double m[16]; } Mat; // Oszlopvektorokhoz, soronként
 typedef struct { double x, y, z, w, u, v, near; int r, g, b; } Vertex;
 typedef struct { int type, w, h, colors; uint8_t *data; uint16_t palette[256]; } Texture;
 
-int preview_polygons;
+int preview_polygons, preview_corners;
 bool preview_blind; // A robot így siet: minden lefut, csak a képpontok maradnak el
 uint16_t BG_PALETTE_SUB[256];
 uint16_t preview_sub[256 * 256 / 2];
@@ -234,6 +234,8 @@ static void face(void)
     if (out[0] == 4 || out[1] == 4 || out[2] == 4 || out[3] == 4)
         return;
     preview_polygons++;
+    // A szalagban a szomszédok közös csúcsai egyszer számítanak.
+    preview_corners += kind == GL_QUAD_STRIP ? 2 : kind == GL_TRIANGLES ? 3 : 4;
     triangle(&quad[0], &quad[1], &quad[2]);
     triangle(&quad[0], &quad[2], &quad[3]);
 }
@@ -327,7 +329,7 @@ void preview_clear(int w, int h, uint32_t color)
             pixels[i * 3 + k] = color >> (16 - k * 8);
         depths[i] = 0;
     }
-    preview_polygons = 0;
+    preview_polygons = preview_corners = 0;
 }
 
 uint16_t BG_PALETTE[256], preview_main[64 * 1024 / 2];

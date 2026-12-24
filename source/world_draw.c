@@ -1209,8 +1209,10 @@ void world_draw(const Camera *camera)
     else if(rest) rest--;
     if(full>93 || spilled || load_ease()>4)
     {
+        // Ami nem fér el, az eltűnne: kapu után a zsúfolt helyen sietni kell.
+        bool over=full>=99;
         if(rich>0) rich--;
-        else if(gfx_sight>least) gfx_sight-=FX(0.15);
+        if((!rich || over) && gfx_sight>least) gfx_sight-=over && gfx_sight>least+FX(0.5)?FX(0.5):FX(0.15);
     }
     else if(full<84 && !load_ease())
     {
