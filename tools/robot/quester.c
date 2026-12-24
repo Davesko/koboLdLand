@@ -479,6 +479,9 @@ static bool hall_think(void)
     }
     if (tough && p->view.wave == 2 && p->view.mobs[0].hp && p->tricks.wait > 200)
         p->tricks.wait = dice(200); // Sűrűn trükközik, hogy mindegyik sorra kerüljön
+    TrickView *trick = &p->view.live.trick;
+    if (tough && side <= 1 && trick->kind && trick->left == trick->span - 1 && dice(2)) // Bármelyik főnök bármelyiket
+        trick->kind = 1 + dice(TRICK_COUNT - 1);
     if (tough && p->view.wave == 2 && p->view.mobs[0].hp > 9 && !dice(900))
         p->view.mobs[0].hp = p->enemy[0].hp = p->enemy[0].hp * 3 / 4;
     if (++inside > (tough ? 9000 : 3000) || (p->view.wave == 3 && !dice(300)))

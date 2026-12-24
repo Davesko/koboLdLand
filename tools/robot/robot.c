@@ -42,7 +42,7 @@ static unsigned seed;
 static int limit, clock_now, picture, first_turn;
 static const char *folder;
 static int room = -1;
-static bool menus, chief, halls, works, savers, trades, casts, dresses;
+static bool masters, menus, chief, halls, works, savers, trades, casts, dresses;
 static int side;            // Több konzolnál: 1 a gazda, a többi csatlakozó
 static int buddy;           // Akivel épp foglalkozik
 static pid_t partners[NET_MAX_PLAYERS];
@@ -123,6 +123,105 @@ static void drag(void)
     x += fx_clamp(to_x - x, -9, 9);
     y += fx_clamp(to_y - y, -9, 9);
     tap(x, y);
+}
+
+// Sorban minden mester, a közös láda és a szelídítés: ami véletlenül ritkán jönne össze.
+static bool master_think(void)
+{
+    static int left, what;
+    static const Npc *who;
+    Hero *h = &heroes[local];
+    NetParty *p = (NetParty *)net_party();
+    if (!p->view.rewards[local].progress.level || scene != PLAY)
+        return false;
+    p->heroes[local].hp = p->heroes[local].stats.value[STAT_HP];
+    if (craft_panel_busy() && what == 3) // Ajándékozás
+    {
+        if (dice(4))
+            press(0);
+        else
+            dice(5) ? tap(dice(250), dice(3) ? 41 + dice(78) : 130) : tap(190, 135);
+        if (left-- > 0)
+            return true;
+    }
+    if (left-- <= 0)
+    {
+        left = 900;
+        what = dice(side ? 4 : 3);
+        who = NULL;
+        craft_panel_leave();
+        panel_close();
+        for (int tries = 0; what < 2 && tries < 5000 && !who; tries++)
+        {
+            const Npc *n = &npcs[dice(town_count)];
+            if (what ? n->trade == TRADE_CHEST : n->trade > TRADE_MASTER && n->trade < TRADE_MASTER + PROF_COUNT)
+                who = n;
+        }
+        int mate = dice(NET_MAX_PLAYERS);
+        if (what == 3 && mate != net_local_slot() && p->view.players[mate].id)
+            craft_panel_gift(mate);
+        if (who)
+        {
+            jump(h, who->x, who->z + 1);
+            if (!what)
+            {
+                p->view.rewards[local].garas = dice(4) ? 9000 : dice(200);
+                if (dice(3))
+                    craft_mine.prof = who->trade - TRADE_MASTER;
+                craft_mine.skill = 1 + dice(SKILL_CAP);
+                craft_mine.rank = dice((craft_mine.skill - 1) / RANK_STEP + 1);
+                craft_mine.known = 1 | dice(65536);
+            }
+        }
+    }
+    if (what < 2)
+    {
+        if (panel_chest())
+        {
+            clock_now & 512 ? drag() : tap(dice(256), dice(170));
+            return true;
+        }
+        if (dice(200) == 0)
+            press(KEY_B);
+        else
+            clock_now % 12 ? press(0) : dice(5) ? press(KEY_A) : tap(dice(256), 100 + dice(60));
+        return true;
+    }
+    if (choice_shown() || craft_panel_busy() || town_talking() || panel_chest())
+        return false;
+    // Egy közeli szörny megszelídíthető lesz, és hamar elfárad.
+    TameView *t = &p->view.live.tame;
+    if (side <= 1)
+        for (int j = 0; j < CAMP_SLOTS && !t->slot; j++)
+            if (p->view.mobs[j].hp && beast_skill(p->view.mobs[j].kind) && !dice(300))
+            {
+                t->slot = j + 1;
+                t->hue = 1 + dice(TAME_HUES);
+                t->tired = 0;
+                p->rare_kind = p->view.mobs[j].kind;
+            }
+    if (!t->slot)
+    {
+        if (dice(120) == 0)
+        {
+            const Camp *c = camp_at(dice(camp_count()));
+            jump(h, c->x, c->z);
+        }
+        return false;
+    }
+    const ArenaMob *m = &p->view.mobs[t->slot - 1];
+    if (!t->tired && side <= 1 && !dice(200))
+        p->enemy[t->slot - 1].hp = m->max_hp / 4;
+    if (fx_beyond(m->x * 256 - h->x, m->y * 256 - h->z, FX(1.5)) && !dice(20))
+    {
+        h->x = m->x * 256 + FX(0.9);
+        h->z = m->y * 256;
+        world_stream(h->x, h->z, WORLD_ALL);
+        world_push_out(&h->x, &h->z, FX(0.25));
+        h->y = world_floor(h->x, h->z, h->y + FX_ONE);
+    }
+    press(clock_now % 15 ? 0 : KEY_A);
+    return dice(8); // Néha csinál mást is
 }
 
 static bool inside_world(int x, int z) { return x >= 0 && z >= 0 && x < REGION_WIDTH && z < WORLD_END; }
@@ -655,6 +754,11 @@ static void think(void)
     {
         if (scene == CAMP && !savers && !dice(3))
             grow(campfire_slot());
+        if (scene == CAMP && !dice(8))
+        {
+            press(KEY_SELECT); // Átszabás
+            return;
+        }
         if (savers && scene == CAMP)
         {
             press(dice(6) ? 0 : dice(3) ? KEY_A : dice(2) ? KEY_LEFT : KEY_RIGHT);
@@ -679,6 +783,8 @@ static void think(void)
     if (trades && trade_think())
         return;
     if (casts && cast_think())
+        return;
+    if (masters && master_think())
         return;
     if (savers && !dice(300)) // Ahogy a START teszi
     {
@@ -999,6 +1105,7 @@ int main(int count, char **words)
     casts |= dresses |= getenv("RUHA") != NULL;
     savers = count > 5 && !strcmp(words[5], "mentes");
     menus = count > 5 && !strcmp(words[5], "menu");
+    masters = getenv("MESTER") || (count > 5 && !strcmp(words[5], "mester"));
     setvbuf(stdout, NULL, _IOLBF, 0);
     preview_blind = true;
     preview_clear(256, 192, 0);
