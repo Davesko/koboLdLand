@@ -124,6 +124,10 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
   magától visszajön az élet, másodpercenként 4%. Szintlépéskor minden seb begyógyul.
   A fogadó tüze azonnal gyógyít, a harcban továbbra is az ital és a képesség segít.
 
+- **Első lépések [KIPRÓBÁLÁS ALATT]** (`source/tips.c`): a 6. szintig az alsó szalag a
+  helyzethez illő tanácsot ad (séta, úti cél, villanó ütés, gurulás, befogás, ital,
+  képesség, gyógyulás). Mind egyszer jön, és ami már ment magától, az kimarad.
+
 **Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
 helyeken élnek és ott járőröznek. Ha elfutsz, hazamennek és meggyógyulnak. A
 legyőzöttek 2,5 perc múlva térnek vissza, de csak ha mindenki legalább 34 mezőre van.

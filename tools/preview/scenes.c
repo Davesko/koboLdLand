@@ -56,6 +56,8 @@
 #include "panel.h"
 #include "save.h"
 #include "story.h"
+#include "tips.h"
+#include "ui.h"
 #include "menu_style.h"
 #include "regions.h"
 #include "ride.h"
@@ -674,6 +676,16 @@ static void panels(void)
     panel_changed();
     panel_draw(heroes, 1, 0, 0);
     sub("panel_jatek");
+    for (int i = 0; i < TIP_COUNT; i++) // Egyik tanács se lógjon ki a szalagból
+    {
+        assert(ui_text_width(tips_text(i)) <= 136);
+        panel_notice(tips_text(i));
+        panel_changed();
+        panel_draw(heroes, 1, 0, 0);
+    }
+    sub("tanacs");
+    for (int i = 0; i < 120; i++)
+        panel_draw(heroes, 1, 0, 0);
     touch(110, 170);
     panel_draw(heroes, 1, 0, 0);
     sub("naplo");

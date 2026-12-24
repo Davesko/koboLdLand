@@ -78,6 +78,7 @@
 #include "regions.h"
 #include "relics.h"
 
+#include "tips.h"
 #include "title.h"
 enum Screen { TITLE, CAMP, CREATE, NAMING, DELETING, INTRO, LOBBY, PLAY };
 static enum Screen scene;
@@ -174,6 +175,7 @@ static void begin_play(void)
     Hero *h=&heroes[local];
     for(int i=0;i<NET_MAX_PLAYERS;i++) hero_init(&heroes[i],home_x,home_z,16384,0,(KoboldLook){0});
     autosave_begin(h,&x,&z);
+    tips_reset();
     net_gear(h->equipment,false);
     jump(h,x,z);
     for(int i=0;i<NET_MAX_PLAYERS;i++) positions[i]=(NetPosition){h->x>>8,h->z>>8};
@@ -616,6 +618,22 @@ static void wake_up(Hero *h,const HostPacket *v)
 
 static bool trial_held_here(const HostPacket *v) { return v->trial.captive==local+1; }
 
+// A kezdőnek a helyzetéhez illő tanács.
+static void advise(const Hero *h,const HostPacket *v,int action)
+{
+    static const char *said;
+    const NetReward *r=&v->rewards[local];
+    if(!r->hp) return;
+    TipView view={.level=r->progress.level,.action=action,.moving=h->pose.moving,.fight=panel_fighting(),.locked=locked>=0,
+                  .weak=r->hp*2<r->max_hp,.hurt=r->hp*4<r->max_hp*3,.potion=r->potions && !r->potion_wait,
+                  .quiet=panel_free(said) && !town_talking() && !craft_panel_busy()};
+    for(int i=0;i<SKILL_SLOTS;i++) view.skill|=r->bar[i] && !r->cooldown[i];
+    for(int i=0;i<MOB_COUNT;i++)
+        view.danger|=v->mobs[i].hp && v->mobs[i].warning && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(3);
+    const char *text=tips_update(&view,&prefs_mine.tips);
+    if(text) panel_notice(said=text);
+}
+
 static void update(Input input)
 {
     Hero *h=&heroes[local];
@@ -828,6 +846,7 @@ static void update(Input input)
     net_pets(h->mount,stable_mine.pet);
     panel_battle(action>=BASIC && action<EVADE);
     net_controls(action,false);
+    advise(h,v,action);
     mask=net_exchange(positions);
     const char *signal=creature_events(v,local);
     panel_signal(v->rewards[local].hp?signal:NULL);

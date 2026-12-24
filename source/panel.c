@@ -181,6 +181,9 @@ void panel_notice(const char *text)
     notice_left = NOTICE_FRAMES;
 }
 
+// Szabad-e a szalag annak, aki ezt írná ki.
+bool panel_free(const char *text) { return !notice_left || notice==text; }
+
 void panel_locked(int x,int z,int need)
 {
     static char text[48];

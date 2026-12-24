@@ -277,6 +277,9 @@ test:
 	$(V)$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -g -Itests/stub -Isource -Icontent \
 		-o build/solo_test tests/solo_test.c source/prefs.c source/save.c source/names.c source/wire.c $(PARTY_C)
 	$(V)./build/solo_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Isource -Icontent \
+		-o build/tips_test tests/tips_test.c source/tips.c
+	$(V)./build/tips_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/journey_test tests/journey_test.c source/wire.c $(PARTY_C)
