@@ -6,6 +6,7 @@
 //   robot mag képkockák mappa kép fonok               A világ ura mellett harcol
 //   robot mag képkockák mappa kép csarnok             A dungeonöket járja, térképpel is
 //   robot mag képkockák mappa kép munka               Gyűjt, mesterkedik, és világeseményekre jár
+//   SIMA_DS=1: DS módban, a DSi többletmemóriája nélkül
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
 //   robot mag képkockák mappa kép menu                A menükben marad: új kobold, név, törlés, csapat
 
@@ -13,6 +14,7 @@
 #include "overlay.h"
 #include "ui.h"
 
+#include <execinfo.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <sys/socket.h>
@@ -23,6 +25,7 @@
 #include "journal.h"
 #include "save.h"
 
+bool robot_dsi = true;
 extern bool preview_blind;
 void radio_pair(int socket, int lost);
 bool radio_tick(void);
@@ -71,7 +74,7 @@ void sfx_play(SfxId id, int32_t distance) { (void)distance; if ((unsigned)id >= 
 void sfx_sing(int beat) { (void)beat; }
 void music_init(void) { }
 void music_update(SongId song, bool night, int volume) { (void)song; (void)night; (void)volume; }
-void voice_say(const char *who, const char *text) { if (!who || !text || !*text) abort(); }
+void voice_say(const char *who, const char *text) { if (!who || !text) abort(); }
 void voice_hush(void) { }
 void voice_update(void) { }
 
@@ -150,7 +153,8 @@ static void grow(int slot)
 {
     static const uint8_t levels[] = { 1, 5, 12, 20, 30, 40, 50 };
     SaveHero hero = *save_hero(slot);
-    hero.carry.level = halls ? 50 : levels[dice(7)];
+    int level = halls ? 50 : levels[dice(7)]; // Lejjebb sosem: a viselt holmija nem illene hozzá
+    hero.carry.level = level > hero.carry.level ? level : hero.carry.level;
     if (dice(2))
     {
         hero.craft.prof = 1 + dice(6);
@@ -309,6 +313,66 @@ static void think(void)
         wander();
 }
 
+// Minden felirat és kártya itt megy át: a kilógó és a levágott szöveget kiírja.
+int ui_text_real(int x, int y, const char *text, int color, bool shadow);
+void card_real(int x, int y, int w, int h, int c);
+static struct { int x, y, w, h; } cards[16];
+static int card_at;
+static void wiped(int x, int y, int w, int h) // Amit lefestettek, az már nem kártya
+{
+    for (int i = 0; i < 16; i++)
+        if (x <= cards[i].x && y <= cards[i].y && x + w >= cards[i].x + cards[i].w && y + h >= cards[i].y + cards[i].h)
+            cards[i].w = 0;
+}
+void wood_real(int y, int h);
+void wood(int y, int h) 
+{
+    wiped(0, y, 256, h);
+    wood_real(y, h);
+}
+void ui_background_real(int sheet, int x, int y, int w, int h);
+void ui_background(int sheet, int x, int y, int w, int h)
+{
+    wiped(x, y, w, h);
+    ui_background_real(sheet, x, y, w, h);
+}
+void ui_fill_real(int x, int y, int w, int h, int color);
+void ui_fill(int x, int y, int w, int h, int color)
+{
+    wiped(x, y, w, h);
+    ui_fill_real(x, y, w, h, color);
+}
+void card(int x, int y, int w, int h, int c)
+{
+    if (x < 0 || y < 0 || x + w > 256 || y + h > 192)
+        printf("KILÓG kártya %d %d %d %d\n", x, y, w, h);
+    cards[card_at++ & 15] = (typeof(cards[0])){ x, y, w, h };
+    card_real(x, y, w, h, c);
+}
+int ui_text(int x, int y, const char *text, int color, bool shadow)
+{
+    int width = ui_text_width(text), size = strlen(text);
+    if (x < 0 || x + width > 257 || y < 0 || y > 184)
+        printf("KILÓG szöveg %d+%d %d: %s\n", x, width, y, text);
+    else if (size > 2 && !strcmp(text + size - 2, "..") && strcmp(text + size - 3, "..."))
+        printf("LEVÁGVA %s\n", text);
+    else
+        for (int i = 0; i < 16 && i < card_at; i++) // A legutóbbi kártya, amelyiken kezdődik
+        {
+            int k = (card_at - 1 - i) & 15;
+            if (x < cards[k].x || x >= cards[k].x + cards[k].w || y < cards[k].y || y >= cards[k].y + cards[k].h)
+                continue;
+            if (width > 3 && x + width > cards[k].x + cards[k].w)
+                printf("TÚLNYÚLIK %d (%d+%d a %d+%d kártyán) %s\n", x + width - cards[k].x - cards[k].w, x, width, cards[k].x, cards[k].w, text);
+            break;
+        }
+    return ui_text_real(x, y, text, color, shadow);
+}
+void ui_text_center(int x, int y, const char *text, int color, bool shadow)
+{
+    ui_text(x - ui_text_width(text) / 2, y, text, color, shadow);
+}
+
 static int crowded;
 static void check(void)
 {
@@ -335,6 +399,15 @@ void cothread_yield_irq(int irq)
     check();
     if (side && scene == PLAY)
         net_state() == NET_HOSTING || net_state() == NET_CONNECTED ? together++ : alone++;
+    static NetState was_state;
+    static int was_id;
+    int mates = 0;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        mates += net_party()->players[i].id != 0;
+    if (side && (net_state() != was_state || mates != was_id))
+        printf("%d. konzol, %d. kocka: kapcsolat %d, latszik %d jatekos, szin %d\n", side, clock_now, net_state(), mates, scene);
+    was_state = net_state();
+    was_id = mates;
     bool gone = !radio_tick();
     if (picture && clock_now && clock_now % picture == 0)
     {
@@ -365,8 +438,22 @@ void cothread_yield_irq(int irq)
     think();
 }
 
+// Összeomláskor kiírja, melyik függvényben jártunk.
+static void fallen(int sig)
+{
+    void *trace[40];
+    printf("HIBA: jelzés %d, %d. konzol, %d. kocka, itt: %d %d\n", sig, side, clock_now, heroes[local].x >> 12, heroes[local].z >> 12);
+    fflush(stdout);
+    backtrace_symbols_fd(trace, backtrace(trace, 40), 1);
+    _exit(128 + sig);
+}
+
 int main(int count, char **words)
 {
+    signal(SIGSEGV, fallen);
+    signal(SIGBUS, fallen);
+    signal(SIGABRT, fallen);
+    robot_dsi = !getenv("SIMA_DS");
     seed = count > 1 ? atoi(words[1]) : 1;
     limit = count > 2 ? atoi(words[2]) : 3000;
     folder = count > 3 ? words[3] : ".";

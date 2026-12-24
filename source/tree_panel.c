@@ -301,6 +301,8 @@ void tree_panel_draw(const NetReward *r, bool sure)
     int cls = r->progress.class_id, points = skill_points_left(&r->progress, &book), best = tree_main(&book);
     int node = branch * TREE_SPOTS + chosen, rank = tree_rank(&book, node), spent = tree_spent(&book, branch);
     char buf[128];
+    if (!content_class(cls))
+        return; // Belépéskor egy pillanatig a gazda még nem ismer minket
 
     snprintf(buf, sizeof(buf), "%d pont", points);
     label(134, 8, points ? MINT : MUTE, buf);

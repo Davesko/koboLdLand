@@ -778,6 +778,9 @@ static void update(Input input)
     jobs_ui_update(h);
     tavern_update(h,v,local);
     casino_update(v,local);
+    static NetState link;
+    if(net_state()==NET_LOST && link!=NET_LOST) panel_notice("Megszakadt a kapcsolat, egyedül folytatod");
+    link=net_state();
     // Belépéskor kiírja, milyen szabályok élnek most.
     static uint8_t grade;
     if(in_hall(h->z>>12)) maps_see(&v->live.grade);

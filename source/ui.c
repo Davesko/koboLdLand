@@ -246,6 +246,21 @@ int ui_text(int x, int y, const char *text, int color, bool shadow)
     return x - start;
 }
 
+void ui_text_clip(int x, int y, const char *text, int color, int left, int right)
+{
+    touch_rows(y, GLYPH_H);
+    while (*text && x < right)
+    {
+        int glyph = next_glyph(&text), width = glyph_width[glyph];
+        for (int v = 0; v < GLYPH_H && x + width > left; v++)
+            for (int u = 0; u < width; u++)
+                if (x + u >= left && x + u < right
+                    && ui_sheet(glyph % 32 * GLYPH_W + u, SHEET_FONT + glyph / 32 * GLYPH_H + v) == GLYPH_INK)
+                    screen[(y + v) * UI_WIDTH + x + u] = color;
+        x += width + 1;
+    }
+}
+
 void ui_text_dots(const char *text, void (*dot)(int x, int y))
 {
     int x = 0;

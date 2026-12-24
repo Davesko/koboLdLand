@@ -108,12 +108,15 @@ static void chunk_finish(Chunk *chunk)
     bool wet[EDGE + 2][EDGE + 2];
     int32_t out[EDGE + 1][EDGE + 1];
     int water = 0, middle_x, middle_z;
+    const Area room = area_at(x0, z0);
 
     job.row = -1;
     chunk->loaded = false; // A régi tartalma közben ne válaszoljon
     for (int z = 0; z <= EDGE + 1; z++)
         for (int x = 0; x <= EDGE + 1; x++)
-            wet[z][x] = cells[z][x].ground == GROUND_WATER || cells[z][x].ground == GROUND_BRIDGE;
+            // A szobák falán túl a rajzban víz áll: az nem folyhat be a fal tövébe.
+            wet[z][x] = (cells[z][x].ground == GROUND_WATER || cells[z][x].ground == GROUND_BRIDGE)
+                        && (!indoor(z0) || ((unsigned)(x0 + x - 1 - room.x) < (unsigned)room.w && (unsigned)(z0 + z - 1 - room.z) < (unsigned)room.h));
     chunk->cx = cx;
     chunk->cz = cz;
     middle_x = x0 + 4;

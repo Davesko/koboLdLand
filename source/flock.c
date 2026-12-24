@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #include "choice.h"
+#include "fx.h"
 #include "pals.h"
 #include "panel.h"
 #include "pets.h"
@@ -164,8 +165,7 @@ static bool near(const Hero *hero, const HostPacket *v, int range)
     if (!t->slot)
         return false;
     const ArenaMob *m = &v->mobs[t->slot - 1];
-    int dx = m->x - (hero->x >> 8), dz = m->y - (hero->z >> 8);
-    return m->hp && dx * dx + dz * dz <= range * range;
+    return m->hp && fx_span2(m->x, m->y, hero->x >> 8, hero->z >> 8) <= range * range;
 }
 
 bool flock_offer(const Hero *hero, const HostPacket *v)

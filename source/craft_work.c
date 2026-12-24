@@ -349,6 +349,8 @@ const char *craft_work_hint(const Hero *h)
     if (craft_gather.node >= 0)
         return gather_now() && !prefs_pick(PREF_GATHER) ? "A: MOST!" : "Várj...";
     int node = node_here(h), corpse = corpse_here(h);
+    if (enemy_near(h, FX(3)))
+        node = corpse = -1; // Ilyenkor az A üt
     if (corpse >= 0)
     {
         snprintf(line, sizeof(line), "A: Kinyerés (%s)", ui_name(content_mob(net_party()->corpses[corpse].kind)->name));
