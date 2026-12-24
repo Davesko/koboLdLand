@@ -275,7 +275,7 @@ static bool work_think(void)
         else
         {
             if (!e->kind)
-                events_start(p, 1 + dice(HAPPENS - 1), local);
+                events_start(p, dice(3) ? 1 + dice(HAPPENS - 1) : HAPPEN_MERCHANT, local);
             if (e->kind)
                 jump(h, e->x / 16, e->y / 16 + 1);
             stay += 600;
@@ -663,7 +663,7 @@ static void think(void)
         campfire_open(dice(save_count() ? save_count() : 1));
         return;
     }
-    if (room >= 0 && (room_index(heroes[local].x >> 12, heroes[local].z >> 12) != room || !dice(casino_shown() ? 6000 : 700)))
+    if (room >= 0 && (room_index(heroes[local].x >> 12, heroes[local].z >> 12) != room || !dice(casino_shown() ? 2500 : 700)))
         visit();
     if (chief) // A világ ura mellett marad, és nem hal meg
     {
@@ -675,12 +675,15 @@ static void think(void)
         if (p->enemy[BOSS].hp > 40 && !dice(120))
             p->enemy[BOSS].hp = p->enemy[BOSS].hp * 4 / 5;
     }
-    if (casino_shown() && dice(8)) // Az asztalnál marad, és a gombjait nyomja
+    if (casino_shown() && dice(400)) // Az asztalnál marad, és a gombjait nyomja
     {
+        static const uint32_t keys[] = { KEY_A, KEY_A, KEY_A, KEY_X, KEY_Y, KEY_R, KEY_LEFT, KEY_RIGHT };
         if (dice(3))
-            press(dice(3) ? 0 : KEY_A);
+            press(dice(6) ? 0 : keys[dice(8)]);
+        else if (dice(4))
+            tap(dice(50) ? 62 + dice(194) : dice(62), 105 + dice(50)); // A bal alsó gomb a felállás: azt csak ritkán
         else
-            tap(dice(256), dice(3) ? 105 + dice(50) : dice(156));
+            tap(dice(256), dice(105));
         return;
     }
     int roll = dice(100);
@@ -939,6 +942,11 @@ int main(int count, char **words)
     dresses = count > 5 && !strcmp(words[5], "ruha");
     casts |= dresses;
     trades = count > 5 && !strcmp(words[5], "bolt");
+    // Több konzolnál a többi mód környezeti változóval kérhető: HELY=szoba, MUNKA=1, RUHA=1
+    if (getenv("HELY"))
+        room = (atoi(getenv("HELY")) + ROOM_COUNT) % ROOM_COUNT;
+    works |= getenv("MUNKA") != NULL;
+    casts |= dresses |= getenv("RUHA") != NULL;
     savers = count > 5 && !strcmp(words[5], "mentes");
     menus = count > 5 && !strcmp(words[5], "menu");
     setvbuf(stdout, NULL, _IOLBF, 0);
