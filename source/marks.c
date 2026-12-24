@@ -6,7 +6,7 @@
 #include "shops.h"
 #include "town.h"
 
-bool mark_ink(int icon, int x, int y)
+int mark_row(int icon, int y)
 {
     static const char *const art[MARK_ICONS] = {
         "..###.." "..###.." "..###.." "...#..." "......." "..###.." "..###..", // Felkiáltójel
@@ -42,8 +42,17 @@ bool mark_ink(int icon, int x, int y)
         "#......" "#......" "###...." "#######" "#######" "#.....#" ".......", // Ágy
         "......." "..#.#.." ".#####." ".#####." "......." "#######" ".......", // Kalap
     };
-    return (unsigned)x < MARK_SIDE && (unsigned)y < MARK_SIDE && art[icon][y * MARK_SIDE + x] == '#';
+    static uint8_t rows[MARK_ICONS][MARK_SIDE];
+    static bool ready;
+    if (!ready)
+        for (int i = 0; i < MARK_ICONS * MARK_SIDE * MARK_SIDE; i++)
+            if (art[i / (MARK_SIDE * MARK_SIDE)][i % (MARK_SIDE * MARK_SIDE)] == '#')
+                rows[i / (MARK_SIDE * MARK_SIDE)][i / MARK_SIDE % MARK_SIDE] |= 1 << i % MARK_SIDE;
+    ready = true;
+    return (unsigned)y < MARK_SIDE ? rows[icon][y] : 0;
 }
+
+bool mark_ink(int icon, int x, int y) { return (unsigned)x < MARK_SIDE && mark_row(icon, y) >> x & 1; }
 
 static int ware(int trade) { return shop_ware(trade - TRADE_SHOP); }
 

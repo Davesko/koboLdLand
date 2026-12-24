@@ -135,21 +135,22 @@ int chart_icon_ink(int icon, int x, int y, int color)
         return 0;
     if (mark_ink(icon, x, y))
         return color;
-    for (int k = 0; k < 9; k++)
-        if (mark_ink(icon, x + k % 3 - 1, y + k / 3 - 1))
-            return NIGHT;
-    return 0;
+    int around = mark_row(icon, y - 1) | mark_row(icon, y) | mark_row(icon, y + 1);
+    return around << 2 >> (x + 1) & 7 ? NIGHT : 0;
 }
 
 void chart_icon(int x, int y, int icon, int color, bool (*inside)(int x, int y))
 {
+    // Soronként számol: a tinta körül egy képpontnyi sötét szegély van.
     for (int j = -4; j <= 4; j++)
+    {
+        int ink = mark_row(icon, j + 3) << 1;
+        int edge = mark_row(icon, j + 2) | mark_row(icon, j + 3) | mark_row(icon, j + 4);
+        edge |= edge << 1 | edge << 2;
         for (int i = -4; i <= 4; i++)
-        {
-            int ink = chart_icon_ink(icon, i, j, color);
-            if (ink && (!inside || inside(x + i, y + j)))
-                ui_row(y + j)[x + i] = ink;
-        }
+            if (edge >> (i + 4) & 1 && (!inside || inside(x + i, y + j)))
+                ui_row(y + j)[x + i] = ink >> (i + 4) & 1 ? color : NIGHT;
+    }
 }
 
 int chart_arrow_ink(int x, int y, int32_t fx, int32_t fy)
@@ -362,11 +363,17 @@ static void stamp(int x, int y, int w, const char *pattern)
     }
 }
 
+// A nyers réteg: képpontonként a talaj színe, part és fák nélkül. A kép szélén túl is
+// kell belőle pár képpont, mert a part vonala és a fák rajza a szomszédokból adódik.
+#define RIM 8
+static uint8_t raw[CHART_H + 2 * RIM][CHART_W + 2 * RIM];
+
 // A hely mezőinek színe. Egyszer számolja ki, a nagyítás és a húzás már ebből él.
 #define PLAN_CELLS 132 // A főváros 128 széles
 static uint8_t plan[PLAN_CELLS][PLAN_CELLS];
 static Area plan_of;
 
+_Static_assert(PLAN_CELLS <= CHART_H + 2 * RIM && PLAN_CELLS <= CHART_W + 2 * RIM, "A felmérés jegyzete elfér a nyers rétegben");
 static void survey(void)
 {
     if (plan_of.x == full.x && plan_of.z == full.z && plan_of.w == full.w && plan_of.h == full.h)
@@ -375,11 +382,17 @@ static void survey(void)
     int wide = full.w < PLAN_CELLS ? full.w : PLAN_CELLS, deep = full.h < PLAN_CELLS ? full.h : PLAN_CELLS;
     for (int j = 0; j < deep; j++)
         for (int i = 0; i < wide; i++)
-            plan[j][i] = minimap_ground_color(world_ground(full.x + i, full.z + j));
+        {
+            GroundId ground;
+            PropId prop;
+            world_both(full.x + i, full.z + j, &ground, &prop);
+            plan[j][i] = minimap_ground_color(ground);
+            raw[j][i] = prop; // A nyers réteg most úgyis újrarajzolódik, addig jó jegyzetnek
+        }
     for (int j = 0; j < deep; j++)
         for (int i = 0; i < wide; i++)
         {
-            PropId prop = world_prop(full.x + i, full.z + j);
+            PropId prop = raw[j][i];
             int color = minimap_prop_color(prop), half = world_prop_reach(prop, full.z + j);
             for (int b = j - half; b <= j + half && color >= 0; b++)
                 for (int a = i - half; a <= i + half; a++)
@@ -388,10 +401,6 @@ static void survey(void)
         }
 }
 
-// A nyers réteg: képpontonként a talaj színe, part és fák nélkül. A kép szélén túl is
-// kell belőle pár képpont, mert a part vonala és a fák rajza a szomszédokból adódik.
-#define RIM 8
-static uint8_t raw[CHART_H + 2 * RIM][CHART_W + 2 * RIM];
 #define RAW(x, y) raw[(y) + RIM][(x) + RIM]
 
 // Település, szoba, csarnok: a talaj és a tárgyak valódi alaprajza.
@@ -414,8 +423,10 @@ static int exact_cell(int a, int b)
 {
     static const uint8_t woods[] = { PROP_TREE, PROP_ELDER_TREE, PROP_PINE, PROP_BIRCH, PROP_MANGROVE, PROP_PALM,
                                      PROP_GOLD_TREE, PROP_DEAD_TREE, PROP_BIG_MUSHROOM, PROP_GLOW_SHROOM, PROP_GIANT_TREE };
-    PropId prop = world_prop(a, b);
-    int cell = world_ground(a, b) | (globe_at(a, b) & (GLOBE_LIT | GLOBE_DARK));
+    GroundId ground;
+    PropId prop;
+    world_both(a, b, &ground, &prop);
+    int cell = ground | (globe_at(a, b) & (GLOBE_LIT | GLOBE_DARK));
     if (memchr(woods, prop, sizeof(woods)))
         return cell | GLOBE_WOOD;
     return world_prop_reach(prop, b) || prop == PROP_WALL || prop == PROP_CAVE_WALL ? cell | GLOBE_BLOCKED : cell;
@@ -447,10 +458,22 @@ static int grid_x, grid_z; // A bal felső képpont sorszáma a világban
 
 static void raw_world(int x0, int y0, int x1, int y1)
 {
-    int wide = fx_clamp((step / 128 + 8) / 9, 1, 6);
+    enum { WIDE = 6 };
+    int wide = fx_clamp((step / 128 + 8) / 9, 1, WIDE);
+    // Távolról képpontonként több tucat mintát néz: az oszlopok helye elég egyszer.
+    static int16_t columns[CHART_W + 2 * RIM][WIDE];
+    for (int x = x0; x < x1 && step > EXACT; x++)
+        for (int i = 0; i < wide; i++)
+            columns[x + RIM][i] = fx_clamp(globe_of((((grid_x + x) * step) >> 8) + i * 9 / 2), -1, GLOBE_W);
     for (int y = y0; y < y1; y++)
     {
         int v = grid_z + y, b = (v * step) >> 8;
+        const uint8_t *rows[WIDE];
+        for (int j = 0; j < wide; j++)
+        {
+            int row = globe_of(b + j * 9 / 2);
+            rows[j] = (unsigned)row < GLOBE_D ? baked()->globe[row] : NULL;
+        }
         for (int x = x0; x < x1; x++)
         {
             int u = grid_x + x, a = (u * step) >> 8;
@@ -469,9 +492,10 @@ static void raw_world(int x0, int y0, int x1, int y1)
             {
                 cell = globe_at(a, b);
                 // Az út vékonyabb egy képpontnál: a képpont alatti összes minta közt keresi.
+                const int16_t *column = columns[x + RIM];
                 for (int j = 0; j < wide && !road; j++)
-                    for (int i = 0; i < wide && !road; i++)
-                        road = (globe_at(a + i * 9 / 2, b + j * 9 / 2) & GLOBE_GROUND) == GROUND_PATH;
+                    for (int i = 0; i < wide && !road && rows[j]; i++)
+                        road = (unsigned)column[i] < GLOBE_W && (rows[j][column[i]] & GLOBE_GROUND) == GROUND_PATH;
             }
             int ground = cell & GLOBE_GROUND;
             if (ground == GROUND_WATER && !road)
@@ -505,18 +529,31 @@ static int shore(int x, int y)
 static void finish(int x0, int y0, int x1, int y1)
 {
     patch.x0 = x0, patch.y0 = y0, patch.x1 = x1, patch.y1 = y1;
+    // A part képpontjai három soronként: mindegyiket az alatta és a fölötte lévő is nézi.
+    static uint8_t shores[3][CHART_W + 2];
+    for (int y = y0 - 1; y < y0 + 1 && state == WORLD; y++)
+        for (int x = x0 - 1; x <= x1; x++)
+            shores[(y + 3) % 3][x + 1] = shore(x, y);
     for (int y = y0; y < y1; y++)
+    {
+        if (state != WORLD)
+        {
+            memcpy(&chart[y][x0], &RAW(x0, y), x1 - x0);
+            continue;
+        }
+        for (int x = x0 - 1; x <= x1; x++)
+            shores[(y + 4) % 3][x + 1] = shore(x, y + 1);
+        const uint8_t *up = shores[(y + 2) % 3] + 1, *here = shores[y % 3] + 1, *down = shores[(y + 1) % 3] + 1;
         for (int x = x0; x < x1; x++)
         {
-            int c = RAW(x, y);
-            if (state == WORLD && c >= OCEAN && c <= WAVE)
-            {
-                c = shore(x, y);
-                if (c <= WAVE && (shore(x, y - 1) >= FOAM || shore(x, y + 1) >= FOAM || shore(x - 1, y) >= FOAM || shore(x + 1, y) >= FOAM))
-                    c = SHOAL;
-            }
+            int c = here[x];
+            #define WET(c) ((c) >= FOAM)
+            if (c >= OCEAN && c <= WAVE && (WET(up[x]) || WET(down[x]) || WET(here[x - 1]) || WET(here[x + 1])))
+                c = SHOAL;
+            #undef WET
             chart[y][x] = c;
         }
+    }
     if (state != WORLD)
         return;
     // A fák és a hegyek rajza a sáv mellől is belóghat.

@@ -110,6 +110,8 @@ const uint8_t *net_paint(int slot, int place) { return looks[slot].art[place]; }
 
 void net_art(int place, const uint8_t *from)
 {
+    if (!from && !(outfit.faces >> place * PAINT_FACES & ((1 << PAINT_FACES) - 1)))
+        return;
     for (int face = 0; face < PAINT_FACES; face++)
     {
         uint8_t *to = art[place] + face * PAINT_FACE, any = 0;

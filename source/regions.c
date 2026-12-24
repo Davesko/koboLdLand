@@ -1,4 +1,7 @@
 #include "regions.h"
+
+#include <string.h>
+
 #include "fx.h"
 #include "content.h"
 #include "land.h"
@@ -149,8 +152,12 @@ const Settlement *const settlements=real_settlements;
 
 int boss_home_x,boss_home_y;
 
+// Szobánként és csarnokonként mindig ugyanaz: elég egyszer megkeresni.
+static uint8_t gate_memo[ROOM_COUNT+HALL_COUNT]; // Az első átjáró sorszáma + 1
+
 void regions_init(void)
 {
+    memset(gate_memo,0,sizeof(gate_memo));
     // A belső helyek már a világ mezőin vannak, a kültériek a tervrajzén.
     for(int i=0;i<gate_count;i++)
         plan_gates[i]=(PlanSpot){drawn_gates[i].x,drawn_gates[i].z};
@@ -272,12 +279,20 @@ Area plan_area_at(int x,int z)
     }
 }
 
-int inner_gate(int x,int z)
+
+static int find_inner_gate(int x,int room)
 {
     for(int i=0;i<gate_count;i+=2)
-        if(indoor(gates[i].tz) && room_index(gates[i].tx,gates[i].tz)==room_index(x,z)
-           && gates[i].tx/32==x/32) return i;
+        if(gates[i].tx/32==x/32 && indoor(gates[i].tz) && room_index(gates[i].tx,gates[i].tz)==room) return i;
     return 0;
+}
+
+int inner_gate(int x,int z)
+{
+    const int room=room_index(x,z),k=room>=0?room:ROOM_COUNT+x/32;
+    if(x<0 || (room>=0?room%ROOMS_ACROSS!=x/32:x/32>=HALL_COUNT)) return find_inner_gate(x,room);
+    if(!gate_memo[k]) gate_memo[k]=find_inner_gate(x,room)+1;
+    return gate_memo[k]-1;
 }
 int dungeon(int area) { return area>=FIRST_HALL ? area-FIRST_HALL+1 : 0; }
 static int island_at(int x,int z)

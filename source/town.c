@@ -932,11 +932,18 @@ static int host_of(int slot)
     return (journal_mine.log[slot].state & LOG_FAILED ? givers : takers)[id] - 1;
 }
 
+// Képkockánként egyszer elég megnézni, változott-e valami. Amíg senki nem jelez, mindig megnézi.
+static enum { ALWAYS, LOOK, LOOKED } looked;
+void town_tick(void) { looked = LOOK; }
+
 // Lakónként a legfontosabb teendő. Csak akkor számolja újra, ha a napló vagy a szint változott.
 static const uint8_t *tasks(void)
 {
     static uint8_t found[sizeof(npcs) / sizeof(npcs[0])];
     static uint32_t seen;
+    if (looked == LOOKED)
+        return found; // Ebben a képkockában már megnézte
+    looked = looked == LOOK ? LOOKED : looked;
     uint32_t sum = 2166136261u ^ my_level();
     for (unsigned i = 0; i < sizeof(Journal) / 4; i++)
         sum = (sum ^ ((const uint32_t *)&journal_mine)[i]) * 16777619u;
@@ -988,6 +995,8 @@ const Npc *town_near(int x, int z)
     for (int i = 0; i < town_count; i++)
     {
         int dx = npcs[i].x - x, dz = npcs[i].z - z;
+        if (dx < -2 || dx > 2)
+            continue;
         if (dx * dx + dz * dz < distance && npcs[i].name[0] && town_here(&npcs[i]))
         {
             distance = dx * dx + dz * dz;

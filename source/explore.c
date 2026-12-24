@@ -576,7 +576,9 @@ static void show_paint(void)
     int i=frame%NET_MAX_PLAYERS;
     for(int place=0;place<PAINT_PLACES;place++)
     {
-        const uint8_t *art=i==local?paint_art(&heroes[i].equipment[paint_slot(place)]):net_paint(i,place);
+        // A társ üres vásznát végig se kell nézni.
+        const uint8_t *art=i==local?paint_art(&heroes[i].equipment[paint_slot(place)])
+                          :net_outfit(i)->faces>>place*PAINT_FACES&((1<<PAINT_FACES)-1)?net_paint(i,place):NULL;
         if(i==local) net_art(place,art); // A társak csak a készet látják
         if(!paint_ui_art(place) || i!=local) gfx_paint_set(i,place,art);
         if(paint_ui_art(place)) gfx_paint_set(local,place,paint_ui_art(place));
@@ -1348,9 +1350,11 @@ void explore_run(void)
             go(CAMP);
         }
         bool playing=scene==PLAY;
+        town_tick();
         if(playing)
         {
             update(input);
+            town_tick(); // A rajz már a léptetés utáni állapotot mutatja
             load_mark();
             vblank_hold();
             if(paint_ui_shown()) { paint_ui_draw(&heroes[local]); ui_flush(); }

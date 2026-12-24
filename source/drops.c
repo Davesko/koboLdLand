@@ -32,6 +32,7 @@ static struct
 static struct { int32_t x, y, z; int16_t vx, vy, vz; uint8_t age; } coins[COIN_MAX];
 static struct { int32_t x, z; int left; } graves[6]; // A legutóbb meghaltak helye
 static uint16_t health[MOB_COUNT];
+static uint8_t kinds[MOB_COUNT];
 static int cursor, scattered, purse;
 static char hint[48];
 static Rng rng;
@@ -198,7 +199,8 @@ void drops_update(Hero *hero, const HostPacket *view, int local, bool magpie)
     for (int m = 0; m < MOB_COUNT; m++)
     {
         const ArenaMob *mob = &view->mobs[m];
-        if (health[m] && !mob->hp && !(mob->state & MOB_LEAVING))
+        // Más területre lépve a gazda új lapot küld: ott más szörny vagy semmi áll a helyén, az nem halál.
+        if (health[m] && !mob->hp && mob->kind && mob->kind == kinds[m] && !(mob->state & MOB_LEAVING))
         {
             int slot = 0;
             for (int i = 1; i < 6; i++)
@@ -212,6 +214,7 @@ void drops_update(Hero *hero, const HostPacket *view, int local, bool magpie)
             find_paint(hero, mob);
         }
         health[m] = mob->hp;
+        kinds[m] = mob->kind;
     }
     int now = view->rewards[local].garas;
     if (purse >= 0 && now > purse)

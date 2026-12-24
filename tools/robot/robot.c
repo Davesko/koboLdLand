@@ -8,9 +8,11 @@
 //   robot mag képkockák mappa kép munka               Gyűjt, mesterkedik, és világeseményekre jár
 //   robot mag képkockák mappa kép bolt               Sorra veszi a boltokat, a hét mesterséget és a megbízásokat
 //   robot mag képkockák mappa kép kepes              Teli képességfával harcol, és minden hátast kipróbál
+//   robot mag képkockák mappa kép ruha                Ugyanez, közben a kasztja minden tárgyát sorra viseli, és mindent használ
 //   CSARNOK=1: a ketten mód a csapatpróbát járja
 //   SIMA_DS=1: DS módban, a DSi többletmemóriája nélkül
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
+//   robot mag képkockák mappa kép negyen vesztés      Ugyanez néggyel (harman: hárommal). Negatív vesztés: ennyi kockára időnként elhallgat a rádió
 //   robot mag képkockák mappa kép mentes              Sűrűn kilép és visszalép, közben semmi se vesszen el
 //   robot mag képkockák mappa kép menu                A menükben marad: új kobold, név, törlés, csapat
 
@@ -32,16 +34,18 @@
 
 bool robot_dsi = true;
 extern bool preview_blind;
-void radio_pair(int socket, int lost);
+void radio_pair(int socket, int lost, int side);
+void radio_forget(void);
 bool radio_tick(void);
 
 static unsigned seed;
 static int limit, clock_now, picture, first_turn;
 static const char *folder;
 static int room = -1;
-static bool menus, chief, halls, works, savers, trades, casts;
-static int side;            // Két konzolnál: 1 a gazda, 2 a csatlakozó
-static pid_t partner;
+static bool menus, chief, halls, works, savers, trades, casts, dresses;
+static int side;            // Több konzolnál: 1 a gazda, a többi csatlakozó
+static int buddy;           // Akivel épp foglalkozik
+static pid_t partners[NET_MAX_PLAYERS];
 static int together, alone; // Képkockák kapcsolatban és anélkül
 static uint32_t keys, before;
 static touchPosition finger;
@@ -271,11 +275,20 @@ static bool work_think(void)
         else
         {
             if (!e->kind)
-                events_start(p, 1 + dice(HAPPENS - 1), local);
+                events_start(p, dice(3) ? 1 + dice(HAPPENS - 1) : HAPPEN_MERCHANT, local);
             if (e->kind)
                 jump(h, e->x / 16, e->y / 16 + 1);
             stay += 600;
         }
+    }
+    if (choice_shown()) // Éjféli kereskedő, mester, vándor
+    {
+        p->view.rewards[local].garas = dice(4) ? 3000 : dice(400);
+        if (dice(2))
+            press(dice(2) ? 0 : dice(5) ? KEY_A : KEY_DOWN);
+        else
+            tap(dice(256), 24 + dice(132));
+        return true;
     }
     if (craft_game_running()) // Hol vaktában bök, hol húzza a tollat
     {
@@ -400,6 +413,43 @@ static bool trade_think(void)
     return false;
 }
 
+// A játék minden tárgya sorban, amit a kasztja elbír, minden ritkaságban, és mellé egy használati tárgy.
+static void dress(void)
+{
+    static int next = -1, wait;
+    static Rng rng;
+    Hero *h = &heroes[local];
+    if (wait-- > 0)
+        return;
+    wait = 45;
+    if (next < 0)
+    {
+        next = first_turn * content_item_count / 8;
+        rng_init(&rng, seed);
+    }
+    for (int i = 0; i < content_item_count; i++)
+    {
+        const ItemDef *def = &content_items[next++ % content_item_count];
+        Item item;
+        item_make(&rng, def->id, dice(3) ? RARITY_LEGENDARY : dice(RARITY_LEGENDARY + 1), 1 + dice(50), &item);
+        if (!item_valid(&item))
+            abort();
+        if (!hero_can_wear(h, &item))
+            continue;
+        h->equipment[def->slot] = item;
+        if (def->slot == SLOT_WEAPON && dice(2))
+            h->equipment[SLOT_WEAPON + 1] = (Item){ 0 };
+        net_gear(h->equipment, true);
+        panel_changed();
+        break;
+    }
+    int good = 1 + dice(GOOD_END - 1);
+    if (craft_good(good) && !craft_have(&craft_mine, GOOD_BASE + good))
+        craft_add(&craft_mine, GOOD_BASE + good, 1);
+    h->potion_wait = 0;
+    craft_use(h, good);
+}
+
 // Ellenfelek közt áll, és sorra süti el a képességeit, máskor lovagol vagy repül.
 static bool cast_think(void)
 {
@@ -413,6 +463,8 @@ static bool cast_think(void)
     hold = 0;
     f->hp = dice(5) ? f->stats.value[STAT_HP] : f->stats.value[STAT_HP] / 3 + 1;
     f->mana = f->stats.value[STAT_MANA];
+    if (dresses)
+        dress();
     memset(p->bars[local].cooldown, 0, sizeof(p->bars[local].cooldown));
     if (p->view.rewards[local].cast && !(used & BIT(p->view.rewards[local].cast & 31)))
     {
@@ -509,18 +561,23 @@ static void think(void)
             lobby_think();
             return;
         }
-        // A csatlakozó sokszor a gazda mellé áll, különben sosem csinálnak semmit együtt.
-        const PlayerPacket *mate = &net_party()->players[!local];
+        // A csatlakozó sokszor egy társa mellé áll, különben sosem csinálnak semmit együtt.
+        if (buddy == local || !net_party()->players[buddy].id || !dice(900))
+            for (int k = 0; k < 8 && (buddy == local || !net_party()->players[buddy].id || !k); k++)
+                buddy = dice(NET_MAX_PLAYERS);
+        if (buddy == local)
+            buddy = !local;
+        const PlayerPacket *mate = &net_party()->players[buddy];
         if (scene == PLAY && !dice(400) && mate->id && mate->x)
             jump(&heroes[local], mate->x / 16 + dice(3) - 1, mate->y / 16 + 1);
-        if (scene == PLAY && lug_fallen(net_party(), !local) && lug_reach(net_party(), local) < 0 && !lug_work() && !dice(20))
+        if (scene == PLAY && lug_fallen(net_party(), buddy) && lug_reach(net_party(), local) < 0 && !lug_work() && !dice(20))
             jump(&heroes[local], mate->x / 16, mate->y / 16);
         if (scene == PLAY && getenv("CSARNOK"))
         {
             hold = 0;
             if (side == 1 && hall_think())
                 return;
-            if (side == 2 && mate->id && in_hall(mate->y / 16))
+            if (side >= 2 && mate->id && in_hall(mate->y / 16))
             {
                 Hero *h = &heroes[local];
                 if (!in_hall(h->z >> 12) || (fx_beyond(mate->x * 256 - h->x, mate->y * 256 - h->z, FX(3)) && !dice(30)))
@@ -539,13 +596,13 @@ static void think(void)
             int k = dice(h->bag_size), mat = 1 + dice(MAT_END - 1);
             if (h->bag[k].base_id && dice(2))
             {
-                if (!net_give(&h->bag[k], !local))
+                if (!net_give(&h->bag[k], buddy))
                     abort();
                 h->bag[k] = (Item){ 0 };
             }
             else if (craft_have(&craft_mine, mat) && craft_take(&craft_mine, mat, 1))
-                net_craft_action(GIFT, mat, !local | 1 << 2);
-            craft_panel_gift(!local);
+                net_craft_action(GIFT, mat, buddy | 1 << 2);
+            craft_panel_gift(buddy);
             craft_panel_draw(h);
             craft_panel_open(PAGE_RECIPES);
         }
@@ -553,7 +610,7 @@ static void think(void)
         if (side == 1 && scene == PLAY && !dice(1500))
         {
             NetParty *p = (NetParty *)net_party();
-            int who = dice(2);
+            int who = dice(NET_MAX_PLAYERS);
             if (p->view.players[who].id)
                 p->heroes[who].hp = 0;
         }
@@ -606,7 +663,7 @@ static void think(void)
         campfire_open(dice(save_count() ? save_count() : 1));
         return;
     }
-    if (room >= 0 && (room_index(heroes[local].x >> 12, heroes[local].z >> 12) != room || !dice(casino_shown() ? 6000 : 700)))
+    if (room >= 0 && (room_index(heroes[local].x >> 12, heroes[local].z >> 12) != room || !dice(casino_shown() ? 2500 : 700)))
         visit();
     if (chief) // A világ ura mellett marad, és nem hal meg
     {
@@ -618,12 +675,15 @@ static void think(void)
         if (p->enemy[BOSS].hp > 40 && !dice(120))
             p->enemy[BOSS].hp = p->enemy[BOSS].hp * 4 / 5;
     }
-    if (casino_shown() && dice(8)) // Az asztalnál marad, és a gombjait nyomja
+    if (casino_shown() && dice(400)) // Az asztalnál marad, és a gombjait nyomja
     {
+        static const uint32_t keys[] = { KEY_A, KEY_A, KEY_A, KEY_X, KEY_Y, KEY_R, KEY_LEFT, KEY_RIGHT };
         if (dice(3))
-            press(dice(3) ? 0 : KEY_A);
+            press(dice(6) ? 0 : keys[dice(8)]);
+        else if (dice(4))
+            tap(dice(50) ? 62 + dice(194) : dice(62), 105 + dice(50)); // A bal alsó gomb a felállás: azt csak ritkán
         else
-            tap(dice(256), dice(3) ? 105 + dice(50) : dice(156));
+            tap(dice(256), dice(105));
         return;
     }
     int roll = dice(100);
@@ -650,7 +710,8 @@ static int card_at;
 static void wiped(int x, int y, int w, int h) // Amit lefestettek, az már nem kártya
 {
     for (int i = 0; i < 16; i++)
-        if (x <= cards[i].x && y <= cards[i].y && x + w >= cards[i].x + cards[i].w && y + h >= cards[i].y + cards[i].h)
+        if ((x <= cards[i].x && y <= cards[i].y && x + w >= cards[i].x + cards[i].w && y + h >= cards[i].y + cards[i].h)
+            || (w >= 250 && h > 8 && y < cards[i].y + cards[i].h && cards[i].y < y + h)) // Teljes szélességű sáv: más lap jött
             cards[i].w = 0;
 }
 void wood_real(int y, int h);
@@ -807,12 +868,14 @@ void cothread_yield_irq(int irq)
         if (side)
             printf("%s: %d képkocka kapcsolatban, %d anélkül\n", side == 1 ? "Gazda" : "Csatlakozó", together, alone);
         fflush(stdout);
+        radio_forget(); // Aki még rá vár, az is vegye észre, hogy vége
         int status = 0;
-        if (side == 1 && waitpid(partner, &status, 0) == partner && status)
-        {
-            printf("HIBA: a csatlakozó robot leállt (%d)\n", status);
-            exit(1);
-        }
+        for (int i = 0; i < NET_MAX_PLAYERS && side == 1; i++)
+            if (partners[i] && waitpid(partners[i], &status, 0) == partners[i] && status)
+            {
+                printf("HIBA: a(z) %d. konzol robotja leállt (%d)\n", i + 1, status);
+                exit(1);
+            }
         exit(0);
     }
     preview_blind = crowded != 60 && (!picture || clock_now % picture);
@@ -848,25 +911,43 @@ int main(int count, char **words)
         room = (atoi(words[6]) + ROOM_COUNT) % ROOM_COUNT; // -1: az utolsó
     chief = count > 5 && !strcmp(words[5], "fonok");
     works = count > 5 && !strcmp(words[5], "munka");
-    if (count > 6 && !strcmp(words[5], "ketten"))
+    int players = count <= 6 ? 1 : !strcmp(words[5], "ketten") ? 2 : !strcmp(words[5], "harman") ? 3 : !strcmp(words[5], "negyen") ? 4 : 1;
+    if (players > 1)
     {
         static char own[200];
-        int pair[2];
         signal(SIGPIPE, SIG_IGN);
-        if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair))
-            return 1;
-        partner = fork();
-        side = partner ? 1 : 2;
+        side = 1;
+        for (int other = 2; other <= players && side == 1; other++)
+        {
+            int pair[2];
+            if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair))
+                return 1;
+            if (!(partners[other - 1] = fork()))
+                side = other;
+            close(pair[side == 1]);
+            if (side == 1)
+                radio_pair(pair[0], atoi(words[6]), side);
+            else
+            {
+                radio_forget(); // A gazda többi vonala nem az övé
+                radio_pair(pair[1], atoi(words[6]), side);
+            }
+        }
         seed += side * 7919;
         snprintf(own, sizeof(own), "%s/%d", folder, side);
         mkdir(own, 0755);
         folder = own;
-        close(pair[side - 1]);
-        radio_pair(pair[2 - side], atoi(words[6]));
     }
     halls = count > 5 && !strcmp(words[5], "csarnok");
     casts = count > 5 && !strcmp(words[5], "kepes");
+    dresses = count > 5 && !strcmp(words[5], "ruha");
+    casts |= dresses;
     trades = count > 5 && !strcmp(words[5], "bolt");
+    // Több konzolnál a többi mód környezeti változóval kérhető: HELY=szoba, MUNKA=1, RUHA=1
+    if (getenv("HELY"))
+        room = (atoi(getenv("HELY")) + ROOM_COUNT) % ROOM_COUNT;
+    works |= getenv("MUNKA") != NULL;
+    casts |= dresses |= getenv("RUHA") != NULL;
     savers = count > 5 && !strcmp(words[5], "mentes");
     menus = count > 5 && !strcmp(words[5], "menu");
     setvbuf(stdout, NULL, _IOLBF, 0);

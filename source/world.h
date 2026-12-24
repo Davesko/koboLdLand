@@ -105,6 +105,7 @@ typedef struct
     int32_t base;  // A legmélyebb sarka: a rajzhoz ehhez képest kell a magasság
     bool tall;      // Több, mint 16 a szintkülönbsége: fél léptékben rajzoljuk
     uint8_t water; // 0: száraz, 1: vegyes, 2: csupa víz
+    bool rocky;    // Van benne barlangfal (bare)
     uint8_t ground[CHUNK_CELLS][CHUNK_CELLS]; // [z][x]
     uint8_t prop[CHUNK_CELLS][CHUNK_CELLS];
     uint8_t cut[CHUNK_CELLS][CHUNK_CELLS];  // 0, vagy 1 + sarok (ÉK, DK, DNy, ÉNy) + 4 * a másik talaj
@@ -132,6 +133,7 @@ const Chunk *world_chunk(int cx, int cz); // NULL, ha nincs betöltve
 
 GroundId world_ground(int cell_x, int cell_z);
 PropId world_prop(int cell_x, int cell_z);
+void world_both(int cell_x, int cell_z, GroundId *ground, PropId *prop); // A kettő együtt feleannyi munka
 bool world_tall(PropId prop); // Fal vagy ház: a kamera nem mehet át rajta
 // Meddig szabad a kilátás a dir irányba (egységvektor), legfeljebb length.
 int32_t world_clear_view(int32_t x, int32_t z, int32_t dir_x, int32_t dir_z, int32_t length);
