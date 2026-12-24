@@ -218,13 +218,59 @@ void trims_draw(PropId prop, int seed, rgb roof)
         case PROP_BAR:
             for (int i = -1; i <= 1; i++)
             {
-                part(i * 9, 20, 2, 2, 5, 2, 32, TILE_LOG, RGB15(28, 21, 13));
-                part(i * 9, 25, 2, 2, 1, 2, 28, TILE_PLAIN, WHITE);
+                if ((seed + i) % 3)
+                    continue;
+                part(i * 9, 27, i * 3, 2, 5, 2, 32, TILE_LOG, RGB15(28, 21, 13));
+                part(i * 9, 32, i * 3, 2, 1, 2, 28, TILE_PLAIN, WHITE);
             }
             break;
-        case PROP_RUG:
+        case PROP_CACTUS:
+            for (int i = 0; i < 4; i++) // Tüskék és virágok
+                part(i & 1 ? 7 : -7, 6 + i * 6, i & 2 ? 5 : -4, 2, 1, 1, 32, TILE_PLAIN, RGB15(30, 29, 20));
+            for (int i = 0; i < 3; i++)
+                part(i * 4 - 4, 5 + i * 7, 7, 1, 1, 2, 32, TILE_PLAIN, RGB15(30, 29, 20));
+            part(-6, -3, 9, 5, 5, 4, 18, TILE_ROCK, RGB15(29, 23, 15));
+            break;
+        case PROP_CORAL:
+            part(0, -4, 0, 12, 6, 10, 20, TILE_ROCK, RGB15(16, 22, 24));
+            part(-8, 0, 6, 3, 8, 3, 40, TILE_CAP, bloom(seed));
+            part(8, 0, -4, 2, 11, 2, 44, TILE_CAP, bloom(seed + 1));
+            break;
+        case PROP_MENHIR:
+            part(0, -4, 0, 16, 7, 12, 20, TILE_ROCK, RGB15(23, 22, 20));
+            part(-13, -4, 9, 5, 8, 5, 18, TILE_ROCK, RGB15(25, 24, 22));
+            part(0, 8, 9, 5, 2, 1, 32, TILE_ENGRAVED, BRASS);
+            break;
+        case PROP_STALAGMITE:
+            part(-11, -4, 6, 5, 13, 5, 3, TILE_ROCK, RGB15(24, 21, 23));
+            part(0, -4, 0, 15, 5, 14, 22, TILE_ROCK, RGB15(17, 15, 17));
+            break;
+        case PROP_BUSH:
+            for (int i = 0; i < 5; i++) // Bogyók
+                part((i * 7 + seed) % 17 - 8, 6 + i * 5 % 9, i & 1 ? 9 : 11, 1, 2, 1, 26, TILE_PLAIN, bloom(seed));
+            break;
+        case PROP_STUMP:
+            part(8, 8, 6, 5, 2, 4, 20, TILE_CAP, bloom(seed)); // Tapló az oldalán
+            part(-7, -2, 9, 4, 5, 6, 12, TILE_BARK, WHITE);
+            part(8, -2, -8, 4, 5, 5, 12, TILE_BARK, WHITE);
+            break;
+        case PROP_PEW:
+            part(0, 11, -1, 14, 2, 5, 30, TILE_CLOTH, RGB15(24, 6, 10));
+            break;
+        case PROP_STOOL:
+            part(0, 0, 0, 5, 2, 5, 28, TILE_LOG, DARK);
+            break;
+        case PROP_MUD_HOUSE:
+            for (int s = -1; s <= 1; s += 2) // Agyagkorsók az ajtónál
+            {
+                part(s * 27, -4, 40, 4, 10, 4, 38, TILE_PLAIN, RGB15(27, 14, 7));
+                part(s * 27, 6, 40, 3, 2, 3, 40, TILE_PLAIN, RGB15(22, 10, 5));
+            }
+            break;
+        case PROP_TEMPLE:
+            part(0, -6, 74, 26, 6, 8, 30, TILE_ROCK, WHITE);
             for (int s = -1; s <= 1; s += 2)
-                part(0, 1, s * 14, 15, 1, 1, 32, TILE_STRIPES, BRASS);
+                part(s * 34, 5, 40, 7, 9, 6, 40, TILE_ENGRAVED, BRASS); // Tűztál a lángok alatt
             break;
         default: break;
     }
