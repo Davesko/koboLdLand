@@ -761,6 +761,8 @@ látvány).
 - A csatlakozó a mentett állását apró darabokban küldi a válaszcsomagjaiban, a
   gazda addig nem engedi be, amíg az egész meg nem érkezett (`source/carry.h`).
 - Mivel mindenki a saját mentését tárolja, csalni lehet. Barátok között ez rendben van.
+- Minden rádiócsomag végén ellenőrző szám van. A félbevágott csomag olyan, mintha
+  meg sem jött volna.
 - Négyen úgy férnek a rádió csomagjába, hogy a gazda csak azt küldi tovább egy
   játékosról, ami a társaira is tartozik, a lassan változó adatokat (szint,
   napló, garas) pedig ritkábban (`source/wire.h`).
