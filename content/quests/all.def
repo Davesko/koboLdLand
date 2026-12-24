@@ -3,7 +3,9 @@
 // QUEST(sorszám, ajánlott szint, megbízó, átvevő, előzmény vagy 0, cím, történet, cél, jutalom, feladat)
 //   Sorszám: vidékenként 24, a REGIO_ sorrendjében (1-24 Zöldhon, 25-48 Szarvasliget,
 //   49-72 Dérfalva, 73- Éjerdő, 97- Aranyerdő, 121- Zsebváros, 145- Hamuföld,
-//   169- Alvilág, 193- Borostyánlépcső és Vihartű, 409- a dungeonök). A mentés ezt jegyzi meg: kiosztott sorszám ne változzon.
+//   169- Alvilág, 193- Borostyánlépcső és Vihartű, 217- Szomjas-sivatag,
+//   241- Lángtorok, 265- Túlfüst, 289- Pöfetegdzsungel, 313- Tengerfenék, 337- Fagyperem,
+//   361- Feketejég, 385- Hamutál, 409- a dungeonök). A mentés ezt jegyzi meg: kiosztott sorszám ne változzon.
 //   Megbízó, átvevő: a lakó neve a source/town.c-ben.
 //   Jutalom: COINS garas, DRINKS garas és két ital, CHOICE három tárgyból egy.
 //   A történet és a cél egy-egy sor a képernyőn, kb. 40 betű.
@@ -26,4 +28,12 @@
 #include "hamufold.def"
 #include "alvilag.def"
 #include "borostyan.def"
+#include "sivatag.def"
+#include "langtorok.def"
+#include "tulfust.def"
+#include "dzsungel.def"
+#include "tengerfenek.def"
+#include "fagyperem.def"
+#include "feketejeg.def"
+#include "hamutal.def"
 #include "dungeonok.def"

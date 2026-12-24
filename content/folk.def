@@ -178,3 +178,47 @@ FOLK(ELDER,   "Tegnapi Tódor",     "Tegnapelőtti postás", NULL,        146, 1
 FOLK(WOMAN,   "Jövendő Julis",     "Jósnő",               NULL,        206, 112,  82, 13,  8)
 FOLK(BRUTE,   "Villám Vilmos",     "Viharvadász",         NULL,        118,  94, 136, 22, 15)
 FOLK(WOMAN,   "Viharvert Vanda",   "Villámvédelmis",      NULL,        198,  98,  96, 17,  0)
+
+// Szomjas-sivatag
+FOLK(MAN,     "Délibáb Dezső",        "Délibábkutató",        NULL, 126, 97, 122, 20, 1)
+FOLK(WHISPER, "Csali Csilla",         "Titkos rabló",         NULL, 118, 122, 84, 11, 18)
+FOLK(WOMAN,   "Teve Teodóra",         "Tevehajcsár",          NULL, 192, 120, 99, 1, 2)
+FOLK(NOBLE,   "Vizes Vendel",         "Vízkereskedő",         NULL, 230, 114, 80, 7, 2)
+
+// Lángtorok
+FOLK(KOBOLD,  "Zuhanó Zoli",          "Vulkánugró",           NULL, 270, 115, 79, 26, 18)
+FOLK(WOMAN,   "Perzselt Petra",       "Versenybíró",          NULL, 200, 102, 79, 18, 18)
+FOLK(MAN,     "Randizó Rudolf",       "Reménytelen szerelmes",NULL, 134, 91, 100, 1, 17)
+FOLK(BRUTE,   "Olvadt Olivér",        "Hamvadó Hordó",        NULL, 124, 96, 109, 13, 4)
+
+// Túlfüst
+FOLK(WHISPER, "Elfelejtett Elek",     "Nem emlékszik rá",     NULL, 178, 95, 111, 17, 26)
+FOLK(NOBLE,   "Zongorás Zsuzsa",      "Zongoraidomár",        NULL, 166, 94, 96, 11, 3)
+FOLK(ELDER,   "Álomcsősz Ábel",       "Álomcsősz",            NULL, 150, 92, 79, 19, 6)
+
+// Pöfetegdzsungel
+FOLK(MAN,     "Expedíció Ede",        "Expedícióvezető",      NULL, 148, 122, 126, 24, 10)
+FOLK(WOMAN,   "Mi Mónika",            "Gombakommuna",         NULL, 244, 125, 130, 11, 9)
+FOLK(KOBOLD,  "Micélium Misi",        "Gombajelölt",          NULL, 192, 99, 103, 2, 18)
+FOLK(WOMAN,   "Térkép Tamara",        "Térképész",            NULL, 222, 121, 135, 28, 10)
+
+// Tengerfenék
+FOLK(BRUTE,   "Buborék Barnabás",     "Karmester",            NULL, 116, 116, 108, 19, 2)
+FOLK(NOBLE,   "Kagyló Klára",         "Operadíva",            NULL, 150, 120, 125, 5, 24)
+FOLK(WHISPER, "Felügyelő Fülöp",      "Mélytengeri nyomozó",  NULL, 152, 97, 134, 13, 1)
+FOLK(ELDER,   "Süllyedt Szabolcs",    "Hajóskapitány",        NULL, 164, 92, 112, 10, 22)
+
+// Fagyperem
+FOLK(ELDER,   "Csillagász Csaba",     "Csillagász",           NULL, 124, 126, 135, 18, 25)
+FOLK(WOMAN,   "Unott Ursula",         "Csillagász",           NULL, 242, 92, 83, 8, 15)
+FOLK(WHISPER, "Hallgatag Hedda",      "Hallgató",             NULL, 198, 130, 80, 1, 23)
+
+// Feketejég
+FOLK(KOBOLD,  "Házibuli Henrik",      "Házigazda",            NULL, 208, 129, 129, 9, 22)
+FOLK(NOBLE,   "Kísértet Kornélia",    "Kísértet",             NULL, 218, 130, 116, 0, 14)
+FOLK(MAN,     "Matróz Manó",          "Kísértethajós",        NULL, 130, 98, 86, 15, 1)
+
+// Hamutál
+FOLK(ELDER,   "Kiégett Kronosz",      "Az idő ura, szabin",   NULL, 106, 106, 88, 23, 7)
+FOLK(WHISPER, "Nihil Natasa",         "A semmi istennője",    NULL, 160, 113, 135, 2, 5)
+FOLK(KOBOLD,  "Csikkmérő Márk",       "Rekordhitelesítő",     NULL, 244, 113, 107, 28, 4)

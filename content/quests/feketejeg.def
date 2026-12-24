@@ -1,0 +1,141 @@
+// Feketejég: a füsttől itt mindenki szellemeket lát. A szellemek is.
+
+// --- A végtelen házibuli ---
+QUEST(361, 43, "Házibuli Henrik", "Házibuli Henrik", 0, "Belépő: egy lélek", "Henrik bulija 1200 éve tart. Fáradt.",
+      "Szedd össze az elhagyott hat poharat!", COINS, PICK(BOTTLE, 6, "Szellempohár", 243, 223))
+SAY("Házibuli Henrik", "HEEEJ! Bulizunk! Ezerkétszáz éve! Megállás nélkül! Segíts rajtam.")
+SAY("Te", "Hogy mi?")
+SAY("Házibuli Henrik", "Azt mondtam: SEGÍTS RAJTAM, hurrá! Szedd össze a poharakat, azzal kezdődik a vége!")
+DONE()
+SAY("Te", "Mind a hat pohár megvan. Az egyikből még ivott valaki.")
+SAY("Házibuli Henrik", "Az Gizi néni. Ezer éve 'csak egy kortyra' maradt.")
+
+QUEST(362, 44, "Házibuli Henrik", "Kísértet Kornélia", 361, "A szomszéd panasza", "Kornélia kísértet, és aludni szeretne.",
+      "Vidd el Kornéliának a bocsánatkérést!", COINS, TALK("Bocsánatkérés, 1200. darab"))
+SAY("Házibuli Henrik", "Kornélia a szomszéd. Kísértet. Minden este kopog a falon. Aztán átjön rajta.")
+SAY("Te", "És mit ír a levél?")
+SAY("Házibuli Henrik", "'Bocs, ma halkabbak leszünk.' Ez az ezerkétszázadik. Eddig egyszer se jött be.")
+DONE()
+SAY("Kísértet Kornélia", "Ezerkétszáz éve próbálok kísérteni, de nem hallanak a zenétől! Megalázó, drágám!")
+SAY("Te", "Mit tudnék tenni?")
+SAY("Kísértet Kornélia", "Vess véget a bulinak. Vagy hívjanak meg végre! De ezt nem mondtam.")
+
+QUEST(363, 45, "Kísértet Kornélia", "Kísértet Kornélia", 362, "Szellemhang", "Kornélia huhogása berozsdásodott.",
+      "Hangold be Kornélia huhogását!", DRINKS, PLAY(TUNE, 234, 227))
+SAY("Kísértet Kornélia", "Régen megőszültek tőlem. Most azt mondom, 'huúú', és azt hiszik, a kályha.")
+SAY("Te", "Mutasd!")
+SAY("Kísértet Kornélia", "Huúúü... köhh! Látod? Porol. Hangolj be, még ma éjjel fellépek náluk!")
+DONE()
+SAY("Kísértet Kornélia", "HUÚÚÚÚ! Ez az! Láttad, hogy ugrott le a zoknid?")
+
+QUEST(364, 47, "Kísértet Kornélia", "Házibuli Henrik", 363, "Utolsó vendégek", "Aki 1200 éve táncol, az nem megy haza.",
+      "Tessékelj ki tíz csontvázat a buliból!", COINS, DEFEND(BONES, 10, 247, 227))
+SAY("Kísértet Kornélia", "Ma éjjel záróra! Én huhogok, te kitessékelsz! Ne tapsolj, mert akkor ráadást adnak!")
+SAY("Te", "Kik ezek?")
+SAY("Kísértet Kornélia", "A tánckar. Már csak csont és ritmus. Vigyázz, a térdük kattog!")
+DONE()
+SAY("Házibuli Henrik", "Csend van. CSEND van! Halljátok? Ez a legszebb szám, amit ezer éve játszottunk!")
+
+QUEST(365, 49, "Házibuli Henrik", "Kísértet Kornélia", 364, "A DJ, aki nem áll le", "A zenegép nem halt meg. Csak a DJ.",
+      "Húzd ki a DJ-t a lejátszóból!", CHOICE, SUMMON(FROST, 252, 212))
+SAY("Házibuli Henrik", "Mindenki hazament, csak a DJ nem. Lefagyott, még életében, a kedvenc számánál.")
+SAY("Te", "Mi a szám?")
+SAY("Házibuli Henrik", "Ezerkétszáz éve ugyanaz a hat másodperc. A tücsök is sír tőle. Vess neki véget!")
+DONE()
+SAY("Kísértet Kornélia", "Csend. Végre aludhatok. Hat perce fekszem, és... te, nem unatkozol?")
+SAY("Te", "Ne kezdd.")
+SAY("Kísértet Kornélia", "Csak egy kis házibuli. Négyen. Tízig! Hozok pogácsát!")
+
+// --- A kísértethajó ---
+QUEST(366, 43, "Matróz Manó", "Matróz Manó", 0, "Hajó a jégben", "Manó hajója kísért. Manó nem tud róla.",
+      "Törd ki a hajóharangot a jégből!", COINS, PLAY(ICE, 238, 219))
+SAY("Matróz Manó", "Ahoj! Hajóm a Rozoga Rozália! Holnap kifutunk! Mint tegnap, és előtte négyszáz éve.")
+SAY("Te", "Manó, te átlátszó vagy.")
+SAY("Matróz Manó", "Sápadt! Kevés a citrom! Törd ki a harangot, mert nélküle nincs indulás!")
+DONE()
+SAY("Matróz Manó", "Kong! Hallod? Pont, mint amikor elsüll... elindultunk! Mit akartam mondani?")
+
+QUEST(367, 45, "Matróz Manó", "Fagyos Berci", 366, "Legénység kerestetik", "Manó toboroz. Csak az élők félnek tőle.",
+      "Vidd el a toborzólapot Bercinek!", COINS, TALK("Toborzólap"))
+SAY("Matróz Manó", "Kell egy kormányos! Berci flottaőr, neki van sapkája. Vidd el a lapot!")
+SAY("Te", "'Kaland, hírnév, örök élet vagy annak hiánya.'")
+SAY("Matróz Manó", "Becsületes ajánlat!")
+DONE()
+SAY("Fagyos Berci", "Manó? A Rozália? Az a hajó az ükapám idejében süllyedt el. Ükapám ült a kormánynál!")
+SAY("Te", "Szóval családi munkahely.")
+SAY("Fagyos Berci", "Adj egy tollat.")
+
+QUEST(368, 46, "Fagyos Berci", "Fagyos Berci", 367, "Rozmárok a fedélzeten", "Nyugdíjas rozmárok bérlik a hajót.",
+      "Lakoltass ki hat Nyugdíjas rozmárt!", DRINKS, KILL(WALRUS, 6, 245, 262))
+SAY("Fagyos Berci", "A fedélzeten rozmárok nyaralnak. Pokrócban. Azt mondják, ők all inclusive-ot fizettek.")
+SAY("Te", "Kinek?")
+SAY("Fagyos Berci", "Egy átlátszó matróznak. Citromban. Tedd ki a poggyászukat!")
+DONE()
+SAY("Fagyos Berci", "Kösz. Kettő még visszaintett. Az egyik értékelést is hagyott: 'Hideg víz, jó társaság.'")
+
+QUEST(369, 49, "Fagyos Berci", "Matróz Manó", 368, "Kifutás", "A Rozália elindul. Négyszáz év késéssel.",
+      "Verd le a jeget őrző rémet!", CHOICE, SUMMON(WALRUS, 252, 234))
+SAY("Fagyos Berci", "Megvan a legénység. Félig élő, félig nem. Demokratikus. Csak a jég őre nem enged.")
+SAY("Te", "Mit őriz?")
+SAY("Fagyos Berci", "A parkolást. Négyszáz évnyi büntetés van a Rozálián. Fizesd ki neki. Ököllel.")
+DONE()
+SAY("Matróz Manó", "Kifutottunk! Láttad? Tíz egész métert! Aztán elsüllyedtünk. Megint. Gyönyörű volt!")
+SAY("Te", "És most?")
+SAY("Matróz Manó", "Holnap kifutunk! Ahoj!")
+
+// --- Különállók ---
+QUEST(370, 43, "Kísértet Kornélia", "Kísértet Kornélia", 0, "Lepedőgond", "Kornélia lepedői egy jak hátán utaznak.",
+      "Szerezz négy lepedőt a Bozontos jakoktól!", COINS, DROP(YAK, 4, "Kísértetlepedő", 275, 196))
+SAY("Kísértet Kornélia", "Kiteregettem a lepedőimet. Jött egy csorda, és magára vette. Most a jakok kísértenek!")
+SAY("Te", "És jól csinálják?")
+SAY("Kísértet Kornélia", "Jobban, mint én! Kérem vissza!")
+DONE()
+SAY("Kísértet Kornélia", "Jakszagú. Így legalább előre félnek tőlem. Zseniális!")
+
+QUEST(371, 44, "Matróz Manó", "Matróz Manó", 0, "Tükörtengerészek", "A tükrök szerint Manó halott. Sértő!",
+      "Törj össze hét Rosszmájú tükröt!", COINS, KILL(MIRROR, 7, 248, 270))
+SAY("Matróz Manó", "Belenéztem egy tükörbe, és üres volt! Aztán azt mondta: 'Na, mit vártál, halott?'")
+SAY("Te", "Talán tud valamit.")
+SAY("Matróz Manó", "Rosszindulatú üveg! Törd össze! Hét év balszerencse? Négyszáz után?!")
+DONE()
+SAY("Matróz Manó", "Most már egy tükör se állítja, hogy halott vagyok. Ügy lezárva. Miért nézel így?")
+
+QUEST(372, 45, "Házibuli Henrik", "Házibuli Henrik", 0, "Jégkocka, felesben", "Elfogyott a jég. A Feketejégen.",
+      "Szerezz hat jégszívet a kísértetektől!", COINS, DROP(FROST, 6, "Jégszív", 264, 200))
+SAY("Házibuli Henrik", "Elfogyott a jégkocka! Ezerkétszáz éve ez az első! Te is hallod a pánikot, hurrá?")
+SAY("Te", "Kint minden jég.")
+SAY("Házibuli Henrik", "Az fekete! Az nem illik a koktélhoz! A kísértetek szíve viszont gyönyörű kék!")
+DONE()
+SAY("Házibuli Henrik", "Csilingel! És dobog is egy kicsit. Az italnak így legalább szíve van.")
+
+QUEST(373, 46, "Fagyos Berci", "Fagyos Berci", 0, "Jegesmedve-jelentés", "A medvék rákaptak a jelentésekre.",
+      "Verj el hat Jegesmedvét!", COINS, KILL(POLAR_BEAR, 6, 262, 246))
+SAY("Fagyos Berci", "Naponta jelentést írok. Naponta megeszi egy medve. A parancsnokság azt hiszi, alszom.")
+SAY("Te", "Mit írsz bele?")
+SAY("Fagyos Berci", "Hogy medvék vannak. Bizonyítani csak ő tudná, de tele a szája.")
+DONE()
+SAY("Fagyos Berci", "Végre átment egy jelentés! Azt válaszolták: 'Milyen medvék?'")
+
+QUEST(374, 47, "Házibuli Henrik", "Házibuli Henrik", 372, "Partidob", "A dobos meghalt. Azóta sokkal jobb.",
+      "Üsd a szellemdobos ritmusát!", DRINKS, PLAY(DRUM, 246, 226))
+SAY("Házibuli Henrik", "A dobosunk meghalt, de nem hagyta abba! Csak átesik a dobon! Segíts be, ember!")
+SAY("Te", "Hol a dobos?")
+SAY("Házibuli Henrik", "Épp rajtad ül. Vedd át a bal kezét!")
+DONE()
+SAY("Házibuli Henrik", "Ez volt! Az utolsó ütésnél három szellem újra meghalt a gyönyörtől!")
+
+QUEST(375, 48, "Matróz Manó", "Kísértet Kornélia", 371, "Éjféli randevú", "Manó randizna Kornéliával. Fél tőle.",
+      "Kísérd el Manót a keleti jégre!", COINS, ESCORT(FROST, 262, 228))
+SAY("Matróz Manó", "Randim lesz! Kornéliával! Csak félek a szellemektől. Elkísérsz?")
+SAY("Te", "Manó, te is...")
+SAY("Matróz Manó", "Én is félek, na! Ezért kérlek téged!")
+DONE()
+SAY("Kísértet Kornélia", "Átnyúltunk egymás kezén. Szó szerint. Olyan romantikus volt, hogy megfagyott a hold.")
+
+QUEST(376, 50, "Kísértet Kornélia", "Kísértet Kornélia", 0, "Akitől a szellem fél", "A szellemek is látnak valamit. Fekete.",
+      "Állj ki a szellemek réme ellen!", CHOICE, SUMMON(POLAR_BEAR, 242, 200), GROUP)
+SAY("Kísértet Kornélia", "Mi, szellemek is látunk valakit éjjelente. Olyan, mint egy medve, csak nincs benne medve.")
+SAY("Te", "Mi van benne helyette?")
+SAY("Kísértet Kornélia", "Hétfő. Az összes hétfő. Vigyél magaddal mindenkit, akit szeretsz, vagy aki tartozik!")
+DONE()
+SAY("Kísértet Kornélia", "Megölted a hétfőt? Drágám! Most mit utálunk vasárnap este?")

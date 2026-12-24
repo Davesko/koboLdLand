@@ -1,0 +1,143 @@
+// Pöfetegdzsungel: eggyé válsz a gombákkal. A füsttől itt az "én" többes szám.
+
+// --- Az expedíció ---
+QUEST(289, 35, "Expedíció Ede", "Expedíció Ede", 0, "Tizenkét felfedező", "Ede expedíciója eltűnt. Ede vezette.",
+      "Szedd össze az expedíció hat ládáját!", COINS, PICK(CRATE, 6, "Expedíciós láda", 262, 451))
+SAY("Expedíció Ede", "Tizenketten indultunk a dzsungel szívébe! Én vagyok a túlélő! És a szakács. Össze is függ.")
+SAY("Te", "Megetted őket?!")
+SAY("Expedíció Ede", "Dehogy! Ők ettek belőlem! A főztömből! Azóta gombák. Hozd vissza a ládáinkat!")
+DONE()
+SAY("Te", "Mind a hat megvan. Az egyik visszaköszönt.")
+SAY("Expedíció Ede", "Az Lali. Jó ember volt. Most jó láda.")
+
+QUEST(290, 36, "Expedíció Ede", "Expedíció Ede", 289, "Nyom a gombák közt", "A csapat nyoma tizenkét lábbal indul.",
+      "Kövesd az expedíció nyomát!", COINS, TRAIL(lost_party))
+SAY("Expedíció Ede", "Minden táborban hagytunk jelet! Egy zászlót, egy zoknit, egy könyvelőt. Kövesd őket!")
+SAY("Te", "Egy könyvelőt hagytatok ott?")
+SAY("Expedíció Ede", "Magas volt a rezsije.")
+DONE()
+SAY("Te", "A nyom végén tizenegy gomba állt körben. Kalapban. Az egyik könyvelt.")
+SAY("Expedíció Ede", "Boldogok voltak?")
+SAY("Te", "Énekeltek. Szorzótáblát.")
+
+QUEST(291, 37, "Expedíció Ede", "Mi Mónika", 290, "Diplomáciai útlevél", "Ede visszakéri az embereit. Írásban.",
+      "Vidd el Ede levelét Mónikának!", COINS, TALK("Hivatalos felszólítás"))
+SAY("Expedíció Ede", "A gombák szóvivője Mónika. Írásban kérem a csapatomat! Vagy a konzerveket.")
+SAY("Te", "Melyik a fontosabb?")
+SAY("Expedíció Ede", "Ne kérdezz ilyet éhes embertől.")
+DONE()
+SAY("Mi Mónika", "Mi megkaptuk a levelet. Mi elolvastuk. Tizenegyen, egyszerre. Az egyikünk sírt.")
+SAY("Te", "Visszajönnek?")
+SAY("Mi Mónika", "Mi jól vagyunk. Mi kérdezzük, Ede főz-e még. Mi reméljük, hogy nem.")
+
+QUEST(292, 39, "Mi Mónika", "Expedíció Ede", 291, "Szavazás gombamódra", "Tizenegy gomba, tizenkét vélemény.",
+      "Keverd ki a szétválasztó teát!", DRINKS, PLAY(MIX, 276, 451))
+SAY("Mi Mónika", "Mi szavaztunk. Aki akar, szétválhat. Kell hozzá tea. Mi nem keverünk, mert nincs kezünk.")
+SAY("Te", "Tíz kezed van. Számolom.")
+SAY("Mi Mónika", "Az tizenegyünké. A mi szabályunk: aki kever, az vezet. És mi nem szeretünk vezetni.")
+DONE()
+SAY("Expedíció Ede", "Megjöttek! Lali! Béla! Könyvelő! Soványak vagytok! Főzök valamit!")
+SAY("Te", "Mind visszarohantak a dzsungelbe.")
+SAY("Expedíció Ede", "Biztos elfelejtettek valamit. Megvárom őket a levessel.")
+
+QUEST(293, 42, "Expedíció Ede", "Mi Mónika", 292, "Ede levese", "Ede levese felállt, és magától elindult.",
+      "Győzd le Ede megkelt levesét!", CHOICE, SUMMON(CAULDRON, 284, 446))
+SAY("Expedíció Ede", "Kicsit sokáig állt a leves. Három hétig. Reggel azt mondta: 'Kösz, innen gyalog megyek.'")
+SAY("Te", "Mi volt benne?")
+SAY("Expedíció Ede", "Szeretet. Meg Lali cipője. Állítsd meg, mielőtt eléri a falut!")
+DONE()
+SAY("Mi Mónika", "Mi láttuk. Mi megkóstoltuk, ami maradt. Mi most már értjük, miért lettünk gombák.")
+SAY("Te", "Ezt elmondjátok neki?")
+SAY("Mi Mónika", "Mi gyávák vagyunk. Mondd, hogy sós volt.")
+
+// --- A közös tudat ---
+QUEST(294, 36, "Micélium Misi", "Micélium Misi", 0, "Csatlakozási kísérlet", "Misi be akar lépni a tudatba. Nem engedik.",
+      "Gyűjts öt spórát a Spóramanóktól!", COINS, DROP(SPORE, 5, "Közös spóra", 266, 422))
+SAY("Micélium Misi", "Tíz éve próbálok csatlakozni a gombákhoz. Kitöltöttem mindent. Megettem mindent. Semmi!")
+SAY("Te", "Miért nem vesznek fel?")
+SAY("Micélium Misi", "Azt mondják, túl sokat beszélek magamról. ÉN! Hozz spórát, ÉN majd bebizonyítom!")
+DONE()
+SAY("Micélium Misi", "Beszívom mindet! Érzem... érzem... Bélát! Fáj a térde! Ez csodás!")
+
+QUEST(295, 38, "Micélium Misi", "Micélium Misi", 294, "Tíz fej, egy fejfájás", "Misi bent van. A fejében tolongás van.",
+      "Rakd rendbe Misi gondolatait!", DRINKS, PLAY(PUZZLE, 260, 459))
+SAY("Micélium Misi", "Felvettek minket! Vagyis engem! Vagyis minket! Négyszázan vagyunk, és egy vécé van!")
+SAY("Te", "Hol a te gondolatod?")
+SAY("Micélium Misi", "Valahol a sor végén! Rakd össze, melyik az enyém! Az lesz az, amelyik éhes!")
+DONE()
+SAY("Micélium Misi", "Megvagyok! Szerda van, Misi vagyok, és nekem is fáj a térdem. Bélát megtartottam.")
+
+QUEST(296, 40, "Micélium Misi", "Mi Mónika", 295, "A tudat szivárog", "A majmok is felcsatlakoztak. Viccelődnek.",
+      "Kergess el hét Dzsungelmajmot!", COINS, KILL(MONKEY, 7, 290, 434))
+SAY("Micélium Misi", "A majmok rájöttek a jelszóra! Azóta négyszáz gomba egyszerre röhög a fingós viccen!")
+SAY("Te", "Mi volt a jelszó?")
+SAY("Micélium Misi", "'Gomba'. Mostantól 'Gomba1' lesz. Zavard el őket, komoly dolgokról próbálunk gondolkodni!")
+DONE()
+SAY("Mi Mónika", "Mi hálásak vagyunk. Mi már csak néha röhögünk. A fingós vicc bennünk él tovább.")
+
+QUEST(297, 43, "Mi Mónika", "Micélium Misi", 296, "Az anyatelep", "A legöregebb gomba felébredt, és kilép.",
+      "Védd meg a kommunát tíz virágtól!", CHOICE, DEFEND(TRAP, 10, 275, 446))
+SAY("Mi Mónika", "Mi félünk. Az anyatelep ki akar lépni belőlünk. Azt mondja, neki is kell magánélet.")
+SAY("Te", "És a virágok?")
+SAY("Mi Mónika", "Megérezték, hogy gyengék vagyunk. Mi összebújunk, te meg harcolsz. Mi ezt megszavaztuk.")
+DONE()
+SAY("Micélium Misi", "Az anyatelep maradt! Kapott egy saját tisztást, és keddenként nem szólunk hozzá.")
+SAY("Te", "Ennyi kellett neki?")
+SAY("Micélium Misi", "Négymilliárd évig senki nem kérdezte meg. Béla sír a fejemben. Szép pillanat.")
+
+// --- Különállók ---
+QUEST(298, 35, "Térkép Tamara", "Térkép Tamara", 0, "Mozgó dzsungel", "Tamara térképe tegnap jó volt. Ma krokodil.",
+      "Tisztíts meg a mocsarat hat Krokodiltól!", COINS, KILL(CROCODILE, 6, 262, 412))
+SAY("Térkép Tamara", "Tegnap ott volt a folyó. Ma ott egy krokodil van, és benne a folyó.")
+SAY("Te", "Mérges vagy?")
+SAY("Térkép Tamara", "Térképész vagyok! Én CSAK mérges vagyok! Szedd le őket a lapról!")
+DONE()
+SAY("Térkép Tamara", "Hat krokodil törölve. Radírral is ilyen egyszerű lenne, ha nem ették volna meg.")
+
+QUEST(299, 36, "Spórás Sára", "Spórás Sára", 0, "Pöttyös reklamáció", "A pöfetegek visszapöfögnek a vevőkre.",
+      "Pukkassz ki hat Pöfeteget!", COINS, KILL(PUFFER, 6, 252, 424))
+SAY("Spórás Sára", "Eladtam egy pöfeteget. A vevő rálépett, és azóta madárnak hiszi magát. Most reklamál.")
+SAY("Te", "Mit mond?")
+SAY("Spórás Sára", "Azt, hogy 'csip'. Tüntesd el a hibás szériát, mielőtt a többi is csipog!")
+DONE()
+SAY("Spórás Sára", "Kösz. A madár vevő maradt, mert ingyen eszi a magot. Jó ember.")
+
+QUEST(300, 37, "Térkép Tamara", "Térkép Tamara", 298, "Fogyatékos bogarak", "A hangyák megették a térkép szélét. Pecséttel.",
+      "Bocsáss el öt Hivatalnokhangyát!", DRINKS, KILL(ANT, 5, 261, 367))
+SAY("Térkép Tamara", "A hangyák elvitték a térképem szélét. Három példányban. Nincs engedélyem rajzolni.")
+SAY("Te", "Mire kell engedély?")
+SAY("Térkép Tamara", "A fákra! Külön a lombra és a törzsre! Bocsáttasd el őket, szigorúan!")
+DONE()
+SAY("Térkép Tamara", "Visszakaptam a szélét! Most látom csak, hogy fel volt írva: ITT A VILÁG VÉGE. Hopp.")
+
+QUEST(301, 38, "Mi Mónika", "Mi Mónika", 0, "Közös festés", "A kommuna közös képet fest. Vita van.",
+      "Rajzold le a közös arcot!", COINS, PLAY(FACE, 268, 458))
+SAY("Mi Mónika", "Mi önarcképet szeretnénk. Négyszázan vagyunk. Mi azt kérjük, legyen rajta mindenki szeme.")
+SAY("Te", "Mind a nyolcszáz?")
+SAY("Mi Mónika", "Hétszázkilencvenkilenc. Béla félszemű.")
+DONE()
+SAY("Mi Mónika", "Mi megnéztük. Mi szépek vagyunk. Mi kissé dagadtabbnak hittük magunkat.")
+
+QUEST(302, 39, "Spórás Sára", "Spórás Sára", 299, "Selyemgomba", "A pókok beszőtték a gombákat. Áll is nekik.",
+      "Ölj hat pókot, és fejtsd le a selymet!", DRINKS, SKIN(SPIDER, 6, PEEL, 290, 424))
+SAY("Spórás Sára", "A pókok pulóvert kötöttek a gombáimra. Szép minta. De így nem kapnak levegőt.")
+SAY("Te", "A gombák kapnak levegőt?")
+SAY("Spórás Sára", "Nem tudom, de nézd, mennyire szenved! Fejtsd le szépen, megtartom a fonalat!")
+DONE()
+SAY("Spórás Sára", "Puha! Ebből sapka lesz a gombának. Tudom, tudom. De magam kötöm, az más.")
+
+QUEST(303, 41, "Micélium Misi", "Micélium Misi", 0, "Kígyó a fejben", "Egy kígyó is belépett a tudatba. Sziszeg.",
+      "Csípj el hat Csuklyás kígyót!", COINS, KILL(SNAKE, 6, 292, 462))
+SAY("Micélium Misi", "Valaki sziszeg a fejemben. Azt hittük, Béla, de Béla most épp alszik.")
+SAY("Te", "Kígyók vannak a közös tudatban?")
+SAY("Micélium Misi", "Hatan! Csak annyit gondolnak: 'egér'. Egész nap. Már én is kívánom.")
+DONE()
+SAY("Micélium Misi", "Csend van. Megkönnyebbültünk. Azért egy egeret, ha látsz, hozzál.")
+
+QUEST(304, 44, "Térkép Tamara", "Térkép Tamara", 300, "Itt sárkányok élnek", "Tamara odaírta, hogy szörny. Lett is.",
+      "Győzd le, amit Tamara odarajzolt!", CHOICE, SUMMON(CROCODILE, 296, 474), GROUP)
+SAY("Térkép Tamara", "Unalmas volt a térkép alja. Odarajzoltam egy óriási krokodilt. Reggelre ott volt.")
+SAY("Te", "Radírozd ki!")
+SAY("Térkép Tamara", "MEGETTE a radírt! Vigyél embereket, én addig rajzolok nekik koporsót. Vagyis PALOTÁT!")
+DONE()
+SAY("Térkép Tamara", "Legyőztétek! Akkor most odarajzolok egy hordó sört. Holnap nézz vissza!")

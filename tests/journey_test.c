@@ -64,8 +64,10 @@ int main(void)
         assert(region(r, 1, 1) <= 3); // Aki alig harcol, az se akad el
     }
     // A nagyobb vidékek a sávjuk aljáról a tetejéig visznek.
-    static const int starts[] = { [REGIO_NIGHT] = 9, [REGIO_GOLD] = 9, [REGIO_POCKET] = 9, [REGIO_ASH] = 17, [REGIO_DEEP] = 17, [REGIO_AMBER] = 17 };
-    for (int r = REGIO_NIGHT; r <= REGIO_AMBER; r++)
+    static const int starts[] = { [REGIO_NIGHT] = 9, [REGIO_GOLD] = 9, [REGIO_POCKET] = 9, [REGIO_ASH] = 17, [REGIO_DEEP] = 17, [REGIO_AMBER] = 17,
+                                  [REGIO_DESERT] = 26, [REGIO_LAVA] = 26, [REGIO_SMOKE] = 26, [REGIO_JUNGLE] = 35, [REGIO_ABYSS] = 35,
+                                  [REGIO_ICE] = 35, [REGIO_BLACK] = 43, [REGIO_ASHTRAY] = 43 };
+    for (int r = REGIO_NIGHT; r <= REGIO_ASHTRAY; r++)
     {
         assert(region(r, 4, starts[r]) <= 3);
         printf("    -> %d. szint\n", me.level);

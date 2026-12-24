@@ -35,4 +35,9 @@ enum
     KEY_R = 256, KEY_L = 512, KEY_X = 1024, KEY_Y = 2048, KEY_TOUCH = 4096
 };
 
+// A párbeszédek szövege csak DSi módban olvasható (talk.c).
+#ifndef isDSiMode
+#define isDSiMode() 1
+#endif
+
 #endif

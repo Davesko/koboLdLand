@@ -19,7 +19,9 @@ typedef struct
     const char *text;
 } DialogLine;
 
-extern const DialogLine dialog_lines[];
+#define QUEST_BEFORE 0xffff // A DONE() nem tudja, melyik küldetésé: a megelőző QUEST-é
+
+extern const DialogLine dialog_lines[]; // DSi módon kívül tilos olvasni, lásd dialog_text.twl.c
 extern const int dialog_line_count;
 
 void dialog_listen(int breed);         // Ki hallgatja, BREED_. Amíg nem tudni (-1), minden sor látszik

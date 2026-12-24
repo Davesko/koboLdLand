@@ -1,0 +1,145 @@
+// Túlfüst: a lebegés. Ide száll, amit elfújtak és elfelejtettek. Semmi nem ér földet.
+
+// --- Aki elfelejtődött ---
+QUEST(265, 26, "Elfelejtett Elek", "Elfelejtett Elek", 0, "Ki is vagyok?", "Eleket mindenki elfelejtette. Elek is.",
+      "Szedd össze Elek öt emlékét!", COINS, PICK(PAPER, 5, "Elfújt emlék", 341, 75))
+SAY("Elfelejtett Elek", "Szia. Nem ismersz. Ez nem kérdés, ez sajnos állapot.")
+SAY("Te", "Ki vagy?")
+SAY("Elfelejtett Elek", "Pont ezt szerettem volna tőled megtudni. Itt lebegnek az emlékeim, elérnéd őket?")
+DONE()
+SAY("Te", "'Venni kell tojást.' 'Ne felejtsd el Eleket.' Ez ötször szerepel.")
+SAY("Elfelejtett Elek", "Szóval valaki próbálkozott! Milyen kedves tőle. Kár, hogy nem jött össze.")
+
+QUEST(266, 27, "Elfelejtett Elek", "Emlék Elemér", 265, "Van ilyen neve?", "Elemér emléket árul. Talán Eleket is.",
+      "Kérdezd meg Elemért Elekről!", COINS, TALK("Elek arcképe"))
+SAY("Elfelejtett Elek", "Van egy boltos, aki emléket árul. Talán megvett engem valaki. Vidd el a képemet!")
+SAY("Te", "Ezen a képen nincs semmi.")
+SAY("Elfelejtett Elek", "Tudom. A festő is elfelejtett közben.")
+DONE()
+SAY("Emlék Elemér", "Elek? Á, igen! Negyven éve eladtam egy zongoristának. Még én adtam vissza a pénzből.")
+SAY("Te", "Mennyit adtál vissza?")
+SAY("Emlék Elemér", "Elfelejtettem. De szép üzlet volt.")
+
+QUEST(267, 28, "Emlék Elemér", "Zongorás Zsuzsa", 266, "A dal, ami lebeg", "Zsuzsa tudja a dalt, amiben Elek van.",
+      "Játszd el a lebegő dallamot!", DRINKS, PLAY(TUNE, 347, 70))
+SAY("Emlék Elemér", "A zongorista Zsuzsa volt. Dalt írt Elekből. Ha megszólal, talán eszébe jut valakinek.")
+SAY("Te", "Hol a kotta?")
+SAY("Emlék Elemér", "Itt lebeg az út fölött. Csak az eleje. A vége már a plafonon van.")
+DONE()
+SAY("Zongorás Zsuzsa", "Ez a dal! Istenem! Ezt egy fiúnak írtam! Szemüveges volt? Vagy egy szekrény?")
+SAY("Te", "Elek. Itt áll mögötted. Negyven éve.")
+SAY("Zongorás Zsuzsa", "Azt hittem, fogas. Rá is akasztottam a kabátom.")
+
+QUEST(268, 30, "Zongorás Zsuzsa", "Elfelejtett Elek", 267, "Elvadult zongorák", "Zsuzsa zongorái megszöktek a réten.",
+      "Csapd le öt Vad zongora fedelét!", COINS, KILL(WILD_PIANO, 5, 374, 82))
+SAY("Zongorás Zsuzsa", "Be akarom fejezni Elek dalát, de a zongoráim elvadultak. Az egyik nyuszira vadászik.")
+SAY("Te", "És hogyan szelídítsem meg?")
+SAY("Zongorás Zsuzsa", "Határozottan. Mint egy rossz tanítványt. Csukd rájuk a fedelet!")
+DONE()
+SAY("Elfelejtett Elek", "Hallom! Az én dalom! Van benne refrén is! Senkinek nem volt még belőlem refrénje!")
+
+QUEST(269, 33, "Elfelejtett Elek", "Zongorás Zsuzsa", 268, "A Feledés maga", "Valami eszi Eleket. Újra elfelejtik.",
+      "Hívd ki a Feledést a rét szélén!", CHOICE, SUMMON(WISP, 368, 96))
+SAY("Elfelejtett Elek", "Zsuzsa ma reggel megint fogasnak nézett. Valami jár itt éjjel, és eszi a nevemet.")
+SAY("Te", "Hogy néz ki?")
+SAY("Elfelejtett Elek", "Pont ez a baj vele. Fuss, mielőtt te is elfelejted, hova indultál!")
+DONE()
+SAY("Te", "Elek! A neve ELEK! Felírtam a kezemre!")
+SAY("Zongorás Zsuzsa", "Elek! Hát persze! Gyere, levettem rólad a kabátot. Kérsz teát?")
+SAY("Te", "Szerintem most sír. Vagy esik.")
+
+// --- Álomvadászat ---
+QUEST(270, 27, "Álomcsősz Ábel", "Álomcsősz Ábel", 0, "Elszökött álmok", "Ábel őrzi az álmokat. Elaludt közben.",
+      "Fogj el hat Füstszellemet!", COINS, KILL(WISP, 6, 366, 72))
+SAY("Álomcsősz Ábel", "Én őrzöm a világ álmait. Az éjjel elaludtam. Álmodtam, hogy vigyázok rájuk. Hibás módszer.")
+SAY("Te", "Mind elszökött?")
+SAY("Álomcsősz Ábel", "Füstszellem lett belőlük. Az, amelyik nadrág nélkül szalad, az a tiéd.")
+DONE()
+SAY("Te", "Hatot elkaptam. Az enyém tényleg nadrág nélkül volt.")
+SAY("Álomcsősz Ábel", "Vizsgán, ugye? Mindenkié vizsgán van. Pedig itt nincs is iskola.")
+
+QUEST(271, 29, "Álomcsősz Ábel", "Álomcsősz Ábel", 270, "Altatódal teáskannának", "A teáskannák sípolnak. Senki nem alszik.",
+      "Szerezz öt sípot a Sípoló teáskannáktól!", DRINKS, DROP(TEAPOT, 5, "Kannasíp", 374, 100))
+SAY("Álomcsősz Ábel", "Álmodni csak csendben lehet. De a teáskannák éjfélkor mind forrnak. Összebeszéltek.")
+SAY("Te", "Elég levenni a sípjukat?")
+SAY("Álomcsősz Ábel", "Az a hiúságuk. Anélkül csak langyosan sóhajtanak. Mint én.")
+DONE()
+SAY("Álomcsősz Ábel", "Hallod? Semmi. Csak egy tál leves álmodik valahol. Arról, hogy pörkölt.")
+
+QUEST(272, 31, "Álomcsősz Ábel", "Kifújt Etus", 271, "Közös álom", "Etus és Ábel ugyanazt álmodja. Kínos.",
+      "Kösd össze az álom csillagait!", COINS, PLAY(STARS, 357, 75))
+SAY("Álomcsősz Ábel", "Baj van. Etussal ugyanazt álmodjuk. Tegnap megkérdezte, miért ettem meg a kalapját.")
+SAY("Te", "És megetted?")
+SAY("Álomcsősz Ábel", "Málnás volt! Bontsd szét az álmunkat, mielőtt kiderül, ki volt benne a tehén!")
+DONE()
+SAY("Kifújt Etus", "Szétvált az álom? Kár. Olyan jó kis tehén voltam.")
+SAY("Te", "Azt hittem, ő volt a tehén.")
+SAY("Kifújt Etus", "Fiam, abban az álomban mindenki tehén volt. Csak ő titkolta.")
+
+QUEST(273, 35, "Kifújt Etus", "Álomcsősz Ábel", 272, "A legrosszabb álom", "Az igazi rémálom vámot szed alvás után.",
+      "Védd Ábel álmát tíz szemtől!", CHOICE, DEFEND(EYE, 10, 347, 87))
+SAY("Kifújt Etus", "Elszabadult Ábel legrosszabb álma. Az, amiben mindenki nézi, és neki tapsolnia kell.")
+SAY("Te", "Ez nem is olyan rossz.")
+SAY("Kifújt Etus", "Ülve alszik, kezében a lámpás. Ha felébred, ittmarad az egész álom. Őrizd, fiam!")
+DONE()
+SAY("Álomcsősz Ábel", "Jót aludtam. Azt álmodtam, hogy valaki kiverte belőlem a szart.")
+SAY("Te", "Nem belőled. Érted.")
+SAY("Álomcsősz Ábel", "Akkor az nem rémálom volt. Hanem barátság. Összekeverem őket.")
+
+// --- Különállók ---
+QUEST(274, 26, "Emlék Elemér", "Emlék Elemér", 0, "Raktártűz, emlékből", "A koromgombócok elfüstölik a raktárat.",
+      "Söpörj ki hat Koromgombócot!", COINS, KILL(SOOT, 6, 335, 80))
+SAY("Emlék Elemér", "A gombócok beköltöztek a régi emlékek közé. Most minden gyerekkor füstös.")
+SAY("Te", "Az enyém eleve az volt.")
+SAY("Emlék Elemér", "Akkor neked fel se tűnik. Söpörd ki őket, mielőtt a karácsonyok is odalesznek!")
+DONE()
+SAY("Emlék Elemér", "Tiszta. Tessék, egy ajándék emlék: egy langyos nyári este. Ne pazarold hétfőre!")
+
+QUEST(275, 28, "Zongorás Zsuzsa", "Zongorás Zsuzsa", 0, "Lebegő kottatartó", "A kotta elszállt. A lap alja még itt van.",
+      "Dobold le a próbaritmust!", DRINKS, PLAY(DRUM, 348, 84))
+SAY("Zongorás Zsuzsa", "A zenekarom tegnap feljebb szállt. A dobos már a felhők fölött van. Hallod?")
+SAY("Te", "Nem.")
+SAY("Zongorás Zsuzsa", "Mert nem jó ütemben hallgatod. Üsd te, amíg le nem ér!")
+DONE()
+SAY("Zongorás Zsuzsa", "Visszajött! Azt mondja, odafent nincs közönség, csak egy sértődött sas.")
+
+QUEST(276, 29, "Kifújt Etus", "Kifújt Etus", 0, "Etus papucsa", "Etus papucsa elszállt. Pedig nehéz volt.",
+      "Szedd össze a hat lebegő papucsot!", COINS, PICK(SACK, 6, "Lebegő papucs", 338, 88))
+SAY("Kifújt Etus", "Leszállt a papucsom. Illetve fel. Hat darab volt, mert sosem tudom, melyik lábam jön.")
+SAY("Te", "Hova szálltak?")
+SAY("Kifújt Etus", "A délnyugati rétre. Ott szárad minden, amit nem kötünk le. A nagybátyám is.")
+DONE()
+SAY("Kifújt Etus", "Mind a hat megvan! Ülj le, fiam, vagy legalább kapaszkodj meg valamiben.")
+
+QUEST(277, 30, "Álomcsősz Ábel", "Álomcsősz Ábel", 0, "Merre van a le?", "Az útjelzők szerint mindenhol fent van.",
+      "Fordíts vissza hat Eltévedt útjelzőt!", COINS, KILL(LOST_SIGN, 6, 382, 88))
+SAY("Álomcsősz Ábel", "Az útjelzők mind felfelé mutatnak. Tegnap tizenhárman indultak el haza. Függőlegesen.")
+SAY("Te", "Visszajöttek?")
+SAY("Álomcsősz Ábel", "Páran. Az egyik azóta madár. Fordítsd vissza a táblákat, amíg van kiért!")
+DONE()
+SAY("Álomcsősz Ábel", "Megint lefelé mutat a LE. Meg se tudom mondani, mennyire megnyugtat. Hrrrr.")
+
+QUEST(278, 31, "Emlék Elemér", "Emlék Elemér", 274, "Hamis nosztalgia", "Valaki hamis emlékeket árul. Harapnak.",
+      "Leplezz le öt Harapós ládát!", COINS, KILL(MIMIC, 5, 364, 104))
+SAY("Emlék Elemér", "Hamis emlékek kerültek a piacra. Kinyitod a ládát, és gyerekkorod helyett fogak jönnek.")
+SAY("Te", "Ez nálam ugyanaz.")
+SAY("Emlék Elemér", "Ne viccelj, egy vevőm megesküszik, hogy delfin volt. Szedd be a hamisítványokat!")
+DONE()
+SAY("Emlék Elemér", "Öt hamis emlék. Ez egész jó munka! Ebben még napsütés is van. Ezt megtartom.")
+
+QUEST(279, 32, "Zongorás Zsuzsa", "Zongorás Zsuzsa", 275, "Az utolsó lakat", "Egy zongora magába zárta a szólót.",
+      "Nyisd ki a bezárkózott zongorát!", DRINKS, PLAY(LOCK, 341, 79))
+SAY("Zongorás Zsuzsa", "A legjobb zongorám megsértődött, és belülről bezárkózott. Bent van a szólóm is!")
+SAY("Te", "Mivel sértetted meg?")
+SAY("Zongorás Zsuzsa", "Azt mondtam neki, hogy bútor. Kérj tőle bocsánatot, és közben tekergesd a zárját!")
+DONE()
+SAY("Zongorás Zsuzsa", "Kinyílt! Hallod? Ez a szóló! Négy hang, és mind ugyanaz. Merész vagyok, tudom.")
+
+QUEST(280, 36, "Kifújt Etus", "Kifújt Etus", 0, "Ami visszafújna", "Az Első Füst le akar szállni. Rátok.",
+      "Állj az Első Füst elé a réten!", CHOICE, SUMMON(WISP, 398, 64), GROUP)
+SAY("Kifújt Etus", "Minden füst ide száll. A legelső is itt van, amit valaha kifújtak. Vissza akar menni.")
+SAY("Te", "Hova?")
+SAY("Kifújt Etus", "A tüdőbe, amiből jött. Bármelyik jó lesz neki. Ne menj oda egyedül, fiam, és ne szívd be!")
+DONE()
+SAY("Te", "Szétoszlott. Mielőtt eltűnt, köhögött egyet. Bocsánatkérően.")
+SAY("Kifújt Etus", "Tízezer éve tartogatta. Egészségére.")

@@ -2,20 +2,6 @@
 
 #include <stddef.h>
 
-#include "look.h"
-
-// A DONE() nem tudja, melyik küldetésé: a megelőző QUEST-é.
-const DialogLine dialog_lines[] = {
-#define QUEST(id, ...) { id, false, 0, NULL, NULL },
-#define DONE() { QUEST_BEFORE, true, 0, NULL, NULL },
-#define QUEST_BEFORE 0xffff
-#define SAY(speaker, text) { 0, false, 0, speaker, text },
-#define KIN(breed, speaker, text) { 0, false, BREED_##breed + 1, speaker, text },
-#define STAGE(text) { 0, false, 0, NULL, text },
-#include "quests/all.def"
-};
-const int dialog_line_count = sizeof(dialog_lines) / sizeof(dialog_lines[0]);
-
 static int ear = -1;
 void dialog_listen(int breed) { ear = breed; }
 

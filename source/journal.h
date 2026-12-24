@@ -77,7 +77,8 @@ const Quest *quest_def(int id);       // NULL: nincs ilyen
 int quest_region(int id);             // REGIO_
 const char *region_title(int region); // A naplóban
 enum { REGIO_GREEN, REGIO_HART, REGIO_FROST, REGIO_NIGHT, REGIO_GOLD, REGIO_POCKET, REGIO_ASH, REGIO_DEEP,
-       REGIO_AMBER, REGIO_HALLS = 17, REGIOS };
+       REGIO_AMBER, REGIO_DESERT, REGIO_LAVA, REGIO_SMOKE, REGIO_JUNGLE, REGIO_ABYSS, REGIO_ICE, REGIO_BLACK,
+       REGIO_ASHTRAY, REGIO_HALLS, REGIOS };
 void quest_spot(const Quest *q, int step, int *x, int *z); // Mező. A szörnyeknél a legközelebbi táboruk
 void quest_item_spot(const Quest *q, int k, int *x, int *z); // A k. szétszórt holmi helye
 #define PICK_SPOTS(q) ((q)->count + 3) // Ennyi van belőle szétszórva
