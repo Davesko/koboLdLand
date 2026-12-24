@@ -1,7 +1,7 @@
 // Egyedül végigjátssza a főszálat az új kobold valódi felszerelésével: a gazda igazi
 // menetével harcol, felveszi, ami esik, és elkölti a pontjait. Azt méri, hol akad el
 // a játékos. Paraméter nélkül az első nyolc feladatot játssza minden kaszttal (make test).
-//   ./build/solo_test kaszt ügyesség mag feladatok garas
+//   ./build/solo_test kaszt ügyesség mag feladatok garas [táborok]
 // Az ügyesség százalék: a jelzések és a villanások ekkora részére reagál jól.
 // A csarnokurak trükkjeire (tricks.c) nem felel, ezért náluk a kelleténél rosszabb.
 
@@ -32,6 +32,7 @@ static SaveHero body;
 static Rng luck;
 
 static int skill;               // Ennyi százalék sikerül
+static int extra = -1;          // Ennyi tábor két feladat közt, -1: a szinttel nő
 static double px, pz;           // A helye, 1/16 mező
 static int hold, rolling, drops;
 static double roll_x, roll_z;
@@ -608,7 +609,7 @@ static Result campaign(int class_id, int ability, int seed, int quests, int gara
     {
         const Quest *q = journal_current(&r->journal, LINE_MAIN);
         int died_before = deaths, trips_before = trips, drinks_before = drinks, started = frames, arrived = r->progress.level;
-        int fill = 3 + q->level / 2, lost = 0;
+        int fill = extra >= 0 ? extra : 3 + q->level / 2, lost = 0;
         for (int k = 0; k < fill; k++, fights++)
         {
             int camp = find_camp(q->x, q->z, 0, r->progress.level, k);
@@ -688,6 +689,7 @@ int main(int argc, char **argv)
     journal_init();
     if (argc > 5)
     {
+        extra = argc > 6 ? atoi(argv[6]) : -1;
         campaign(atoi(argv[1]), atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]), true);
         return 0;
     }

@@ -459,7 +459,7 @@ void camps_alert(NetParty *p, int mob, int player)
             continue;
         room -= m != mob;
         mind->state = MOB_HUNT;
-        mind->blocked = 0;
+        mind->blocked = mind->tries = mind->detour = mind->paces = 0;
         p->target[m] = player;
         if (p->swing[m] < 25)
             p->swing[m] = 25 + 14 * helpers; // Ne egyszerre üssenek
@@ -626,7 +626,8 @@ static bool chase(NetParty *p, int j, int x, int y)
     if (++mind->paces >= 16)
     {
         mind->paces = 0;
-        if (distance2(m->x, m->y, mind->past_x, mind->past_y) < 6 * 6)
+        // Víznél nem kerül: ott a blocked számol, és végül hazamegy.
+        if (!mind->blocked && distance2(m->x, m->y, mind->past_x, mind->past_y) < 6 * 6)
         {
             mind->tries++;
             mind->detour = mind->tries < 6 ? 20 * mind->tries : 120;

@@ -303,7 +303,7 @@ test:
 	$(V)./build/craft_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/quest_game_test tests/quest_game_test.c source/fx.c source/rng.c
+		-o build/quest_game_test tests/quest_game_test.c source/fx.c source/rng.c -lm
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
