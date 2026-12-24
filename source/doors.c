@@ -31,12 +31,15 @@ static void stone(int x, int y, int z, int w, int h, int d, int top, rgb color)
 }
 
 // Lefelé mutató, lebegő nyíl.
-static void arrow(int y, int frame, rgb color)
+static void arrow(int y, int32_t scale, int frame, rgb color)
 {
+    if (!scale)
+        return;
     glPushMatrix();
     glTranslatef32(0, y * UNIT + sinLerp((frame * 260) & 32767) / 12, 0);
     glRotateYi((frame * 130) & 32767);
     glRotateXi(16384);
+    glScalef32(scale, scale, scale);
     lit(0, 0, 0, 7, 13, 7, 0, TILE_PLAIN, color);
     glPopMatrix(1);
 }
@@ -74,7 +77,7 @@ void doors_draw(int32_t x, int32_t z, int frame)
         if (g->kind == PASS_HALL)
         {
             dungeon_mouth(frame);
-            arrow(92, frame, RGB15(25, 11, 31));
+            arrow(92, gfx_mark_size(gx, gz), frame, RGB15(25, 11, 31));
         }
         else
         {
@@ -85,7 +88,7 @@ void doors_draw(int32_t x, int32_t z, int frame)
             if (g->kind == PASS_DOOR || g->kind == PASS_CAVE)
             {
                 glTranslatef32(0, 0, step * UNIT);
-                arrow(58, frame, color);
+                arrow(58, gfx_mark_size(gx, gz + step * UNIT), frame, color);
             }
         }
         glPopMatrix(1);

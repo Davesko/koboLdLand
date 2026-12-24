@@ -56,6 +56,8 @@ void gfx_set_view(int32_t x, int32_t z, int16_t yaw);
 void gfx_set_drop(int32_t drop); // Ennyivel van a táj a kamera alatt: a magasból szélesebben látni
 bool gfx_visible(int32_t x, int32_t z, int32_t margin);
 int32_t gfx_depth(int32_t x, int32_t z); // Milyen messze van a kamera előtt
+// Lebegő jelek mérete: a kamera előtt összemennek, hogy ne takarják el a képet. FX_ONE a teljes, 0: nem kell.
+int32_t gfx_mark_size(int32_t x, int32_t z);
 
 void gfx_set_light(int r, int g, int b); // 0-31
 rgb gfx_light(void); // A mostani fény. Az ennél készült lista színe jó.
