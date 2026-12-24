@@ -1436,9 +1436,38 @@ static void draw_goal(const Hero *h, int local, int tracked)
     chart_icon(px, py, pin.set ? MARK_FLAG : MARK_ASK, pin.set ? ROSE : GOLD, on_chart);
 }
 
+// Az egymás melletti feliratok nem csúszhatnak egymásra: az első szabad helyre kerül, vagy sehova.
+static struct { int16_t left, right, y; } written[32];
+static int written_count;
+
+static void chart_note(int x, int y, const char *text, int color)
+{
+    static const int8_t shift[] = { 0, -21, 11, -32, 22 };
+    int half = ui_text_width(text) / 2 + 1;
+    x = fx_clamp(x, CHART_X + 1 + half, CHART_X + CHART_W - 2 - half);
+    for (int k = 0; k < 5; k++)
+    {
+        int at = y + shift[k];
+        bool free = at >= CHART_Y && at + 12 < CHART_Y + CHART_H;
+        for (int i = 0; i < written_count; i++)
+            free &= abs(written[i].y - at) >= 11 || x + half < written[i].left || x - half > written[i].right;
+        if (!free)
+            continue;
+        chart_text(x, at, text, color);
+        if (written_count < 32)
+        {
+            written[written_count].left = x - half;
+            written[written_count].right = x + half;
+            written[written_count++].y = at;
+        }
+        return;
+    }
+}
+
 static void draw_marks(const Hero heroes[], int count, int local, int tracked)
 {
     const Hero *h = &heroes[local];
+    written_count = 0;
     // A társak rajza a sajátom alatt. A Csapat szűrő azt is elrejti.
     for (int who = 0; who < NET_MAX_PLAYERS && chart_sees(SEE_MATE); who++)
         for (int i = 0; i < ink_count(who) && who != local && net_party()->players[who].id; i++)
@@ -1448,13 +1477,21 @@ static void draw_marks(const Hero heroes[], int count, int local, int tracked)
     collect(h);
     for (int i = mark_count - 1; i >= 0; i--) // A fontosabb kerül felülre
         chart_icon(marks[i].px, marks[i].py, marks[i].icon, marks[i].color, on_chart);
+    static const uint8_t far[5][2] = { { 0 }, { 26, 36 }, { 43, 50 }, { 17, 27 }, { 35, 44 } };
+    if (state == WORLD && realm_shown(h))
+    {
+        const uint8_t *band = far[realm_shown(h)];
+        char levels[32];
+        snprintf(levels, sizeof(levels), "Ajánlott szint: %d-%d", band[0], band[1]);
+        chart_note(CHART_X + CHART_W / 2, CHART_Y + 4, levels, level_color(band[0], band[1]));
+    }
     if (state == WORLD && step <= 512)
         for (int i = 0; i < settlement_count; i++)
         {
             const Settlement *s = &settlements[i];
             int x = s->x + s->w / 2, z = s->z + s->h / 2;
             if (within(full, x, z) && on_chart(point_x(x), point_y(z)))
-                chart_text(point_x(x), point_y(z) + 4, s->name, PAPER);
+                chart_note(point_x(x), point_y(z) + 4, s->name, PAPER);
         }
     // Messziről minden vidék ajánlott szintje.
     for (int i = 0; i < LANDS && state == WORLD && step > 512; i++)
@@ -1462,16 +1499,8 @@ static void draw_marks(const Hero heroes[], int count, int local, int tracked)
         {
             char levels[12];
             snprintf(levels, sizeof(levels), "%d-%d", lands[i].low, lands[i].high);
-            chart_text(point_x(lands[i].x), point_y(lands[i].z) + 6, levels, level_color(lands[i].low, lands[i].high));
+            chart_note(point_x(lands[i].x), point_y(lands[i].z) + 6, levels, level_color(lands[i].low, lands[i].high));
         }
-    static const uint8_t far[5][2] = { { 0 }, { 26, 36 }, { 43, 50 }, { 17, 27 }, { 35, 44 } };
-    if (state == WORLD && realm_shown(h))
-    {
-        const uint8_t *band = far[realm_shown(h)];
-        char levels[32];
-        snprintf(levels, sizeof(levels), "Ajánlott szint: %d-%d", band[0], band[1]);
-        chart_text(CHART_X + CHART_W / 2, CHART_Y + 4, levels, level_color(band[0], band[1]));
-    }
     draw_goal(h, local, tracked);
     int x = h->x >> 12, z = h->z >> 12, first = mark_count;
     if (state == WORLD)
@@ -1479,25 +1508,8 @@ static void draw_marks(const Hero heroes[], int count, int local, int tracked)
     add_mates(heroes, count, local);
     for (int i = first; i < mark_count; i++)
         chart_icon(marks[i].px, marks[i].py, marks[i].icon, marks[i].color, on_chart);
-    // Az egymás mellett állók neve nem csúszhat egymásra.
-    int text_y[NET_MAX_PLAYERS];
     for (int i = first; i < mark_count; i++)
-    {
-        text_y[i - first] = -99;
-        static const int8_t shift[] = { 5, -16, 16, -27, 27 };
-        for (int k = 0; k < 5; k++)
-        {
-            int y = marks[i].py + shift[k];
-            bool free = y >= CHART_Y && y + 12 < CHART_Y + CHART_H;
-            for (int j = first; j < i; j++)
-                free &= abs(text_y[j - first] - y) >= 11 || abs(marks[j].px - marks[i].px) > 48;
-            if (!free)
-                continue;
-            chart_text(marks[i].px, y, marks[i].name, UI_WHITE);
-            text_y[i - first] = y;
-            break;
-        }
-    }
+        chart_note(marks[i].px, marks[i].py + 5, marks[i].name, UI_WHITE);
     int px = point_x(x), py = point_y(z);
     if (within(full, x, z) && px >= CHART_X + 8 && py >= CHART_Y + 8 && px < CHART_X + CHART_W - 8 && py < CHART_Y + CHART_H - 8)
         chart_arrow(px, py, h->yaw);
