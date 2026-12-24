@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "map_pins.h"
+#include "minimap.h"
 #include "arena_creator.h"
 #include "bag.h"
 #include "gear.h"
@@ -168,6 +170,8 @@ static void gear_sheet(const char *name, int family, int yaw)
 void sub(const char *name)
 {
     ui_flush();
+    minimap_commit();
+    map_pins_commit();
     char path[256];
     snprintf(path, sizeof(path), "%s/%s.ppm", folder, name);
     preview_save_sub(path);
@@ -414,6 +418,8 @@ int main(int count, char **args)
     if (!gfx_init())
         return 1;
     ui_init();
+    minimap_init();
+    map_pins_init();
     menu_colors();
     if (getenv("CSAK_JELENET"))
     {

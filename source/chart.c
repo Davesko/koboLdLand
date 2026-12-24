@@ -125,18 +125,40 @@ void chart_filter(int row)
 
 // --- Jelek ------------------------------------------------------------------
 
+int chart_icon_ink(int icon, int x, int y, int color)
+{
+    x += 3;
+    y += 3;
+    if (x < -1 || y < -1 || x > MARK_SIDE || y > MARK_SIDE)
+        return 0;
+    if (mark_ink(icon, x, y))
+        return color;
+    for (int k = 0; k < 9; k++)
+        if (mark_ink(icon, x + k % 3 - 1, y + k / 3 - 1))
+            return NIGHT;
+    return 0;
+}
+
 void chart_icon(int x, int y, int icon, int color, bool (*inside)(int x, int y))
 {
-    for (int j = -1; j < 8; j++)
-        for (int i = -1; i < 8; i++)
+    for (int j = -4; j <= 4; j++)
+        for (int i = -4; i <= 4; i++)
         {
-            int px = x + i - 3, py = y + j - 3;
-            bool body = mark_ink(icon, i, j), edge = false;
-            for (int k = 0; k < 9 && !body && !edge; k++)
-                edge = mark_ink(icon, i + k % 3 - 1, j + k / 3 - 1);
-            if ((body || edge) && (!inside || inside(px, py)))
-                ui_row(py)[px] = body ? color : NIGHT;
+            int ink = chart_icon_ink(icon, i, j, color);
+            if (ink && (!inside || inside(x + i, y + j)))
+                ui_row(y + j)[x + i] = ink;
         }
+}
+
+int chart_arrow_ink(int x, int y, int32_t fx, int32_t fy)
+{
+    int ahead = (x * fx + y * fy) >> 8;                    // 16 = egy képpont
+    int side = (x * fy - y * fx) >> 8;
+    side = side < 0 ? -side : side;
+    int edge = ahead < -72 ? 99 : side * 2 + ahead - 104;  // A háromszög széle 0
+    if (edge > 0 || ahead <= -64 + side / 2)
+        return 0;
+    return edge > -36 || ahead < -40 + side / 2 ? UI_INK : UI_WHITE;
 }
 
 // Háromszög, amerre a kobold néz.
@@ -146,12 +168,9 @@ void chart_arrow(int at_x, int at_y, int16_t yaw)
     for (int y = -8; y <= 8; y++)
         for (int x = -8; x <= 8; x++)
         {
-            int ahead = (x * fx + y * fy) >> 8;                    // 16 = egy képpont
-            int side = (x * fy - y * fx) >> 8;
-            side = side < 0 ? -side : side;
-            int edge = ahead < -72 ? 99 : side * 2 + ahead - 104;  // A háromszög széle 0
-            if (edge <= 0 && ahead > -64 + side / 2)
-                ui_row(at_y + y)[at_x + x] = edge > -36 || ahead < -40 + side / 2 ? UI_INK : UI_WHITE;
+            int ink = chart_arrow_ink(x, y, fx, fy);
+            if (ink)
+                ui_row(at_y + y)[at_x + x] = ink;
         }
 }
 

@@ -349,12 +349,54 @@ static void save(const char *path, const uint8_t *data, int w, int h)
 
 void preview_save(const char *path) { save(path, pixels, width, height); }
 
+uint16_t SPRITE_PALETTE_SUB[256], preview_sheet[256 * 256 / 2], SPRITE_GFX_SUB[16 * 1024 / 2];
+int preview_disc, oamSub;
+static int turn[6];
+static struct { int x, y, size; const uint8_t *gfx; } sprites[128];
+
+void bgSetAffineMatrixScroll(int id, int hdx, int vdx, int hdy, int vdy, int x, int y)
+{
+    (void)id;
+    memcpy(turn, (int[]){ hdx, vdx, hdy, vdy, x, y }, sizeof(turn));
+}
+
+void oamSet(int *oam, int id, int x, int y, int priority, int alpha, int size, int format, const void *gfx, int affine,
+            bool twice, bool hide, bool hflip, bool vflip, bool mosaic)
+{
+    sprites[id].x = x;
+    sprites[id].y = y;
+    sprites[id].size = size;
+    sprites[id].gfx = gfx;
+}
+
+void oamClear(int *oam, int start, int count)
+{
+    for (int i = start; i < start + count; i++)
+        sprites[i].size = 0;
+}
+
+// Ahogy a videochip: felül a felület, ahol 0, ott a sprite-ok, alattuk a forgatott réteg.
 void preview_save_sub(const char *path)
 {
     static uint8_t out[256 * 192 * 3];
     for (int i = 0; i < 256 * 192; i++)
+    {
+        int x = i % 256, y = i / 256, color = ((uint8_t *)preview_sub)[i];
+        const uint16_t *palette = BG_PALETTE_SUB;
+        for (int k = 0; k < 128 && !color; k++)
+        {
+            int u = x - sprites[k].x, v = y - sprites[k].y, size = sprites[k].size;
+            if (u >= 0 && v >= 0 && u < size && v < size)
+                color = sprites[k].gfx[(v / 8 * (size / 8) + u / 8) * 64 + v % 8 * 8 + u % 8];
+            if (color)
+                palette = SPRITE_PALETTE_SUB;
+        }
+        if (!color && preview_disc)
+            color = ((uint8_t *)preview_sheet)[((turn[5] + turn[2] * x + turn[3] * y) >> 8 & 255) * 256
+                                               + ((turn[4] + turn[0] * x + turn[1] * y) >> 8 & 255)];
         for (int k = 0; k < 3; k++)
-            out[i * 3 + k] = (BG_PALETTE_SUB[((uint8_t *)preview_sub)[i]] >> k * 5 & 31) * 255 / 31;
+            out[i * 3 + k] = (palette[color] >> k * 5 & 31) * 255 / 31;
+    }
     save(path, out, 256, 192);
 }
 

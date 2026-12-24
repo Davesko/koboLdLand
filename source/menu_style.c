@@ -9,7 +9,7 @@ void menu_colors(void)
     for(unsigned i=0;i<sizeof(palette)/sizeof(*palette);i++)
     {
         unsigned c=palette[i];
-        BG_PALETTE_SUB[NIGHT+i]=RGB15(c>>19,(c>>11)&31,(c>>3)&31);
+        ui_color(NIGHT+i,RGB15(c>>19,(c>>11)&31,(c>>3)&31));
     }
 }
 #endif

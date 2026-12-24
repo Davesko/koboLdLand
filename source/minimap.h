@@ -1,7 +1,9 @@
 // A kerek térkép alapja: a játékos körüli föld, amerre a kamera néz, az van fent.
 //
 // Az alap északnak állva készül el, és csak akkor újra, ha a játékos eltávolodott
-// a közepétől. Kirajzoláskor ebből forgatunk ki egy korongot.
+// a közepétől. Az alsó képernyő egy külön rétegére kerül, amit a videochip forgat és
+// tol minden képkockában, a processzor nélkül. A felület rajza e fölött van, és ahol
+// a színe 0 (a korongban), ott látszik át. A jelek: map_pins.h.
 
 #ifndef MINIMAP_H
 #define MINIMAP_H
@@ -14,6 +16,7 @@
 #define MAP_RADIUS  51
 #define CELL_PIXELS 4   // Egy mező a térképen
 
+void minimap_init(void); // Az ui_init után
 int minimap_prop_color(PropId prop); // Felülről. Negatív: nem látszik a térképen.
 int minimap_ground_color(GroundId ground);
 
@@ -21,8 +24,8 @@ int minimap_ground_color(GroundId ground);
 // built: épített hely, ott a tárgyak alaprajza látszik jelek helyett.
 bool minimap_look(int32_t x, int32_t z, int16_t yaw, bool built);
 bool minimap_step(void);    // Az alap következő része. Hamis, ha már kész volt.
-void minimap_turn(int rows); // Ennyi sort fordít el a korongból, hogy ne egyszerre kelljen
-void minimap_show(void);    // A korong a képernyőre
+void minimap_show(void);    // Ebben a képben látszik
+void minimap_commit(void);  // Képváltáskor: beállítja a réteget, vagy elrejti, ha nem volt show
 int16_t minimap_yaw(void);  // Amerre a térkép teteje mutat: a kamera iránya
 
 void minimap_point(int32_t x, int32_t z, int *dx, int *dy); // Világból képpont a középtől
