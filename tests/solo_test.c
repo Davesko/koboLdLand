@@ -640,8 +640,15 @@ int main(int argc, char **argv)
     for (int c = CLASS_WARRIOR; c <= CLASS_WARDEN; c++)
     {
         // Közepes játékosnak a kezdővidék eleje nem lehet se fal, se séta a fogadóba.
-        Result r = campaign(c, 60, 7, 10, 0, false);
-        assert(r.stuck <= 1 && r.worst <= 4 && trips <= 8);
+        // Három menet együtt: egy-egy harcból a hátráló játékos ellenfele néha hazamegy gyógyulni.
+        int stuck = 0;
+        for (int seed = 7; seed < 10; seed++)
+        {
+            Result r = campaign(c, 60, seed, 10, 0, false);
+            stuck += r.stuck;
+            assert(r.worst <= 4 && trips <= 8);
+        }
+        assert(stuck <= 3);
     }
     return 0;
 }

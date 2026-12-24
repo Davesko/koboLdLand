@@ -6,6 +6,7 @@
 
 #include "baked.h"
 #include "camps.h"
+#include "prowl.h"
 #include "content.h"
 #include "fx.h"
 #include "journal.h"
@@ -85,11 +86,20 @@ static void test_table(void)
             int from_x, from_z, x, z, near = 0;
             quest_spot(q, 0, &x, &z);
             from_x = x, from_z = z;
+            int mobs[2] = { 0 }; // A jel közeli és távoli körzetében, lásd prowl.c
             for (int c = 0; c < baked()->camp_count; c++)
             {
                 const Camp *camp = &baked_camps()[c];
                 near += camp->kind == q->mob && fx_length((camp->x - from_x) * 16, (camp->z - from_z) * 16) / 16 < 110 && camp->level <= q->level + 4;
+                if (camp->kind == q->mob)
+                    for (int far = 0; far < 2; far++)
+                        if (fx_length((camp->x - from_x) * 16, (camp->z - from_z) * 16) / 16 < (far ? PROWL_FAR : PROWL_NEAR)
+                            && (!far || camp->level <= q->level + PROWL_OVER))
+                            mobs[far] += camp->count;
             }
+            int need = q->kind == Q_DROP ? q->count * 3 : q->count; // A holmi legkésőbb a harmadiknál esik
+            if (mobs[0] < need && mobs[1] < need)
+                printf("%d. %s: %d kell, közel %d, távolabb %d\n", q->id, q->title, need, mobs[0], mobs[1]), failures++;
             if (near < 2)
                 printf("%d. %s: csak %d tábor (%d %d)\n", q->id, q->title, near, x, z), failures++;
         }

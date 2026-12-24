@@ -113,6 +113,23 @@ static void test_peace(void)
     }
 }
 
+// Egy küldetés hívott ellenfele mellettük kap ütést: a banda ettől nem szállhat be,
+// mert béke idején ütni ütne, de megütni nem lehetne.
+static void test_bystanders(void)
+{
+    meet(1);
+    waves_call(&party, 0, MOB_WOLF, 1);
+    assert(party.waves.count == 1);
+    int wolf = party.waves.first;
+    for (int k = 0; k < GANG_SIZE; k++)
+    {
+        party.view.mobs[wolf].x = party.view.mobs[view->first + k].x;
+        party.view.mobs[wolf].y = party.view.mobs[view->first + k].y;
+        camps_alert(&party, wolf, 0);
+        assert(view->state == GANG_CALM && party.minds[view->first + k].state != MOB_HUNT);
+    }
+}
+
 static void test_walk(void)
 {
     // Végigkíséri mindet: a párja mindig a közelben van, és halad.
@@ -294,6 +311,7 @@ int main(void)
     test_ties();
     test_jobs();
     test_peace();
+    test_bystanders();
     test_walk();
     test_feud();
     test_help();

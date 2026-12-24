@@ -938,6 +938,8 @@ int main(int count, char **words)
         mkdir(own, 0755);
         folder = own;
     }
+    if (side && getenv("KULD")) // ketten 0 mellé: a csatlakozó a küldetésrobot, "honnan" és hetesével
+        quester_start(atoi(getenv("KULD")), 7);
     halls = count > 5 && !strcmp(words[5], "csarnok");
     casts = count > 5 && !strcmp(words[5], "kepes");
     dresses = count > 5 && !strcmp(words[5], "ruha");

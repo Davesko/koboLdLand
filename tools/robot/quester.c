@@ -56,7 +56,7 @@ static void quester_next(void)
         net_leave();
     go(CAMP);
     campfire_open(0);
-    multiplayer = false;
+    multiplayer = side > 0;
     set_out();
 }
 
@@ -247,6 +247,12 @@ static void trace(void)
            job.clock, choice_shown() | tavern_shown() << 1 | casino_shown() << 2 | hall_gate_shown() << 3 | market_shown() << 4, h->x >> 12, h->z >> 12, (h->z & 4095) * 10 >> 12, slot, slot < 0 ? 0 : journal_mine.log[slot].count, job.q->count,
            slot < 0 ? 0 : journal_mine.log[slot].state, town_talking(), quests_threat(h), panel_fighting(), near, angry, wanted,
            h->pose.attack, a ? a : "-", b ? b : "-");
+    const Npc *near_npc = town_near(h->x >> 12, h->z >> 12);
+    printf("  lakó: %s, foglalt %d, kapcsolat %d, hátas %d, repül %d, célpont %d, ablak %d, A-ra: %s\n", near_npc ? near_npc->name : "-", net_craft_busy(), net_state(),
+           h->mount, h->aloft, locked, panel_chest(), offered(h, v) ? "felirat" : doors_here(h->x, h->z) ? "ajtó" : enemy_near(h) ? "ellenfél" : "-");
+    int gx, gz;
+    if (slot >= 0 && quests_goal(slot, &gx, &gz))
+        printf("  cel %d,%d hirdetett ures tabor %d, maszk %x\n", gx, gz, v->camps.fallen, v->camps.mask);
     if (job.q->mob)
         for (int c = 0; c < camp_count(); c++)
             if (camp_at(c)->kind == job.q->mob && abs(camp_at(c)->x - (h->x >> 12)) < 40 && abs(camp_at(c)->z - (h->z >> 12)) < 40)
@@ -256,8 +262,53 @@ static void trace(void)
         printf("  hullam %d: fajta %d hp %d agy %d allapot %d hely %d,%d kapott %d\n", m, v->mobs[m].kind, v->mobs[m].hp, host()->minds[m].state, v->mobs[m].state, v->mobs[m].x / 16, v->mobs[m].y / 16, host()->minds[m].blocked);
 }
 
+static void lobby_think(void);
+
+// Két konzolnál a gazda csak áll, és a csatlakozó küldetéseit teszi könnyűvé: mindenki
+// sebezhetetlen, a csatlakozó közelében egy ütés elég. Minden más a rádión át megy.
+static void quester_host(void)
+{
+    if (scene == LOBBY)
+    {
+        lobby_think();
+        return;
+    }
+    if (scene != PLAY)
+    {
+        if (scene == CAMP && !save_count())
+        {
+            press(clock_now % 8 ? 0 : KEY_B);
+            return;
+        }
+        multiplayer = true;
+        press(clock_now % 8 ? 0 : KEY_A);
+        return;
+    }
+    NetParty *p = host();
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        p->heroes[i].hp = p->heroes[i].stats.value[STAT_HP];
+    p->view.hall.done = p->view.hall.need;
+    const PlayerPacket *guest = &p->view.players[1];
+    for (int m = 0; m < MOB_COUNT && guest->id; m++)
+        if (p->enemy[m].hp > 1 && abs(p->view.mobs[m].x - guest->x) < 48 && abs(p->view.mobs[m].y - guest->y) < 48)
+            p->view.mobs[m].hp = p->enemy[m].hp = 1;
+    if (guest->id && in_hall(guest->y / 16) != in_hall(heroes[local].z >> 12)) // A csarnokba együtt mennek
+        jump(&heroes[local], guest->x / 16, guest->y / 16);
+    if (getenv("KULD_NYOM") && guest->id && clock_now % 60 == 0)
+        for (int c = 0; c < camp_count(); c++)
+            if (p->camps.dead[c] && abs(camp_at(c)->x - guest->x / 16) < 40 && abs(camp_at(c)->z - guest->y / 16) < 40)
+                printf("  gazda: ures tabor %d: %d,%d fajta %d lakoi %d halott %x ora %d, szorva %d\n", c, camp_at(c)->x, camp_at(c)->z,
+                       camp_at(c)->kind, camp_at(c)->count, p->camps.dead[c], p->camps.timer[c], p->view.camps.fallen);
+    press(0);
+}
+
 static void quester_think(void)
 {
+    if (side == 1)
+    {
+        quester_host();
+        return;
+    }
     static int tracing = -1;
     if (tracing < 0)
         tracing = getenv("KULD_NYOM") != NULL;
@@ -265,6 +316,11 @@ static void quester_think(void)
         trace();
     Hero *h = &heroes[local];
     const Quest *q = job.q;
+    if (q && scene == LOBBY)
+    {
+        lobby_think();
+        return;
+    }
     if (!q || scene != PLAY)
     {
         quester_next();
@@ -284,6 +340,11 @@ static void quester_think(void)
         static const char *const stuck[] = { "nem tudta felvenni", "nem tudta megcsinálni", "nem tudta leadni" };
         trouble(stuck[job.phase]);
         quester_next();
+        return;
+    }
+    if (job.phase != DOING && quest_game_shown()) // Harc közben egy tetembe kutatott bele
+    {
+        press(clock_now % 10 ? 0 : KEY_B);
         return;
     }
     if (job.phase == TAKING)
