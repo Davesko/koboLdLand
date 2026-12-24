@@ -363,12 +363,15 @@ static bool hall_think(void)
     if (!in_hall(h->z >> 12))
     {
         inside = 0;
-        tough = dice(3) == 0;
+        tough = side || dice(3) == 0;
         if (!maps_count() || !dice(400))
             maps_add(50 + dice(11), dice(1 << 30), NULL);
         if (stage++ % 500 == 0)
         {
-            const Passage *g = &gates[HALL_GATE + 2 * dice(HALL_COUNT)];
+            static int tour = -1; // Sorban, különben egyes csarnokok kimaradnak
+            if (tour < 0)
+                tour = first_turn * 5;
+            const Passage *g = &gates[HALL_GATE + 2 * (tour++ % HALL_COUNT)];
             jump(h, g->x, g->z + 1);
         }
         if (dice(3))
@@ -388,6 +391,17 @@ static bool hall_think(void)
         jump(h, g->x, g->z);
         stage = 0;
         return true;
+    }
+    if (side == 1) // Ketten a csapatpróbát járják
+    {
+        p->view.trial.mode = TRIAL_GROUP;
+        for (int i = 0; i < NET_MAX_PLAYERS; i++)
+            if (p->view.players[i].id && dice(4))
+                p->heroes[i].hp = p->heroes[i].stats.value[STAT_HP];
+        if (p->view.wave == 2 && p->trial.grab > 400)
+            p->trial.grab = dice(400);
+        if (p->view.wave == 2 && p->trial.chant > 600)
+            p->trial.chant = dice(600);
     }
     if (inside > 60 && dice(60) == 0)
         p->view.hall.done = p->view.hall.need;

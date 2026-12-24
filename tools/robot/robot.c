@@ -7,6 +7,8 @@
 //   robot mag képkockák mappa kép csarnok             A dungeonöket járja, térképpel is
 //   robot mag képkockák mappa kép munka               Gyűjt, mesterkedik, és világeseményekre jár
 //   robot mag képkockák mappa kép bolt               Sorra veszi a boltokat, a hét mesterséget és a megbízásokat
+//   robot mag képkockák mappa kép kepes              Teli képességfával harcol, és minden hátast kipróbál
+//   CSARNOK=1: a ketten mód a csapatpróbát járja
 //   SIMA_DS=1: DS módban, a DSi többletmemóriája nélkül
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
 //   robot mag képkockák mappa kép mentes              Sűrűn kilép és visszalép, közben semmi se vesszen el
@@ -37,7 +39,7 @@ static unsigned seed;
 static int limit, clock_now, picture, first_turn;
 static const char *folder;
 static int room = -1;
-static bool menus, chief, halls, works, savers, trades;
+static bool menus, chief, halls, works, savers, trades, casts;
 static int side;            // Két konzolnál: 1 a gazda, 2 a csatlakozó
 static pid_t partner;
 static int together, alone; // Képkockák kapcsolatban és anélkül
@@ -144,12 +146,14 @@ static void wander(void)
 // Egy szoba véletlen helyére. A kaszinóban többnyire egy asztalhoz.
 static void visit(void)
 {
+    static int visits;
+    visits++; // Az asztalokat sorban, hogy egyik se maradjon ki
     for (int tries = 0; tries < 400; tries++)
     {
         int x = ROOM_LEFT(room) + dice(24), z = ROOM_NORTH(room) + dice(24);
         if (room_index(x, z) != room || !world_free(x * FX_ONE + FX_ONE / 2, z * FX_ONE + FX_ONE / 2, FX(0.25)))
             continue;
-        if (casino_room(room) && tries < 300 && casino_spot(x, z) < 0)
+        if (casino_room(room) && tries < 300 && (casino_spot(x, z) < 0 || (tries < 200 && casino_spot(x, z) != visits % 5)))
             continue;
         jump(&heroes[local], x, z);
         return;
@@ -173,6 +177,46 @@ static void grow(int slot)
         for (int i = 1; i < GOOD_END; i++)
             craft_add(&hero.craft, GOOD_BASE + i, 1 + dice(8));
     }
+    if (casts) // Véletlen, de szabályos képességfa, a megtanultakból négy a gombokon
+    {
+        SkillBook *book = (SkillBook *)hero.carry.rank;
+        Progress progress = { .level = hero.carry.level = 50, .class_id = hero.carry.class_id };
+        int id[SKILL_NODES], n = 0;
+        memset(hero.carry.rank, 0, sizeof(hero.carry.rank));
+        for (int i = 0; i < 3000; i++)
+        {
+            SkillBook old = *book;
+            int node = dice(TREE_NODES);
+            tree_set(book, node, tree_rank(book, node) + 1);
+            if (tree_rank(book, node) > tree_rank_max(node) || !tree_valid(book, &progress))
+                *book = old;
+        }
+        for (int node = 0; node < TREE_NODES; node++)
+            if (tree_rank(book, node) && tree_skill(hero.carry.class_id, node))
+                id[n++] = tree_skill(hero.carry.class_id, node)->id;
+        for (int k = 0; k < SKILL_SLOTS && n; k++)
+        {
+            int at = dice(n);
+            hero.carry.bar[k] = id[at];
+            id[at] = id[--n];
+        }
+    }
+    if (casts) // Legendás fegyver különleges erővel, amit a kasztja is elbír
+        for (int i = 0; i < 9000; i++)
+        {
+            Item item = { .base_id = 1 + dice(1000), .rarity = RARITY_LEGENDARY, .level = 50 };
+            const ItemDef *def = content_item(item.base_id);
+            if (!def || !item_power(&item) || def->slot != SLOT_WEAPON || !class_can_use(content_class(hero.carry.class_id), def))
+                continue;
+            static Rng rng;
+            rng_init(&rng, dice(1 << 20) + 1);
+            item_make(&rng, item.base_id, RARITY_LEGENDARY, 50, &item);
+            if (!item_valid(&item))
+                abort();
+            hero.equipment[SLOT_WEAPON] = item;
+            hero.equipment[SLOT_WEAPON + 1] = (Item){ 0 };
+            break;
+        }
     hero.mounts = hero.pets = 0xfe;
     hero.chips = dice(5000);
     for (int i = hero.bag_size; i-- > 4;)
@@ -356,6 +400,87 @@ static bool trade_think(void)
     return false;
 }
 
+// Ellenfelek közt áll, és sorra süti el a képességeit, máskor lovagol vagy repül.
+static bool cast_think(void)
+{
+    static int left, ride, way, map_tap;
+    static uint32_t used;
+    Hero *h = &heroes[local];
+    NetParty *p = (NetParty *)net_party();
+    Fighter *f = &p->heroes[local];
+    if (!p->view.rewards[local].progress.level)
+        return false;
+    hold = 0;
+    f->hp = dice(5) ? f->stats.value[STAT_HP] : f->stats.value[STAT_HP] / 3 + 1;
+    f->mana = f->stats.value[STAT_MANA];
+    memset(p->bars[local].cooldown, 0, sizeof(p->bars[local].cooldown));
+    if (p->view.rewards[local].cast && !(used & BIT(p->view.rewards[local].cast & 31)))
+    {
+        used |= BIT(p->view.rewards[local].cast & 31);
+        printf("KÉPESSÉG %d (kaszt %d)\n", p->view.rewards[local].cast, h->progress.class_id);
+    }
+    if (left-- <= 0)
+    {
+        left = 500;
+        ride = 0;
+        static int next; // A kaszt kilenc képessége sorban, a fától függetlenül
+        for (int k = 0; k < SKILL_SLOTS; k++, next++)
+        {
+            static const uint8_t spots[SKILL_TIERS] = { SPOT_S1, SPOT_S2, SPOT_S3 };
+            int n = next % SKILL_NODES;
+            p->bars[local].id[k] = tree_skill(h->progress.class_id, n / SKILL_TIERS * TREE_SPOTS + spots[n % SKILL_TIERS])->id;
+        }
+        if (!dice(4))
+        {
+            wander();
+            stable_mine.mounts = 0xfe;
+            stable_mine.mount = ride = 1 + dice(MOUNT_COUNT);
+            ride_mount(h, ride);
+            left = 900;
+        }
+        else
+            wander();
+    }
+    if (ride)
+    {
+        if (!dice(40))
+            way = dice(16);
+        press((uint32_t)(way & 3) << 4 | (uint32_t)(way >> 2) << 6 | (dice(3) ? 0 : dice(3) ? KEY_B : KEY_Y));
+        return true;
+    }
+    int near = -1;
+    for (int i = 0; i < MOB_COUNT; i++)
+        if (p->view.mobs[i].hp && !fx_beyond(p->view.mobs[i].x * 256 - h->x, p->view.mobs[i].y * 256 - h->z, FX(12)))
+            near = i;
+    if (near < 0)
+    {
+        for (int i = 0; i < MOB_COUNT && !dice(60); i++)
+            if (p->view.mobs[i].hp)
+            {
+                jump(h, p->view.mobs[i].x / 16 + 2, p->view.mobs[i].y / 16 + 1);
+                break;
+            }
+        return false;
+    }
+    if (p->enemy[near].hp && p->enemy[near].hp < p->view.mobs[near].max_hp / 2 && dice(3))
+        p->enemy[near].hp = p->view.mobs[near].max_hp;
+    if (map_tap && !dice(6)) // Földre célzott képesség: a térképen kell megmutatni
+    {
+        map_tap = 0;
+        tap(128 + dice(50) - 25, 70 + dice(50) - 25);
+        return true;
+    }
+    int k = dice(24);
+    if (k < 4)
+    {
+        tap(k & 1 ? 228 : 28, k & 2 ? 80 : 30);
+        map_tap = 1;
+    }
+    else
+        press(k < 9 ? 0 : k < 14 ? KEY_A : k == 14 ? KEY_B : k == 15 ? KEY_X : k < 18 ? 1u << (4 + dice(4)) : 0);
+    return true;
+}
+
 static void lobby_think(void)
 {
     press(dice(12) ? 0 : side == 1 ? KEY_X : net_state() == NET_OFF ? KEY_Y : KEY_A);
@@ -374,7 +499,7 @@ static void think(void)
         return;
     }
     hold = dice(3);
-    if (room >= 0 || halls || chief || works || savers || trades)
+    if (room >= 0 || halls || chief || works || savers || trades || casts)
         multiplayer = false;
     if (side)
     {
@@ -390,6 +515,40 @@ static void think(void)
             jump(&heroes[local], mate->x / 16 + dice(3) - 1, mate->y / 16 + 1);
         if (scene == PLAY && lug_fallen(net_party(), !local) && lug_reach(net_party(), local) < 0 && !lug_work() && !dice(20))
             jump(&heroes[local], mate->x / 16, mate->y / 16);
+        if (scene == PLAY && getenv("CSARNOK"))
+        {
+            hold = 0;
+            if (side == 1 && hall_think())
+                return;
+            if (side == 2 && mate->id && in_hall(mate->y / 16))
+            {
+                Hero *h = &heroes[local];
+                if (!in_hall(h->z >> 12) || (fx_beyond(mate->x * 256 - h->x, mate->y * 256 - h->z, FX(3)) && !dice(30)))
+                    jump(h, mate->x / 16, mate->y / 16);
+                int k = dice(12);
+                if (k < 4)
+                    tap(k & 1 ? 228 : 28, k & 2 ? 80 : 30);
+                else
+                    press(k < 8 ? KEY_A : 0);
+                return;
+            }
+        }
+        if (scene == PLAY && mate->id && !net_craft_busy() && !dice(500)) // Ajándék: tárgy vagy anyag
+        {
+            Hero *h = &heroes[local];
+            int k = dice(h->bag_size), mat = 1 + dice(MAT_END - 1);
+            if (h->bag[k].base_id && dice(2))
+            {
+                if (!net_give(&h->bag[k], !local))
+                    abort();
+                h->bag[k] = (Item){ 0 };
+            }
+            else if (craft_have(&craft_mine, mat) && craft_take(&craft_mine, mat, 1))
+                net_craft_action(GIFT, mat, !local | 1 << 2);
+            craft_panel_gift(!local);
+            craft_panel_draw(h);
+            craft_panel_open(PAGE_RECIPES);
+        }
         // Néha az egyik elterül: a másik felsegíti, viszi vagy otthagyja.
         if (side == 1 && scene == PLAY && !dice(1500))
         {
@@ -431,6 +590,8 @@ static void think(void)
         return;
     if (trades && trade_think())
         return;
+    if (casts && cast_think())
+        return;
     if (savers && !dice(300)) // Ahogy a START teszi
     {
         autosave_now(&heroes[local]);
@@ -445,7 +606,7 @@ static void think(void)
         campfire_open(dice(save_count() ? save_count() : 1));
         return;
     }
-    if (room >= 0 && (room_index(heroes[local].x >> 12, heroes[local].z >> 12) != room || !dice(1500)))
+    if (room >= 0 && (room_index(heroes[local].x >> 12, heroes[local].z >> 12) != room || !dice(casino_shown() ? 6000 : 700)))
         visit();
     if (chief) // A világ ura mellett marad, és nem hal meg
     {
@@ -456,6 +617,14 @@ static void think(void)
             jump(&heroes[local], BOSS_HOME_X / 16 + dice(7) - 3, BOSS_HOME_Y / 16 + 2 + dice(3));
         if (p->enemy[BOSS].hp > 40 && !dice(120))
             p->enemy[BOSS].hp = p->enemy[BOSS].hp * 4 / 5;
+    }
+    if (casino_shown() && dice(8)) // Az asztalnál marad, és a gombjait nyomja
+    {
+        if (dice(3))
+            press(dice(3) ? 0 : KEY_A);
+        else
+            tap(dice(256), dice(3) ? 105 + dice(50) : dice(156));
+        return;
     }
     int roll = dice(100);
     if (roll < 22) press(KEY_A);
@@ -696,6 +865,7 @@ int main(int count, char **words)
         radio_pair(pair[2 - side], atoi(words[6]));
     }
     halls = count > 5 && !strcmp(words[5], "csarnok");
+    casts = count > 5 && !strcmp(words[5], "kepes");
     trades = count > 5 && !strcmp(words[5], "bolt");
     savers = count > 5 && !strcmp(words[5], "mentes");
     menus = count > 5 && !strcmp(words[5], "menu");
