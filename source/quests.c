@@ -27,6 +27,7 @@
 #define SHARE     400          // Ennyin belül közös a haladás, 16 egység egy mező
 #define GRAB      FX(1.5)
 #define LEAVE     30           // Ennyire távolodva abbamarad
+#define ASTRAY    14           // Innen már visszahívja a felirat, és nem jön új hullám
 #define LULL      150          // Képkocka két hullám közt
 #define BATCH     3
 
@@ -409,6 +410,16 @@ static void escort(Hero *h, int slot, const Quest *q)
     }
 }
 
+bool quests_astray(int slot, int x, int z)
+{
+    const Quest *q = journal_at(&journal_mine, slot);
+    int tx, tz;
+    if (!q || (q->kind != Q_DEFEND && q->kind != Q_SUMMON) || !(journal_mine.log[slot].state & LOG_BUSY) || journal_ready(&journal_mine, slot))
+        return false;
+    quest_spot(q, 0, &tx, &tz);
+    return (tx - x) * (tx - x) + (tz - z) * (tz - z) > ASTRAY * ASTRAY;
+}
+
 static void siege(const Hero *h, int slot, const Quest *q)
 {
     LogEntry *e = &journal_mine.log[slot];
@@ -421,7 +432,7 @@ static void siege(const Hero *h, int slot, const Quest *q)
         stop(slot, "Ezt feladtad. Kezdheted elölről");
         return;
     }
-    if (living_near(h, q->mob))
+    if (living_near(h, q->mob) || quests_astray(slot, h->x >> 12, h->z >> 12))
         lull = 0;
     else if (++lull >= LULL)
     {

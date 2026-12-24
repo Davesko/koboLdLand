@@ -44,19 +44,25 @@ static void center(int slot, int32_t *x, int32_t *z)
     *z = b * FX_ONE + FX_ONE / 2;
 }
 
+// Úszva csak azt lehet, ami maga is a vízben van: a parton elesett szörny beleeshet.
+static bool in_reach(const Hero *h, int32_t x, int32_t z)
+{
+    return !fx_beyond(x - h->x, z - h->z, REACH) && (!h->pose.swimming || world_ground(x >> 12, z >> 12) == GROUND_WATER);
+}
+
 // A legközelebbi elvégezhető munka. Hamis, ha itt nincs.
 static bool job_here(const Hero *h, SpotJob *out)
 {
     const CraftSeat *s = seat();
     QuestBody body;
-    if (h->mount || h->aloft || h->pose.swimming)
+    if (h->mount || h->aloft)
         return false;
-    if (quests_body(&body) && !fx_beyond(body.x - h->x, body.z - h->z, REACH))
+    if (quests_body(&body) && in_reach(h, body.x, body.z))
     {
         *out = (SpotJob){ body.slot, journal_game(&journal_mine, body.slot), body.kind, false, body.x, body.z };
         return true;
     }
-    if (s->body && !fx_beyond(s->body_x * 256 - h->x, s->body_y * 256 - h->z, REACH))
+    if (s->body && in_reach(h, s->body_x * 256, s->body_y * 256))
     {
         *out = (SpotJob){ SEARCH_BODY, search_game(s->body), s->body, true, s->body_x * 256, s->body_y * 256 };
         return true;
@@ -68,7 +74,7 @@ static bool job_here(const Hero *h, SpotJob *out)
             continue;
         *out = (SpotJob){ .slot = slot, .game = q->game };
         center(slot, &out->x, &out->z);
-        if (!fx_beyond(out->x - h->x, out->z - h->z, REACH))
+        if (in_reach(h, out->x, out->z))
             return true;
     }
     return false;

@@ -195,8 +195,11 @@ static void quester_do(int slot)
         case Q_PLAY: case Q_DEFEND: case Q_SUMMON:
             if (journal_mine.log[slot].state & LOG_BUSY)
             {
-                if (!fight(false))
-                    press(0);
+                if (fight(false))
+                    break;
+                press(0);
+                if (quests_astray(slot, h->x >> 12, h->z >> 12) && quests_place(slot, &px, &pz)) // A felirat visszahívja
+                    jump(h, px >> 12, (pz >> 12) + 1);
                 break;
             }
             if (!quests_place(slot, &px, &pz))
