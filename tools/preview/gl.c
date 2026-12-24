@@ -10,6 +10,7 @@ typedef struct { double x, y, z, w, u, v, near; int r, g, b; } Vertex;
 typedef struct { int type, w, h, colors; uint8_t *data; uint16_t palette[256]; } Texture;
 
 int preview_polygons;
+bool preview_blind; // A robot így siet: minden lefut, csak a képpontok maradnak el
 uint16_t BG_PALETTE_SUB[256];
 uint16_t preview_sub[256 * 256 / 2];
 
@@ -62,6 +63,8 @@ void glPushMatrix(void)
 
 void glPopMatrix(int count)
 {
+    if (count > depth_of)
+        abort();
     depth_of -= count;
     view = stack[depth_of];
 }
@@ -225,6 +228,11 @@ static void face(void)
         area += quad[i].x * quad[(i + 1) & 3].y - quad[(i + 1) & 3].x * quad[i].y;
     if (area >= 0 && !(format & 64)) // Háttal áll
         return;
+    int out[4] = { 0 }; // Ami egészen kívül esik, azt a hardver is eldobja
+    for (int i = 0; i < 4; i++)
+        out[0] += quad[i].x < 0, out[1] += quad[i].x > width, out[2] += quad[i].y < 0, out[3] += quad[i].y > height;
+    if (out[0] == 4 || out[1] == 4 || out[2] == 4 || out[3] == 4)
+        return;
     preview_polygons++;
     triangle(&quad[0], &quad[1], &quad[2]);
     triangle(&quad[0], &quad[2], &quad[3]);
@@ -252,6 +260,8 @@ static void measure(const double p[4][3], int n)
 
 void glVertex3v16(v16 x, v16 y, v16 z)
 {
+    if (preview_blind)
+        return;
     if (preview_measure)
     {
         static double p[4][3];
@@ -403,6 +413,8 @@ void preview_save_sub(const char *path)
 // Csomagolt parancslista, ahogy a hardver olvassa: egy szóban négy parancs, utána az adataik.
 void glCallList(const void *list)
 {
+    if (preview_blind)
+        return;
     static Mat kept[32];
     const uint32_t *at = list, *end = at + 1 + at[0];
     at++;
