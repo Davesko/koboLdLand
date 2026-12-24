@@ -644,6 +644,9 @@ A többi (`source/story_game.c`):
 A nyom követése (tollak) is küldetéstípus.
 
 Világeseményen részt venni is lehet küldetés, lásd az Élő világ részt.
+Ha a küldetés tábora kiürült, a nyíl a következő élő táborhoz vezet. A több ellenfelet
+kérő dungeonküldetésekbe bent bármelyik szörny beleszámít, így egy menet elég.
+A tools/robot/ robotjai az igazi gombokkal végigjátsszák az összes küldetést.
 
 ## Világ [JAVASLAT]
 

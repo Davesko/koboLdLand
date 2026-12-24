@@ -70,6 +70,7 @@ static void stand(int x, int z)
 static void tick(int n) { press(clock_now % n ? 0 : KEY_A); }
 
 // Aki a feladathoz kell, vagy aki ránk támad. Igaz, ha van kit ütni.
+static bool tough; // Rendes életerővel: így a főellenségek trükkjei is sorra kerülnek
 static bool fight(bool any)
 {
     Hero *h = &heroes[local];
@@ -80,7 +81,7 @@ static bool fight(bool any)
         ArenaMob *m = &p->view.mobs[i];
         if (!m->hp)
             continue;
-        bool wanted = any || m->state & MOB_ANGRY || mob_base(m->kind) == job.q->mob;
+        bool wanted = any || m->state & MOB_ANGRY || (job.q && mob_base(m->kind) == job.q->mob);
         int far = fx_length(m->x * 256 - h->x, m->y * 256 - h->z);
         if (wanted && far < best)
             best = far, found = i;
@@ -88,7 +89,7 @@ static bool fight(bool any)
     if (found < 0)
         return false;
     ArenaMob *m = &p->view.mobs[found];
-    if (best < FX(3) && m->hp > 1)
+    if (best < FX(3) && m->hp > 1 && !tough)
         m->hp = p->enemy[found].hp = 1;
     static int side;
     if (best > FX(5) || clock_now % (h->pose.swimming ? 30 : 150) == 0) // Különben megvárja, amíg odaér
@@ -347,6 +348,48 @@ static void quester_think(void)
         stand(npc->x, npc->z + 1);
     }
     tick(10);
+}
+
+// A dungeonöket járja: sima, csapatos, fokozatos és kincses térképes menetek.
+static bool hall_think(void)
+{
+    static int inside, stage;
+    Hero *h = &heroes[local];
+    NetParty *p = host();
+    Fighter *f = &p->heroes[local];
+    if (!p->view.rewards[local].progress.level)
+        return false;
+    f->hp = f->stats.value[STAT_HP];
+    if (!in_hall(h->z >> 12))
+    {
+        inside = 0;
+        tough = dice(3) == 0;
+        if (!maps_count() || !dice(400))
+            maps_add(50 + dice(11), dice(1 << 30), NULL);
+        if (stage++ % 500 == 0)
+        {
+            const Passage *g = &gates[HALL_GATE + 2 * dice(HALL_COUNT)];
+            jump(h, g->x, g->z + 1);
+        }
+        if (dice(3))
+            tick(9);
+        else
+            tap(dice(256), dice(192));
+        return true;
+    }
+    if (tough && p->view.wave == 2 && p->view.mobs[0].hp > 9 && !dice(200))
+        p->view.mobs[0].hp = p->enemy[0].hp = p->enemy[0].hp * 3 / 4;
+    if (++inside > (tough ? 9000 : 3000) || (p->view.wave == 3 && !dice(300)))
+    {
+        const Passage *g = &gates[dice(gate_count)];
+        printf("menet: hullam %d fokozat %d mod %d uj lapok %d\n", p->view.wave, p->view.live.grade.grade, p->view.trial.mode, maps_count());
+        jump(h, g->x, g->z);
+        stage = 0;
+        return true;
+    }
+    if (inside > 60 && dice(60) == 0)
+        p->view.hall.done = p->view.hall.need;
+    return dice(6) && fight(true); // Néha csak kapkod
 }
 
 static void quester_start(int from, int step)
