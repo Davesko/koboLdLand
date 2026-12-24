@@ -54,7 +54,11 @@ void waves_call(NetParty *p, int i, int kind, int arg2)
     const PlayerPacket *a = &p->view.players[i];
     if (w->count || !there(p, i) || !count || count > WAVE_MAX || !content_mob(kind) || boss_kind(kind) || indoor(a->y / 16))
         return;
-    int first = camps_take(p, count);
+    // Ha egy esemény, egy banda és a társak dungeonje mindent lefoglal, kevesebben jönnek,
+    // de jönnek: aki védekezik, az nem várhat hiába.
+    int first = 0;
+    while (count && !(first = camps_take(p, count)))
+        count--;
     if (!first)
         return;
     *w = (WaveBrain){ .first = first, .count = count, .who = i };

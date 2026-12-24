@@ -193,6 +193,9 @@ typedef struct NetParty {
     uint8_t blow;  // Hányadik csapásnál tart a főellenség
     uint8_t calls; // Hányszor hívott már segítséget
     bool open, wiped;
+    uint8_t cleared; // Aki már végzett a dungeonjével, és még ott áll. Játékosonként egy bit
+    uint16_t calm;   // Ennyi képkocka óta nem mozdul és nem harcol senki a dungeonben
+    uint16_t steps;  // Az ott lévők helyének összege: ebből látszik, hogy mozdult-e valaki
     Carry carry[NET_MAX_PLAYERS];    // Ezzel a karakterrel érkezik
     bool ready[NET_MAX_PLAYERS];     // A carry érvényes
     PieceBox boxes[NET_MAX_PLAYERS]; // Csatlakozó: ebből áll össze a carry

@@ -355,12 +355,10 @@ static struct { int x0, y0, x1, y1; } patch;
 static void stamp(int x, int y, int w, const char *pattern)
 {
     static const uint8_t colors[] = { NIGHT, FOAM, FIR, LEAF, SHALE, CLIFF, GOLD, ROSE, PAPER };
-    for (int i = 0; pattern[i]; i++)
-    {
-        int a = x + i % w, b = y + i / w;
-        if (pattern[i] != '.' && a >= patch.x0 && a < patch.x1 && b >= patch.y0 && b < patch.y1)
-            chart[b][a] = colors[pattern[i] - '0'];
-    }
+    for (int b = y; *pattern; b++, pattern += w)
+        for (int i = 0; i < w && b >= patch.y0 && b < patch.y1; i++)
+            if (pattern[i] != '.' && x + i >= patch.x0 && x + i < patch.x1)
+                chart[b][x + i] = colors[pattern[i] - '0'];
 }
 
 // A nyers réteg: képpontonként a talaj színe, part és fák nélkül. A kép szélén túl is
@@ -456,24 +454,56 @@ static int near_cell(int a, int b, int y)
 // A rajz szemcséi és fái a világhoz kötöttek, nem a képernyőhöz: mozgatva sem változnak.
 static int grid_x, grid_z; // A bal felső képpont sorszáma a világban
 
+// Távolról az út vékonyabb egy képpontnál, ezért a világkép minden mezőjét megnézi,
+// ami a rajz sorára esik: négyet egyszerre, mert a legtöbb helyen nincs út.
+#define WIDEST 6 // Ennyi mezőt fog át egy képpont legmesszebbről
+typedef struct { int16_t from, to; } Span; // A világkép oszlopai egy képpont alatt
+static void find_roads(uint8_t *road, const Span *spans, int x0, int x1, int b, int deep)
+{
+    memset(road + x0, 0, x1 - x0);
+    int bottom = fx_clamp(globe_of(b + (deep - 1) * 9 / 2) + 1, 0, GLOBE_D);
+    for (int row = fx_clamp(globe_of(b), 0, GLOBE_D); row < bottom; row++)
+    {
+        const uint8_t *globe = baked()->globe[row];
+        int x = x0, end = spans[x1 - 1].to;
+        for (int g = spans[x0].from; g < end; g++)
+        {
+            if (!((uintptr_t)(globe + g) & 3))
+            {
+                // Van-e a négy bájt közt GROUND_PATH: a különbségben nulla fél bájt.
+                #define FOUR ((*(const uint32_t *)(globe + g) ^ GROUND_PATH * 0x01010101u) & GLOBE_GROUND * 0x01010101u)
+                while (g < end && !((FOUR - 0x01010101u) & 0x80808080u))
+                    g += 4;
+                #undef FOUR
+                if (g >= end)
+                    break;
+            }
+            if ((globe[g] & GLOBE_GROUND) != GROUND_PATH)
+                continue;
+            while (x < x1 && spans[x].to <= g)
+                x++;
+            for (int k = x; k < x1 && spans[k].from <= g; k++)
+                road[k] = 1;
+        }
+    }
+}
+
 static void raw_world(int x0, int y0, int x1, int y1)
 {
-    enum { WIDE = 6 };
-    int wide = fx_clamp((step / 128 + 8) / 9, 1, WIDE);
-    // Távolról képpontonként több tucat mintát néz: az oszlopok helye elég egyszer.
-    static int16_t columns[CHART_W + 2 * RIM][WIDE];
-    for (int x = x0; x < x1 && step > EXACT; x++)
-        for (int i = 0; i < wide; i++)
-            columns[x + RIM][i] = fx_clamp(globe_of((((grid_x + x) * step) >> 8) + i * 9 / 2), -1, GLOBE_W);
+    int wide = fx_clamp((step / 128 + 8) / 9, 1, WIDEST);
+    static Span spans[CHART_W + 2 * RIM];
+    static uint8_t roads[CHART_W + 2 * RIM];
+    bool near = step <= EXACT;
+    for (int x = x0; x < x1 && !near; x++)
+    {
+        int a = ((grid_x + x) * step) >> 8;
+        spans[x + RIM] = (Span){ fx_clamp(globe_of(a), 0, GLOBE_W), fx_clamp(globe_of(a + (wide - 1) * 9 / 2) + 1, 0, GLOBE_W) };
+    }
     for (int y = y0; y < y1; y++)
     {
         int v = grid_z + y, b = (v * step) >> 8;
-        const uint8_t *rows[WIDE];
-        for (int j = 0; j < wide; j++)
-        {
-            int row = globe_of(b + j * 9 / 2);
-            rows[j] = (unsigned)row < GLOBE_D ? baked()->globe[row] : NULL;
-        }
+        if (!near)
+            find_roads(roads, spans, x0 + RIM, x1 + RIM, b, wide);
         for (int x = x0; x < x1; x++)
         {
             int u = grid_x + x, a = (u * step) >> 8;
@@ -481,23 +511,8 @@ static void raw_world(int x0, int y0, int x1, int y1)
             RAW(x, y) = grain < 8 ? WAVE : OCEAN;
             if (!within(full, a, b))
                 continue;
-            int cell;
-            bool road = false;
-            if (step <= EXACT)
-            {
-                cell = near_cell(a, b, y);
-                road = (cell & GLOBE_GROUND) == GROUND_PATH;
-            }
-            else
-            {
-                cell = globe_at(a, b);
-                // Az út vékonyabb egy képpontnál: a képpont alatti összes minta közt keresi.
-                const int16_t *column = columns[x + RIM];
-                for (int j = 0; j < wide && !road; j++)
-                    for (int i = 0; i < wide && !road && rows[j]; i++)
-                        road = (unsigned)column[i] < GLOBE_W && (rows[j][column[i]] & GLOBE_GROUND) == GROUND_PATH;
-            }
-            int ground = cell & GLOBE_GROUND;
+            int cell = near ? near_cell(a, b, y) : globe_at(a, b), ground = cell & GLOBE_GROUND;
+            bool road = near ? ground == GROUND_PATH : roads[x + RIM];
             if (ground == GROUND_WATER && !road)
                 continue;
             int color = minimap_ground_color(ground) + (cell & GLOBE_DARK ? 1 : cell & GLOBE_LIT ? 0 : grain < 24);

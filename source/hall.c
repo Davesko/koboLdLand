@@ -65,6 +65,21 @@ static bool inside(const NetParty *p, int i)
     return a->id && a->zone == p->view.zone && habitat(a->x / 16, a->y / 16) == p->area;
 }
 
+const char *hall_elsewhere(const HostPacket *v, int x, int z)
+{
+    static char text[64];
+    int here = dungeon(habitat(x, z));
+    for (int m = 0; m < WAVE_COUNT && here; m++)
+    {
+        int there = v->mobs[m].hp ? dungeon(habitat(v->mobs[m].x / 16, v->mobs[m].y / 16)) : 0;
+        if (!there || there == here)
+            continue;
+        snprintf(text, sizeof(text), "Előbb a társaid: %s", gates[HALL_GATE + 2 * (there - 1)].label);
+        return text;
+    }
+    return NULL;
+}
+
 int hall_present(const NetParty *p)
 {
     int n = 0;

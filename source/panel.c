@@ -1387,7 +1387,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
     const char *hint,*shared=NULL; // Amit a társam már elvállalt, az egy érintés
     static char line[64];
     const HostPacket *party=net_party();
-    bool inside=dungeon(habitat(hero->x>>12,hero->z>>12));
+    const char *others=hall_elsewhere(party,hero->x>>12,hero->z>>12);
+    bool inside=dungeon(habitat(hero->x>>12,hero->z>>12)) && !others;
     const char *task=inside?hall_goal_text(&party->hall):NULL;
     if(!notice_left) {
         int best=150*150;
@@ -1400,7 +1401,8 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         const char *trial=inside?trial_text(&party->trial,local):NULL;
         const char *trick=inside?trick_text(&party->live.trick,local):NULL;
         bool urgent=party->trial.captive || party->trial.cast;
-        if(trial && (urgent || (!party->mobs[0].warning && !trick))) text=trial;
+        if(others) text=others;
+        else if(trial && (urgent || (!party->mobs[0].warning && !trick))) text=trial;
         else if(inside && party->mobs[0].warning && party->hall.blow) text=hall_blow_text(party->hall.blow);
         else if(trick) text=trick;
         else if(inside && party->hall.shield) text="Védik! Előbb a segítőit";

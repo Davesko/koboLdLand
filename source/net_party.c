@@ -285,6 +285,42 @@ static void call_guards(NetParty *p)
     if(v->hall.shield || p->tough) p->enemy[0].statuses[STATUS_GUARD]=(StatusEffect){v->hall.shield?100:p->tough,2};
 }
 
+static int hall_of(const HostPacket *v, int i)
+{
+    int area=active(v,i)?habitat(v->players[i].x/16,v->players[i].y/16):-1;
+    return area>=0 && dungeon(area)?area:-1;
+}
+
+// Egyszerre egy dungeon él. Amíg nincs vége, azé, aki elkezdte: hiába lép be más egy
+// másikba, a csata nem tűnhet el a harcolók alól. Aki már végzett, vagy fél perce csak
+// álldogál bent, az nem tartja fel a többit.
+#define HALL_CALM (30*COMBAT_FPS)
+static int choose_hall(NetParty *p, int *guide)
+{
+    const HostPacket *v=&p->view;
+    int here=-1, next=-1;
+    uint16_t steps=0;
+    if(p->calm<HALL_CALM) p->calm++;
+    for(int i=NET_MAX_PLAYERS-1;i>=0;i--)
+    {
+        int area=hall_of(v,i);
+        if(area<0) p->cleared&=~(1<<i);
+        else if(area==p->area && v->wave>=3) p->cleared|=1<<i;
+        if(area>=0 && area==p->area)
+        {
+            const PlayerPacket *a=&v->players[i];
+            here=i;
+            steps+=a->x*3+a->y*5+a->yaw+a->attack*7;
+            if(party_in_fight(p,i)) p->calm=0;
+        }
+        else if(area>=0 && !(p->cleared>>i&1)) next=i;
+    }
+    if(steps!=p->steps) p->calm=0;
+    p->steps=steps;
+    *guide=here>=0 && ((v->wave<3 && p->calm<HALL_CALM) || next<0)?here:next>=0?next:0;
+    return here<0 && next<0?-1:hall_of(v,*guide);
+}
+
 // A csarnok menete: feladat, hullámok, újrakezdés, ha mindenki elesett.
 static void hall_run(NetParty *p, int guide)
 {
@@ -293,7 +329,7 @@ static void hall_run(NetParty *p, int guide)
     bool open=hall_present(p)>0, wiped=true;
     if(p->regrade) { grades_enter(p); begin_wave(p,guide,0); }
     for(int i=0;i<NET_MAX_PLAYERS;i++)
-        if(active(v,i) && in_hall(v->players[i].y/16) && fighter_alive(&p->heroes[i])) wiped=false;
+        if(active(v,i) && hall_of(v,i)==p->area && fighter_alive(&p->heroes[i])) wiped=false;
     // Aki elsőként lép be, annak a választása számít.
     if(open && !p->open) v->trial.mode=wish(v,guide);
     if(open!=p->open || (wiped && !p->wiped)) begin_wave(p,guide,0);
@@ -1399,20 +1435,14 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         if (fighter_alive(&p->heroes[i])) r->lift = 0;
         else fallen(p,i);
     }
-    // Ha valaki kazamatában jár, az első ilyen játékosé a hullám.
-    int area=-1, guide=0;
-    for(int i=NET_MAX_PLAYERS-1;i>=0;i--)
-        if(active(v,i) && dungeon(habitat(v->players[i].x/16,v->players[i].y/16)))
-        {
-            guide=i;
-            area=habitat(v->players[i].x/16,v->players[i].y/16);
-        }
+    int guide=0, area=choose_hall(p,&guide);
     if(change || area!=p->area) {
         if(p->area>=0)
             for(int m=0;m<WAVE_COUNT;m++) party_remove_mob(p,m);
         if(change) for(int m=0;m<BOSS;m++) party_remove_mob(p,m);
         if(change) { camps_reset(p); events_reset(p); waves_reset(p); mafia_reset(p, false); }
         p->area=area;
+        p->calm=0;
         v->wave=v->respawn=0;
         v->hall=(HallView){0};
         tricks_reset(p);
