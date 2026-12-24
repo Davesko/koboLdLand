@@ -25,6 +25,7 @@
 #include "world.h"
 
 #define GOLDEN   RGB15(31, 25, 7)
+#define SHY      36 // Ennél közelebb állva a kiürült tábor nem népesül be, lásd camps.c, GONE
 #define NEAR_BY  20 // Mező: ennyin belül már a környéken vagyunk
 #define WIDE     250
 
@@ -145,8 +146,13 @@ void quest_guide_text(const Hero *h, int slot, char *line, int size, char *way, 
             snprintf(line, size, "%s %d/%d, ettől: %s", q->thing, e->count, q->count, mob);
         else
             snprintf(line, size, there ? "Győzd le: %s %d/%d" : "Vadászat: %s %d/%d", mob, e->count, q->kind == Q_SKIN ? q->count - 1 : q->count);
+        int wait = prowl_wait(q);
         if (prey(h, q) >= 0)
             snprintf(way, way_size, "nyíl a feje fölött");
+        else if (wait && span(tx - x, tz - z) < SHY)
+            snprintf(way, way_size, "elfogytak, menj odébb, és visszajönnek");
+        else if (wait)
+            snprintf(way, way_size, "elfogytak, újak: %d mp", (wait + 4) / 5 * 5);
         else if (there && !q->hall)
             snprintf(way, way_size, "nézz körül itt");
         else if (moved && !there && way[0])
@@ -233,7 +239,10 @@ void quest_guide_update(const Hero *h, bool quiet)
 {
     static uint8_t clock;
     char line[96], way[64];
-    prowl_tick();
+    int players = 0;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        players += net_party()->players[i].id != 0;
+    prowl_tick(players);
     if (quiet)
     {
         shown_line[0] = shown_way[0] = 0; // A sávot a célpont táblája törli és írja

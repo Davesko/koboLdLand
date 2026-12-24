@@ -444,7 +444,10 @@ void camps_killed(NetParty *p, int mob)
     }
     else if (p->camps.member[mob] != CAMP_CALLED)
         p->camps.dead[camp] |= 1 << p->camps.member[mob];
-    p->camps.timer[camp] = CAMP_RESPAWN;
+    int players = 0;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        players += playing(p, i);
+    p->camps.timer[camp] = camps_respawn(players);
     p->camps.camp[mob] = -1;
     p->camps.rest[mob] = 90;
 }

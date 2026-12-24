@@ -251,6 +251,7 @@ static void grow(int slot)
     save_write(slot, &hero);
 }
 
+#include "prowl.h"
 #include "quester.c"
 
 // Lelőhelyhez, műhelyhez vagy eseményhez áll, és az A a dolga.
@@ -919,6 +920,8 @@ void cothread_yield_irq(int irq)
                 printf("HIBA: a(z) %d. konzol robotja leállt (%d)\n", i + 1, status);
                 exit(1);
             }
+        if (getenv("MERT") && side && side != atoi(getenv("MERT")))
+            _exit(0); // Több konzolnál csak a kért gép mérése íródik ki
         exit(0);
     }
     preview_blind = crowded != 60 && (!picture || clock_now % picture);
@@ -982,7 +985,8 @@ int main(int count, char **words)
         folder = own;
     }
     if (side && getenv("KULD")) // Több konzol mellé: a csatlakozók a küldetésrobotok, mindegyik mást csinál máshol
-        quester_start(atoi(getenv("KULD")) + (side > 2 ? 7 * (side - 2) : 0), 7 * (players - 1));
+        getenv("EGYUTT") ? quester_start(atoi(getenv("KULD")), 7) // Vagy mind ugyanazt, együtt
+                         : quester_start(atoi(getenv("KULD")) + (side > 2 ? 7 * (side - 2) : 0), 7 * (players - 1));
     halls = count > 5 && !strcmp(words[5], "csarnok");
     casts = count > 5 && !strcmp(words[5], "kepes");
     dresses = count > 5 && !strcmp(words[5], "ruha");
