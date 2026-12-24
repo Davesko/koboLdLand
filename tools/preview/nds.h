@@ -33,7 +33,7 @@ typedef uint32_t u32;
 enum { GL_TEXTURE_2D, GL_BLEND = 0, GL_ANTIALIAS = 0, GL_FOG = 0, GL_QUADS = 1, GL_TRIANGLES = 5, GL_QUAD_STRIP = 6, GL_TEXTURE = 2, GL_PROJECTION = 3, GL_MODELVIEW = 4,
        GL_RGB16 = 3, GL_RGB256 = 4 };
 
-extern int preview_polygons; // Ennyi lap ment ki, a háttal állók nélkül
+extern int preview_polygons, preview_corners; // Ennyi lap és csúcs ment ki, a háttal állók nélkül
 void preview_clear(int w, int h, uint32_t color);
 void preview_save(const char *path);
 void preview_save_sub(const char *path);

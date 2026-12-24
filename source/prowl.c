@@ -6,11 +6,12 @@
 #include "camps.h"
 
 #define CLEARED 24
-#define EMPTY_FOR (CAMP_RESPAWN * 60)
+#define ECHO (15 * 60) // A gazda ennél sűrűbben ismétli, hogy a közeli tábor még üres
 
 enum { HOME = -1, NONE = -2 };
 static struct { int16_t camp; uint16_t left; } cleared[CLEARED];
-static struct { const Quest *q; int16_t camp; } known[LOG_ROOM]; // camp: HOME, ha a megszokott hely jó
+static struct { const Quest *q; int16_t camp; bool wait; } known[LOG_ROOM]; // camp: HOME, ha a megszokott hely jó
+static int empty_for = CAMP_RESPAWN * 60;
 
 void prowl_reset(void)
 {
@@ -26,8 +27,9 @@ static bool empty(int camp)
     return false;
 }
 
-void prowl_tick(void)
+void prowl_tick(int players)
 {
+    empty_for = camps_respawn(players) * 60;
     for (int i = 0; i < CLEARED; i++)
         if (cleared[i].left && !--cleared[i].left)
             memset(known, 0, sizeof(known));
@@ -40,14 +42,15 @@ void prowl_cleared(int camp)
     {
         if (cleared[i].left && cleared[i].camp == camp)
         {
-            cleared[i].left = EMPTY_FOR;
+            if (cleared[i].left < ECHO) // Csak ismétlés: az óra nem indul elölről
+                cleared[i].left = ECHO;
             return;
         }
         if (cleared[i].left < cleared[slot].left)
             slot = i;
     }
     cleared[slot].camp = camp;
-    cleared[slot].left = EMPTY_FOR;
+    cleared[slot].left = empty_for;
     memset(known, 0, sizeof(known));
 }
 
@@ -68,6 +71,31 @@ static int seek(const Quest *q, int reach)
     return best ? found : HOME;
 }
 
+// Mind üres: a körzetből az, amelyik a leghamarabb megtelik.
+static int soonest(const Quest *q)
+{
+    int x, z, best = NONE;
+    quest_spot(q, 0, &x, &z);
+    for (int i = 0; i < CLEARED; i++)
+    {
+        const Camp *camp = &baked_camps()[cleared[i].camp];
+        int dx = camp->x - x, dz = camp->z - z;
+        if (cleared[i].left && camp->kind == q->mob && dx * dx + dz * dz < PROWL_NEAR * PROWL_NEAR
+            && (best < 0 || cleared[i].left < cleared[best].left))
+            best = i;
+    }
+    return best < 0 ? NONE : cleared[best].camp;
+}
+
+int prowl_wait(const Quest *q)
+{
+    for (int slot = 0; slot < LOG_ROOM; slot++)
+        for (int i = 0; i < CLEARED && known[slot].q == q && known[slot].wait; i++)
+            if (cleared[i].left && cleared[i].camp == known[slot].camp)
+                return cleared[i].left / 60 + 1;
+    return 0;
+}
+
 bool prowl_spot(const Quest *q, int *x, int *z)
 {
     quest_spot(q, 0, x, z);
@@ -83,6 +111,9 @@ bool prowl_spot(const Quest *q, int *x, int *z)
         known[slot].camp = seek(q, PROWL_NEAR);
         if (known[slot].camp == NONE)
             known[slot].camp = seek(q, PROWL_FAR);
+        known[slot].wait = known[slot].camp == NONE;
+        if (known[slot].wait)
+            known[slot].camp = soonest(q);
     }
     if (known[slot].camp < 0)
         return false;

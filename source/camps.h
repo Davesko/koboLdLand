@@ -19,6 +19,8 @@
 #define CAMP_CALLED  7  // A member helyén: vonyításra jött, nem lakik ott
 #define CAMP_LENT    (-2) // Egy esemény szörnyéé: lásd events.h
 #define CAMP_RESPAWN 150 // Másodperc
+// Többen gyorsabban ürítik ki a környéket, ezért hamarabb is népesül be: 150, 100, 75, 60.
+static inline int camps_respawn(int players) { return CAMP_RESPAWN * 2 / ((players > 0 ? players : 1) + 1); }
 #define RARE_REST    900 // Egy ritka szörny ennyi ideig biztosan nem jön vissza
 #define RARE_CHANCE  24  // Ennyi ébredő táborból egy helyén ő van
 

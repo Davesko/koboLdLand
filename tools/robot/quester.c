@@ -125,8 +125,8 @@ static void quester_do(int slot)
     if (quest_game_shown())
     {
         // A kisjátékok megnyerhetőségét a quest_game_test nézi. Itt csak babrálja.
-        if (++job.played < 100)
-            tap(dice(256), dice(192));
+        if (++job.played < 300)
+            drag();
         else
         {
             quest_game_close();
@@ -174,6 +174,15 @@ static void quester_do(int slot)
                 break;
             if (!quests_goal(slot, &x, &z)) // Oda megy, ahová a játék vezeti
                 break;
+            if (prowl_wait(q)) // A felirat odébb küldi, amíg visszajönnek
+            {
+                if (abs((h->x >> 12) - x) < 40 && abs((h->z >> 12) - z) < 40)
+                    jump(h, x + 45, z);
+                static int waited;
+                job.clock -= ++waited % 4 > 0; // A várakozás negyedannyit számít az időkorlátba
+                press(0);
+                break;
+            }
             if (job.clock % 240 == 0) // Körbejár a táborban
                 jump(h, x + (job.clock / 240 % 3 - 1) * 6, z + (job.clock / 720 % 3 - 1) * 6);
             press(0);
@@ -226,7 +235,7 @@ static void quester_do(int slot)
                 const Npc *npc = town_find(q->giver);
                 jump(h, x + (npc->x - x) / 3, z + (npc->z - z) / 3);
             }
-            else if (job.idle == 400)
+            else if (job.idle >= 400 && job.idle % 200 == 0) // Harc közben elsodródhat
                 jump(h, x, z + 1);
             press(0);
             break;

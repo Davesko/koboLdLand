@@ -32,7 +32,8 @@
 static const Camera *view;
 static int32_t view_sin,view_cos;
 static int32_t view_far, view_near, view_wide, view_drop; // Repülve lefelé is messze van a táj
-static int rich;    // 0-31: a szabad helytől függően messzebbről is részletes minden
+#define POOR 10
+static int rich;    // -POOR-31: a szabad helytől függően messzebbről is részletes minden
 static int now;     // Képkocka, a mozgó tárgyakhoz
 static bool spilled; // Az előző képbe nem fért bele minden
 static bool simple; // Távoli tárgy: csak a nagy formák kellenek
@@ -1203,18 +1204,22 @@ void world_draw(const Camera *camera)
     now++;
     // Ha tele a kép vagy nem bírja a gép, előbb az alakok egyszerűsödnek, aztán a köd
     // jön közelebb. Lassan, és köztük széles a sáv, hogy ne ingadozzon.
-    int full=gfx_fullness(), least=SHORTEST;
+    int full=gfx_fullness(), least=SHORTEST+(rich<0?rich*FX(0.5):0); // Végső tartalék: -POOR-nál öt mezővel közelebb a köd
     static int rest; // Csíkozás után ennyi képig nem részletesedik újra
     if(gfx_torn()) { rest=300; if(rich>0) rich--; }
     else if(rest) rest--;
     if(full>93 || spilled || load_ease()>4)
     {
+        // Ami nem fér el, az eltűnne: kapu után a zsúfolt helyen sietni kell.
+        bool over=full>=99;
         if(rich>0) rich--;
-        else if(gfx_sight>least) gfx_sight-=FX(0.15);
+        else if(over && gfx_sight<=least+FX(0.2) && rich>-POOR) rich--;
+        if((rich<=0 || over) && gfx_sight>least) gfx_sight-=over && gfx_sight>least+FX(0.5)?FX(0.5):FX(0.15);
     }
     else if(full<84 && !load_ease())
     {
-        if(gfx_sight<GFX_FAR) gfx_sight+=FX(0.05);
+        if(rich<0) rich+=now%16==0;
+        else if(gfx_sight<GFX_FAR) gfx_sight+=FX(0.05);
         else if(full<76 && !rest && now%6==0) rich+=rich<RICH;
     }
     spilled=false;

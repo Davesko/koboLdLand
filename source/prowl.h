@@ -14,8 +14,9 @@
 #define PROWL_OVER 4   // Távolra csak ennyivel erősebbhez küld
 
 void prowl_reset(void);
-void prowl_tick(void);            // Képkockánként egyszer
+void prowl_tick(int players);     // Képkockánként egyszer. Ennyien játszunk
 void prowl_cleared(int camp);     // Ennek a tábornak elesett az utolsó lakója
 bool prowl_spot(const Quest *q, int *x, int *z); // Mező. Hamis: a megszokott hely az (quest_spot), az van beírva
+int prowl_wait(const Quest *q); // Ha minden tábor üres: ennyi másodperc múlva jönnek a cél helyére. 0: van még kire vadászni
 
 #endif

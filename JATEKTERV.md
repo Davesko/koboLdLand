@@ -132,7 +132,7 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
 
 **Táborok [KIPRÓBÁLÁS ALATT]** (`source/camps.c`) Az ellenfelek állandó
 helyeken élnek és ott járőröznek. Ha elfutsz, hazamennek és meggyógyulnak. A
-legyőzöttek 2,5 perc múlva térnek vissza, de csak ha mindenki legalább 34 mezőre van.
+legyőzöttek 2,5 perc múlva (négyen játszva már 1 perc múlva) térnek vissza, de csak ha mindenki legalább 34 mezőre van.
 Egyszerre 12 lehet ébren. A többi, még alvó falkát a gépek maguk rajzolják ki a
 helyére (`source/herds.c`), ezért már a ködből látszanak. A helyüket a
 `make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. Nagy építmény
