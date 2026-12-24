@@ -136,7 +136,7 @@ legyőzöttek 2,5 perc múlva (négyen játszva már 1 perc múlva) térnek viss
 Egyszerre 12 lehet ébren. A többi, még alvó falkát a gépek maguk rajzolják ki a
 helyére (`source/herds.c`), ezért már a ködből látszanak. A helyüket a
 `make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. Nagy építmény
-mellé nem kerül tábor, és ahol egy vidék legalább tíz szinttel erősebb a szomszédjánál, ott
+mellé és gyalog elérhetetlen hegyzugba nem kerül tábor, és ahol egy vidék legalább tíz szinttel erősebb a szomszédjánál, ott
 üres sáv marad. Aki fának vagy sziklának feszül üldözés közben, megkerüli. A mobtanyákon
 vezér él, mellette láda.
 
@@ -904,6 +904,10 @@ járhatja be a világot: ami az egészből kell, azt a `tools/bake.c` számolja 
 táj, a rajzok, a fajok vagy a helyszínek változnak, futtasd: `make bake`**, és commitold
 a `data/world.bin`-t. A `make test` szól, ha elmaradt. A kódban a rajz mezőit a
 `land_from_plan` váltja a világ mezőire.
+
+**Minden küldetéshely, tábor és lelőhely gyalog is elérhető.** A `tests/walk_test.c` a játék
+ütközésével és lejtőivel bejárja a világot (`tools/walk.c`), és megnevezi, ami kimarad.
+Olyankor a küldetés helyét kell arrébb tenni.
 
 A helyek rajza a `content/places.def`, a tájaké a
 `content/world.def` és a `content/pieces.def`. A tartalmi terv marad a vilag/ alatt.

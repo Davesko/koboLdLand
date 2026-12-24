@@ -196,7 +196,7 @@ SAY("Te", "A szemöldököm.")
 SAY("Láng Leopold", "Gratulálok a diplomához!")
 
 QUEST(465, 13, "Láng Leopold", "Láng Leopold", 464, "Gyúlékony alapanyagok", "A szikra kevés. Kell alá valami jó.",
-      "Keverd ki az öngyújtófolyadékot az üstben!", DRINKS, PLAY(MIX, 72, 72), THING(CAULDRON, "Bűzlő üst"))
+      "Keverd ki az öngyújtófolyadékot az üstben!", DRINKS, PLAY(MIX, 88, 96), THING(CAULDRON, "Bűzlő üst"))
 SAY("Láng Leopold", "Pálinka, sárkánykönny, és egy csepp megbánás. Keverd ki a városon kívül. JÓ messze.")
 SAY("Te", "Miért olyan messze?")
 SAY("Láng Leopold", "Mert a laborom szép volt. Volt.")
@@ -349,7 +349,7 @@ SAY("Senki Szabolcs", "Te látsz engem? Komolyan? Huszonhét éve senki se vett 
 SAY("Senki Szabolcs", "Olyan jól lopakodom, hogy a születésnapomat is elfelejtette mindenki. Én is majdnem.")
 
 QUEST(482, 9, "Senki Szabolcs", "Senki Szabolcs", 481, "Titkos szervezőbizottság", "Szabolcs bulit szervez. Magának. Titokban.",
-      "Lopakodj oda az alvó Szabolcshoz!", COINS, PLAY(SNEAK, 72, 72), THING(SLEEPER, "Alvó Szabolcs"))
+      "Lopakodj oda az alvó Szabolcshoz!", COINS, PLAY(SNEAK, 76, 69), THING(SLEEPER, "Alvó Szabolcs"))
 SAY("Senki Szabolcs", "Meglepetésbulit akarok. De meg kell lepődnöm! Szóval úgy szervezd, hogy ne tudjak róla!")
 SAY("Te", "Most mondtad el.")
 SAY("Senki Szabolcs", "Basszus. Jó, elfelejtem. Gyakorolj lopakodni, hogy ne vegyelek észre!")

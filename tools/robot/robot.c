@@ -665,7 +665,7 @@ static bool cast_think(void)
 
 static void lobby_think(void)
 {
-    press(dice(12) ? 0 : side == 1 ? KEY_X : net_state() == NET_OFF ? KEY_Y : KEY_A);
+    press(dice(12) ? 0 : net_state() == NET_ERROR ? KEY_B : side == 1 ? KEY_X : net_state() == NET_OFF ? KEY_Y : KEY_A);
 }
 
 static void think(void)
