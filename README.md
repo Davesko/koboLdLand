@@ -278,7 +278,9 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
   Munkáim sorában van, rábökve a térkép is mutatja, hova kell menni.
 - **Kincses térkép:** a 35. szinttől eshet. A Menü fülön a Térképek gomb megmutatja, melyik
   csarnokba szól, ott a kapuban kell választani.
-- **Kasztküldetés:** Hatszoros Hugó adja a Céhházban, az 5. szinttől. A Naplóban a Kaszt sor.
+- **Kasztküldetés:** Hatszoros Hugó indítja a Céhházban, az 5. szinttől. A Naplóban a Kaszt sor,
+  onnan a térképen is megmutatható, ki a következő.
+- **Megrendelés:** nyolc távolabbi város mestere naponta kér valamit, ami a mesterségedhez tartozik.
 - **Szörnykönyv:** Menü, Guide, és a jobb oldali lapra bökve (vagy X) vált át rá.
 - **Elterült társ:** a szalagra bökve felkapod, még egyszer bökve leteszed. Ha nincs
   ellenség a közelben, az A gomb is jó.

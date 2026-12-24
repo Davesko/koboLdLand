@@ -18,7 +18,7 @@ jelentése a fájl elején áll. A fordító olvassa be őket, külön eszköz n
 | `goods.def` | Készíthető italok, ételek, bombák, eszközök, rúnák, kövek |
 | `recipes.def` | Receptek mesterség és szint szerint |
 | `duties.def` | A mesterek küldetéssora, mesterségenként nyolc lépés |
-| `callings.def` | A kasztok küldetéssora Hatszoros Hugónál, kasztonként hat lépés |
+| `quests/kasztok.def` | A kasztok történetei, kasztonként kilenc rész |
 | `bestiary.def` | A Szörnykönyv leírásai, legfeljebb 90 betű |
 | `pieces.def` | A világ 8x8 mezős darabjai, betűkkel kirajzolva |
 | `world.def` | A világ térképe a darabokból |
