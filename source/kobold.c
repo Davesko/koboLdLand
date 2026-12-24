@@ -67,21 +67,28 @@ static void draw_pads(const Gear *g, int side)
             break;
         case PADS_ROUND:
             box(side, 0, 0, 5, 5, 5, 18, g->tile, g->main);
+            box(side, 0, 0, 6, 1, 6, 30, TILE_PLAIN, g->trim);
+            box(side * 2, 4, 0, 2, 2, 2, 20, TILE_RIVET, g->trim);
             break;
         case PADS_LAYERED:
-            box(side, -2, 0, 5, 4, 5, 28, g->tile, g->main);
-            box(side, 1, 0, 6, 4, 6, 18, g->tile, g->trim);
+            box(side, -3, 0, 4, 4, 4, 30, g->tile, gfx_mix(g->main, 0, 7));
+            box(side, -1, 0, 5, 4, 5, 28, g->tile, g->main);
+            box(side, 2, 0, 6, 4, 6, 18, g->tile, g->trim);
             break;
         case PADS_SPIKED:
             box(side, 0, 0, 5, 5, 5, 20, g->tile, g->main);
-            box(side * 2, 4, 0, 2, 5 + g->size * 2, 2, 0, TILE_BLADE, g->trim);
+            box(side, 0, 0, 6, 1, 6, 30, TILE_RIVET, g->trim);
+            box(side * 2, 4, 0, 2, 4 + g->size, 2, 0, TILE_BLADE, g->trim);
             break;
         case PADS_WING:
             box(side, 0, 0, 5, 4, 5, 22, g->tile, g->main);
+            box(side, 0, 0, 6, 1, 6, 30, TILE_PLAIN, g->trim);
             glPushMatrix();
             glTranslatef32(side * 3 * UNIT, 3 * UNIT, 0);
             glRotateZi(side * -5000);
-            box(0, 0, 0, 1, 9 + g->size * 2, 5, 6, TILE_STRANDS, g->trim);
+            box(0, 0, 0, 1, 9 + g->size * 2, 3, 6, TILE_STRANDS, WHITE);
+            glRotateXi(-3000);
+            box(0, 0, 0, 1, 7 + g->size * 2, 2, 6, TILE_STRANDS, g->trim);
             glPopMatrix(1);
             break;
         case PADS_GEM:
@@ -127,6 +134,8 @@ static void draw_arm(int side, V3 hand, const Item equipment[SLOT_COUNT], const 
         box(0, -5, 0, 2, 6, 2, 32, tile, skin);
     if (body && body->rag)
         panel(PAINT_BODY, sleeve, 0, -2, 0, 3, 3, 3, 28, body->tile, body->main);
+    if (body && worn_kind(&equipment[SLOT_BODY]) == KIND_PLATE)
+        box(0, -6, 0, 3, 2, 3, 24, TILE_PLATE, body->trim); // Könyökvas
     if (body)
         draw_pads(body, side);
     glPopMatrix(1);
@@ -141,8 +150,12 @@ static void draw_arm(int side, V3 hand, const Item equipment[SLOT_COUNT], const 
     {
         Gear g = gear_of(hands);
         panel(PAINT_HANDS, glove, 0, -8, 0, 3, 5, 3, 30, g.tile, g.main);
+        box(-side * 2, -7, 2, 1, 2, 2, 28, g.tile, gfx_mix(g.main, 0, 5)); // Hüvelykujj
         if (g.cuff)
-            box(0, -4, 0, 4, 2 + g.size / 2, 4, 34, g.rag ? TILE_RAGS : TILE_PLAIN, g.trim);
+        {
+            box(0, -4, 0, 4, 2 + g.size / 2, 4, 34, g.rag ? TILE_RAGS : g.tile, g.trim);
+            box(side * 4, -3, 0, 1, 1, 1, 28, TILE_PLATE, gfx_mix(g.trim, WHITE, 10)); // Csat
+        }
         for (int i = 0; i < g.spikes; i++) // Bütykök
         {
             glPushMatrix();
@@ -153,8 +166,26 @@ static void draw_arm(int side, V3 hand, const Item equipment[SLOT_COUNT], const 
         }
     }
     else
+    {
+        if (body && !body->rag && worn_kind(&equipment[SLOT_BODY]) == KIND_CLOTH) // Bő ruhaujj
+        {
+            box(0, -5, 0, 4, 5, 4, 18, body->tile, body->main);
+            box(0, -5, 0, 4, 1, 4, 32, TILE_PLAIN, body->trim);
+        }
+        else if (body && !body->rag)
+            box(0, -4, 0, 3, 2, 3, 30, TILE_LEATHER, body->trim); // Csuklópánt
         box(0, -8, 0, 2, 4, 2, 36, TILE_SKIN, skin);
+        box(-side * 2, -7, 1, 1, 2, 1, 28, TILE_SKIN, gfx_mix(skin, 0, 4));
+    }
     glPopMatrix(1);
+}
+
+// Mezítláb: lábfej világos karmokkal.
+static void bare_foot(rgb skin)
+{
+    box(0, -7, 1, 3, 3, 4, 26, TILE_SKIN, skin);
+    for (int i = -1; i <= 1; i += 2)
+        box(i * 2, -7, 5, 1, 1, 1, 24, TILE_PLAIN, gfx_mix(skin, WHITE, 18));
 }
 
 static void draw_leg(int side, int angle, const Item *item, const KoboldLook *look, rgb skin)
@@ -168,14 +199,14 @@ static void draw_leg(int side, int angle, const Item *item, const KoboldLook *lo
     if (!item->base_id)
     {
         box(0, -5, 0, 2, 5, 2, 32, kobold_skin_tile(look), skin);
-        box(0, -7, 1, 3, 3, 4, 26, TILE_SKIN, skin);
+        bare_foot(skin);
         glPopMatrix(1);
         return;
     }
     Gear g = gear_of(item);
     if (g.rag) // Térdig érő rongy, mezítláb
     {
-        box(0, -7, 1, 3, 3, 4, 26, TILE_SKIN, skin);
+        bare_foot(skin);
         panel(PAINT_LEGS, leg, 0, -5, 0, 3, 5 + (side > 0), 3, 26, g.tile, g.main);
         glPopMatrix(1);
         return;
@@ -184,8 +215,11 @@ static void draw_leg(int side, int angle, const Item *item, const KoboldLook *lo
     bool armor = worn_kind(item) == KIND_PLATE;
     panel(PAINT_LEGS, boot, 0, -7, 1, 3, 3, 4 + (g.shape & 1), 26, armor ? g.tile : TILE_LEATHER,
           armor ? g.main : gfx_mix(WHITE, g.trim, 12));
+    box(0, -7, 1, 4, 1, 5 + (g.shape & 1), 30, TILE_LEATHER, RGB15(13, 9, 7)); // Talp
     if (g.cuff)
-        box(0, -5, 0, 3, 1 + (g.size > 1), 3, 36, TILE_PLAIN, g.trim); // Csizmaszár
+        box(0, -4, 0, 3, 1 + (g.size > 1), 3, 36, armor ? TILE_RIVET : TILE_STITCH, g.trim); // Csizmaszár
+    if (!armor)
+        box(side * 3, -6, 2, 1, 1, 1, 30, TILE_PLATE, RGB15(28, 24, 11)); // Csat az oldalán
     if (g.crest && armor)
         box(0, -3, 2, 2, 3, 1, 20, TILE_PLATE, g.trim); // Térdvédő
     if (g.spikes > 1)
@@ -200,6 +234,9 @@ static void draw_cape(const Gear *g, int moving)
     glRotateXi(moving * 90);
     Box cape = { 0, -14 - g->size, -1, 8, 14 + g->size, 1, 21, TILE_CLOTH, TILE_CLOTH, TILE_CLOTH };
     gfx_box(&cape, g->gem);
+    box(0, -4, 0, 8, 5, 2, 26, TILE_CLOTH, gfx_mix(g->gem, 0, 7)); // Vállra terülő réteg
+    for (int side = -1; side <= 1; side += 2) // Redők
+        box(side * 4, -13 - g->size, -2, 1, 10 + g->size, 1, 16, TILE_CLOTH, gfx_mix(g->gem, 0, 5));
     if (g->emblem != EMBLEM_NONE)
         box(0, -14 - g->size, -1, 9, 2, 1, 30, TILE_PLAIN, g->trim); // Szegély
     glPopMatrix(1);
@@ -235,33 +272,96 @@ static void draw_torso(const Item *item, const Gear *g, const KoboldLook *look, 
     }
     bool suit=item->base_id>=ITEM_BRASS_HEAD && item->base_id<=ITEM_OPAL_LEGS;
     int width=suit ? 5+(g->size+1)/2 : 6;
+    KindId kind = worn_kind(item);
+    rgb light = gfx_mix(g->main, WHITE, 5), shade = gfx_mix(g->main, 0, 7), metal = gfx_mix(g->trim, WHITE, 10);
+    int girth = kind == KIND_MAIL ? 6 : 5; // Az öv mindig a ruha fölött fut
     panel(PAINT_BODY, faces, 0, 6, 0, width, 10, 4, 28, g->tile, g->main);
-    box(0, 6, 0, width+1, 2, 5, 32, TILE_LEATHER, g->trim);
+    box(0, 6, 0, width+1, 2, girth, 32, TILE_LEATHER, g->trim);
+    box(0, 6, girth, 2, 2, 1, 32, TILE_PLATE, metal); // Csat
     if (g->skirt)
-        box(0, 1, 0, 8, 6, 6, 24, worn_kind(item) == KIND_CLOTH ? g->tile : TILE_CLOTH,
-            worn_kind(item) == KIND_CLOTH ? g->main : gfx_mix(g->gem, 0, 8));
+    {
+        box(0, 1, 0, 8, 6, 6, 24, kind == KIND_CLOTH ? g->tile : TILE_CLOTH, kind == KIND_CLOTH ? g->main : gfx_mix(g->gem, 0, 8));
+        box(0, 1, 0, 9, 1, 7, 30, TILE_STITCH, g->trim); // Szegély
+    }
+    else if (kind == KIND_PLATE)
+        for (int side = -1; side <= 1; side += 2) // Kétfelé nyíló combvédő
+        {
+            box(side * 4, 4, 0, 3, 3, 5, 29, g->tile, g->main);
+            box(side * 5, 2, 0, 3, 3, 5, 30, g->tile, shade);
+        }
+    else if (kind == KIND_LEATHER)
+        box(0, 3, 0, width, 4, 5, 28, g->tile, shade); // Kabátalj
     if (g->collar)
-        box(0, 14, -1, 7, 3, 5, 36, TILE_PLAIN, g->trim);
+    {
+        box(0, 14, -1, 7, 3, 5, 36, kind == KIND_PLATE ? g->tile : TILE_STITCH, g->trim);
+        if (kind == KIND_CLOTH)
+            box(0, 15, -5, 7, 4, 1, 36, g->tile, light); // Magas gallér hátul
+    }
     if (g->cape)
+    {
         draw_cape(g, moving);
+        for (int side = -1; side <= 1; side += 2)
+            box(side * 5, 14, 4, 1, 2, 1, 26, TILE_PLATE, metal); // Köpenycsat
+    }
     if(gfx_face_painted(PAINT_BODY,FACE_FRONT)) return;
+    int front = 4;
+    switch (kind)
+    {
+        case KIND_PLATE: // Domború mellvért
+            box(0, 9, 2, 5, 6, 3, 28, g->tile, light);
+            front = 5;
+            break;
+        case KIND_MAIL: // Köpönyeg a láncing fölött, elöl-hátul
+            box(0, 2, 0, 4, 13, 5, 28, TILE_CLOTH, gfx_mix(g->gem, 0, 6));
+            box(0, 2, 0, 5, 1, 6, 30, TILE_STITCH, g->trim);
+            front = 5;
+            break;
+        case KIND_LEATHER: // Vállszíj és övtáska
+            for (int z = -4; z <= 4; z += 8)
+            {
+                glPushMatrix();
+                glTranslatef32(-5 * UNIT, 15 * UNIT, z * UNIT);
+                glRotateZi(16384 + 3900);
+                box(0, 0, 0, 1, 12, 1, 32, TILE_STITCH, g->trim);
+                glPopMatrix(1);
+            }
+            box(-5, 3, 5, 2, 3, 2, 32, TILE_LEATHER, gfx_mix(g->trim, WHITE, 6));
+            box(-5, 5, 5, 2, 1, 2, 38, TILE_LEATHER, g->trim);
+            break;
+        case KIND_CLOTH: // Hajtóka, és lelógó öv
+            for (int side = -1; side <= 1; side += 2)
+            {
+                glPushMatrix();
+                glTranslatef32(side * 4 * UNIT, 16 * UNIT, 4 * UNIT);
+                glRotateZi(16384 - side * 2300);
+                box(0, 0, 0, 1, 9, 1, 24, TILE_PLAIN, g->trim);
+                glPopMatrix(1);
+            }
+            if (g->skirt)
+                box(3, 2, 6, 1, 5, 1, 24, TILE_CLOTH, g->trim);
+            break;
+        default:
+            break;
+    }
     switch (g->emblem)
     {
         case EMBLEM_GEM:
             gfx_glow(g->glow);
-            box(0, 10, 4, 2, 4, 1, 14, TILE_PLAIN, g->gem);
+            box(0, 10, front + 1, 2, 4, 1, 14, TILE_PLAIN, g->gem);
             gfx_glow(false);
             break;
         case EMBLEM_STRIPE:
-            box(0, 1 + 7 * !g->skirt, g->skirt ? 6 : 4, 2, g->skirt ? 14 : 7, 1, 28, TILE_CLOTH, g->gem);
+            box(0, 9, front, 2, 6, 1, 28, TILE_CLOTH, g->gem);
+            if (g->skirt)
+                box(0, 1, 6, 2, 5, 1, 26, TILE_CLOTH, g->gem);
             break;
         case EMBLEM_CROSS:
-            box(0, 9, 4, 1, 6, 1, 30, TILE_PLAIN, g->trim);
-            box(0, 11, 4, 3, 2, 1, 32, TILE_PLAIN, g->trim);
+            box(0, 9, front, 1, 6, 1, 30, TILE_PLAIN, g->trim);
+            box(0, 11, front, 3, 2, 1, 32, TILE_PLAIN, g->trim);
             break;
         case EMBLEM_BUTTONS:
             for (int i = 0; i < 2; i++)
-                box(0, 9 + i * 3, 4, 1, 1, 1, 24, TILE_PLAIN, g->trim);
+                box(0, 9 + i * 3, front, 1, 1, 1, 24, TILE_PLAIN, g->trim);
             break;
         default:
             break;
