@@ -24,11 +24,24 @@
 static bool open, halls, reading; // reading: a zsákmány helyett a Szörnykönyv lapja
 static int land, hall, chosen;
 
+static int residents(uint8_t out[ENTRIES]);
+
+// Van-e mit mutatni róla: neve is, lakója is.
+static bool peopled(int area)
+{
+    uint8_t list[ENTRIES];
+    int kept = land;
+    land = area;
+    bool some = region_name(area) && residents(list);
+    land = kept;
+    return some;
+}
+
 static int step_land(int from, int by)
 {
     do
         from = (from + by + FIRST_HALL) % FIRST_HALL;
-    while (!region_name(from));
+    while (!peopled(from));
     return from;
 }
 
@@ -41,7 +54,7 @@ void guide_open(const Hero *h)
     if (halls)
         hall = depth - 1;
     else
-        land = region_name(area) ? area : GREEN;
+        land = peopled(area) ? area : GREEN;
     panel_changed();
 }
 
@@ -178,7 +191,10 @@ void guide_key(const Input *input)
     if (side)
         turn(side);
     else if (down)
+    {
+        n = residents(list); // Az A épp a másik oldalra is lapozhatott
         chosen = (chosen + down + n) % n;
+    }
     panel_changed();
 }
 

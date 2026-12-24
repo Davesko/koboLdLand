@@ -14,6 +14,7 @@
 #include "overlay.h"
 #include "packs.h"
 #include "panel.h"
+#include "prowl.h"
 #include "quest_game.h"
 #include "quest_props.h"
 #include "quest_work.h"
@@ -34,6 +35,7 @@ void quest_guide_reset(void)
 {
     shown_line[0] = shown_way[0] = 0;
     shown_here = false;
+    prowl_reset();
 }
 
 static int span(int dx, int dz) { return fx_sqrt_int(dx * dx + dz * dz); }
@@ -52,7 +54,7 @@ static int prey(const Hero *h, const Quest *q)
     int32_t close = FX(40);
     for (int i = 0; i < MOB_COUNT; i++)
     {
-        if (!v->mobs[i].hp || mob_base(v->mobs[i].kind) != q->mob)
+        if (!v->mobs[i].hp || !quest_wants(q, v->mobs[i].kind, quests_hall(h->x >> 12, h->z >> 12)))
             continue;
         int32_t far = fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z);
         if (far < close)
@@ -63,6 +65,34 @@ static int prey(const Hero *h, const Quest *q)
     }
     return best;
 }
+
+bool quest_guide_first(const Hero *h)
+{
+    if (town_talking())
+        return false;
+    const char *item = quests_hint(h), *work = quest_work_hint(h);
+    if ((!item || strncmp(item, "A:", 2)) && (!work || strncmp(work, "A:", 2)))
+        return false;
+    const Npc *npc = town_near(h->x >> 12, h->z >> 12);
+    if (!npc)
+        return true;
+    // Lakó mellett a kézre eső tárgyé az A. Aki a lakóhoz lép közelebb, az beszélgetni akar.
+    int32_t near = FX(100), x, z;
+    QuestBody body;
+    if (quests_body(&body))
+        near = fx_length(body.x - h->x, body.z - h->z);
+    for (int slot = 0; slot < LOG_ROOM; slot++)
+    {
+        if (quests_place(slot, &x, &z))
+            near = fx_clamp(fx_length(x - h->x, z - h->z), 0, near);
+        for (int k = 0, there; (there = quests_item(slot, k, &x, &z)) >= 0; k++)
+            if (there)
+                near = fx_clamp(fx_length(x - h->x, z - h->z), 0, near);
+    }
+    return near < fx_length(npc->x * FX_ONE + FX_ONE / 2 - h->x, npc->z * FX_ONE + FX_ONE / 2 - h->z);
+}
+
+const Npc *quest_guide_talk(const Hero *h) { return quest_guide_first(h) ? NULL : town_near(h->x >> 12, h->z >> 12); }
 
 // --- A felső sor -----------------------------------------------------------------------
 
@@ -101,9 +131,15 @@ void quest_guide_text(const Hero *h, int slot, char *line, int size, char *way, 
     else if (hunting(slot, q))
     {
         const char *mob = ui_name(content_mob(q->mob)->name);
-        quest_spot(q, 0, &tx, &tz);
+        bool moved = prowl_spot(q, &tx, &tz);
         bool there = quests_inside(q, x, z) || span(tx - x, tz - z) <= NEAR_BY;
-        if (q->hall && !there)
+        if (q->hall && q->count > 1 && !there)
+            snprintf(line, size, "Be a kapun, bent bármelyik szörny jó: %d/%d", e->count, q->count);
+        else if (q->hall && q->count > 1 && q->kind == Q_KILL)
+            snprintf(line, size, "Győzz le bent bárkit: %d/%d", e->count, q->count);
+        else if (q->hall && q->count > 1)
+            snprintf(line, size, "%s %d/%d, bent bárkitől", q->thing, e->count, q->count);
+        else if (q->hall && !there)
             snprintf(line, size, "Be a kapun, bent legyőzöd: %s", mob);
         else if (q->kind == Q_DROP)
             snprintf(line, size, "%s %d/%d, ettől: %s", q->thing, e->count, q->count, mob);
@@ -113,6 +149,12 @@ void quest_guide_text(const Hero *h, int slot, char *line, int size, char *way, 
             snprintf(way, way_size, "nyíl a feje fölött");
         else if (there && !q->hall)
             snprintf(way, way_size, "nézz körül itt");
+        else if (moved && !there && way[0])
+        {
+            char far[64];
+            snprintf(far, sizeof(far), "%s", way);
+            snprintf(way, way_size, "van még: %s", far);
+        }
     }
     else
         switch (q->kind)
@@ -190,6 +232,7 @@ void quest_guide_update(const Hero *h, bool quiet)
 {
     static uint8_t clock;
     char line[96], way[64];
+    prowl_tick();
     if (quiet)
     {
         shown_line[0] = shown_way[0] = 0; // A sávot a célpont táblája törli és írja
@@ -338,13 +381,14 @@ static void draw_items(const Hero *h, int frame)
 static void draw_prey(const Hero *h, int frame)
 {
     const HostPacket *v = net_party();
-    uint8_t wanted[LOG_ROOM];
+    const Quest *wanted[LOG_ROOM];
+    int hall = quests_hall(h->x >> 12, h->z >> 12);
     int count = 0;
     for (int slot = 0; slot < LOG_ROOM; slot++)
     {
         const Quest *q = journal_at(&journal_mine, slot);
         if (hunting(slot, q) || (q && (q->kind == Q_DEFEND || q->kind == Q_SUMMON) && journal_mine.log[slot].state & LOG_BUSY))
-            wanted[count++] = q->mob;
+            wanted[count++] = q;
     }
     if (!count)
         return;
@@ -354,7 +398,10 @@ static void draw_prey(const Hero *h, int frame)
     {
         const ArenaMob *m = &v->mobs[i];
         int32_t x, z;
-        if (!m->hp || !memchr(wanted, mob_base(m->kind), count))
+        bool sought = false;
+        for (int k = 0; k < count && m->hp; k++)
+            sought |= quest_wants(wanted[k], m->kind, hall);
+        if (!sought)
             continue;
         creature_place(i, &x, &z);
         if (in_view(h, x, z, FX(2)))

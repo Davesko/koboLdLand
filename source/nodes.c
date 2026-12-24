@@ -37,7 +37,7 @@ const Node *node_at(int index)
 static bool within(int x, int y, int cell_x, int cell_z, int range)
 {
     int dx = x - cell_x * 16 - 8, dy = y - cell_z * 16 - 8;
-    return dx * dx + dy * dy <= range * range;
+    return dx <= range && dx >= -range && dy <= range && dy >= -range && dx * dx + dy * dy <= range * range;
 }
 
 int node_near(int x, int y)

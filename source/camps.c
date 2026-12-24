@@ -282,6 +282,35 @@ int camps_lend(NetParty *p, int n)
     return 0;
 }
 
+int camps_take(NetParty *p, int n)
+{
+    int found = camps_lend(p, n), best = 0;
+    if (found)
+        return found;
+    for (int first = CAMP_SLOTS - n; first >= WAVE_COUNT; first--)
+    {
+        int near = 1 << 30; // A hely legközelebbi falkája
+        for (int m = first; m < first + n; m++)
+        {
+            int camp = p->camps.camp[m];
+            int far = camps_free(p, m) ? 1 << 30 : camp >= 0 && calm(p, camp) ? camp_distance(p, camp, NULL) : 0;
+            near = far < near ? far : near;
+        }
+        if (near > best)
+        {
+            best = near;
+            found = first;
+        }
+    }
+    for (int m = found; found && m < found + n; m++)
+    {
+        if (p->camps.camp[m] >= 0)
+            put_to_sleep(p, p->camps.camp[m]);
+        p->camps.camp[m] = CAMP_LENT;
+    }
+    return found;
+}
+
 void camps_return(NetParty *p, int first, int n)
 {
     for (int m = first; m < first + n; m++)
@@ -510,8 +539,12 @@ static bool step(NetParty *p, int j, int x, int y)
     {
         int32_t fx = m->x * 256, fz = m->y * 256;
         world_push_out(&fx, &fz, FX(0.25));
-        m->x = fx >> 8;
-        m->y = fz >> 8;
+        // Egy fa vagy szikla se lökje vízbe: ott nem lehetne megütni.
+        if (footing(m, fx >> 12, fz >> 12) || !footing(m, m->x >> 4, m->y >> 4))
+        {
+            m->x = fx >> 8;
+            m->y = fz >> 8;
+        }
     }
     return true;
 }

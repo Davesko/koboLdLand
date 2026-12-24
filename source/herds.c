@@ -8,6 +8,7 @@
 #include "creature.h"
 #include "gfx.h"
 #include "packs.h"
+#include "prowl.h"
 #include "regions.h"
 #include "world.h"
 
@@ -34,13 +35,15 @@ static struct { int16_t camp; uint8_t member; bool alive; } was[CAMP_SLOTS];
 
 static void remember(int camp, int mask)
 {
-    int slot = 0;
+    int slot = 0, all = (1 << camp_at(camp)->count) - 1;
     for (int i = 0; i < FALLEN; i++)
     {
         if (fallen[i].left && fallen[i].camp == camp)
         {
             fallen[i].mask |= mask;
             fallen[i].left = FORGET;
+            if ((fallen[i].mask & all) == all)
+                prowl_cleared(camp);
             return;
         }
         if (fallen[i].left < fallen[slot].left)
@@ -49,6 +52,8 @@ static void remember(int camp, int mask)
     fallen[slot].camp = camp;
     fallen[slot].mask = mask;
     fallen[slot].left = FORGET;
+    if ((mask & all) == all)
+        prowl_cleared(camp);
 }
 
 static int missing(int camp)

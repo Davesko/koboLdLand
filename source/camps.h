@@ -92,6 +92,9 @@ bool camps_room(struct NetParty *party, int first, int need, uint8_t slots[]);
 // n egymás utáni hely egy eseménynek: üres, vagy senki sem látja a lakóját. Az
 // elsőt adja, 0, ha most nincs. A camps_return adja vissza őket.
 int camps_lend(struct NetParty *party, int n);
+// Ugyanez, de ha nincs messze üres hely, a legtávolabbi nyugodt falkáét is elveszi:
+// a küldetés ellenfelei nem maradhatnak el. Az alvó alakjuk ott marad, lásd herds.h.
+int camps_take(struct NetParty *party, int n);
 void camps_return(struct NetParty *party, int first, int n);
 void camps_killed(struct NetParty *party, int mob);
 void camps_alert(struct NetParty *party, int mob, int player); // Megütötték

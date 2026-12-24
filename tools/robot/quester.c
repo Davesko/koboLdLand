@@ -1,0 +1,405 @@
+// A küldetésrobot: mindegyik küldetést az igazi gombokkal veszi fel, csinálja meg és
+// adja le. Az utat átugorja, sebezhetetlen, és egy ütéssel öl: azt nézi, hogy a feladat
+// érthető és elvégezhető-e, nem azt, hogy nehéz-e. A robot.c része.
+
+enum { TAKING, DOING, CLAIMING };
+static struct
+{
+    const Quest *q;
+    int index, last, step, phase, clock, idle, fails, played, beats;
+    const char *trouble;
+} job;
+
+static bool quester_on;
+
+static NetParty *host(void) { return (NetParty *)net_party(); } // A view az első mezője
+
+static void trouble(const char *what)
+{
+    int x = heroes[local].x >> 12, z = heroes[local].z >> 12;
+    printf("BAJ %d \"%s\" (%s, fajta %d): %s itt: %d %d\n", job.q->id, job.q->title, job.q->giver, job.q->kind, what, x, z);
+}
+
+static void quester_next(void)
+{
+    static SaveHero hero;
+    if (job.index >= job.last)
+    {
+        printf("Kész: %d képkocka\n", clock_now);
+        exit(0);
+    }
+    const Quest *q = quest_at(job.index);
+    job.index += job.step;
+    job.q = q;
+    job.phase = TAKING;
+    job.clock = job.idle = job.played = 0;
+    Rng rng;
+    rng_init(&rng, q->id);
+    KoboldLook look = look_random(&rng);
+    int kind = quest_class(q->id) ? quest_class(q->id) : content_classes[q->id % content_class_count].id;
+    save_new(&hero, "Robot\0\0", kind, arena_weapon(kind, 0), &look);
+    hero.carry.level = fx_clamp(q->level, 1, 50);
+    for (int i = 0; i < quest_count; i++)
+        hero.journal.done[quest_at(i)->id / 32] |= 1u << quest_at(i)->id % 32;
+    for (int id = q->id, more = 1; more;) // Ami erre épül, még nincs kész
+    {
+        more = 0;
+        hero.journal.done[id / 32] &= ~(1u << id % 32);
+        for (int i = 0; i < quest_count; i++)
+            if (quest_at(i)->after == id)
+                id = quest_at(i)->id, more = 1, i = quest_count;
+    }
+    hero.renown.paid = ~0;
+    hero.prefs.tips = ~0;
+    save_write(0, &hero);
+    if (scene == PLAY)
+        net_leave();
+    go(CAMP);
+    campfire_open(0);
+    multiplayer = false;
+    set_out();
+}
+
+static void stand(int x, int z)
+{
+    if (heroes[local].x >> 12 != x || heroes[local].z >> 12 != z)
+        jump(&heroes[local], x, z);
+}
+
+// Minden n. képkockán egy A nyomás
+static void tick(int n) { press(clock_now % n ? 0 : KEY_A); }
+
+// Aki a feladathoz kell, vagy aki ránk támad. Igaz, ha van kit ütni.
+static bool tough; // Rendes életerővel: így a főellenségek trükkjei is sorra kerülnek
+static bool fight(bool any)
+{
+    Hero *h = &heroes[local];
+    NetParty *p = host();
+    int found = -1, best = FX(14);
+    for (int i = 0; i < MOB_COUNT; i++)
+    {
+        ArenaMob *m = &p->view.mobs[i];
+        if (!m->hp)
+            continue;
+        bool wanted = any || m->state & MOB_ANGRY || (job.q && mob_base(m->kind) == job.q->mob);
+        int far = fx_length(m->x * 256 - h->x, m->y * 256 - h->z);
+        if (wanted && far < best)
+            best = far, found = i;
+    }
+    if (found < 0)
+        return false;
+    ArenaMob *m = &p->view.mobs[found];
+    if (best < FX(3) && m->hp > 1 && !tough)
+        m->hp = p->enemy[found].hp = 1;
+    static int side;
+    if (best > FX(5) || clock_now % (h->pose.swimming ? 30 : 150) == 0) // Különben megvárja, amíg odaér
+    {
+        // Mindig más oldalról: fa vagy víz ne legyen köztük
+        side++;
+        h->x = m->x * 256 + sinLerp(side * 4096 & 32767) * 11 / 10;
+        h->z = m->y * 256 + cosLerp(side * 4096 & 32767) * 11 / 10;
+        world_stream(h->x, h->z, WORLD_ALL);
+        world_push_out(&h->x, &h->z, FX(0.25));
+        h->y = world_floor(h->x, h->z, h->y + FX_ONE);
+    }
+    h->yaw = camera.yaw = fx_heading(m->x * 256 - h->x, m->y * 256 - h->z);
+    if (getenv("KULD_HARC") && clock_now % 30 == 0)
+        printf("  cel %d fajta %d allapot %d agy %d hp %d/%d tav %d.%02d blokk %d proba %d kerul %d lendul %d jelez %d uszik %d talaj %d/%d tolt %d hu %d, enyem %d %d az ove %d %d\n", found, m->kind, m->state, p->minds[found].state, m->hp, p->enemy[found].hp,
+               best >> 12, (best & 4095) * 100 >> 12, p->minds[found].blocked, p->minds[found].tries, p->minds[found].detour, p->swing[found], m->warning, h->pose.swimming, world_ground(h->x >> 12, h->z >> 12), world_ground(m->x / 16, m->y / 16), h->pose.charge, p->cooldown[local], h->x / 256, h->z / 256, m->x, m->y);
+    if (choice_shown())
+    {
+        press(clock_now % 10 ? 0 : KEY_B);
+        return true;
+    }
+    tick(12);
+    job.beats++;
+    return true;
+}
+
+static void quester_do(int slot)
+{
+    const Quest *q = job.q;
+    Hero *h = &heroes[local];
+    int x, z;
+    int32_t px, pz;
+    if (quest_game_shown())
+    {
+        // A kisjátékok megnyerhetőségét a quest_game_test nézi. Itt csak babrálja.
+        if (++job.played < 100)
+            tap(dice(256), dice(192));
+        else
+        {
+            quest_game_close();
+            quests_solve(slot);
+            press(0);
+        }
+        return;
+    }
+    QuestBody body;
+    if (quests_body(&body))
+    {
+        if (quests_threat(h) && fight(false))
+            return;
+        stand(body.x >> 12, body.z >> 12);
+        tick(20);
+        return;
+    }
+    if (q->hall)
+    {
+        const Passage *g = &gates[HALL_GATE + 2 * (q->hall - 1)];
+        HallView *puzzle = &host()->view.hall;
+        puzzle->done = puzzle->need; // A csarnokok fejtörőit a rules_test játssza végig
+        if (!in_hall(h->z >> 12))
+            jump(h, g->tx, g->tz);
+        else if (!fight(true))
+        {
+            // Beljebb megy, ott a többi.
+            h->z -= FX(0.1);
+            world_push_out(&h->x, &h->z, FX(0.25));
+            press(0);
+        }
+        return;
+    }
+    if (q->kind != Q_PICK && quests_threat(h) && (fight(false) || fight(true)))
+        return;
+    switch (q->kind)
+    {
+        case Q_VISIT: case Q_TRAIL:
+            quest_spot(q, journal_mine.log[slot].count, &x, &z);
+            stand(x, z);
+            press(0);
+            break;
+        case Q_KILL: case Q_DROP: case Q_SKIN:
+            if (fight(false))
+                break;
+            if (!quests_goal(slot, &x, &z)) // Oda megy, ahová a játék vezeti
+                break;
+            if (job.clock % 240 == 0) // Körbejár a táborban
+                jump(h, x + (job.clock / 240 % 3 - 1) * 6, z + (job.clock / 720 % 3 - 1) * 6);
+            press(0);
+            break;
+        case Q_PICK:
+            if (!quests_hint(h) && quests_threat(h) && fight(true))
+                break;
+            for (int k = 0, there; (there = quests_item(slot, k, &px, &pz)) >= 0; k++)
+                if (there)
+                {
+                    stand(px >> 12, pz >> 12);
+                    if (quests_hint(h))
+                        tick(16);
+                    else if (!fight(true))
+                        press(0);
+                    break;
+                }
+            break;
+        case Q_PLAY: case Q_DEFEND: case Q_SUMMON:
+            if (journal_mine.log[slot].state & LOG_BUSY)
+            {
+                if (!fight(false))
+                    press(0);
+                break;
+            }
+            if (!quests_place(slot, &px, &pz))
+                break;
+            if (fx_beyond(px - h->x, pz - h->z, FX(2)))
+            {
+                jump(h, px >> 12, (pz >> 12) + 1);
+                job.idle = 0;
+            }
+            tick(20);
+            break;
+        case Q_ESCORT:
+            if (!(journal_mine.log[slot].state & LOG_BUSY))
+            {
+                const Npc *npc = town_find(q->giver);
+                stand(npc->x, npc->z + 1);
+                press(clock_now % 20 ? 0 : KEY_B);
+                job.idle = 0;
+                break;
+            }
+            quest_spot(q, 0, &x, &z);
+            if (job.idle++ == 60)
+            {
+                const Npc *npc = town_find(q->giver);
+                jump(h, x + (npc->x - x) / 3, z + (npc->z - z) / 3);
+            }
+            else if (job.idle == 400)
+                jump(h, x, z + 1);
+            press(0);
+            break;
+        default: // Harci fogások: a robot nem ügyes, csak a számlálót nézi
+            quests_note(q->kind);
+            press(0);
+    }
+}
+
+// KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
+static void trace(void)
+{
+    const Hero *h = &heroes[local];
+    int slot = journal_slot(&journal_mine, job.q->id), angry = 0, near = 0, wanted = 0;
+    const HostPacket *v = net_party();
+    for (int i = 0; i < MOB_COUNT; i++)
+        if (v->mobs[i].hp && fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z) < FX(14))
+            near++, angry += !!(v->mobs[i].state & MOB_ANGRY), wanted += mob_base(v->mobs[i].kind) == job.q->mob;
+    const char *a = quests_hint(h), *b = quest_work_hint(h);
+    printf("%d/%d ablak %d %d,%d.%d naplo %d db %d/%d allapot %d beszel %d fenyeget %d harc %d kozel %d duhos %d kell %d attack %d | %s | %s\n", job.phase,
+           job.clock, choice_shown() | tavern_shown() << 1 | casino_shown() << 2 | hall_gate_shown() << 3 | market_shown() << 4, h->x >> 12, h->z >> 12, (h->z & 4095) * 10 >> 12, slot, slot < 0 ? 0 : journal_mine.log[slot].count, job.q->count,
+           slot < 0 ? 0 : journal_mine.log[slot].state, town_talking(), quests_threat(h), panel_fighting(), near, angry, wanted,
+           h->pose.attack, a ? a : "-", b ? b : "-");
+    if (job.q->mob)
+        for (int c = 0; c < camp_count(); c++)
+            if (camp_at(c)->kind == job.q->mob && abs(camp_at(c)->x - (h->x >> 12)) < 40 && abs(camp_at(c)->z - (h->z >> 12)) < 40)
+                printf("  tabor %d: %d,%d lakoi %d halott %x ora %d\n", c, camp_at(c)->x, camp_at(c)->z, camp_at(c)->count, host()->camps.dead[c], host()->camps.timer[c]);
+    const WaveBrain *w = &host()->waves;
+    for (int m = w->first; m < w->first + w->count; m++)
+        printf("  hullam %d: fajta %d hp %d agy %d allapot %d hely %d,%d kapott %d\n", m, v->mobs[m].kind, v->mobs[m].hp, host()->minds[m].state, v->mobs[m].state, v->mobs[m].x / 16, v->mobs[m].y / 16, host()->minds[m].blocked);
+}
+
+static void quester_think(void)
+{
+    static int tracing = -1;
+    if (tracing < 0)
+        tracing = getenv("KULD_NYOM") != NULL;
+    if (tracing && job.q && scene == PLAY && clock_now % 60 == 0)
+        trace();
+    Hero *h = &heroes[local];
+    const Quest *q = job.q;
+    if (!q || scene != PLAY)
+    {
+        quester_next();
+        return;
+    }
+    NetParty *p = host();
+    if (!p->view.rewards[local].progress.level || job.clock++ < 30)
+    {
+        press(0);
+        return;
+    }
+    Fighter *f = &p->heroes[local];
+    f->hp = f->stats.value[STAT_HP];
+    int slot = journal_slot(&journal_mine, q->id);
+    if (job.clock > 5000)
+    {
+        static const char *const stuck[] = { "nem tudta felvenni", "nem tudta megcsinálni", "nem tudta leadni" };
+        trouble(stuck[job.phase]);
+        quester_next();
+        return;
+    }
+    if (job.phase == TAKING)
+    {
+        if (slot >= 0)
+        {
+            char line[96] = "", way[96] = "";
+            job.phase = DOING;
+            job.clock = 30;
+            quest_guide_text(h, slot, line, sizeof(line), way, sizeof(way));
+            if (!line[0])
+                trouble("üres a teendő sora");
+            press(KEY_B);
+            return;
+        }
+        const Npc *npc = town_find(q->giver);
+        if (!town_talking())
+        {
+            if (quests_threat(h) && fight(true))
+                return;
+            stand(npc->x, npc->z + 1);
+        }
+        tick(10);
+        return;
+    }
+    if (job.phase == DOING)
+    {
+        if (slot < 0)
+        {
+            trouble("eltűnt a naplóból");
+            quester_next();
+        }
+        else if (journal_ready(&journal_mine, slot))
+        {
+            job.phase = CLAIMING;
+            job.clock = 30;
+            press(0);
+        }
+        else if (town_talking())
+            press(clock_now % 10 ? 0 : KEY_B);
+        else
+            quester_do(slot);
+        return;
+    }
+    if (slot < 0)
+    {
+        quester_next();
+        return;
+    }
+    const char *name = journal_host(&journal_mine, slot);
+    const Npc *npc = name ? town_find(name) : NULL;
+    if (!npc)
+    {
+        trouble("nincs kinek leadni");
+        quester_next();
+        return;
+    }
+    if (!town_talking())
+    {
+        if (quests_threat(h) && fight(true))
+            return;
+        stand(npc->x, npc->z + 1);
+    }
+    tick(10);
+}
+
+// A dungeonöket járja: sima, csapatos, fokozatos és kincses térképes menetek.
+static bool hall_think(void)
+{
+    static int inside, stage;
+    Hero *h = &heroes[local];
+    NetParty *p = host();
+    Fighter *f = &p->heroes[local];
+    if (!p->view.rewards[local].progress.level)
+        return false;
+    f->hp = f->stats.value[STAT_HP];
+    if (!in_hall(h->z >> 12))
+    {
+        inside = 0;
+        tough = dice(3) == 0;
+        if (!maps_count() || !dice(400))
+            maps_add(50 + dice(11), dice(1 << 30), NULL);
+        if (stage++ % 500 == 0)
+        {
+            const Passage *g = &gates[HALL_GATE + 2 * dice(HALL_COUNT)];
+            jump(h, g->x, g->z + 1);
+        }
+        if (dice(3))
+            tick(9);
+        else
+            tap(dice(256), dice(192));
+        return true;
+    }
+    if (tough && p->view.wave == 2 && p->view.mobs[0].hp > 9 && !dice(200))
+        p->view.mobs[0].hp = p->enemy[0].hp = p->enemy[0].hp * 3 / 4;
+    if (++inside > (tough ? 9000 : 3000) || (p->view.wave == 3 && !dice(300)))
+    {
+        const Passage *g = &gates[dice(gate_count)];
+        printf("menet: hullam %d fokozat %d mod %d uj lapok %d\n", p->view.wave, p->view.live.grade.grade, p->view.trial.mode, maps_count());
+        jump(h, g->x, g->z);
+        stage = 0;
+        return true;
+    }
+    if (inside > 60 && dice(60) == 0)
+        p->view.hall.done = p->view.hall.need;
+    return dice(6) && fight(true); // Néha csak kapkod
+}
+
+static void quester_start(int from, int step)
+{
+    quester_on = true;
+    job.index = from;
+    if (getenv("KULD_ID")) // Csak ez az egy
+        for (job.index = 0; quest_at(job.index)->id != atoi(getenv("KULD_ID")); job.index++) { }
+    if (getenv("KULD_ID"))
+        step = quest_count;
+    job.last = quest_count;
+    job.step = step;
+}

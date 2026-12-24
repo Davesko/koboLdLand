@@ -415,14 +415,19 @@ bool journal_add(Journal *j, int slot, int n)
     return true;
 }
 
-int journal_kill(Journal *j, int kind, uint32_t dice)
+bool quest_wants(const Quest *q, int kind, int hall)
+{
+    return q->mob == mob_base(kind) || (q->hall && q->hall == hall && q->count > 1);
+}
+
+int journal_kill(Journal *j, int kind, int hall, uint32_t dice)
 {
     int changed = 0;
     kind = mob_base(kind);
     for (int i = 0; i < LOG_ROOM; i++)
     {
         const Quest *q = journal_at(j, i);
-        if (!q || q->mob != kind || journal_ready(j, i))
+        if (!q || !q->mob || !quest_wants(q, kind, hall) || journal_ready(j, i))
             continue;
         if ((q->kind == Q_DEFEND || q->kind == Q_SUMMON) && !(j->log[i].state & LOG_BUSY))
             continue;
