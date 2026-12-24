@@ -132,7 +132,10 @@ const char *journal_host(const Journal *j, int slot);
 void journal_again(Journal *j, int slot);            // A lejárt küldetés újraindul
 
 // Mi történt. A visszaadott bitek: melyik helyen nőtt a számláló.
-int journal_kill(Journal *j, int kind, uint32_t dice);
+// hall: melyik dungeonben esett el (1-től), 0: odakint. A dungeonök több ellenfelet kérő
+// feladatainál bent minden ellenfél számít: egy menet elég hozzá.
+int journal_kill(Journal *j, int kind, int hall, uint32_t dice);
+bool quest_wants(const Quest *q, int kind, int hall); // Számít-e neki ez az ellenfél
 int journal_visit(Journal *j, int x, int z);         // Mező
 int journal_note(Journal *j, int kind);              // Q_EVENT vagy utána következő
 int journal_second(Journal *j);                      // Másodpercenként. A bitek: most járt le

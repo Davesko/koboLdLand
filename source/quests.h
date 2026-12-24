@@ -25,6 +25,7 @@ bool quests_threat(const Hero *hero);
 // Ahol a feladat tárgya áll: munkahely, védeni való, hívóhely, a következő nyom, a kíséret célja.
 bool quests_place(int slot, int32_t *x, int32_t *z);
 int quests_item(int slot, int k, int32_t *x, int32_t *z); // A k. szétszórt holmi: 1 ott van, 0 felvették, -1 nincs több
+int quests_hall(int x, int z); // Hányadik dungeon ez a mező, 1-től. 0: egyik sem
 bool quests_inside(const Quest *q, int x, int z); // Abban a dungeonben vagyok, ahová a küldetés szól
 
 int quests_take(int id);             // Az új helye a naplóban, vagy -1

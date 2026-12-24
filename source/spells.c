@@ -159,7 +159,7 @@ void spells_aim(int range) { aim_range = range; }
 
 int32_t spells_shake(void)
 {
-    return shake ? sinLerp(ticks * 9000 & 32767) * shake / 90 : 0;
+    return shake ? sinLerp((ticks & 8191) * 9000 & 32767) * shake / 90 : 0;
 }
 
 static int32_t distance(int32_t x, int32_t z) { return fx_length(x - ear_x, z - ear_z); }

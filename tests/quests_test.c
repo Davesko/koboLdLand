@@ -126,11 +126,11 @@ static void test_log(void)
             switch (q->kind)
             {
                 case Q_VISIT: case Q_TRAIL: quest_spot(q, j.log[slot].count, &x, &z); journal_visit(&j, x, z); break;
-                case Q_KILL: case Q_DROP: journal_kill(&j, q->mob, turn * 2654435761u); break;
-                case Q_SKIN: if (!journal_solve(&j, slot)) journal_kill(&j, q->mob, 0); break;
+                case Q_KILL: case Q_DROP: journal_kill(&j, q->mob, q->hall, turn * 2654435761u); break;
+                case Q_SKIN: if (!journal_solve(&j, slot)) journal_kill(&j, q->mob, q->hall, 0); break;
                 case Q_PLAY: journal_solve(&j, slot); break;
                 case Q_EVENT: case Q_CAST: case Q_COMBO: case Q_DODGE: case Q_BREAK: journal_note(&j, q->kind); break;
-                case Q_DEFEND: case Q_SUMMON: j.log[slot].state |= LOG_BUSY; journal_kill(&j, q->mob, 0); break;
+                case Q_DEFEND: case Q_SUMMON: j.log[slot].state |= LOG_BUSY; journal_kill(&j, q->mob, q->hall, 0); break;
                 default: journal_add(&j, slot, 1); break;
             }
         CHECK(journal_ready(&j, slot), q->title);

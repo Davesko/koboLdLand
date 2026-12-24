@@ -40,6 +40,7 @@
 #include "pets.h"
 #include "prefs.h"
 #include "prizes.h"
+#include "quest_guide.h"
 #include "quest_work.h"
 #include "quests.h"
 #include "renown.h"
@@ -695,8 +696,8 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
     {
         if(y>=132 && lug_hint(net_party(),net_local_slot())) { lug_toggle(net_party(),net_local_slot()); changed=true; return PANEL_NONE; }
         if(y>=132 && sing_offered()) { sing_start(); changed=true; return PANEL_NONE; }
-        if(y>=132 && !hero->aloft && doors_here(hero->x,hero->z)) return PANEL_PASSAGE;
-        const Npc *npc=town_near(hero->x>>12,hero->z>>12);
+        if(y>=132 && !hero->aloft && !quest_guide_first(hero) && doors_here(hero->x,hero->z)) return PANEL_PASSAGE;
+        const Npc *npc=quest_guide_talk(hero);
         if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
         int shared=y>=132 && quests_shared()?quests_take(quests_shared()):-1;
         if(shared>=0) { tracked=shared; panel_notice("Közösen csináljátok"); return PANEL_NONE; }
@@ -1083,7 +1084,7 @@ static void draw_route(const Hero heroes[],int local,bool fresh)
             waypoint(at_x,at_z,&goal.x,&goal.z);
             for(int i=0;i<MOB_COUNT && hunt;i++) {
                 const ArenaMob *m=&v->mobs[i];
-                if(m->hp && mob_base(m->kind)==q->mob
+                if(m->hp && quest_wants(q,m->kind,quests_hall(at_x,at_z))
                    && fx_length(m->x-(heroes[local].x>>8),m->y-(heroes[local].z>>8))<256) {
                     goal.x=m->x/16;
                     goal.z=m->y/16;
@@ -1360,14 +1361,14 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         snprintf(home,sizeof(home),"Leadás: %s",journal_host(&journal_mine,tracked));
         text=home;
     }
-    const Passage *gate=hero->aloft?NULL:doors_here(hero->x,hero->z);
+    const Passage *gate=hero->aloft || quest_guide_first(hero)?NULL:doors_here(hero->x,hero->z);
     bool danger=false; // Ilyenkor az A üt, belépni érintéssel lehet
     for(int i=0;i<MOB_COUNT && gate;i++)
     {
         const ArenaMob *m=&net_party()->mobs[i];
         danger|=m->hp && fx_length(m->x*256-hero->x,m->y*256-hero->z)<FX(6);
     }
-    const Npc *npc=town_near(hero->x>>12,hero->z>>12);
+    const Npc *npc=quest_guide_talk(hero);
     const char *hint,*shared=NULL; // Amit a társam már elvállalt, az egy érintés
     static char line[64];
     const HostPacket *party=net_party();
@@ -1379,7 +1380,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         for(int i=0;i<MOB_COUNT;i++) {
             const ArenaMob *m=&party->mobs[i];
             int x=m->x-(hero->x>>8),z=m->y-(hero->z>>8);
-            if(m->hp && x*x+z*z<best) { best=x*x+z*z; near=m; }
+            if(m->hp && x>-150 && x<150 && z>-150 && z<150 && x*x+z*z<best) { best=x*x+z*z; near=m; }
         }
         const char *trial=inside?trial_text(&party->trial,local):NULL;
         const char *trick=inside?trick_text(&party->live.trick,local):NULL;

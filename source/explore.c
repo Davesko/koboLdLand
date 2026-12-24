@@ -200,7 +200,7 @@ static bool enemy_near(const Hero *h);
 static int talk(Hero *h,Input *input)
 {
     const HostPacket *v=net_party();
-    const Npc *npc=town_near(h->x>>12,h->z>>12);
+    const Npc *npc=quest_guide_talk(h);
     int action=-1;
     if(guide_shown())
     {
@@ -248,13 +248,14 @@ static int talk(Hero *h,Input *input)
         input->held&=~(KEY_A|KEY_B);
         return -1;
     }
+    // A küldetés tárgya előbb való a kocsmánál, a tűznél és a kaszinónál is: a rablás tálcája a rulett mellett vár.
+    if(quest_guide_first(h)) return -1;
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && tavern_offer(h))
     {
         tavern_open();
         input->pressed&=~KEY_A;
     }
-    // A küldetés helye előbb való: a rablás tálcája a rulett mellett vár.
-    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && casino_offer(h) && !quest_work_hint(h))
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && casino_offer(h))
     {
         casino_open(h);
         input->pressed&=~KEY_A;
@@ -696,7 +697,7 @@ static void update(Input input)
     else
     {
         action=talk(h,&input);
-        if(!town_talking() && !hall_gate_shown() && !craft_panel_busy() && !town_near(h->x>>12,h->z>>12) && (quests_input(h,&input) || quest_work_input(h,&input)))
+        if(!town_talking() && !hall_gate_shown() && !craft_panel_busy() && !quest_guide_talk(h) && (quests_input(h,&input) || quest_work_input(h,&input)))
         {
             input.held&=~KEY_A;
             input.pressed&=~KEY_A;

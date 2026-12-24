@@ -14,6 +14,7 @@
 #include "net_party.h"
 #include "packs.h"
 #include "panel.h"
+#include "prowl.h"
 #include "pets.h"
 #include "prizes.h"
 #include "regions.h"
@@ -93,7 +94,8 @@ void quests_kill(int kind)
 {
     daily_kill(kind);
     kind = mob_base(kind);
-    progress_all(journal_kill(&journal_mine, kind, rng_next(&craft_rng)));
+    const PlayerPacket *me = &net_party()->players[net_local_slot()];
+    progress_all(journal_kill(&journal_mine, kind, quests_hall(me->x / 16, me->y / 16), rng_next(&craft_rng)));
     for (int i = 0; i < LOG_ROOM; i++)
     {
         const Quest *q = journal_at(&journal_mine, i);
@@ -311,7 +313,8 @@ static int living_near(const Hero *h, int kind)
     const HostPacket *v = net_party();
     int n = 0;
     for (int i = 0; i < MOB_COUNT; i++)
-        n += v->mobs[i].hp && mob_base(v->mobs[i].kind) == kind && !fx_beyond(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z, FX(20));
+        // Aki csak itt lakik, az nem a támadó: attól még jönnie kell a következőnek.
+        n += v->mobs[i].hp && v->mobs[i].state & (MOB_ANGRY | MOB_LEAVING) && mob_base(v->mobs[i].kind) == kind && !fx_beyond(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z, FX(20));
     return n;
 }
 
@@ -391,7 +394,7 @@ static void escort(Hero *h, int slot, const Quest *q)
     const Npc *from = town_find(q->giver);
     int32_t whole = from ? fx_length(middle(from->x) - middle(x), middle(from->z) - middle(z)) : 0;
     int32_t left = fx_length(guest.x - middle(x), guest.z - middle(z));
-    if (!ambush && q->mob && left < whole / 2 && far < FX(8) && !indoor(h->z >> 12))
+    if (!ambush && q->mob && left < whole / 2 && far < FX(8) && !indoor(h->z >> 12) && !h->pose.swimming)
     {
         ambush = 1;
         call(q->mob, 2 + (q->level > 5), false);
@@ -513,7 +516,9 @@ int quests_item(int slot, int k, int32_t *x, int32_t *z)
     return !(journal_mine.log[slot].left >> k & 1);
 }
 
-bool quests_inside(const Quest *q, int x, int z) { return q->hall && in_hall(z) && inner_gate(x, z) == HALL_GATE + 2 * (q->hall - 1); }
+int quests_hall(int x, int z) { return in_hall(z) ? (inner_gate(x, z) - HALL_GATE) / 2 + 1 : 0; }
+
+bool quests_inside(const Quest *q, int x, int z) { return q->hall && quests_hall(x, z) == q->hall; }
 
 static int start_here(const Hero *h)
 {
@@ -673,7 +678,8 @@ bool quests_goal(int slot, int *x, int *z)
         *z = found.z >> 12;
         return true;
     }
-    quest_spot(q, journal_mine.log[slot].count, x, z);
+    if (!prowl_spot(q, x, z)) // Ha a tábor üres, a következőhöz vezet
+        quest_spot(q, journal_mine.log[slot].count, x, z);
     return true;
 }
 

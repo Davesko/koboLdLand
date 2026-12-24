@@ -7,7 +7,8 @@ static int load = -1; // Akit viszek
 static int dist2(const PlayerPacket *a, const PlayerPacket *b)
 {
     int x = a->x - b->x, z = a->y - b->y;
-    return x * x + z * z;
+    // A világ két vége közt a négyzet túlcsordulna.
+    return x > 4000 || x < -4000 || z > 4000 || z < -4000 ? 1 << 30 : x * x + z * z;
 }
 
 static bool here(const HostPacket *v, int i)

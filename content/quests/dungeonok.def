@@ -3,7 +3,7 @@
 
 // --- Vámház: Fővámos ---
 QUEST(409, 6, "Vaksi Tanú", "Vaksi Tanú", 0, "Vámolt lelkek", "A Vámház már a nevetést is vámolja.",
-      "Verj szét öt Adós csontvázat a Vámházban!", COINS, KILL(BONES, 5, 0, 0), HALL(6))
+      "Verj szét öt őrt a Vámházban! Bármelyik jó.", COINS, KILL(BONES, 5, 0, 0), HALL(6))
 SAY("Vaksi Tanú", "Bementem a Vámházba. Elvámolták a szemüvegem. Azóta tanú vagyok, mindenben.")
 SAY("Te", "Mit láttál odabent?")
 SAY("Vaksi Tanú", "Csontokat, akik sorszámot osztanak. Vagy sorszámokat, akik csontot. Nézd meg te!")
@@ -23,7 +23,7 @@ SAY("Kopó Kornél", "Csütörtök. Ez kód. Vagy a hét egyik napja. Utánajár
 
 // --- Behajtóiroda: Gúnár ---
 QUEST(411, 8, "Zálogos Zénó", "Zálogos Zénó", 0, "Szárnyas behajtók", "Zénó tartozik. A libák tudják a címét.",
-      "Kopassz meg hat Behajtó libát!", COINS, KILL(GOOSE, 6, 0, 0), HALL(7))
+      "Győzz le hat behajtót az irodában! Bármelyik jó.", COINS, KILL(GOOSE, 6, 0, 0), HALL(7))
 SAY("Zálogos Zénó", "Kölcsönvettem három garast. Most háromszáz. Libák ülnek az ágyam végén, és sóhajtanak.")
 SAY("Te", "Nem lehetne visszafizetni?")
 SAY("Zálogos Zénó", "Visszafizettem! Azt mondták, az a sóhajtás díja volt. Tedd el láb alól a hatfős brigádot!")
@@ -41,7 +41,7 @@ SAY("Zálogos Zénó", "Tartozásmentes vagyok! Kölcsön tudnál adni három ga
 
 // --- Mélyharang: Zúgó ---
 QUEST(413, 12, "Sírásó Simon", "Sírásó Simon", 0, "Harang a föld alatt", "Valami harangoz a sírok alatt.",
-      "Verj el hat Éjlidércet a harang körül!", COINS, KILL(SHADE, 6, 0, 0), HALL(3))
+      "Verj el hat szörnyet a Mélyharangban! Bármelyik jó.", COINS, KILL(SHADE, 6, 0, 0), HALL(3))
 SAY("Sírásó Simon", "Éjfélkor harangoznak. Tizenhármat. Alulról. A lakóim felülnek, és kérdik, reggel van-e.")
 SAY("Te", "Ki harangoz?")
 SAY("Sírásó Simon", "A lidércek húzzák a kötelet a Mélyharangban. Szólj nekik, hogy itt halottak pihennek!")
@@ -59,7 +59,7 @@ SAY("Rezzenő Regő", "Tényleg? Akkor... kicsit most sajnálom. De ki mondta ne
 
 // --- Holdtorony: Holdfaló ---
 QUEST(415, 16, "Vadkörte Vali", "Vadkörte Vali", 0, "Elgurult a hold", "A hold fogy. Valaki harapdálja.",
-      "Verj ki öt Barnamedvét a Holdtoronyból!", COINS, KILL(BEAR, 5, 0, 0), HALL(5))
+      "Verj ki öt szörnyet a Holdtoronyból! Bármelyik jó.", COINS, KILL(BEAR, 5, 0, 0), HALL(5))
 SAY("Vadkörte Vali", "Nézd meg a holdat! Ki van harapva! Holdfény nélkül savanyú lesz a szőlő!")
 SAY("Te", "Ezt hívják fogyó holdnak.")
 SAY("Vadkörte Vali", "Pontosan! És KI fogyasztja? A toronyban medvék őriznek valamit. Rágcsálnak közben.")
@@ -78,7 +78,7 @@ SAY("Dagadt Dömötör", "Szegény ember. Micsoda tehetség. Tartsunk egy perc r
 
 // --- Salakverem: Üllőkirály ---
 QUEST(417, 20, "Üllő Bandi", "Üllő Bandi", 0, "Lázadó szikrák", "A Salakveremben a szikrák uralkodnak.",
-      "Olts ki hét Parázsebet a Salakveremben!", COINS, KILL(EMBER, 7, 0, 0), HALL(1))
+      "Olts ki hét szörnyet a Salakveremben! Bármelyik jó.", COINS, KILL(EMBER, 7, 0, 0), HALL(1))
 SAY("Üllő Bandi", "Az én kovácsműhelyem tetején van egy verem. Illetve alatta. Rosszul építkeztem.")
 SAY("Te", "És mi van benne?")
 SAY("Üllő Bandi", "Parázsebek. Eljöttek a kalapácsomért, mert szerintük az az övék. Oltsd ki őket!")
@@ -96,7 +96,7 @@ SAY("Üllő Bandi", "Sírok, de csak a kávé miatt. Mától minden üllőnek ne
 
 // --- Tűzkereszt: Izzóőr ---
 QUEST(419, 25, "Lángos Atya", "Lángos Atya", 0, "Elhamvadt hívek", "A Tűzkeresztben túl forró a hit.",
-      "Szerezz négy lángmagot a Magmakígyóktól!", DRINKS, DROP(MAGMA, 4, "Lángmag", 0, 0), HALL(4))
+      "Szerezz négy lángmagot a Tűzkereszt szörnyeitől!", DRINKS, DROP(MAGMA, 4, "Lángmag", 0, 0), HALL(4))
 SAY("Lángos Atya", "A Tűzkereszt a régi templomunk volt. Aztán valaki túl sokáig hagyta bent a tésztát.")
 SAY("Te", "Mennyi ideig?")
 SAY("Lángos Atya", "Négyszáz évig. Most magmakígyók laknak benne. Hozz négy lángmagot, attól ropog a lángos!")
@@ -114,7 +114,7 @@ SAY("Lángos Atya", "Szén. De micsoda szén! Fokhagymát rá, és kitesszük az
 
 // --- Visszhangakna: Kongó ---
 QUEST(421, 29, "Teve Teodóra", "Teve Teodóra", 0, "Visszabeszélő bánya", "Az akna mindent megismétel. Gúnyosan.",
-      "Némíts el hét Csaholó denevért az aknában!", COINS, KILL(BAT, 7, 0, 0), HALL(9))
+      "Némíts el hét szörnyet a Visszhangaknában!", COINS, KILL(BAT, 7, 0, 0), HALL(9))
 SAY("Teve Teodóra", "Belekiáltottam az aknába, hogy 'Gömböc, gyere ide!' Azt felelte: 'Gömböc, NE!'")
 SAY("Te", "És Gömböc?")
 SAY("Teve Teodóra", "Rá hallgatott. Denevérek adják tovább a hangot. Vedd el tőlük a kedvüket!")
@@ -131,7 +131,7 @@ SAY("Csali Csilla", "Végre egyedül én ordítom a titkaimat. Kösz.")
 
 // --- Sókatlan: Sómaró ---
 QUEST(423, 33, "Vizes Vendel", "Vizes Vendel", 0, "Sózott üzlet", "A Sókatlanból jön a só. Vendel vizébe.",
-      "Ölj meg hat Homokskorpiót a Sókatlanban!", COINS, KILL(SCORPION, 6, 0, 0), HALL(10))
+      "Győzz le hat szörnyet a Sókatlanban! Bármelyik jó.", COINS, KILL(SCORPION, 6, 0, 0), HALL(10))
 SAY("Vizes Vendel", "Valaki sózza a homokomat, amit vízként árulok. Így már reklamálnak is a vevők!")
 SAY("Te", "Eddig nem reklamáltak?")
 SAY("Vizes Vendel", "Eddig nem tudtak beszélni a homoktól. Skorpiók hordják a sót, állítsd meg őket!")
@@ -148,7 +148,7 @@ SAY("Száraz Szilvi", "Vége a sónak! Kérsz perecet? Sima. Nagyon sima.")
 
 // --- Spórakert: Spóraanya ---
 QUEST(425, 36, "Micélium Misi", "Micélium Misi", 0, "Rokonlátogatás", "Misinek rokonai vannak a Spórakertben.",
-      "Pukkassz ki hét Pöfeteget a kertben!", COINS, KILL(PUFFER, 7, 0, 0), HALL(0))
+      "Pukkassz ki hét szörnyet a Spórakertben!", COINS, KILL(PUFFER, 7, 0, 0), HALL(0))
 SAY("Micélium Misi", "A Spórakertben laknak a sógoraink. Béla szerint pöfögnek a hátunk mögött!")
 SAY("Te", "Ez a dolguk.")
 SAY("Micélium Misi", "RÓLUNK pöfögnek! Pukkaszd ki a pletykásokat!")
@@ -165,7 +165,7 @@ SAY("Mi Mónika", "Mi most gyászolunk. És mi most először maradunk fenn tíz
 
 // --- Törött Égbolt: Szilánkúr ---
 QUEST(427, 40, "Térkép Tamara", "Térkép Tamara", 0, "Lyuk az égen", "Tamara térképén az ég is törött. Jogosan.",
-      "Oszlass el hét Füstszellemet az Égbolton!", COINS, KILL(WISP, 7, 0, 0), HALL(11))
+      "Oszlass el hét szörnyet az Égbolton! Bármelyik jó.", COINS, KILL(WISP, 7, 0, 0), HALL(11))
 SAY("Térkép Tamara", "Felrajzoltam az eget. Reccsent egyet. Most darabokban van, és füst jön a résein.")
 SAY("Te", "Te törted el?")
 SAY("Térkép Tamara", "Erősen nyomtam a ceruzát! Söpörd ki a füstöt, én hozok ragasztót!")
@@ -182,7 +182,7 @@ SAY("Kagyló Klára", "Összetört az úr is, szilánkokra, ni! Holnap megprób�
 
 // --- Dérkripta: Dérkántor ---
 QUEST(429, 43, "Halk Emánuel", "Halk Emánuel", 0, "Hamis zsolozsma", "A kriptában énekelnek. Tilos.",
-      "Hűtsd le hat Jégkísértetet a kriptában!", COINS, KILL(FROST, 6, 0, 0), HALL(2))
+      "Hűts le hat szörnyet a kriptában! Bármelyik jó.", COINS, KILL(FROST, 6, 0, 0), HALL(2))
 SAY("Halk Emánuel", "A Dérkripta kórusa ezer éve próbál. Hangosan. Ráadásul négyszólamban.")
 SAY("Te", "Szépen énekelnek?")
 SAY("Halk Emánuel", "Az a baj. Tegnap dúdoltam. ÉN. Kérlek.")
@@ -199,7 +199,7 @@ SAY("Fagyos Berci", "Elhallgatott! Olvad a tenger! ...Nem. Bepisiltem. De olyan 
 
 // --- Záróra: A Záróra ---
 QUEST(431, 48, "Házibuli Henrik", "Házibuli Henrik", 0, "Kidobók", "A Záróra kidobói mindenkit kidobnak.",
-      "Dobj ki hat Adós csontvázat a Zárórából!", COINS, KILL(BONES, 6, 0, 0), HALL(8))
+      "Dobj ki hat őrt a Zárórából! Bármelyik jó.", COINS, KILL(BONES, 6, 0, 0), HALL(8))
 SAY("Házibuli Henrik", "Van egy hely, a Záróra. Onnan mindenkit kidobnak. A kidobót is! Folyamatosan esnek!")
 SAY("Te", "És mit szeretnél?")
 SAY("Házibuli Henrik", "Hogy valaki végre ŐKET dobja ki! Az igazság pillanata, hurrá!")
