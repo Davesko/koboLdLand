@@ -337,6 +337,24 @@ static void test_crafts(void)
     assert(v->rewards[0].garas == coins + prize_garas(last));
     assert(v->rewards[0].last_drop.base_id == ITEM_CALL_WARRIOR + cls - 1);
     assert(v->rewards[0].last_drop.rarity == RARITY_LEGENDARY && item_valid(&v->rewards[0].last_drop));
+    // Napi küldetés: garas a hírnév foka szerint, tárgy nélkül. Kész vidék: garas és tárgy.
+    uint16_t gifts = v->rewards[0].drops;
+    coins = v->rewards[0].garas;
+    in[0].arg = 1;
+    in[0].arg2 = PRIZE_DAILY | 2 << 1;
+    press(0, QUEST);
+    tick(30);
+    assert(v->rewards[0].garas == coins + prize_daily_garas(2) && v->rewards[0].drops == gifts);
+    coins = v->rewards[0].garas;
+    in[0].arg = REGIO_ASHTRAY;
+    in[0].arg2 = PRIZE_LAND;
+    press(0, QUEST);
+    tick(30);
+    assert(v->rewards[0].garas == coins + prize_land_garas(REGIO_ASHTRAY) && v->rewards[0].drops == (uint16_t)(gifts + 1));
+    coins = v->rewards[0].garas;
+    in[0].arg = REGIO_HALLS;
+    press(0, QUEST);
+    assert(v->rewards[0].garas == coins);
     // A városi megrendelés bére.
     coins = v->rewards[0].garas;
     in[0].arg = 10;

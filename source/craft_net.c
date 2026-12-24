@@ -339,8 +339,8 @@ bool craft_act(NetParty *p, int i)
             return true;
         case BUY:
         {
-            Item item = shop_item(a->arg, a->arg2);
-            int price = item.base_id ? shop_cost(a->arg, r->breed, &item) : 0;
+            Item item = shop_item(a->arg, a->arg2 & 15); // Felette a hírnév foka
+            int price = item.base_id ? shop_cost(a->arg, r->breed, a->arg2 >> 4, &item) : 0;
             if (price && r->garas >= price && r->progress.level >= item.level && party_give(p, i, &item))
                 r->garas -= price;
             return true;

@@ -59,6 +59,7 @@
 #include "ui.h"
 #include "menu_style.h"
 #include "regions.h"
+#include "renown.h"
 #include "ride.h"
 #include "route.h"
 #include "sing.h"
@@ -680,6 +681,31 @@ static void panels(void)
     touch(100, 30);
     panel_draw(heroes, 1, 0, 0);
     sub("naplo_kaszt");
+    // A vidékek lapja: két kész vidék, egy viselt cím, napi küldetések.
+    Journal was = journal_mine;
+    Progress before = packet.rewards[0].progress;
+    packet.rewards[0].progress.level = 50;
+    for (int i = 0; i < quest_count; i++)
+        if (quest_region(quest_at(i)->id) < 2 || (quest_region(quest_at(i)->id) < REALMS && i % 3))
+            journal_mine.done[quest_at(i)->id >> 5] |= 1u << (quest_at(i)->id & 31);
+    renown_mine.title = 1;
+    renown_count(&journal_mine, 50, BREED_EARED, 7);
+    touch(40, 130);
+    touch(100, 45);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo_videkek");
+    touch(40, 130);
+    const Quest *again = quest_def(renown_today(REGIO_GREEN));
+    town_open(town_find(again->giver));
+    for (int page = 0; page < 9 && (town_panel(0), !journal_daily(&journal_mine, again->id)); page++)
+        town_skip();
+    town_panel(0);
+    sub("napi_ablak");
+    town_close();
+    journal_mine = was;
+    renown_mine = (Renown){ 0 };
+    renown_count(&journal_mine, 26, BREED_EARED, 7);
+    packet.rewards[0].progress = before;
     touch(110, 170);
     touch(210, 170);
     panel_draw(heroes, 1, 0, 0);

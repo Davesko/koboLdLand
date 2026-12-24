@@ -34,6 +34,8 @@ void carry_clean(Carry *carry, int class_id);
 
 #define OUTFIT_QUESTS 16 // LOG_ROOM
 #define OUTFIT_READY 0x8000
+#define OUTFIT_ID 0x1ff // A sorszám. Az első helyen a 9. bittől a viselt cím, lásd renown.h
+#define OUTFIT_TITLE(outfit) ((outfit)->quests[0] >> 9 & 31)
 // Ami a társakból látszik. A faces a festett oldalak maszkja, lásd a net modult.
 typedef struct
 {

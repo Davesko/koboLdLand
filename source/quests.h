@@ -7,6 +7,7 @@
 
 #include "camera.h"
 #include "hero.h"
+#include "journal.h"
 
 #define CAST_RANGE 200 // Ennyin belül kell ellenfél, hogy a képesség számítson
 void quests_reset(void);
@@ -20,6 +21,7 @@ const char *quests_hint(const Hero *hero); // Az A gomb felirata, vagy NULL
 void quests_draw(const Hero *hero, int frame);
 
 int quests_take(int id);             // Az új helye a naplóban, vagy -1
+void quests_reward(const Quest *q, char *out, int size); // A jutalom egy sorban
 bool quests_claim(int slot, int pick); // Hamis: most nem lehet
 void quests_solve(int slot);         // Sikerült a kisjátéka
 bool quests_away(const char *name);  // Ezt a lakót épp kísérem: nincs a helyén

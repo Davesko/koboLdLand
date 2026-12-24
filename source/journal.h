@@ -12,6 +12,8 @@
 #define QUEST_MAX 512 // A sorszámok 1-511
 #define QUEST_BLOCK 24 // Egy vidék ennyi sorszámot kap, lásd quest_region
 #define QUEST_HALLS 409 // Innen a dungeonöké
+#define QUEST_GROUPS 433 // Innen a kemény csapatküldetések, soronként GROUP_STEPS
+#define GROUP_STEPS 3
 #define QUEST_CLASSES 445 // Innen a kasztoké, sorban CLASS_STEPS darab mindegyiké
 #define CLASS_STEPS 9
 
@@ -61,7 +63,7 @@ typedef struct
     const char *thing;   // Amit gyűjteni, vinni kell
 } Quest;
 
-enum { LOG_FAILED = 1, LOG_BUSY = 2 }; // Lejárt az ideje. Elindult: kíséret, védekezés
+enum { LOG_FAILED = 1, LOG_BUSY = 2, LOG_DAILY = 4 }; // Lejárt az ideje. Elindult: kíséret, védekezés. Napi, már egyszer megvolt
 typedef struct
 {
     uint16_t id; // 0: üres hely
@@ -86,7 +88,7 @@ int quest_class(int id);              // CLASS_, amelyiké, vagy 0
 const char *region_title(int region); // A naplóban
 enum { REGIO_GREEN, REGIO_HART, REGIO_FROST, REGIO_NIGHT, REGIO_GOLD, REGIO_POCKET, REGIO_ASH, REGIO_DEEP,
        REGIO_AMBER, REGIO_DESERT, REGIO_LAVA, REGIO_SMOKE, REGIO_JUNGLE, REGIO_ABYSS, REGIO_ICE, REGIO_BLACK,
-       REGIO_ASHTRAY, REGIO_HALLS, REGIO_CLASS, REGIOS };
+       REGIO_ASHTRAY, REGIO_HALLS, REGIO_GROUP, REGIO_CLASS, REGIOS };
 void quest_spot(const Quest *q, int step, int *x, int *z); // Mező. A szörnyeknél a legközelebbi táboruk
 void quest_item_spot(const Quest *q, int k, int *x, int *z); // A k. szétszórt holmi helye
 #define PICK_SPOTS(q) ((q)->count + 3) // Ennyi van belőle szétszórva
@@ -96,6 +98,8 @@ int journal_slot(const Journal *j, int id);          // -1: nincs nálunk
 int journal_used(const Journal *j);
 bool journal_done(const Journal *j, int id);
 void journal_be(int class_id);                       // Kié a napló. 0: mindegyik kaszté
+void journal_repeat(const uint16_t *ids, int count);  // A mai napi küldetések vidékenként, lásd renown.h
+bool journal_daily(const Journal *j, int id);        // Ma újra elvállalható, vagy napiként van nálam
 int journal_calling(const Journal *j, int class_id); // A kaszt történetének soron lévő része, vagy 0
 bool journal_offered(const Journal *j, int id, int level); // Most elvállalható
 int journal_need(const Quest *q);

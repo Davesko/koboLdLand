@@ -391,6 +391,12 @@ hatból kirúgták. Ajánlólevelet ír ahhoz, akinél ő maga megbukott. A kasz
 | **Senki Szabolcs** | Árnyékpenge | Meglepetésbulit magának, úgy, hogy ne tudjon róla |
 | **Gránit Gréta** | Rúnavár | Megtudni, mi van az ajtó mögött, amit kilencszáz éve őriz |
 
+### Miért kérik újra ugyanazt?
+
+Mert elfelejtették. Az 50. szint után a lakók naponta újra elmondják egy régi bajukat, mintha
+most történt volna. Nem hazudnak, csak füst van. Aki egy egész vidéket rendbe tett, annak címet
+adnak, azt papírra is írják, a papírt pedig elszívják.
+
 ### A mesterek ügyei
 
 Mindegyik mesternek nyolclépéses küldetéssora van (`content/duties.def`), a saját

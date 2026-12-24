@@ -280,6 +280,8 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
   csarnokba szól, ott a kapuban kell választani.
 - **Kasztküldetés:** Hatszoros Hugó indítja a Céhházban, az 5. szinttől. A Naplóban a Kaszt sor,
   onnan a térképen is megmutatható, ki a következő.
+- **Vidékek:** a Napló Vidékek sora mutatja a hírnevedet, a készültséget és a napi küldetést (`!`).
+  Egy sorra bökve a térkép megjelöli, hol van tennivaló, a jobb szélén a megszerzett cím választható.
 - **Megrendelés:** nyolc távolabbi város mestere naponta kér valamit, ami a mesterségedhez tartozik.
 - **Szörnykönyv:** Menü, Guide, és a jobb oldali lapra bökve (vagy X) vált át rá.
 - **Elterült társ:** a szalagra bökve felkapod, még egyszer bökve leteszed. Ha nincs

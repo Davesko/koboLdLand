@@ -16,6 +16,7 @@
 #include "pets.h"
 #include "prizes.h"
 #include "regions.h"
+#include "renown.h"
 #include "sfx.h"
 #include "town.h"
 #include "ui.h"
@@ -32,6 +33,7 @@ static char message[96];
 static struct { int id, kind, left; int32_t x, z; } body;
 static struct { int kind; int32_t x, z; } dead[4];
 static int dead_next;
+static int renewed; // Hányadik betöltés: más kobold rangjai nem számítanak rangváltásnak
 static uint16_t alive[MOB_COUNT];
 static int lull, ambush;       // A következő hullámig, és a kíséret rajtaütése megvolt
 static struct { int slot; int32_t x, z; int16_t yaw; bool walks; int32_t was_x, was_z; } guest; // Akit kísérek
@@ -45,6 +47,7 @@ void quests_reset(void)
     memset(mates, 0, sizeof(mates));
     lull = ambush = 0;
     guest.slot = -1;
+    renewed++;
 }
 
 static int level(void) { return net_party()->rewards[net_local_slot()].progress.level; }
@@ -157,6 +160,57 @@ int quests_take(int id)
     return slot;
 }
 
+static int daily_rank(const Quest *q)
+{
+    int rank = renown_rank(renown_land(q->id));
+    return rank ? rank - 1 : 0;
+}
+
+void quests_reward(const Quest *q, char *out, int size)
+{
+    if (journal_daily(&journal_mine, q->id))
+        snprintf(out, size, "+%d garas   +hírnév   napi", prize_daily_garas(daily_rank(q)));
+    else
+        snprintf(out, size, "+%d XP   +%d garas%s", prize_xp(q), prize_garas(q),
+                 q->prize == PRIZE_CHOICE ? "   választható tárgy" : q->prize == PRIZE_GIFT ? "   kaszttárgy" : q->prize == PRIZE_DRINKS ? "   +2 ital" : "");
+}
+
+// A vidékek: rangváltás, a mai napi küldetések, és ha egy vidék kész, a jutalma.
+static void renown_update(void)
+{
+    static uint8_t ranks[REALMS];
+    static int clock, known = -1;
+    if (++clock % 16)
+        return;
+    const NetReward *r = &net_party()->rewards[net_local_slot()];
+    if (!r->progress.level || !renown_count(&journal_mine, r->progress.level, r->breed, daily_today()))
+    {
+        int land = renown_due();
+        if (land < 0 || !r->progress.level || !craft_bag_room || !living() || net_craft_busy())
+            return;
+        renown_mine.paid |= 1u << land;
+        if (!renown_mine.title)
+            renown_mine.title = land + 1;
+        net_craft_action(QUEST, land, PRIZE_LAND);
+        snprintf(message, sizeof(message), "%s 100%%! Új címed: %s", region_title(land), renown_title(land + 1));
+        panel_notice(message);
+        panel_changed();
+        sfx_play(SFX_BLESS, 0);
+        return;
+    }
+    for (int land = 0; land < REALMS; land++)
+    {
+        int rank = renown_rank(land);
+        if (known == renewed && rank > ranks[land])
+        {
+            snprintf(message, sizeof(message), "%s: mostantól %s vagy", region_title(land), renown_rank_name(rank));
+            panel_notice(message);
+        }
+        ranks[land] = rank;
+    }
+    known = renewed;
+}
+
 bool quests_claim(int slot, int pick)
 {
     if (net_craft_busy() || !journal_ready(&journal_mine, slot))
@@ -168,10 +222,17 @@ bool quests_claim(int slot, int pick)
         panel_notice("Tele a táskád, a jutalom nem fér bele");
         return false;
     }
+    bool daily = journal_mine.log[slot].state & LOG_DAILY;
     const Quest *q = journal_claim(&journal_mine, slot);
     if (guest.slot == slot)
         guest.slot = -1;
-    net_craft_action(QUEST, q->id & 255, q->id >> 8 | pick << 1);
+    if (daily)
+    {
+        net_craft_action(QUEST, q->id & 255, q->id >> 8 | daily_rank(q) << 1 | PRIZE_DAILY);
+        renown_daily(renown_land(q->id), daily_today());
+    }
+    else
+        net_craft_action(QUEST, q->id & 255, q->id >> 8 | pick << 1);
     sfx_play(SFX_BLESS, 0);
     panel_changed();
     return true;
@@ -192,21 +253,24 @@ static void follow_mates(void)
     uint16_t mine[LOG_ROOM];
     for (int i = 0; i < LOG_ROOM; i++)
         mine[i] = journal_mine.log[i].id | (journal_ready(&journal_mine, i) ? OUTFIT_READY : 0);
+    if (renown_owned(renown_mine.title))
+        mine[0] |= renown_mine.title << 9;
     net_quests(mine);
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
     {
         const uint16_t *now = net_outfit(k)->quests;
         if (!mate_near(k, SHARE))
         {
-            memcpy(mates[k], now, sizeof(mates[k]));
+            for (int i = 0; i < LOG_ROOM; i++)
+                mates[k][i] = now[i] & (OUTFIT_ID | OUTFIT_READY);
             continue;
         }
         for (int i = 0; i < LOG_ROOM; i++)
         {
-            int id = now[i] & ~OUTFIT_READY, slot = journal_slot(&journal_mine, id);
+            int id = now[i] & OUTFIT_ID, slot = journal_slot(&journal_mine, id);
             const Quest *q = quest_def(id);
             bool fresh = now[i] & OUTFIT_READY && mates[k][i] == id;
-            mates[k][i] = now[i];
+            mates[k][i] = now[i] & (OUTFIT_ID | OUTFIT_READY);
             if (!fresh || !q || slot < 0 || q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_RUSH || quest_class(id)
                 || journal_mine.log[slot].count >= journal_need(q))
                 continue;
@@ -223,7 +287,7 @@ int quests_shared(void)
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
         for (int i = 0; i < LOG_ROOM && mate_near(k, SHARE); i++)
         {
-            int id = net_outfit(k)->quests[i] & ~OUTFIT_READY;
+            int id = net_outfit(k)->quests[i] & OUTFIT_ID;
             if (id && journal_offered(&journal_mine, id, LEVEL_MAX) && journal_used(&journal_mine) < LOG_ROOM)
                 return id;
         }
@@ -458,6 +522,7 @@ void quests_update(Hero *h)
     static uint8_t clock, second;
     const HostPacket *v = net_party();
     daily_update();
+    renown_update();
     journal_be(v->rewards[net_local_slot()].progress.class_id);
     for (int i = 0; i < MOB_COUNT; i++)
     {

@@ -5,7 +5,7 @@
 //   49-72 Dérfalva, 73- Éjerdő, 97- Aranyerdő, 121- Zsebváros, 145- Hamuföld,
 //   169- Alvilág, 193- Borostyánlépcső és Vihartű, 217- Szomjas-sivatag,
 //   241- Lángtorok, 265- Túlfüst, 289- Pöfetegdzsungel, 313- Tengerfenék, 337- Fagyperem,
-//   361- Feketejég, 385- Hamutál, 409- a dungeonök, 445- a kasztok). A mentés ezt jegyzi meg: kiosztott sorszám ne változzon.
+//   361- Feketejég, 385- Hamutál, 409- a dungeonök, 433- a csapatküldetések, 445- a kasztok). A mentés ezt jegyzi meg: kiosztott sorszám ne változzon.
 //   Megbízó, átvevő: a lakó neve a source/town.c-ben.
 //   Jutalom: COINS garas, DRINKS garas és két ital, CHOICE három tárgyból egy.
 //   A történet és a cél egy-egy sor a képernyőn, kb. 40 betű.
@@ -37,4 +37,5 @@
 #include "feketejeg.def"
 #include "hamutal.def"
 #include "dungeonok.def"
+#include "csapat.def"
 #include "kasztok.def"

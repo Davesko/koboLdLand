@@ -568,8 +568,17 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 | 43-50 | Feketejég, Hamutál | Szellemek; teljes kiütés |
 
 - **Kész [KIPRÓBÁLÁS ALATT]:** mind a tizenhét vidék (280 küldetés) és mind a tizenkét dungeon
-  két-két küldetése, a hat kaszt (54 küldetés) és a hét mesterség története. Az 50. szint
-  utáni tartalom külön lépésben jön.
+  két-két küldetése, a hat kaszt (54 küldetés) és a hét mesterség története, és az 50. szint
+  utáni tartalom.
+- **Hírnév:** minden vidék közösségénél külön gyűlik (`source/renown.c`): Idegen, Ismerős, Haver,
+  Cimbora, Családtag. Minden leadott küldetés ad, a legtöbbet a csapatküldetés. Havertól az ottani
+  boltok 5, 10, majd 15%-kal olcsóbbak. A kezdő nép a saját fővárosában eleve Ismerős.
+- **Napi küldetés:** az 50. szinten minden vidék naponta egyet újra kér abból, ami már megvolt,
+  mert elfelejtette. Garast és hírnevet ad, a hírnévvel többet.
+- **Kész vidék:** ha egy vidék minden küldetése megvan, garas, egy kasztnak való tárgy és egy cím
+  jár. A cím a társak feje fölött a kaszttal felváltva látszik. Mind a tizenhét után külön cím van.
+- **Kemény csapatküldetések:** négy háromrészes sor pontosan az 50. szinttől (`content/quests/csapat.def`),
+  egyszerre három vén szörnnyel vagy tizennyolc támadóval. A végén legendás tárgy választható.
 - **DS mód:** a párbeszédek szövege a DSi többletmemóriájában van (`source/dialog_text.twl.c`),
   mert a DS mód memóriája betelt. DS módban a küldetések ugyanúgy mennek, de párbeszéd
   helyett csak a történet és a cél sora látszik.
