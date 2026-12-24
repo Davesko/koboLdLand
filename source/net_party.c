@@ -1381,6 +1381,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
             *old = a;
             if(refresh) equip(p,i,false);
         }
+        r->heard=old->attack;
         hand_over(p,i);
         if (change || !active(v,i) || !fighter_alive(&p->heroes[i]))
             r->echo = r->pulse = r->charge = 0;

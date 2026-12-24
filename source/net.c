@@ -61,7 +61,12 @@ static uint8_t next_turn;
 static Item weapon_hand;   // A saját fegyverem, amíg az ajándék foglalja a me.hand helyét
 static bool swap_waits;
 static int craft_wait;     // Addig semmi más művelet ne írja felül
-static int gift_frames;    // Addig küldöm, hogy biztosan odaérjen
+static int gift_frames;    // Legalább ennyi ideig küldöm az ajándékot
+static bool unheard;       // Pénzről vagy tárgyról szóló művelet, amit a gazda még nem nyugtázott
+#define LATER 4
+static struct { uint8_t action, arg, arg2; } later[LATER]; // Ami közben jött, sorban
+static Item refused;       // Ajándék, ami már nem ért oda: visszajár
+static int later_count;
 static NetParty party;
 static uint32_t displayed[NET_MAX_PLAYERS];
 static uint16_t displayed_zone;
@@ -259,6 +264,17 @@ void net_craft(int prof, int rank, int work)
 
 void net_craft_action(int action, int arg, int arg2)
 {
+    if (net_craft_busy() && !(state == NET_OFF || state == NET_LOST))
+    {
+        // Az előzőt nem írhatja felül, amíg az oda nem ért.
+        if (later_count < LATER)
+        {
+            later[later_count].action = action;
+            later[later_count].arg = arg;
+            later[later_count++].arg2 = arg2;
+        }
+        return;
+    }
     if (gift_frames)
         return;
     me.action = action;
@@ -266,13 +282,14 @@ void net_craft_action(int action, int arg, int arg2)
     me.arg2 = arg2;
     ++me.attack;
     craft_wait = 20;
+    unheard = state == NET_CONNECTED;
 }
 
-bool net_craft_busy(void) { return gift_frames || craft_wait; }
+bool net_craft_busy(void) { return gift_frames || craft_wait || unheard || later_count; }
 
 bool net_give(const Item *item, int to)
 {
-    if (gift_frames)
+    if (net_craft_busy())
         return false;
     net_craft_action(GIVE, 0, to);
     weapon_hand = me.hand;
@@ -301,8 +318,10 @@ void net_mate(int species, int hue, int level)
 
 void net_controls(int action, bool change_zone)
 {
+    if (state != NET_CONNECTED || party.view.rewards[local_slot].heard == me.attack)
+        unheard = false;
     // A művelet és az ajándék együtt utazik, addig más nem írhatja felül.
-    if (gift_frames && --gift_frames == 0)
+    if (gift_frames && !(gift_frames == 1 && unheard) && --gift_frames == 0)
     {
         me.hand = weapon_hand;
         if (swap_waits)
@@ -311,7 +330,15 @@ void net_controls(int action, bool change_zone)
     }
     if (craft_wait)
         craft_wait--;
-    if (action >= 0 && !gift_frames && craft_wait < 14)
+    if (later_count && !gift_frames && !craft_wait && !unheard)
+    {
+        int count = later_count;
+        later_count = 0;
+        net_craft_action(later[0].action, later[0].arg, later[0].arg2);
+        later_count = count - 1;
+        memmove(later, later + 1, later_count * sizeof(later[0]));
+    }
+    if (action >= 0 && !gift_frames && !unheard && craft_wait < 14)
     {
         me.action = action;
         ++me.attack;
@@ -370,7 +397,8 @@ static void reset_session(void)
     int old_ime = enterCriticalSection();
     memset(rx_players, 0, sizeof(rx_players));
     memset(rx_part_count, 0, sizeof(rx_part_count));
-    parts_seen = next_turn = gift_frames = craft_wait = 0;
+    parts_seen = next_turn = gift_frames = craft_wait = later_count = 0;
+    unheard = false;
     memset(rx_count, 0, sizeof(rx_count));
     leaveCriticalSection(old_ime);
 
@@ -707,9 +735,23 @@ static void update_client(void)
     if (peers[0].silence > PEER_TIMEOUT)
     {
         radio_off();
+        begin_party(me.id ^ seed); // Egyedül folytatja, ahol a gazdánál tartott
+        if (unheard) // Amit a gazda már nem kapott meg, az itthon történik meg
+        {
+            if (me.action == GIVE)
+                refused = me.hand;
+            else if (later_count < LATER)
+            {
+                memmove(later + 1, later, later_count++ * sizeof(later[0]));
+                later[0].action = me.action;
+                later[0].arg = me.arg;
+                later[0].arg2 = me.arg2;
+            }
+            unheard = false;
+            craft_wait = 20; // Előbb a saját játékom álljon fel
+        }
         me.hand = weapon_hand;
         gift_frames = 0;
-        begin_party(me.id ^ seed); // Egyedül folytatja, ahol a gazdánál tartott
         set_state(NET_LOST);
     }
 }
@@ -844,6 +886,8 @@ uint32_t net_exchange(NetPosition positions[NET_MAX_PLAYERS])
         memset(known, 0, sizeof(known));
         known[local_slot] = me;
         host_tick();
+        if (refused.base_id && party_give(&party, local_slot, &refused))
+            refused = (Item){ 0 };
         remember();
         return mask;
     }
