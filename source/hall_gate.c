@@ -1,5 +1,7 @@
 #include "hall_gate.h"
 
+#include "daily.h"
+
 #include <nds.h>
 #include <stdio.h>
 
@@ -87,7 +89,10 @@ void hall_gate_draw(void)
     label(10, 6, GOLD, shown->label);
     snprintf(text, sizeof(text), "%s, %d. szinttől", ui_name(boss->name), boss->min_level);
     label(10, 18, PAPER, text);
-    label(10, 30, MUTE, fixed ? "A bent lévő társad már választott" : "Melyikkel akartok megküzdeni?");
+    if (!fixed && daily_due(hall()))
+        label(10, 30, GOLD, "Mai első győzelem: nagy bónusz jár érte!");
+    else
+        label(10, 30, MUTE, fixed ? "A bent lévő társad már választott" : "Melyikkel akartok megküzdeni?");
     for (int i = 0; i < 2; i++)
     {
         int x = 5 + i * 125;

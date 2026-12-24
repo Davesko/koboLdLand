@@ -18,6 +18,7 @@
 #include "casino.h"
 #include "craft.h"
 #include "drop_table.h"
+#include "daily.h"
 #include "duties.h"
 #include "errands.h"
 #include "look.h"
@@ -65,7 +66,9 @@ typedef struct
     uint16_t book_more[BOOK_MORE]; // Szörnykönyv a 96. fajtól
     MafiaTies ties;          // Hogy állok a családokkal
     Errand errand;           // A fogadóban vállalt megbízás
-    uint64_t spare4[3];
+    Daily daily;             // Mely dungeonökben nyertem ma
+    uint32_t spare5;
+    uint64_t spare4[2];
     uint32_t chips;          // Kaszinózseton
     uint16_t gift_day;       // Melyik napon kapott ingyenzsetont
     uint16_t spare2;

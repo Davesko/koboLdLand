@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "craft_work.h"
+#include "daily.h"
 #include "effects.h"
 #include "fx.h"
 #include "gfx.h"
@@ -87,6 +88,7 @@ static void progress_all(int bits)
 
 void quests_kill(int kind)
 {
+    daily_kill(kind);
     kind = mob_base(kind);
     progress_all(journal_kill(&journal_mine, kind, rng_next(&craft_rng)));
     for (int i = 0; i < LOG_ROOM; i++)
@@ -437,6 +439,7 @@ void quests_update(Hero *h)
 {
     static uint8_t clock, second;
     const HostPacket *v = net_party();
+    daily_update();
     for (int i = 0; i < MOB_COUNT; i++)
     {
         const ArenaMob *m = &v->mobs[i];
