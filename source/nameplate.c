@@ -18,7 +18,7 @@ typedef struct
     char name[32], job[32];
     uint8_t name_w, job_w;
     int mark; // A foglalkozás előtti jel, vagy -1
-    bool stale, ready;
+    volatile bool stale, ready; // A képváltás megszakítása is írja
     int used; // Melyik képben kellett utoljára
     int lift, shown; // Mennyivel csúszott a többi fölé, és melyik képben volt kint
 } Label;
@@ -34,8 +34,7 @@ typedef struct
 static Label labels[PLATES];
 static uint8_t canvas[PLATES][TEX_W * TEX_H / 2] ALIGN(4);
 static int textures[PLATES];
-static bool made, colored[PLATES];
-static int first = -1; // Ennek a palettáján osztozik a többi
+static bool made;
 static Plate plates[PLATES];
 static int count, clock_now = 1, written; // written: ebben a képben már készült egy új felirat
 
@@ -65,6 +64,23 @@ static int write_line(uint8_t *to, int top, const char *text, int mark)
     return w > TEX_W ? TEX_W : w;
 }
 
+void nameplate_init(void)
+{
+    static const uint16_t colors[16] = { 0, RGB15(2, 1, 3), RGB15(31, 31, 31) };
+    made = true;
+    glGenTextures(PLATES, textures);
+    for (int i = 0; i < PLATES; i++)
+    {
+        glBindTexture(0, textures[i]);
+        glTexImageNtr2D(GL_RGB16, TEX_W, TEX_H, TEXGEN_TEXCOORD | GL_TEXTURE_COLOR0_TRANSPARENT, canvas[i], NULL);
+        if (i)
+            glAssignColorTable(0, textures[0]); // Egy palettán osztoznak
+        else
+            glColorTableNtr(16, colors);
+    }
+    gfx_atlas();
+}
+
 static int find(const char *name, const char *job, int mark)
 {
     int oldest = 0;
@@ -76,9 +92,15 @@ static int find(const char *name, const char *job, int mark)
             oldest = i;
     }
     Label *l = &labels[oldest];
-    if (l->used == clock_now || written == clock_now) // Egy képben egy új: a megírása drága
+    if (l->used >= clock_now - 1 && l->used) // Még a képernyőn van
         return -1;
+    if (written == clock_now) // Egy képben egy új: a megírása drága
+        return -1;
+    if (!made)
+        nameplate_init();
     written = clock_now;
+    l->stale = l->ready = false; // Amíg íródik, nem mehet ki
+    __asm__ volatile("" ::: "memory");
     l->shown = 0;
     l->mark = mark;
     snprintf(l->name, sizeof(l->name), "%s", name);
@@ -86,8 +108,8 @@ static int find(const char *name, const char *job, int mark)
     memset(canvas[oldest], 0, sizeof(canvas[0]));
     l->name_w = write_line(canvas[oldest], 0, name, -1);
     l->job_w = *job ? write_line(canvas[oldest], JOB_V, job, mark) : 0;
+    __asm__ volatile("" ::: "memory");
     l->stale = true;
-    l->ready = false;
     return oldest;
 }
 
@@ -181,24 +203,13 @@ void nameplate_draw(int frame, bool show)
 
 void nameplate_upload(void)
 {
-    static const uint16_t colors[16] = { 0, RGB15(2, 1, 3), RGB15(31, 31, 31) };
-    // Képkockánként egy, hogy a festékkel együtt is beleférjen a VBlank idejébe.
+    // Képkockánként egy, hogy a festékkel együtt is beleférjen a szünetbe.
     for (int i = 0; i < PLATES; i++)
-    {
-        if (!labels[i].stale)
-            continue;
-        if (!made)
+        if (labels[i].stale)
         {
-            glGenTextures(PLATES, textures);
-            made = true;
+            labels[i].stale = false;
+            gfx_texture_send(textures[i], TEX_W, TEX_H, canvas[i]);
+            labels[i].ready = true;
+            return;
         }
-        labels[i].stale = false;
-        glBindTexture(0, textures[i]);
-        labels[i].ready = glTexImageNtr2D(GL_RGB16, TEX_W, TEX_H, TEXGEN_TEXCOORD | GL_TEXTURE_COLOR0_TRANSPARENT, canvas[i], NULL)
-                          && (colored[i] || (first < 0 ? glColorTableNtr(16, colors) : glAssignColorTable(0, textures[first])));
-        colored[i] = labels[i].ready;
-        if (first < 0 && labels[i].ready)
-            first = i;
-        return;
-    }
 }

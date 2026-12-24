@@ -148,6 +148,15 @@ void map_pins_show(int16_t yaw)
     wanted = true;
 }
 
+// Megszakításból hívják, ott nem szabad DMA-t indítani.
+static void send(const void *from, void *to, int size)
+{
+    const uint32_t *a = from;
+    volatile uint32_t *b = to;
+    for (int i = 0; i < size / 4; i++)
+        b[i] = a[i];
+}
+
 void map_pins_commit(void)
 {
     if (!wanted && !visible)
@@ -159,11 +168,12 @@ void map_pins_commit(void)
     }
     else if (turned)
     {
-        DC_FlushRange(arrow, sizeof(arrow));
-        dmaCopy(arrow, SPRITE_GFX_SUB, sizeof(arrow));
+        send(arrow, SPRITE_GFX_SUB, sizeof(arrow));
         turned = false;
     }
-    oamUpdate(&oamSub);
+#ifdef ARM9
+    send(oamSub.oamMemory, OAM_SUB, 128 * sizeof(SpriteEntry));
+#endif
     visible = wanted;
     wanted = false;
 }

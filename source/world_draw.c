@@ -25,7 +25,6 @@
 // el a kép, a köd húzódik lassan közelebb, lásd gfx_sight.
 #define SIMPLE     (FX(9) + rich * FX(0.5))    // Innen a tárgyak egyszerűbb alakja kell
 #define FLAT       (FX(13) + rich * FX(0.35))  // Innen egy darab apró növényei egyetlen lista
-#define SPILL      1750   // Ennyi lapnál tele a kép: a ködben állók közül kimarad pár
 #define SHORTEST   FX(26) // Ennél közelebb nem jön a köd
 #define RICH       31
 
@@ -900,7 +899,7 @@ static void draw_item(const Chunk *chunk, Item *item)
     int32_t away = away_from(px, pz);
     bool new = !sketches || item->last != (uint8_t)(now - 1); // A kép szélén jön be, vagy most fordultunk felé
     item->last = now;
-    if (gfx_count > SPILL && away > SHORTEST - FX(6) && !item->big)
+    if (gfx_count > gfx_room() && away > SHORTEST - FX(6) && !item->big)
     {
         spilled = true;
         return;
@@ -1211,6 +1210,9 @@ void world_draw(const Camera *camera)
     // Ha tele a kép vagy nem bírja a gép, előbb az alakok egyszerűsödnek, aztán a köd
     // jön közelebb. Lassan, és köztük széles a sáv, hogy ne ingadozzon.
     int full=gfx_fullness(), least=SHORTEST;
+    static int rest; // Csíkozás után ennyi képig nem részletesedik újra
+    if(gfx_torn()) { rest=300; if(rich>0) rich--; }
+    else if(rest) rest--;
     if(full>93 || spilled || load_ease()>4)
     {
         if(rich>0) rich--;
@@ -1219,7 +1221,7 @@ void world_draw(const Camera *camera)
     else if(full<84 && !load_ease())
     {
         if(gfx_sight<GFX_FAR) gfx_sight+=FX(0.05);
-        else if(full<76 && now%6==0) rich+=rich<RICH;
+        else if(full<76 && !rest && now%6==0) rich+=rich<RICH;
     }
     spilled=false;
     view_far=gfx_sight;
