@@ -14,7 +14,7 @@ static const char *const texts[TIP_COUNT] = {
     [TIP_LOCK] = "X: befogod az ellenfelet",
     [TIP_DRINK] = "Kevés élet? Igyál!",
     [TIP_SKILL] = "Bökj egy képességre!",
-    [TIP_REST] = "Nyugalomban gyógyulsz",
+    [TIP_REST] = "A fogadó tüze gyógyít",
 };
 
 const char *tips_text(int tip) { return texts[tip]; }

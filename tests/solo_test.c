@@ -171,7 +171,7 @@ static void study(void)
     }
 }
 
-// Két harc közt. Ha a harcon kívüli gyógyulás nem elég gyors, fogadóba kell mennie.
+// Két harc közt. Ha a pihenés alatt nem jött vissza elég élete, fogadóba kell mennie.
 static void recover(void)
 {
     int started = frames;

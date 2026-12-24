@@ -236,8 +236,6 @@ typedef struct NetParty {
     CasinoBrain casino;
     uint32_t purse[NET_MAX_PLAYERS]; // Ennyi zsetonnal érkezik
     uint8_t foes; // Az új ellenfelek életének és ütésének százaléka, 0: 100
-    uint8_t breath[NET_MAX_PLAYERS]; // Mióta nyugodt, lásd breath.h
-    int breath_hp[NET_MAX_PLAYERS];  // Az élete az előző képkockában
     uint8_t owed; // A tempóból összegyűlt késés, százalék
 } NetParty;
 

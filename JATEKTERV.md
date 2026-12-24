@@ -120,9 +120,8 @@ magával: ettől egyszerű kezelni, és ettől lesz mély.
 - A befogott célpont befogva marad, amíg a játékos nem vált. Ha meghal vagy
   messze kerül, a befogás megszűnik, magától sosem ugrik másikra.
 
-- **Fellélegzés [KIPRÓBÁLÁS ALATT]** (`source/breath.c`): négy nyugodt másodperc után
-  magától visszajön az élet, másodpercenként 4%. Szintlépéskor minden seb begyógyul.
-  A fogadó tüze azonnal gyógyít, a harcban továbbra is az ital és a képesség segít.
+- **Gyógyulás:** magától nem jön vissza az élet, hogy a harcnak súlya legyen. Szintlépéskor
+  minden seb begyógyul, a fogadó tüze azonnal gyógyít, máskor az ital és a képesség segít.
 
 - **Első lépések [KIPRÓBÁLÁS ALATT]** (`source/tips.c`): a 6. szintig az alsó szalag a
   helyzethez illő tanácsot ad (séta, úti cél, villanó ütés, gurulás, befogás, ital,

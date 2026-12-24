@@ -1,5 +1,4 @@
 #include "net_party.h"
-#include "breath.h"
 #include "drop_table.h"
 #include "lug.h"
 #include "maps.h"
@@ -1488,7 +1487,6 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     pets_tick(p);
     tame_tick(p);
     talents_tick(p,party_blast);
-    breath_tick(p);
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
         if (v->players[i].id)
         {
