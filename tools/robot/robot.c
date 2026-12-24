@@ -8,6 +8,7 @@
 //   robot mag képkockák mappa kép munka               Gyűjt, mesterkedik, és világeseményekre jár
 //   robot mag képkockák mappa kép bolt               Sorra veszi a boltokat, a hét mesterséget és a megbízásokat
 //   robot mag képkockák mappa kép kepes              Teli képességfával harcol, és minden hátast kipróbál
+//   robot mag képkockák mappa kép ruha                Ugyanez, közben a kasztja minden tárgyát sorra viseli, és mindent használ
 //   CSARNOK=1: a ketten mód a csapatpróbát járja
 //   SIMA_DS=1: DS módban, a DSi többletmemóriája nélkül
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
@@ -41,7 +42,7 @@ static unsigned seed;
 static int limit, clock_now, picture, first_turn;
 static const char *folder;
 static int room = -1;
-static bool menus, chief, halls, works, savers, trades, casts;
+static bool menus, chief, halls, works, savers, trades, casts, dresses;
 static int side;            // Több konzolnál: 1 a gazda, a többi csatlakozó
 static int buddy;           // Akivel épp foglalkozik
 static pid_t partners[NET_MAX_PLAYERS];
@@ -403,6 +404,43 @@ static bool trade_think(void)
     return false;
 }
 
+// A játék minden tárgya sorban, amit a kasztja elbír, minden ritkaságban, és mellé egy használati tárgy.
+static void dress(void)
+{
+    static int next = -1, wait;
+    static Rng rng;
+    Hero *h = &heroes[local];
+    if (wait-- > 0)
+        return;
+    wait = 45;
+    if (next < 0)
+    {
+        next = first_turn * content_item_count / 8;
+        rng_init(&rng, seed);
+    }
+    for (int i = 0; i < content_item_count; i++)
+    {
+        const ItemDef *def = &content_items[next++ % content_item_count];
+        Item item;
+        item_make(&rng, def->id, dice(3) ? RARITY_LEGENDARY : dice(RARITY_LEGENDARY + 1), 1 + dice(50), &item);
+        if (!item_valid(&item))
+            abort();
+        if (!hero_can_wear(h, &item))
+            continue;
+        h->equipment[def->slot] = item;
+        if (def->slot == SLOT_WEAPON && dice(2))
+            h->equipment[SLOT_WEAPON + 1] = (Item){ 0 };
+        net_gear(h->equipment, true);
+        panel_changed();
+        break;
+    }
+    int good = 1 + dice(GOOD_END - 1);
+    if (craft_good(good) && !craft_have(&craft_mine, GOOD_BASE + good))
+        craft_add(&craft_mine, GOOD_BASE + good, 1);
+    h->potion_wait = 0;
+    craft_use(h, good);
+}
+
 // Ellenfelek közt áll, és sorra süti el a képességeit, máskor lovagol vagy repül.
 static bool cast_think(void)
 {
@@ -416,6 +454,8 @@ static bool cast_think(void)
     hold = 0;
     f->hp = dice(5) ? f->stats.value[STAT_HP] : f->stats.value[STAT_HP] / 3 + 1;
     f->mana = f->stats.value[STAT_MANA];
+    if (dresses)
+        dress();
     memset(p->bars[local].cooldown, 0, sizeof(p->bars[local].cooldown));
     if (p->view.rewards[local].cast && !(used & BIT(p->view.rewards[local].cast & 31)))
     {
@@ -887,6 +927,8 @@ int main(int count, char **words)
     }
     halls = count > 5 && !strcmp(words[5], "csarnok");
     casts = count > 5 && !strcmp(words[5], "kepes");
+    dresses = count > 5 && !strcmp(words[5], "ruha");
+    casts |= dresses;
     trades = count > 5 && !strcmp(words[5], "bolt");
     savers = count > 5 && !strcmp(words[5], "mentes");
     menus = count > 5 && !strcmp(words[5], "menu");
