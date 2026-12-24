@@ -315,7 +315,7 @@ static const char *cannot(const Hero *h, const RecipeDef *r) // Miért nem kész
 {
     if (craft_mine.skill < r->skill)
         return "Még nem értesz hozzá";
-    if (r->out == OUT_BAG && h->bag_size >= r->id)
+    if (r->out == OUT_BAG && h->bag_size >= breed_bag(look_breed(&h->look), r->id))
         return "Már ekkora a táskád";
     if (!craft_affordable(&craft_mine, r))
         return "Kevés az anyag";
@@ -340,7 +340,7 @@ static void draw_detail(const Hero *h)
     if (r->out == OUT_GOOD)
         snprintf(text, sizeof(text), "%s", craft_good(r->id)->text);
     else if (r->out == OUT_BAG)
-        snprintf(text, sizeof(text), "%d helyes hátizsák", r->id);
+        snprintf(text, sizeof(text), "%d helyes hátizsák", breed_bag(look_breed(&h->look), r->id));
     else
         snprintf(text, sizeof(text), "%d. szintű%s", craft_item_level(r, h->progress.level),
                  hero_can_wear(h, &(Item){ .base_id = r->id }) ? ", te is hordhatod" : ", egy társnak jó");
@@ -397,6 +397,8 @@ static void finish(Hero *h, int points)
     feed_from("Készítés");
     if (result.kind)
         feed_add(craft_kind_name(result.kind), result.count, OVER_GREEN);
+    if (result.bag) // A Bozontos plusz zsebeivel együtt
+        result.bag = breed_bag(look_breed(&h->look), result.bag);
     if (result.bag > h->bag_size)
         feed_add("Nagyobb hátizsák", 0, OVER_GOLD);
     if (result.item.base_id)
@@ -408,7 +410,7 @@ static void finish(Hero *h, int points)
             h->bag[slot] = result.item;
     }
     if (result.bag > h->bag_size)
-        h->bag_size = breed_bag(look_breed(&h->look), result.bag);
+        h->bag_size = result.bag;
     sfx_play(score >= SCORE_PERFECT ? SFX_BLESS : score >= SCORE_GOOD ? SFX_READY : SFX_HURT, 0);
     change();
 }

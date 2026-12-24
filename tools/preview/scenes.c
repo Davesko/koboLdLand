@@ -480,6 +480,7 @@ static void callings(void)
     preview_clear(768, 256, 0x3c4a5c);
     gfx_begin_frame();
     gfx_set_origin(0, 0, 0);
+    gfx_set_view(0, 0, 16384);
     gfx_set_light(31, 31, 31);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();

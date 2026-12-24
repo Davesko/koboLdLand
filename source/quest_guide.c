@@ -279,10 +279,14 @@ static bool in_view(const Hero *h, int32_t x, int32_t z, int32_t margin)
 // Lefelé mutató, forgó, lebegő nyíl. size: fél szélesség
 static void arrow(int32_t x, int32_t y, int32_t z, int size, rgb color, int frame)
 {
+    int32_t scale = gfx_mark_size(x, z);
+    if (!scale)
+        return;
     glPushMatrix();
     gfx_translate(x, y + size * UNIT * 3 + sinLerp((frame * 260) & 32767) / 8, z);
     glRotateYi((frame * 130) & 32767);
     glRotateXi(16384);
+    glScalef32(scale, scale, scale);
     gfx_box(&(Box){ 0, 0, 0, size, size * 2, size, 0, TILE_PLAIN, TILE_PLAIN, TILE_PLAIN }, color);
     glPopMatrix(1);
 }
