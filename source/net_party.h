@@ -125,6 +125,7 @@ typedef struct {
     uint8_t cast, casts, fly, aim; // fly: képkocka a becsapódásig, aim: mob + 1
     uint16_t cast_x, cast_y;
     uint8_t event, events;
+    uint16_t heard; // A játékos utolsó attack száma, ami ideért: addig küldi a műveletét
     // Innen a lassú rész.
     Progress progress;
     Item last_drop;

@@ -93,7 +93,7 @@ static void frame(NetPosition at[NET_MAX_PLAYERS])
         from_host(WIFI_MPTYPE_CMD, 0, size);
 }
 
-enum { JOINED_BY = 400, PURCHASE = 500, QUIET = 1000, BACK = 1300, GONE = 1600, END = 2100 };
+enum { HICCUP = 45, JOINED_BY = 400, PURCHASE = 500, QUIET = 1000, BACK = 1300, GONE = 1600, END = 2100 };
 
 // Két oldalán festett felső, hogy a darabokból kelljen összerakni.
 static const uint8_t *drawing(int seed)
@@ -180,10 +180,16 @@ static void client(void)
     for (int f = 0; f < END; f++)
     {
         on_air = f < QUIET || f >= BACK; // Közben hallgat, a gazda kiejti
+        if (f >= PURCHASE && f < PURCHASE + HICCUP)
+            on_air = false; // Épp a fizetéskor akad meg a wifi: a művelet így se vesszen el
         if (state == NET_SCANNING && net_host_count())
             net_join(0);
-        if (f == PURCHASE || f == GONE + 400)
-            net_controls(BUY_DRINK, false);
+        if (f == GONE + 60) // Akinek adja, az már nincs ott: a tárgy visszajár
+            assert(net_give(&h.equipment[SLOT_BODY], 0));
+        if (f == PURCHASE)
+            net_craft_action(BUY_DRINK, 0, 0);
+        else // Közben tovább verekszik: az ütés nem írhatja felül
+            net_controls(f == GONE + 400 ? BUY_DRINK : f > PURCHASE && f < PURCHASE + 90 && f % 10 == 0 ? BASIC : -1, false);
         frame(state == NET_CONNECTED || state == NET_LOST ? at : NULL);
         if (f == JOINED_BY)
         {
@@ -192,7 +198,7 @@ static void client(void)
         }
         // A mentésbe kerülő állás soha, egyetlen képkockára sem romolhat el.
         const Carry *c = net_carry();
-        int bought = f >= GONE + 400 ? 2 : f > PURCHASE + 60 ? 1 : 0;
+        int bought = f >= GONE + 400 ? 2 : f > PURCHASE + 99 ? 1 : 0;
         assert(c->level == 7 && c->xp == 123 && c->breed == BREED_SHAGGY && c->bond >= 44);
         assert(c->garas <= 345 && c->garas >= 295 && (f % 100 || c->garas == 345 - 25 * bought));
         lost |= state == NET_LOST;
@@ -202,6 +208,7 @@ static void client(void)
         painted |= local_slot == 1 && net_outfit(0)->look.horns == HORNS_RAM
                    && !memcmp(net_paint(0, PAINT_BODY), drawing(3), PAINT_BYTES);
     }
+    assert(party.view.rewards[local_slot].last_drop.base_id == ITEM_MAIL_BODY);
     assert(inked && listed);
     if (!painted || !lost || net_carry()->potions != 3)
         printf("%d. veszik: rajz %d, szakadás %d, ital %d\n", lost_every, painted, lost, net_carry()->potions);

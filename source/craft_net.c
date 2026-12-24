@@ -330,12 +330,13 @@ bool craft_act(NetParty *p, int i)
             return true;
         case GIFT:
             // Üres kézzel nem ajándékoz: a feladó gépe már levonta.
-            if (friend_near(p, i, to) && (craft_material(a->arg) || craft_good(a->arg - GOOD_BASE)) && a->arg2 >> 2)
-                craft_haul(p, to, a->arg, a->arg2 >> 2);
+            // Akinek szánta, közben elmehetett: akkor a feladóé marad.
+            if ((craft_material(a->arg) || craft_good(a->arg - GOOD_BASE)) && a->arg2 >> 2)
+                craft_haul(p, friend_near(p, i, to) ? to : i, a->arg, a->arg2 >> 2);
             return true;
         case GIVE:
-            if (friend_near(p, i, to) && item_valid(&a->hand))
-                party_give(p, to, &a->hand);
+            if (item_valid(&a->hand) && !(friend_near(p, i, to) && party_give(p, to, &a->hand)))
+                party_give(p, i, &a->hand); // Elment, vagy már sok vár rá: visszajár
             return true;
         case BUY:
         {
