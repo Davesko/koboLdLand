@@ -125,8 +125,8 @@ static void quester_do(int slot)
     if (quest_game_shown())
     {
         // A kisjátékok megnyerhetőségét a quest_game_test nézi. Itt csak babrálja.
-        if (++job.played < 100)
-            tap(dice(256), dice(192));
+        if (++job.played < 300)
+            drag();
         else
         {
             quest_game_close();

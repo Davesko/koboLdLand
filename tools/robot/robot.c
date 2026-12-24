@@ -107,6 +107,24 @@ static void tap(int x, int y)
     finger.py = y;
 }
 
+// Megfog valamit, és elhúzza, gyakran a képernyő legszéléig.
+static void drag(void)
+{
+    static int x, y, to_x, to_y, left;
+    if (left-- <= 0)
+    {
+        left = 20 + dice(50);
+        x = dice(256), y = dice(192);
+        to_x = dice(3) ? dice(256) : dice(2) * 255;
+        to_y = dice(3) ? dice(192) : dice(2) * 191;
+        keys = 0; // Előbb felemeli
+        return;
+    }
+    x += fx_clamp(to_x - x, -9, 9);
+    y += fx_clamp(to_y - y, -9, 9);
+    tap(x, y);
+}
+
 static bool inside_world(int x, int z) { return x >= 0 && z >= 0 && x < REGION_WIDTH && z < WORLD_END; }
 
 // Valahová a világban: lakóhoz, küldetés helyére, kapuhoz vagy vaktában.
@@ -287,14 +305,20 @@ static bool work_think(void)
         if (dice(2))
             press(dice(2) ? 0 : dice(5) ? KEY_A : KEY_DOWN);
         else
-            tap(dice(256), 24 + dice(132));
+            if (clock_now & 512) drag();
+            else tap(dice(256), 24 + dice(132));
         return true;
     }
     if (craft_game_running()) // Hol vaktában bök, hol húzza a tollat
     {
         if (dice(3))
-            tap(20 + dice(216), 24 + dice(120));
-        hold = dice(12);
+            if (clock_now & 256)
+                drag();
+            else
+            {
+                tap(20 + dice(216), 24 + dice(120));
+                hold = dice(12);
+            }
         return true;
     }
     if (craft_bench_near(h) && !town_talking() && !dice(6))
@@ -385,14 +409,20 @@ static bool trade_think(void)
     }
     if (craft_game_running())
     {
-        tap(20 + dice(216), 24 + dice(120));
-        hold = dice(12);
+        if (clock_now & 256)
+            drag();
+        else
+        {
+            tap(20 + dice(216), 24 + dice(120));
+            hold = dice(12);
+        }
         return true;
     }
     if (market_shown() || choice_shown())
     {
         if (dice(3))
-            tap(dice(256), dice(156));
+            if (clock_now & 512) drag();
+            else tap(dice(256), dice(156));
         else
             press(dice(2) ? 0 : dice(2) ? KEY_A : 1u << (4 + dice(4)));
         return true;
@@ -632,7 +662,7 @@ static void think(void)
         switch (dice(6))
         {
             case 0: case 1: press(KEY_A); break;
-            case 2: tap(dice(256), dice(150)); break;
+            case 2: drag(); break;
             case 3: press(1u << (4 + dice(4))); break;
             case 4: tap(128, 175); break;
             default: press(0);
@@ -677,6 +707,11 @@ static void think(void)
     }
     if (casino_shown() && dice(400)) // Az asztalnál marad, és a gombjait nyomja
     {
+        if (!(clock_now & 0x380))
+        {
+            drag();
+            return;
+        }
         static const uint32_t keys[] = { KEY_A, KEY_A, KEY_A, KEY_X, KEY_Y, KEY_R, KEY_LEFT, KEY_RIGHT };
         if (dice(3))
             press(dice(6) ? 0 : keys[dice(8)]);
@@ -684,6 +719,14 @@ static void think(void)
             tap(dice(50) ? 62 + dice(194) : dice(62), 105 + dice(50)); // A bal alsó gomb a felállás: azt csak ritkán
         else
             tap(dice(256), dice(105));
+        return;
+    }
+    static int dragging; // Bármelyik lapon megfog valamit, és elhúzza
+    if (!dragging && !dice(50))
+        dragging = 60;
+    if (dragging && dragging--)
+    {
+        drag();
         return;
     }
     int roll = dice(100);
