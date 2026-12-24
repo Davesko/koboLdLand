@@ -51,6 +51,8 @@
 #include "maps.h"
 #include "net.h"
 #include "names.h"
+#include "map_pins.h"
+#include "minimap.h"
 #include "panel.h"
 #include "save.h"
 #include "story.h"
@@ -618,6 +620,47 @@ static void story(void)
     packet.rewards[1].journal = packet.rewards[0].journal = (Journal){ 0 };
 }
 
+// Futás és fordulás közben a kerek térkép rétege végig ugyanaz, mint ha frissen készülne.
+static void turning_map(void)
+{
+    static Hero heroes[NET_MAX_PLAYERS];
+    static uint8_t seen[104][104];
+    at(68, 60);
+    heroes[0] = hero;
+    panel_changed();
+    int32_t from_x = hero.x, from_z = hero.z;
+    int wrong = 0;
+    for (int i = 1; i <= 600; i++)
+    {
+        heroes[0].x = from_x + (i < 400 ? i : 800 - i) * 420;
+        heroes[0].z = from_z - i * 260;
+        panel_draw(heroes, 1, 0, i * 300);
+        minimap_commit();
+        map_pins_commit();
+        if (i % 50)
+            continue;
+        if (i == 300)
+        {
+            panel_draw(heroes, 1, 0, i * 300);
+            sub("terkep_fordul");
+        }
+        // A láthatótól pár képponttal beljebb: a jelek a kerekítés miatt lehetnek a szélén
+        int px = heroes[0].x >> 10, pz = heroes[0].z >> 10;
+        const uint8_t *sheet = (const uint8_t *)preview_sheet;
+        for (int y = -51; y <= 51; y++)
+            for (int x = -51; x <= 51; x++)
+                seen[y + 51][x + 51] = sheet[((pz + y) & 255) * 256 + ((px + x) & 255)];
+        bool built = chart_plan_here(heroes[0].x >> 12, heroes[0].z >> 12);
+        minimap_look(heroes[0].x + FX(100), heroes[0].z, 0, built); // Messzire és vissza: teljesen új
+        minimap_look(heroes[0].x, heroes[0].z, 0, built);
+        for (int y = -51; y <= 51; y++)
+            for (int x = -51; x <= 51; x++)
+                wrong += on_map(x, y) && seen[y + 51][x + 51] != sheet[((pz + y) & 255) * 256 + ((px + x) & 255)];
+    }
+    printf("Kerek térkép futás közben: %d eltérő képpont\n", wrong);
+    assert(!wrong);
+}
+
 // Az alsó képernyő: Napló, a kasztküldetés lapja, Menü, térképtok, rajz a térképen.
 static void panels(void)
 {
@@ -1008,6 +1051,7 @@ void scenes(void)
     beasts();
     events();
     story();
+    turning_map();
     panels();
 }
 void sfx_sing(int beat) { (void)beat; }

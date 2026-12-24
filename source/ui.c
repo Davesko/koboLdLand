@@ -60,17 +60,19 @@ static void measure_glyphs(void)
     }
 }
 
-void ui_color(int index, uint16_t color) { BG_PALETTE_SUB[index] = color; }
+void ui_color(int index, uint16_t color) { BG_PALETTE_SUB[index] = SPRITE_PALETTE_SUB[index] = color; } // A térkép jelei sprite-ok
 
 void ui_init(void)
 {
     videoSetModeSub(MODE_5_2D);
     vramSetBankC(VRAM_C_SUB_BG);
-    bitmap = bgGetGfxPtr(bgInitSub(3, BgType_Bmp8, BgSize_B8_256x256, 0, 0));
+    int layer = bgInitSub(3, BgType_Bmp8, BgSize_B8_256x256, 0, 0);
+    bgSetPriority(layer, 0); // Legfelül: a 0. színén át látszik a kerek térkép (minimap.c)
+    bitmap = bgGetGfxPtr(layer);
 
     const uint16_t *palette = (const uint16_t *)uisheetPal;
     for (int i = 1; i < 256; i++)
-        BG_PALETTE_SUB[i] = palette[i];
+        ui_color(i, palette[i]);
     BG_PALETTE_SUB[0] = 0; // A lapon ez az átlátszó szín, a képernyőn a háttér
 
     find_darker();

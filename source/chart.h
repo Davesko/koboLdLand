@@ -22,6 +22,9 @@ int chart_gate_icon(int gate, int *color, See *kind); // Egy átjáró jele, sz�
 int chart_npc_icon(int npc, int *color, See *kind);   // Egy lakóé. Negatív: nincs jele
 void chart_icon(int x, int y, int icon, int color, bool (*inside)(int x, int y)); // 7x7, a közepe x, y
 void chart_arrow(int x, int y, int16_t yaw); // Amerre a kobold néz
+// Ugyanezek képpontonként, a közepüktől: a szín, vagy 0, ha ott átlátszó.
+int chart_icon_ink(int icon, int x, int y, int color);
+int chart_arrow_ink(int x, int y, int32_t sin, int32_t cos);
 
 bool chart_open(void);
 void chart_show(const Hero *hero);  // A helyi alaprajz, a vadonban a világ

@@ -66,6 +66,8 @@
 #include "horizon.h"
 #include "feed.h"
 #include "target.h"
+#include "map_pins.h"
+#include "minimap.h"
 #include "music.h"
 #include "names.h"
 #include "nameplate.h"
@@ -1253,6 +1255,8 @@ void explore_run(void)
     {
         cothread_yield_irq(IRQ_VBLANK);
         load_begin();
+        minimap_commit();
+        map_pins_commit();
         gfx_paint_upload();
         nameplate_upload();
         input_update(&input);
