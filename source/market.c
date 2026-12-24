@@ -85,10 +85,13 @@ static const struct { uint8_t size; uint16_t price; const char *name; } sacks[] 
 #define SACKS ((int)(sizeof(sacks) / sizeof(sacks[0])))
 _Static_assert(BAG_MAX == 40, "A legnagyobb táska a mentésbe is belefér");
 
+// A Bozontos plusz zsebeivel együtt: a kiírt szám az, amennyi hely tényleg lesz.
+static int sack_room(const Hero *hero, int k) { return breed_bag(look_breed(&hero->look), sacks[k].size); }
+
 static int next_sack(const Hero *hero)
 {
     for (unsigned i = 0; i < sizeof(sacks) / sizeof(sacks[0]); i++)
-        if (sacks[i].size > hero->bag_size)
+        if (sack_room(hero, i) > hero->bag_size)
             return i;
     return -1;
 }
@@ -100,18 +103,18 @@ static void buy_sack(Hero *hero, int k)
     static char text[48];
     if (k < 0)
         panel_notice("Ennél nagyobbat nem varrnak");
-    else if (sacks[k].size <= hero->bag_size)
+    else if (sack_room(hero, k) <= hero->bag_size)
         panel_notice("A tiéd már van ekkora");
     else if (purse() < sacks[k].price)
         panel_notice("Nincs elég garas");
     else if (!net_craft_busy())
     {
         net_craft_action(PAY, sacks[k].price & 255, sacks[k].price >> 8);
-        hero->bag_size = breed_bag(look_breed(&hero->look), sacks[k].size);
+        hero->bag_size = sack_room(hero, k);
         feed_from(bags() ? "Batyus Böbe" : shop_name(open));
         feed_add(sacks[k].name, 1, OVER_GOLD);
         sfx_play(SFX_BLESS, 0);
-        snprintf(text, sizeof(text), "Új táska: már %d hely van benne", sacks[k].size);
+        snprintf(text, sizeof(text), "Új táska: már %d hely van benne", hero->bag_size);
         panel_notice(text);
     }
 }
@@ -337,7 +340,7 @@ static void draw_sack(const Hero *hero)
         return;
     }
     label(11, 103, GOLD, sacks[k].name);
-    snprintf(text, sizeof(text), "%d helyes, a tiéd most %d helyes.", sacks[k].size, hero->bag_size);
+    snprintf(text, sizeof(text), "%d helyes, a tiéd most %d helyes.", sack_room(hero, k), hero->bag_size);
     label(11, 116, PAPER, text);
     snprintf(text, sizeof(text), "A   Megveszem: %d garas", sacks[k].price);
     button(text, purse() >= sacks[k].price);
@@ -429,24 +432,24 @@ static void draw_bags(const Hero *hero)
     for (int i = 0; i < SACKS; i++)
     {
         int y = WIDE_Y + i * WIDE_H;
-        bool small = sacks[i].size <= hero->bag_size;
+        bool small = sack_room(hero, i) <= hero->bag_size;
         card(5, y, 246, WIDE_H - 1, i == chosen ? DEEP : INK);
         craft_sack_icon(8, y);
         label(28, y + 3, small ? MUTE : PAPER, sacks[i].name);
-        snprintf(text, sizeof(text), "%d hely", sacks[i].size);
+        snprintf(text, sizeof(text), "%d hely", sack_room(hero, i));
         label(146, y + 3, small ? MUTE : MINT, text);
         if (small)
             label(247 - ui_text_width("Megvan"), y + 3, MUTE, "Megvan");
         else
             price_tag(247, y + 3, sacks[i].price);
     }
-    bool small = sacks[chosen].size <= hero->bag_size;
+    bool small = sack_room(hero, chosen) <= hero->bag_size;
     card(5, 98, 246, 32, INK);
     label(11, 103, GOLD, sacks[chosen].name);
     if (small)
         snprintf(text, sizeof(text), "A tiéd már %d helyes.", hero->bag_size);
     else
-        snprintf(text, sizeof(text), "%d helyes, a tiéd most %d helyes.", sacks[chosen].size, hero->bag_size);
+        snprintf(text, sizeof(text), "%d helyes, a tiéd most %d helyes.", sack_room(hero, chosen), hero->bag_size);
     label(11, 116, PAPER, text);
     snprintf(text, sizeof(text), "A   Megveszem: %d garas", sacks[chosen].price);
     button(small ? "Ekkora már van" : text, !small && purse() >= sacks[chosen].price);
