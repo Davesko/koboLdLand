@@ -710,7 +710,8 @@ static int card_at;
 static void wiped(int x, int y, int w, int h) // Amit lefestettek, az már nem kártya
 {
     for (int i = 0; i < 16; i++)
-        if (x <= cards[i].x && y <= cards[i].y && x + w >= cards[i].x + cards[i].w && y + h >= cards[i].y + cards[i].h)
+        if ((x <= cards[i].x && y <= cards[i].y && x + w >= cards[i].x + cards[i].w && y + h >= cards[i].y + cards[i].h)
+            || (w >= 250 && h > 8 && y < cards[i].y + cards[i].h && cards[i].y < y + h)) // Teljes szélességű sáv: más lap jött
             cards[i].w = 0;
 }
 void wood_real(int y, int h);
