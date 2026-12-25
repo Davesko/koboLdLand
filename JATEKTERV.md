@@ -493,8 +493,8 @@ ki (különben 15 mp alatt elfogy az élete). Hosszú varázslatba kezd, amit k�
 képessége tör meg. Négy perc után bőszül, és háromszorosát üti.
 
 **[ELDÖNTVE]** A Záróra egyedül is végigvihető. Egyedül a két követ
-felváltva kell megérinteni, a Záróra és az alvilági csarnokok ura pedig 10 szinttel
-gyengébb. Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbra is társ kell.
+felváltva kell megérinteni, a Záróra és az alvilági csarnokok urának pedig az Egyéni
+változatban nagyjából kétharmad vagy fele élete van (`source/trial.c`). Ketten a köveken egyszerre kell állni. Dezső feladataihoz továbbra is társ kell.
 
 Minden úrnak saját trükkje is van (`source/tricks.c`), és mindegyikre más a jó
 válasz. A teendőt az alsó képernyő kiírja. Trükk és csapatpróba sosem fut egyszerre,

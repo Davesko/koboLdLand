@@ -45,7 +45,7 @@ static void career_next(void)
         if (q && !(career.skipped[q->id / 32] >> q->id % 32 & 1) && (!best || q->level <= best->level))
             best = q;
     }
-    if (!best || g->level >= 50)
+    if (!best)
     {
         printf("Kész: %d képkocka, szint %d, nincs több küldetés\n", clock_now, g->level);
         exit(0);
