@@ -251,10 +251,14 @@ static bool fight(bool any)
     {
         // Mindig más oldalról: fa vagy víz ne legyen köztük
         side++;
+        int32_t from_x = h->x, from_z = h->z;
+        int32_t room = in_hall(h->z >> 12) ? inner_x(h->x >> 12) : -1;
         h->x = m->x * 256 + sinLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
         h->z = m->y * 256 + cosLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
         world_stream(h->x, h->z, WORLD_ALL);
         world_push_out(&h->x, &h->z, FX(0.25));
+        if (room >= 0 && (!in_hall(h->z >> 12) || inner_x(h->x >> 12) != room)) // Falon át a szomszéd csarnokba nem
+            h->x = from_x, h->z = from_z;
         h->y = world_floor(h->x, h->z, h->y + FX_ONE);
     }
     h->yaw = camera.yaw = fx_heading(m->x * 256 - h->x, m->y * 256 - h->z);
