@@ -244,10 +244,10 @@ static bool fight(bool any)
     ArenaMob *m = &p->view.mobs[found];
     if (best < FX(3) && m->hp > 1 && !tough && !career.on)
         m->hp = p->enemy[found].hp = 1;
-    static int side;
+    static int side, turns; // Nem a clock_now: annak a többszörösét átlépheti, és egy tárgynak feszülve ragadna
     int family = weapon_family(h->equipment[SLOT_WEAPON].base_id);
     bool shooter = career.on && (family == ITEM_BOW || family == ITEM_STAFF || family == ITEM_WAND); // Ő távolról lő, és nem várja be
-    if (best > (shooter ? FX(7) : FX(5)) || clock_now % (h->pose.swimming ? 30 : 150) == 0) // Különben megvárja, amíg odaér
+    if (best > (shooter ? FX(7) : FX(5)) || ++turns % (h->pose.swimming ? 15 : 75) == 0) // Különben megvárja, amíg odaér
     {
         // Mindig más oldalról: fa vagy víz ne legyen köztük
         side++;
@@ -295,7 +295,7 @@ static bool fight(bool any)
 static void trace(void);
 static bool on_foot(int slot)
 {
-    static int asked = -2, wanted, best, since, still, waiting;
+    static int asked = -2, wanted, best, since, still, waiting, brawl, spent;
     static int32_t was_x, was_z;
     static bool lost;
     Hero *h = &heroes[local];
@@ -307,7 +307,7 @@ static bool on_foot(int slot)
     {
         asked = now;
         best = 1 << 30;
-        since = waiting = 0;
+        since = waiting = brawl = spent = 0;
         lost = false;
     }
     if (lost)
@@ -353,6 +353,8 @@ static bool on_foot(int slot)
         since = -200; // A hossz csak később frissül
         return true;
     }
+    if (since > 0 && best < 1 << 30 && trail_far() > best + 60) // Harc közben arrébb került: onnan méri újra, a spent így is megállítja
+        best = trail_far(), since = 0;
     if (since >= 0 && trail_far() < best)
     {
         best = trail_far();
@@ -363,7 +365,7 @@ static bool on_foot(int slot)
         const ArenaMob *m = &net_party()->mobs[i];
         since -= since > 0 && m->hp && m->state & MOB_ANGRY && !fx_beyond(m->x * 256 - h->x, m->y * 256 - h->z, FX(8));
     }
-    if (++since > 2500)
+    if (++since > 2500 || ++spent > 60000) // A második: a harc se tarthassa itt örökké
     {
         char what[120];
         snprintf(what, sizeof(what), "gyalog elakadt, cél %d %d, hátra %d (legjobb %d), pont %d,%d,", tx, tz, trail_far(), best, p->x >> 12, p->z >> 12);
@@ -378,8 +380,20 @@ static bool on_foot(int slot)
     if (still > 20)
     {
         wanted = 30, still = 0;
+        brawl = 150; // Ha dühös szörny állja el az útját, visszaüt
+        for (int i = 0; i < MOB_COUNT; i++) // Az úton álldogáló maffiát kikerüli: a nyom következő pontján folytatja
+        {
+            const ArenaMob *m = &net_party()->mobs[i];
+            if (m->hp && !(m->state & MOB_ANGRY) && !fx_beyond(m->x * 256 - h->x, m->y * 256 - h->z, FX(0.7)) && !fx_beyond(p->x - h->x, p->z - h->z, FX(10)))
+            {
+                h->x = p->x, h->z = p->z;
+                break;
+            }
+        }
         world_push_out(&h->x, &h->z, FX(0.25)); // A stand() falba is tehette
     }
+    if (brawl > 0 && brawl-- && fight(false))
+        return true;
     if (getenv("KULD_LEP") && since % 60 == 0)
         printf("  lép %d: %.1f,%.1f y%.1f úszik %d hátra %d pont %.1f,%.1f\n", since, h->x / 4096., h->z / 4096., h->y / 4096., h->pose.swimming, trail_far(), p->x / 4096., p->z / 4096.);
     camera.yaw = h->yaw = fx_heading(p->x - h->x, p->z - h->z);
