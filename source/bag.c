@@ -415,6 +415,12 @@ int bag_versus(const Hero *hero, const Item *item, StatId stat)
     return mine.value[stat] - theirs.value[stat];
 }
 
+static bool ranged(int id)
+{
+    int family = weapon_family(id);
+    return family == ITEM_BOW || family == ITEM_STAFF || family == ITEM_WAND;
+}
+
 BagVerdict bag_verdict(const Hero *hero, const Item *item)
 {
     bool better = false, worse = false;
@@ -424,6 +430,10 @@ BagVerdict bag_verdict(const Hero *hero, const Item *item)
         better |= d > 0;
         worse |= d < 0;
     }
+    // Íj helyett tőr: hiába erősebb, közelre kellene menni vele.
+    const Item *worn = &hero->equipment[SLOT_WEAPON];
+    if (better && content_item(item->base_id)->slot == SLOT_WEAPON && worn->base_id && ranged(worn->base_id) && !ranged(item->base_id))
+        return BAG_MIXED;
     return better && worse ? BAG_MIXED : better ? BAG_BETTER : worse ? BAG_WORSE : BAG_SAME;
 }
 
