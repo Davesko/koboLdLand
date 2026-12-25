@@ -284,7 +284,9 @@ static bool fight(bool any)
     }
     if (career.on && skilled(m, best))
         return true;
-    press((clock_now % 12 ? 0 : KEY_A) | (best > (shooter ? FX(5) : FX(1.5)) ? KEY_UP : shooter && best < FX(3.5) ? KEY_DOWN : 0)); // Hátralökték: visszasétál
+    // Messzire csalva hazafutna, és meggyógyulna (camps.c, LEASH).
+    bool near_home = fx_length(m->x - p->minds[found].home_x, m->y - p->minds[found].home_y) < 7 * 16;
+    press((clock_now % 12 ? 0 : KEY_A) | (best > (shooter ? FX(5) : FX(1.5)) ? KEY_UP : shooter && best < FX(3.5) && near_home ? KEY_DOWN : 0)); // Hátralökték: visszasétál
     job.beats++;
     return true;
 }
