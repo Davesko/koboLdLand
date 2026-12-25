@@ -65,6 +65,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     memcpy(book_more, last.book_more, sizeof(book_more));
     lore_mine = last.lore;
     vow_mine = last.vow;
+    vow_level = last.vow_level;
     ties_mine = last.ties;
     errand_mine = last.errand;
     maps_mine = last.maps;
@@ -142,6 +143,7 @@ static void snapshot(const Hero *h)
     memcpy(now.book_more, book_more, sizeof(now.book_more));
     now.lore = lore_mine;
     now.vow = vow_mine;
+    now.vow_level = vow_level;
     now.ties = ties_mine;
     now.errand = errand_mine;
     now.maps = maps_mine;

@@ -255,6 +255,7 @@ static bool clean_hero(SaveHero *h)
     book_clean(&h->book, h->book_more);
     h->lore = lore_clean(h->lore);
     h->vow = vow_clean(h->vow);
+    h->vow_level = h->vow_level > LEVEL_MAX ? 0 : h->vow_level;
     ties_clean(&h->ties);
     errand_clean(&h->errand);
     maps_clean(&h->maps);

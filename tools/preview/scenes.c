@@ -50,6 +50,7 @@
 #include "errands.h"
 #include "rests.h"
 #include "wayhouse.h"
+#include "vows.h"
 #include "live_draw.h"
 #include "ink.h"
 #include "maps.h"
@@ -194,7 +195,19 @@ static void vows(void)
     choice_key(&hero, &(Input){ .pressed = KEY_A });
     choice_draw();
     sub("fogadalmak");
+    for (int k = 0; k < VOWS; k++)
+        assert(ui_text_width(vow_text(k)) <= 236);
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    wayhouse_open(&hero);
+    for (int k = 0; k < 3; k++)
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    choice_key(&hero, &(Input){ .pressed = KEY_UP });
+    choice_key(&hero, &(Input){ .pressed = KEY_UP });
+    choice_draw();
+    sub("fogadalom_zarva");
     choice_close();
+    vow_mine = vow_level = 0;
 }
 
 static void tavern(void)

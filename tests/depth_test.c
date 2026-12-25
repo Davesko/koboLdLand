@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lore.h"
@@ -362,18 +363,28 @@ static void act(int action, int arg)
     tick(1);
 }
 
-// Ennyi XP jár egy azonos ellenfélért ezzel a fogadalommal.
-static int worth(int vow, int air)
+// Valódi ölések jutalma ezzel a fogadalommal, mindig ugyanazokkal a magokkal.
+static void worth(int vow, int air, int *xp, int *garas)
 {
-    begin(CLASS_WARRIOR, ITEM_SWORD, 12);
-    meet(lonely(0), 40);
-    v->live.air = air;
-    in[0].vow = vow;
-    v->players[0].vow = vow;
-    int before = v->rewards[0].progress.xp, z = v->players[0].y ? v->players[0].y : in[0].y;
-    party_gain(&party, 0, 1000 * (100 + vow_pct(&party, 0, z)) / 100, 0);
-    return v->rewards[0].progress.xp - before;
+    *xp = *garas = 0;
+    for (int seed = 0; seed < 60; seed++)
+    {
+        begin(CLASS_WARRIOR, ITEM_SWORD, 12);
+        in[0].vow = vow;
+        int m = meet(lonely(0), 40);
+        rng_init(&party.rng, seed);
+        v->rewards[0].progress.xp = 0;
+        v->rewards[0].garas = 0;
+        v->live.air = air;
+        party.enemy[m].hp = 0;
+        tick(1);
+        assert(v->rewards[0].progress.level == 12 && v->rewards[0].progress.xp);
+        *xp += v->rewards[0].progress.xp;
+        *garas += v->rewards[0].garas;
+    }
 }
+
+static bool about(int value, int base, int pct) { return abs(value * 100 - base * (100 + pct)) <= base * 6; }
 
 static void test_vows(void)
 {
@@ -409,9 +420,22 @@ static void test_vows(void)
     in[0].vow = VOWS;
     tick(1);
     assert(vow_of(&party, 0) == VOW_NONE && !vow_pct(&party, 0, in[0].y) && vow_clean(200) == VOW_NONE);
-    assert(worth(VOW_NONE, 1) == 1000 && worth(VOW_NONE, 3) == 1000);
-    assert(worth(VOW_DRY, 1) == 1000 + 10 * VOW_DRY_PCT && worth(VOW_PAPER, 3) == 1000 + 10 * VOW_PAPER_PCT);
-    assert(worth(VOW_NIGHT, 3) == 1000 + 10 * VOW_NIGHT_PCT && worth(VOW_NIGHT, 1) == 1000 - 10 * VOW_DAY_PCT);
+    int day, dark, coins, night_coins, xp, garas;
+    worth(VOW_NONE, 1, &day, &coins);
+    worth(VOW_NONE, 3, &dark, &night_coins);
+    worth(VOW_DRY, 1, &xp, &garas);
+    assert(about(xp, day, VOW_DRY_PCT) && about(garas, coins, VOW_DRY_PCT) && garas > coins);
+    worth(VOW_PAPER, 1, &xp, &garas);
+    assert(about(xp, day, VOW_PAPER_PCT) && about(garas, coins, VOW_PAPER_PCT));
+    worth(VOW_NIGHT, 1, &xp, &garas);
+    assert(about(xp, day, -VOW_DAY_PCT) && about(garas, coins, -VOW_DAY_PCT));
+    worth(VOW_NIGHT, 3, &xp, &garas);
+    assert(xp > dark && garas > night_coins && xp - dark <= day * (VOW_NIGHT_PCT + 3) / 100);
+    // Szintenként egy eskü, de letenni mindig lehet.
+    vow_level = 12;
+    assert(!vow_free(VOW_DRY, 12) && vow_free(VOW_NONE, 12) && vow_free(VOW_DRY, 13) && vow_free(VOW_DRY, LEVEL_MAX));
+    vow_level = 0;
+    assert(vow_free(VOW_DRY, 1));
 }
 
 int main(void)

@@ -751,7 +751,8 @@ madár a már felfedezett településekre. Másik világba nem megy
 **Fogadalmak [KIPRÓBÁLÁS ALATT]:** a fogadósnál és a reptetőmesternél egy önként vállalt nehezítés
 választható, egyszerre egy. Amíg él, az ölésekért több XP és garas jár, a küldetések jutalma nem változik.
 Száraz torok: ital és gyógyító étel nem gyógyít, +15%. Papírbőr: az élet 65%-a marad, +25%. Éjjeli műszak:
-éjjel +15%, nappal a szabad ég alatt -50%. Letenni is csak fogadóban lehet. A gazda tartatja be
+éjjel +15%, nappal a szabad ég alatt -50%. Letenni is csak fogadóban lehet, és szintenként
+csak egyszer lehet esküdni (a legfelső szinten bármikor), hogy ne lehessen napszakonként váltogatni. A gazda tartatja be
 (`source/vows.h`). Mérve a 12. szintről, 40% ügyességgel: az első kettő négyszer-hatszor annyi halállal és
 másfél-két szinttel több haladással jár.
 

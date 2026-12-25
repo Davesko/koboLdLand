@@ -27,7 +27,8 @@ typedef enum
 
 struct NetParty;
 
-extern uint8_t vow_mine; // A saját gépen, a mentés része
+extern uint8_t vow_mine;  // A saját gépen, a mentés része
+extern uint8_t vow_level; // Ezen a szinten esküdött utoljára
 
 static inline int vow_clean(int saved) { return saved > VOW_NONE && saved < VOWS ? saved : VOW_NONE; }
 const char *vow_name(int vow);
@@ -35,8 +36,10 @@ const char *vow_text(int vow); // Mit vállal és mit kap érte, egy sorban
 const char *vow_oath(int vow); // Amit a fogadós mond rá
 
 int vow_of(const struct NetParty *p, int i);
+bool vow_free(int vow, int level); // Vállalható-e most: szintenként egy eskü, letenni mindig lehet
 bool vow_dry(const struct NetParty *p, int i); // Nem gyógyíthatja ital
 void vow_stats(int vow, Stats *stats);
 int vow_pct(const struct NetParty *p, int i, int y); // Az ölésért járó jutalom eltérése. y: az áldozat helye
+int vow_garas(struct NetParty *p, int i, int y, int garas); // A garas ezzel együtt. A töredék sorsolva jár
 
 #endif

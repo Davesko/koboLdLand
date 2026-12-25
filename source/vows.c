@@ -4,7 +4,7 @@
 #include "net_party.h"
 #include "regions.h"
 
-uint8_t vow_mine;
+uint8_t vow_mine, vow_level;
 
 static const struct { const char *name, *text, *oath; } vows[VOWS] = {
     [VOW_NONE]  = { "Semmi fogadalom", "Iszol, eszel, élsz, mint a többi.", "Feloldozva. A tüdőm nevében." },
@@ -19,6 +19,9 @@ const char *vow_oath(int vow) { return vows[vow_clean(vow)].oath; }
 
 int vow_of(const NetParty *p, int i) { return vow_clean(p->view.players[i].vow); }
 bool vow_dry(const NetParty *p, int i) { return vow_of(p, i) == VOW_DRY; }
+
+// Különben alkonyatkor megesküdne, hajnalban letenné, és ingyen volna a jutalom.
+bool vow_free(int vow, int level) { return vow == VOW_NONE || level > vow_level || level >= LEVEL_MAX; }
 
 void vow_stats(int vow, Stats *stats)
 {
@@ -35,4 +38,13 @@ int vow_pct(const NetParty *p, int i, int y)
         case VOW_NIGHT: return air_night(p, y) ? VOW_NIGHT_PCT : indoor(y >> 4) ? 0 : -VOW_DAY_PCT;
     }
     return 0;
+}
+
+int vow_garas(NetParty *p, int i, int y, int garas)
+{
+    int pct = vow_pct(p, i, y);
+    if (!pct)
+        return garas;
+    int all = garas * (100 + pct);
+    return all / 100 + rng_chance(&p->rng, all % 100, 100);
 }

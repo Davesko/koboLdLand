@@ -58,11 +58,15 @@ static int shop_of(const Rest *r, int index)
     return level < 8 ? early[index % 4] : level < 13 ? SHOP_FIRE_GOODS : level < 20 ? SHOP_ICE_SMITH : SHOP_EMBER_SHOP;
 }
 
+static int my_level(void) { return net_party()->rewards[net_local_slot()].progress.level; }
+
 static void swear(Hero *hero, int id)
 {
     choice_close();
-    if (here(hero) < 0 || panel_fighting() || id == vow_mine)
+    if (here(hero) < 0 || panel_fighting() || id == vow_mine || !vow_free(id, my_level()))
         return;
+    if (id)
+        vow_level = my_level();
     vow_mine = vow_clean(id);
     sfx_play(SFX_BLESS, 0);
     panel_notice(vow_oath(vow_mine));
@@ -74,7 +78,9 @@ static void open_vows(void)
     for (int k = 1; k <= VOWS; k++)
     {
         int vow = k % VOWS; // A feloldozás a végén
-        choice_row(vow, vow_name(vow), vow == vow_mine ? "most ez" : "", vow_text(vow), vow != vow_mine);
+        choice_row(vow, vow_name(vow), vow == vow_mine ? "most ez" : "", 
+                   vow == vow_mine || vow_free(vow, my_level()) ? vow_text(vow) : "Szintenként egy eskü. Lépj szintet!",
+                   vow != vow_mine && vow_free(vow, my_level()));
     }
 }
 
