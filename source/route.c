@@ -209,6 +209,25 @@ static void room_spread(int tx, int tz)
     }
 }
 
+// Mennyire van a céltól a játékos. Ha a kockája zárt (egy szikla tövében áll), a legközelebbi
+// járható számít, ugyanúgy, mint a route_trace-ben: nem a cél van elzárva, csak ő áll rossz helyen.
+static int far_from(int x, int z)
+{
+    int best = UNSEEN;
+    for (int reach = 0; reach <= 3 && best == UNSEEN; reach++)
+        for (int b = z - reach; b <= z + reach; b++)
+            for (int a = x - reach; a <= x + reach; a++)
+            {
+                if ((unsigned)a >= W || (unsigned)b >= D || !costs[b * W + a])
+                    continue;
+                if (running && far[b * W + a] == UNSEEN)
+                    return UNSEEN;
+                if (far[b * W + a] < best)
+                    best = far[b * W + a];
+            }
+    return best;
+}
+
 void route_update(int x, int z, int tx, int tz)
 {
     if (indoor(z))
@@ -255,7 +274,7 @@ void route_update(int x, int z, int tx, int tz)
     tz = globe_of(tz);
     if (tx != goal_x || tz != goal_z)
         begin(tx, tz, 1);
-    int mine = (unsigned)x < W && (unsigned)z < D ? far[z * W + x] : UNSEEN;
+    int mine = far_from(x, z);
     if (running && (mine == UNSEEN || level < mine + SLACK))
         spread(BUDGET - (BUDGET - LEAST) * load_ease() / 31);
     else if (!running && mine == UNSEEN && ring < 25)

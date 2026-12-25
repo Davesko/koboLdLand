@@ -28,6 +28,9 @@ static void quester_next(void)
         printf("Kész: %d képkocka\n", clock_now);
         exit(0);
     }
+    const char *only = getenv("KULD_ID"); // Csak ezt az egyet
+    while (only && job.index < job.last - 1 && quest_at(job.index)->id != atoi(only))
+        job.index++;
     const Quest *q = quest_at(job.index);
     job.index += job.step;
     job.q = q;
@@ -330,7 +333,7 @@ static void quester_do(int slot)
     }
 }
 
-// KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
+// KULD_ID=370: csak az az egy küldetés, 0-tól 999-es lépéssel indítva. KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
 static void trace(void)
 {
     const Hero *h = &heroes[local];
