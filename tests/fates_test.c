@@ -80,7 +80,7 @@ static void test_choices(void)
     assert(fate_decide(9, 2) && fate_rune_ready(SOUL_TRICK) && !fate_rune_ready(SOUL_HEART));
     assert(fates_clean(fates_mine) == fates_mine && !fates_clean(4) && !fates_clean(3) && !fates_clean(~0ull << 30));
     // Mindenki megkaphat két rúnát, de mind a hármat soha.
-    int most = 0, three = 0;
+    int most = 0, three = 0, found = 0;
     for (int code = 0; code < 59049; code++)
     {
         fates_mine = 0;
@@ -91,7 +91,10 @@ static void test_choices(void)
             ready += fate_rune_ready(s);
         most = ready > most ? ready : most;
         three += ready == 3;
+        for (int r = SOULS; r < SOUL_RUNES; r++)
+            found |= fate_rune_ready(r) << r;
     }
+    assert(found == ((1 << SOUL_RUNES) - 1) - 7); // Minden rejtett rúna elérhető
     printf("Legfeljebb %d rúna, mindhárom %d úton\n", most, three);
     assert(most >= 2);
     fates_mine = 0;
@@ -222,7 +225,56 @@ static void test_boons(void)
     w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + SOUL_TRICK;
     boons_after(&party, 0, 0, false, true);
     assert(mob->statuses[STATUS_POISON].frames_left);
-    w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + SOULS;
+    // A rejtettek
+    memset(party.enemy, 0, sizeof(party.enemy));
+    memset(&party.boons, 0, sizeof(party.boons));
+    party.view.players[0].ring = party.view.players[0].amulet = 0;
+    mob->hp = 500;
+    hero->hp = 100;
+    party.view.rewards[0].garas = 2600;
+    assert(pct(false, false) == 100);
+    w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + RUNE_PURE_PURSE;
+    assert(pct(false, false) == 105);
+    party.view.rewards[0].garas = GARAS_MAX;
+    assert(pct(false, false) == 115);
+    w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + RUNE_PURE_TRICK;
+    for (int k = 1; k <= 21; k++)
+        assert(pct(false, false) == (k % 7 ? 100 : 200));
+    w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + RUNE_LIE;
+    memset(hero->statuses, 0, sizeof(hero->statuses));
+    boons_evade(&party, 0);
+    assert(hero->statuses[STATUS_GUARD].frames_left == 60);
+    w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + RUNE_PURE;
+    memset(hero->statuses, 0, sizeof(hero->statuses));
+    boons_tick(&party);
+    assert(!hero->statuses[STATUS_GUARD].frames_left);
+    hero->hp = 19;
+    boons_tick(&party);
+    assert(hero->statuses[STATUS_GUARD].frames_left);
+    w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + RUNE_KIND;
+    hero->mana = 0;
+    party.hitter[0] = 0;
+    boons_kill(&party, 0);
+    assert(hero->mana == 5);
+    w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + RUNE_CUT;
+    party.enemy[1].hp = party.view.mobs[1].max_hp = 1000;
+    party.view.mobs[1].x = party.view.mobs[1].y = 510;
+    boons_kill(&party, 0);
+    assert(party.enemy[1].hp == 1000); // Az áldozat nem volt beteg
+    fighter_add_status(mob, STATUS_POISON, 5, 60);
+    boons_tick(&party);
+    mob->hp = 1; // Igazi ütés öli meg: az állapotai ezzel elvesznek
+    hero->stats.value[STAT_ATTACK] = 500;
+    fighter_hit(&party.rng, hero, mob, 500);
+    assert(!fighter_alive(mob) && !mob->statuses[STATUS_POISON].frames_left);
+    boons_kill(&party, 0);
+    assert(party.enemy[1].hp < 1000);
+    for (int r = 0; r < SOUL_RUNES; r++)
+    {
+        w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + r;
+        assert(item_valid(w) && soul_rune_name(r) && soul_rune_text(r));
+    }
+    w->affixes[EXTRA_RUNE].extra = RUNE_SOUL + SOUL_RUNES;
     assert(!item_valid(w));
 }
 

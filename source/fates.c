@@ -70,7 +70,15 @@ int fate_soul(int soul)
     return n;
 }
 
-bool fate_rune_ready(int soul) { return fate_soul(soul) >= SOUL_NEEDS; }
+bool fate_rune_ready(int rune)
+{
+    static const uint8_t pairs[SOULS][2] = { { SOUL_HEART, SOUL_PURSE }, { SOUL_HEART, SOUL_TRICK }, { SOUL_PURSE, SOUL_TRICK } };
+    if (rune >= RUNE_PURE)
+        return fate_soul(rune - RUNE_PURE) >= SOUL_PURE;
+    if (rune >= RUNE_KIND)
+        return fate_rune_ready(pairs[rune - RUNE_KIND][0]) && fate_rune_ready(pairs[rune - RUNE_KIND][1]);
+    return fate_soul(rune) >= SOUL_NEEDS;
+}
 
 const char *soul_name(int soul)
 {

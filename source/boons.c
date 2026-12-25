@@ -16,6 +16,8 @@
 #define RUSH_PCT    20
 #define ROLL_PCT    25
 #define PACK_RANGE  80
+#define RICH_STEP   500 // Garas
+#define RICH_MAX    15
 
 static bool wears(const NetParty *p, int i, int item)
 {
@@ -26,6 +28,14 @@ static bool wears(const NetParty *p, int i, int item)
 static bool carved(const NetParty *p, int i, int soul)
 {
     return p->weapons[i].base_id && p->weapons[i].affixes[EXTRA_RUNE].extra == RUNE_SOUL + soul;
+}
+
+// Ő maga is a saját közelében van.
+static bool near(const NetParty *p, int i, int k)
+{
+    const PlayerPacket *a = &p->view.players[i], *c = &p->view.players[k];
+    return c->id && c->zone == p->view.zone && fighter_alive(&p->heroes[k])
+           && fx_span2(a->x, a->y, c->x, c->y) <= MATE_RANGE * MATE_RANGE;
 }
 
 // Hány másik dühös szörny áll a közelében.
@@ -77,7 +87,14 @@ int boons_before(NetParty *p, int i, int j, bool third, bool ambush)
         pct += RUSH_PCT;
     if (wears(p, i, ITEM_FATE_CUP) && b->rolled[i])
         pct += ROLL_PCT;
+    if (carved(p, i, RUNE_PURE_PURSE))
+        pct += fx_clamp(p->view.rewards[i].garas / RICH_STEP, 0, RICH_MAX);
     b->rolled[i] = 0;
+    if (carved(p, i, RUNE_PURE_TRICK) && ++b->seventh[i] >= 7)
+    {
+        b->seventh[i] = 0;
+        pct *= 2;
+    }
     return pct;
 }
 
@@ -91,25 +108,46 @@ void boons_after(NetParty *p, int i, int j, bool crit, bool perfect)
         party_blast(p, i, p->view.mobs[j].x, p->view.mobs[j].y, 2, 20, STATUS_POISON, 6, 180);
     if (!carved(p, i, SOUL_HEART))
         return;
-    const PlayerPacket *a = &p->view.players[i];
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
-    {
-        const PlayerPacket *c = &p->view.players[k];
-        if (c->id && c->zone == p->view.zone && fighter_alive(&p->heroes[k])
-            && fx_span2(a->x, a->y, c->x, c->y) <= MATE_RANGE * MATE_RANGE)
+        if (near(p, i, k))
             fighter_add_status(&p->heroes[k], STATUS_GUARD, 20, 90);
+}
+
+void boons_evade(NetParty *p, int i)
+{
+    p->boons.rolled[i] = 90;
+    if (carved(p, i, RUNE_LIE))
+        fighter_add_status(&p->heroes[i], STATUS_GUARD, 25, 60);
+}
+
+void boons_kill(NetParty *p, int j)
+{
+    int i = p->hitter[j];
+    const ArenaMob *m = &p->view.mobs[j];
+    p->boons.rush[i] = 180;
+    if (carved(p, i, RUNE_KIND))
+        for (int k = 0; k < NET_MAX_PLAYERS; k++)
+            if (near(p, i, k))
+                party_mana(p, k, 5);
+    if (carved(p, i, RUNE_CUT) && p->boons.ill >> j & 1) // Csak beteg szörnyről beteg szörnyre fut tovább
+    {
+        zone_add(p, ZONE_BOOM, m->x, m->y, 40, 24, i);
+        party_blast(p, i, m->x, m->y, 40, 60, STATUS_NONE, 0, 0);
     }
 }
 
-void boons_evade(NetParty *p, int i) { p->boons.rolled[i] = 90; }
-
-void boons_kill(NetParty *p, int j) { p->boons.rush[p->hitter[j]] = 180; }
-
 void boons_tick(NetParty *p)
 {
+    _Static_assert(MOB_COUNT <= 16, "Az ill bitjei");
+    p->boons.ill = 0;
+    for (int j = 0; j < MOB_COUNT; j++)
+        p->boons.ill |= (fighter_alive(&p->enemy[j]) && sick(&p->enemy[j])) << j;
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         p->boons.rush[i] -= p->boons.rush[i] > 0;
         p->boons.rolled[i] -= p->boons.rolled[i] > 0;
+        Fighter *hero = &p->heroes[i];
+        if (carved(p, i, RUNE_PURE) && fighter_alive(hero) && hero->hp * 5 < hero->stats.value[STAT_HP])
+            fighter_add_status(hero, STATUS_GUARD, 35, 10);
     }
 }

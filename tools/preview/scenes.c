@@ -274,6 +274,8 @@ static void fates(void)
             fate_settle(f);
     }
     journal_mine.done[99 >> 5] |= 1u << (99 & 31);
+    for (int r = 0; r < SOUL_RUNES; r++)
+        assert(narrow(soul_rune_text(r), 238));
     fates_ui_open();
     choice_draw();
     sub("donteseim");
@@ -281,6 +283,15 @@ static void fates(void)
         choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
     choice_draw();
     sub("donteseim_runak");
+    choice_close();
+    fates_mine = 0;
+    for (int f = 0; f < FATES; f++)
+        fate_decide(f, f < 3 ? 2 : 1);
+    fates_ui_open();
+    for (int k = 0; k < 4; k++)
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_draw();
+    sub("donteseim_rejtett");
     choice_close();
     hero.bag_size = sack;
     packet = before;
@@ -1055,7 +1066,7 @@ static void panels(void)
     touch(125, 8); // Toll
     static const uint8_t path[][2] = { { 40, 60 }, { 60, 50 }, { 80, 62 }, { 84, 90 }, { 60, 100 }, { 42, 88 }, { 40, 61 } };
     touch(path[0][0], path[0][1]);
-    for (int k = 0; k < 6; k++)
+    for (int k = 0; k < 4; k++)
         for (int f = 0; f <= 10; f++)
             panel_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = path[k][0] + (path[k + 1][0] - path[k][0]) * f / 10,
                                       .touch_y = path[k][1] + (path[k + 1][1] - path[k][1]) * f / 10 });

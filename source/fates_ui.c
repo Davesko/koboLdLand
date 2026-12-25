@@ -63,15 +63,23 @@ static void decide(Hero *hero, int pick)
 {
     (void)hero;
     choice_close();
+    int had = 0;
+    for (int r = 0; r < SOUL_RUNES; r++)
+        had |= fate_rune_ready(r) << r;
     if (!fate_decide(asked, pick))
         return;
     const FateOption *o = fate_choice(asked);
-    int now = fate_soul(o->soul);
+    int fresh = -1; // A legritkább rúna, ami ettől nyílt
+    for (int r = 0; r < SOUL_RUNES; r++)
+        if (fate_rune_ready(r) && !(had >> r & 1))
+            fresh = r;
     feed_from(fate_defs[asked].who);
     gain(&o->now, fate_defs[asked].quest);
     sfx_play(SFX_BLESS, 0);
-    snprintf(head, sizeof(head), now == SOUL_NEEDS ? "Megkaptad: %s. A Naplóból vésheted fel" : "Ezt megjegyezték",
-             soul_rune_name(o->soul));
+    if (fresh < 0)
+        snprintf(head, sizeof(head), "Ezt megjegyezték");
+    else
+        snprintf(head, sizeof(head), "%s: véshető a Naplóból", soul_rune_name(fresh));
     panel_notice(head);
     panel_changed();
 }
@@ -230,6 +238,17 @@ void fates_ui_open(void)
     {
         snprintf(side, sizeof(side), fate_rune_ready(t) ? "felvésem" : "%s %d/%d", soul_name(t), fate_soul(t), SOUL_NEEDS);
         choice_row(ROW_RUNE + t, soul_rune_name(t), side, soul_rune_text(t), fate_rune_ready(t));
+    }
+    int secret = 0;
+    for (int r = SOULS; r < SOUL_RUNES; r++)
+        if (fate_rune_ready(r))
+            choice_row(ROW_RUNE + r, soul_rune_name(r), "felvésem", soul_rune_text(r), true);
+        else
+            secret++;
+    if (secret)
+    {
+        snprintf(text, sizeof(text), "%d rejtett rúna", secret);
+        choice_row(ROW_TEXT + 2, text, "", "Két jellem keveréke, vagy egyetlen jellem a végletekig.", false);
     }
     if (hidden)
     {

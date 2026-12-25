@@ -766,6 +766,10 @@ a Napló **Döntéseim** sorából később is megválaszolható, a régi menté
 - **Jellem:** minden választás Szív, Zseb vagy Csel. Három egyforma után jár a jellem **rúnája**, amit a
   Döntéseim lapon lehet a kézben lévő fegyverre vésni. A régi rúna helyére kerül, és gyengébb
   számot ad nála, viszont hatása van. Mindhárom rúnát csak az éri el, aki tudatosan osztja el a döntéseit.
+- **Hat rejtett rúna:** ha két jellemből is megvan a három döntés, a páros rúnájuk nyílik ki, hat egyforma
+  döntés után pedig a végleté. Van köztük, ami a félretett garasból csinál erőt, tehát költeni vagy
+  gyűjteni is döntés. Fegyverenként egy rúna fér fel, úgyhogy mindig választani kell.
+  Mérve a 12. szintről: egyik rúna és ékszerpár sem változtat fél szintnél többet a haladáson.
 - A választás előtt nem látszik, melyik jellemhez tartozik, és mi lesz a vége. A szövegek és a jutalmak:
   `source/fate_table.c`, a szabály: `source/fates.c`, az ablakok: `source/fates_ui.c`.
 

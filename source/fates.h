@@ -13,6 +13,7 @@
 // Amilyen ember a választásból látszik. Három egyforma után jár a rúnája.
 typedef enum { SOUL_HEART, SOUL_PURSE, SOUL_TRICK, SOULS } SoulKind;
 #define SOUL_NEEDS 3
+#define SOUL_PURE  6 // Ennyi egyforma a véglet rúnájához
 
 typedef struct
 {
@@ -55,7 +56,7 @@ bool fate_decide(int fate, int pick);    // Hamis, ha már döntött, vagy ezt n
 bool fate_settle(int fate);              // A következménye megvolt. Hamis, ha nem járt
 
 int fate_soul(int soul);        // Hány ilyen döntése volt
-bool fate_rune_ready(int soul);
+bool fate_rune_ready(int rune);   // SOUL_ vagy a boons.h RUNE_ sorszáma
 const char *soul_name(int soul);
 const char *fates_title(void);    // Ahogy a nép ismeri
 const char *const *fate_greet(const char *npc); // Két sor, vagy NULL
