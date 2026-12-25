@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridges.h"
 #include "noise.h"
 #include "plan.h"
 #include "regions.h"
@@ -106,6 +107,9 @@ typedef struct
 
 // Minden kézi rajz merev, kétszeres négyzet a gyűrött világban: itt a közepe.
 static PlanSpot middles[PLAN_DEPTH / 8][PLAN_WIDTH / 8];
+static uint8_t lakes[PLAN_DEPTH / 8][PLAN_WIDTH / 8]; // Egydarabos helyszín, aminek vize van
+
+static bool water(GroundId g) { return g == GROUND_WATER || g == GROUND_BRIDGE; }
 
 static bool frame_at(int cx, int cz, PlanBlock *out, PlanSpot *middle)
 {
@@ -157,6 +161,12 @@ void land_init(void)
             PlanBlock b;
             PlanSpot m;
             int x, z;
+            lakes[cz][cx] = false;
+            for (int i = 0; i < 64 && plan_site(cx, cz) && !plan_block(cx, cz); i++)
+            {
+                GroundId g = plan_ground(cx * 8 + i % 8, cz * 8 + i / 8);
+                lakes[cz][cx] |= water(g) || g == GROUND_LAVA;
+            }
             if (!frame_at(cx, cz, &b, &m) || b.x != cx * 8 || b.z != cz * 8)
                 continue;
             unsheet((2 * b.x + b.w) * ONE / 2, (2 * b.z + b.h) * ONE / 2, &x, &z);
@@ -166,7 +176,6 @@ void land_init(void)
     ways_init(frame_place);
 }
 
-static bool water(GroundId g) { return g == GROUND_WATER || g == GROUND_BRIDGE; }
 static bool paved(GroundId g) { return g == GROUND_PATH || g == GROUND_BRIDGE; }
 
 // hx, hz: fél mezőben, a mező közepe 2x+1, a sarka 2x.
@@ -309,15 +318,23 @@ static GroundId ground_of(Spot *s, int x, int z)
     int land = dryness(s, x, z, &pool);
     bool path = s->ways.far[WAY_ROAD] < s->ways.width[WAY_ROAD] + (noise(x, z, 7) >> 5) - 64
                 || s->ways.far[WAY_TRAIL] < s->ways.width[WAY_TRAIL];
+    if (s->ways.far[WAY_ROAD] < 7 * 256 || s->ways.far[WAY_TRAIL] < 7 * 256)
+    {
+        if (bridges_over(x, z))
+            return GROUND_BRIDGE;
+        // Tócsán, keskeny éren híd nélkül, töltésen megy át az út.
+        if (land < SHORE)
+            path = !bridges_beside(x, z) && (s->ways.far[WAY_ROAD] < s->ways.width[WAY_ROAD] || s->ways.far[WAY_TRAIL] < s->ways.width[WAY_TRAIL]);
+    }
+    if (path)
+        return GROUND_PATH;
     if (land < SHORE)
     {
         cx = clamp(cx, 0, PLAN_WIDTH / 8 - 1);
         cz = clamp(cz, 0, PLAN_DEPTH / 8 - 1);
         bool burning = pool ? plan_burning(cx, cz) : cx >= SMOKE_CX && cz >= EMBER_CZ; // A Hamutál lávatengerben áll
-        return path ? GROUND_BRIDGE : burning ? GROUND_LAVA : GROUND_WATER;
+        return burning ? GROUND_LAVA : GROUND_WATER;
     }
-    if (path)
-        return GROUND_PATH;
     patch(s->u, s->v, x, z, &px, &pz);
     GroundId base = plan_base(px, pz);
     if (s->ring && s->away < 128 + (int)(plan_hash(x, z) & 63) && plan_block(cx, cz))
@@ -444,6 +461,20 @@ static PropId flora(const Spot *s, int x, int z, GroundId ground, int road)
     return PROP_NONE;
 }
 
+// Ahol út vagy ösvény érkezik egy rajzhoz, ott a kerítésen, falon, bozóton rés van.
+static bool gateway(int cx, int cz, int x, int z)
+{
+    PlanBlock b;
+    PlanSpot m;
+    int bits = plan_roads(cx, cz) | plan_trails(cx, cz);
+    if (!bits || !frame_at(cx, cz, &b, &m))
+        return false;
+    // A darab közepe a világban, a rajz kétszeres.
+    int dx = x - (m.x - b.w + 2 * (cx * 8 + 4 - b.x)), dz = z - (m.z - b.h + 2 * (cz * 8 + 4 - b.z));
+    return (bits & 1 && dz < -3 && abs(dx) < 3) || (bits & 2 && dx > 2 && abs(dz) < 3)
+           || (bits & 4 && dz > 2 && abs(dx) < 3) || (bits & 8 && dx < -3 && abs(dz) < 3);
+}
+
 LandCell land_cell(int x, int z)
 {
     if ((unsigned)x >= REGION_WIDTH || (unsigned)z >= OUTDOOR_DEPTH)
@@ -459,6 +490,8 @@ LandCell land_cell(int x, int z)
         // A kétszeres rajzon minden tárgy a négy mezője közül az elsőn áll.
         if (drawn == PROP_CAVE_WALL || (!(u & 128) && !(v & 128)))
             out.prop = drawn;
+        if ((natural(out.prop) || out.prop == PROP_FENCE || out.prop == PROP_WALL || out.prop == PROP_BARREL) && gateway(u >> 11, v >> 11, x, z))
+            out.prop = PROP_NONE;
         return out;
     }
     if (drawn == PROP_CAVE_WALL)
@@ -537,7 +570,10 @@ static int32_t relief(int u, int v)
     return clamp(29 * ONE - edge, 0, 13 * ONE) * 7;
 }
 
-int32_t land_height(int x, int z)
+#define SHOULDER 200  // Az útpálya szélén túl ennyi még vízszintes, 1/256 mező
+#define VERGE    2560 // Innen ennyi alatt simul a tájba
+
+static int32_t terrain(int x, int z)
 {
     if ((unsigned)x >= REGION_WIDTH || (unsigned)z >= OUTDOOR_DEPTH)
         return 0;
@@ -561,6 +597,8 @@ int32_t land_height(int x, int z)
         own = plan_rise(cx, cz) * FX_ONE;
         if (plan_dry(cx, cz))
             own += noise(m.x + 3000, m.z + 700, 110) * 9 + (s.hills > 26 ? (s.hills - 26) * 500 : 0);
+        if (lakes[cz][cx]) // A tó partja lapos: magasan egy meredek falú gödör volna
+            own = FX(0.6);
     }
     if (s.core)
         return own;
@@ -603,10 +641,55 @@ int32_t land_height(int x, int z)
     {
         // Az ösvény egyenletesen emelkedik, a hegyoldalba vágva.
         int t = clamp((s.ways.far[WAY_TRAIL] - 420) * 256 / 2880, 0, 256);
+        t = 256 - (256 - t) * clamp(s.away * 6, 0, 256) / 256; // A kézi rajz széle marad
         int32_t path = (base / 256 * soft) + s.ways.rise;
         height = path + (height - path) / 256 * t;
     }
+    // Az utak magassága előre ki van egyenlítve: sehol sem meredek, és a hidak végén pont
+    // akkora, mint a híd. A táj két oldalt simul hozzá.
+    int32_t level;
+    int off = ways_level(s.u, s.v, &level);
+    if (off < SHOULDER + VERGE)
+    {
+        int t = clamp((off - SHOULDER) * 256 / VERGE, 0, 256);
+        t = 256 - (256 - t) * clamp(s.away * 6, 0, 256) / 256; // A kézi rajz széle marad
+        t = (768 - 2 * t) * t / 256 * t >> 8;
+        height = level + (height - level) / 256 * t;
+    }
     return height;
+}
+
+int32_t land_height(int x, int z)
+{
+    int32_t height = terrain(x, z), level;
+    if ((unsigned)z >= OUTDOOR_DEPTH)
+        return height;
+    int near = bridges_ramp(x, z, &level);
+    return near ? height + (level - height) / 256 * near : height;
+}
+
+bool land_sheet(int hx, int hz, int *u, int *v)
+{
+    Spot s;
+    int gx = hx / (2 * COARSE), gz = hz / (2 * COARSE), fx = hx - gx * 2 * COARSE, fz = hz - gz * 2 * COARSE;
+    const Rough *a = rough_at(gx, gz), *b = rough_at(gx + 1, gz), *c = rough_at(gx, gz + 1), *d = rough_at(gx + 1, gz + 1);
+    int wa = (16 - fx) * (16 - fz), wb = fx * (16 - fz), wc = (16 - fx) * fz, wd = fx * fz;
+    *u = (a->u * wa + b->u * wb + c->u * wc + d->u * wd) >> 8;
+    *v = (a->v * wa + b->v * wb + c->v * wc + d->v * wd) >> 8;
+    locate(hx, hz, &s);
+    return s.core;
+}
+
+bool land_wet(int x, int z)
+{
+    Spot s;
+    bool pool;
+    if ((unsigned)x >= REGION_WIDTH || (unsigned)z >= OUTDOOR_DEPTH)
+        return true;
+    locate(2 * x + 1, 2 * z + 1, &s);
+    if (s.core || plan_deep(s.u >> 11, s.v >> 11))
+        return s.core && (water(plan_ground(s.px, s.pz)) || plan_ground(s.px, s.pz) == GROUND_LAVA);
+    return dryness(&s, x, z, &pool) < SHORE;
 }
 
 // --- Átváltás ----------------------------------------------------------------

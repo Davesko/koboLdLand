@@ -5,13 +5,14 @@
 #ifndef BAKED_H
 #define BAKED_H
 
+#include "bridges.h"
 #include "camps.h"
 #include "nodes.h"
 #include "plan.h"
 #include "regions.h"
 #include "rests.h"
 
-#define BAKED_MAGIC 0x36444c4bu
+#define BAKED_MAGIC 0x37444c4bu
 
 // A világ kicsinyített képe: mezője az elrendezés (plan.h) egy mezője, azaz 4,5 mező.
 enum { GLOBE_W = PLAN_WIDTH, GLOBE_D = PLAN_DEPTH };
@@ -29,6 +30,7 @@ static inline int globe_middle(int g) { return (g * 9 + 4) / 2; }
 // mezőkön a slope modul enged kikapaszkodni.
 typedef struct { int16_t x, z; uint8_t w, h; } Pit;
 #define PIT_MAX 400
+#define WAY_PIECES 9000 // Ennyi szakasza lehet az utaknak, lásd ways.h
 
 typedef struct
 {
@@ -37,6 +39,9 @@ typedef struct
     uint16_t node_first[BLOCKS + 1], camp_first[BLOCKS + 1];
     uint8_t globe[GLOBE_D][GLOBE_W];
     Pit pits[PIT_MAX]; // A végén üresek
+    Bridge bridges[BRIDGE_MAX];
+    uint16_t bridge_count, level_count;
+    uint8_t levels[WAY_PIECES][2]; // Az utak szakaszainak magassága a két végén, 1/8 mező
     // Utána a Node, a Camp, a Rest, a GangRoute és a GangPoint tömb.
 } Baked;
 

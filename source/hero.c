@@ -1,5 +1,6 @@
 #include "hero.h"
 
+#include "bridges.h"
 #include "breeds.h"
 #include "sets.h"
 
@@ -263,6 +264,8 @@ int hero_update(Hero *hero, const Input *input, const Camera *camera)
     }
     if (hero->dash)
         dash_step(hero);
+    if (!pose->swimming)
+        bridges_hold(&hero->x, &hero->z, from_x, from_z, hero->y);
     if (!pose->swimming && slope_hold(&hero->x, &hero->z, from_x, from_z, hero->y) && (hero->pose.stride += 90) % 1440 < 90)
         effects_dust(hero->x, hero->y, hero->z);
     pose->moving = fx_clamp(pose->moving + (speed || hero->dash ? 5 : -5), 0, 31);

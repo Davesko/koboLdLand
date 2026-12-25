@@ -1,5 +1,7 @@
 #include "world_draw.h"
 
+#include "bridge_draw.h"
+
 #define GFX_LISTS
 #include "gfx.h"
 
@@ -634,7 +636,7 @@ static Area room;
 // --- Előre elkészített darabok -------------------------------------------------
 
 // Egy tárgy a darabban. A képe két részletességgel készül el, amikor először kell.
-enum { ITEM_PROP, ITEM_LIVELY, ITEM_DECK, ITEM_TUFT };
+enum { ITEM_PROP, ITEM_LIVELY, ITEM_TUFT };
 typedef struct
 {
     uint8_t cell, prop, kind; // cell: z * 8 + x
@@ -668,6 +670,7 @@ static int refresh;      // Ennyi elavult színű lista készülhet még újra e
 void world_draw_init(void)
 {
     list_init();
+    bridge_draw_init();
     if (!list_works())
         return;
     sketches = calloc(RING * RING, sizeof(*sketches));
@@ -807,12 +810,6 @@ static int32_t prop_wide(PropId prop, int z)
            : prop == PROP_ELDER_TREE || prop == PROP_ROCK_ARCH ? FX(4.5) : world_prop_width(prop, z) * FX(1.6) / 24;
 }
 
-static void deck_shape(void)
-{
-    static const Box deck = { 0, -4, 0, 16, 8, 16, 32, TILE_LOG, TILE_LOG, TILE_PLANKS };
-    gfx_box(&deck, WHITE);
-}
-
 // Fűcsomó a szabad mezőkön. A seed-et a helye adja.
 static unsigned tuft_seed(int x, int z) { return (unsigned)x * 2654435761u ^ (unsigned)z * 2246822519u; }
 static bool tuft_here(int ground, int x, int z)
@@ -841,9 +838,7 @@ static void tuft_shape(unsigned seed, bool snowy)
 
 static void item_shape(const Item *item, int x, int z, int ground)
 {
-    if (item->kind == ITEM_DECK)
-        deck_shape();
-    else if (item->kind == ITEM_TUFT)
+    if (item->kind == ITEM_TUFT)
         tuft_shape(tuft_seed(x, z), ground == GROUND_SNOW);
     else
         prop_shape(item->prop, x, z, ground == GROUND_SNOW);
@@ -858,18 +853,10 @@ static void sketch_items(Sketch *sketch, const Chunk *chunk)
         {
             int lx = cell & 7, lz = cell >> 3, x = chunk->cx * 8 + lx, z = chunk->cz * 8 + lz;
             PropId prop = chunk->prop[lz][lx];
-            bool deck = chunk->ground[lz][lx] == GROUND_BRIDGE, blank = prop == PROP_NONE;
+            bool blank = prop == PROP_NONE;
             Item item = { .cell = cell, .prop = prop };
             int32_t px = x * FX_ONE + FX_ONE / 2, pz = z * FX_ONE + FX_ONE / 2;
-            if (deck && !turn)
-            {
-                item.kind = ITEM_DECK;
-                item.wide = 24;
-                sketch->items[sketch->count++] = item;
-            }
-            if (sketch->count == ITEMS)
-                break;
-            if (blank && !deck && turn && !indoor(z) && tuft_here(chunk->ground[lz][lx], x, z))
+            if (blank && turn && !indoor(z) && tuft_here(chunk->ground[lz][lx], x, z))
             {
                 tuft_place(x, z, &px, &pz);
                 item.kind = ITEM_TUFT;
@@ -912,7 +899,7 @@ static void draw_item(const Chunk *chunk, Item *item)
     int32_t swap = item->kind == ITEM_TUFT ? FX(8) + rich * FX(0.25) : SIMPLE;
     if (new || away > swap + FX(1.5) || away < swap - FX(1.5))
         item->rough = away > swap;
-    simple = item->kind != ITEM_DECK && item->rough;
+    simple = item->rough;
     int ground = chunk->ground[lz][lx];
     GfxList *list = !sketches || (item->kind == ITEM_LIVELY && !(simple && rests_afar(item->prop))) ? NULL : &item->looks[simple];
     if (list && stale(list))
@@ -1239,6 +1226,7 @@ void world_draw(const Camera *camera)
     for(int i=0;i<seen_count;i++) prop_chunk(seen[i].chunk,seen[i].sketch);
     if(!inside)
     {
+        bridge_draw();
         for(int i=0;i<SKY_COUNT;i++)
         {
             SkyIsle p=sky_isles[i];

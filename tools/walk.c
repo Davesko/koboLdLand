@@ -114,7 +114,9 @@ static void flood(size_t start, uint8_t mark)
                 size_t to = index_of(a, b);
                 if (flags[to] & mark)
                     continue;
-                if (far == 1 ? !(back ? step(to, at) : step(at, to)) : !(back ? hop(to, at, far) : hop(at, to, far)))
+                if (back && far > 1) // Kifelé ugrás nélkül is kell út: a peremen egy ugrást könnyű elvéteni
+                    continue;
+                if (far == 1 ? !(back ? step(to, at) : step(at, to)) : !hop(at, to, far))
                     continue;
                 flags[to] |= mark;
                 queue[tail++] = to;
@@ -193,6 +195,8 @@ static int find_pits(Pit *pits, int total)
             fprintf(stderr, "Nem fér el a gödör: %d %d, %d. darab\n", p.x, p.z, total);
             exit(1);
         }
+        if (getenv("GODROK"))
+            printf("gödör %d %d %dx%d, %zu pont\n", p.x, p.z, p.w, p.h, tail);
         pits[total++] = p;
     }
     for (int i = from; i < total; i++)

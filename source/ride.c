@@ -2,6 +2,7 @@
 
 #include <nds.h>
 
+#include "bridges.h"
 #include "effects.h"
 #include "pets.h"
 #include "regions.h"
@@ -152,6 +153,8 @@ void ride_update(Hero *hero, const Input *input, const Camera *camera)
         else
             world_walk(&hero->x, &hero->z, step_x, step_z, BODY);
     }
+    if (!hero->aloft)
+        bridges_hold(&hero->x, &hero->z, from_x, from_z, hero->y);
     if (!hero->aloft && hero->y > FLOATS + FX(0.1) && slope_hold(&hero->x, &hero->z, from_x, from_z, hero->y))
         hero->gallop = hero->gallop * 7 / 8;
     pose->stride += hero->gallop * 3;

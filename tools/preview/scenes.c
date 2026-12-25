@@ -23,6 +23,7 @@
 #include "casino_ui.h"
 #include "poker.h"
 #include "roulette.h"
+#include "bridges.h"
 #include "camera.h"
 #include "effects.h"
 #include "chest.h"
@@ -117,6 +118,19 @@ static void look_at(int32_t x, int32_t z, int32_t up, int32_t back)
     Camera camera = { .x = x, .y = y + up, .z = z + back, .yaw = 16384 };
     camera_apply(&camera, x, y + FX(0.6), z);
     world_draw(&camera);
+}
+
+// Ugyanez tetszőleges irányból: a kamera dx, dz-re áll a helytől.
+static void look_from(int32_t dx, int32_t dz, int32_t up)
+{
+    preview_clear(512, 384, 0x3c4a5c);
+    gfx_begin_frame();
+    gfx_set_light(27, 27, 27);
+    gfx_set_origin(hero.x, hero.y, hero.z);
+    Camera camera = { .x = hero.x + dx, .y = hero.y + up, .z = hero.z + dz, .yaw = lround(atan2(-dx, -dz) / M_PI * 16384) };
+    camera_apply(&camera, hero.x, hero.y + FX(0.6), hero.z);
+    world_draw(&camera);
+    world_draw_water(&camera, 20);
 }
 
 static void stand(int x, int z)
@@ -1071,6 +1085,27 @@ static void random_places(void)
     }
 }
 
+// Minden híd ferdén, és a két végéről nézve.
+static void bridge_places(void)
+{
+    for (int i = 0; i < bridges_count(); i++)
+        for (int k = 0; k < 3; k++)
+        {
+            const BridgeSpan *s = bridges_span(i);
+            int32_t along = k == 1 ? FX(-1) : k == 2 ? s->length + FX(1) : s->length / 2, way = k == 2 ? 1 : -1;
+            int32_t x = s->x + fx_mul(along, s->ux), z = s->z + fx_mul(along, s->uz);
+            stand(x >> 12, z >> 12);
+            hero.x = x;
+            hero.z = z;
+            hero.y = world_height(x, z);
+            int32_t dx = k ? way * fx_mul(FX(8), s->ux) : FX(7), dz = k ? way * fx_mul(FX(8), s->uz) : FX(12);
+            look_from(dx, dz, k ? FX(4) : FX(8));
+            char name[32];
+            snprintf(name, sizeof(name), "hid_%02d_%d", i, k);
+            save(name);
+        }
+}
+
 // Zsebváros, a banda, az üzlet és a fogadói megbízások.
 static void families(void)
 {
@@ -1169,6 +1204,11 @@ void scenes(void)
     if (getenv("CSAK_TARGYAK"))
     {
         portraits();
+        return;
+    }
+    if (getenv("CSAK_HIDAK"))
+    {
+        bridge_places();
         return;
     }
     if (getenv("CSAK_HELYEK"))

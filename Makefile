@@ -190,7 +190,7 @@ DEPS		:= $(OBJS:.o=.d)
 # tud 64 bites szorzást, ezért ott minden fx_mul és minden állandóval osztás
 # könyvtári hívás. A többi marad Thumb, mert az kisebb, és jobban elfér a
 # gyorsítótárban.
-ARM_MODULES	:= baked camera camps chart creature drawing effects fx gfx ground kobold kobold_head herds land list minimap nodes panel plan roads route shape slope ui voice ways world world_draw
+ARM_MODULES	:= baked bridges camera camps chart creature drawing effects fx gfx ground kobold kobold_head herds land list minimap nodes panel plan roads route shape slope ui voice ways world world_draw
 
 $(patsubst %,$(BUILDDIR)/source/%.c.o,$(ARM_MODULES)): ARCH := -marm -mcpu=arm946e-s+nofp
 
@@ -240,7 +240,7 @@ dump: $(DUMP)
 # A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
 HOSTCC		?= cc
 # A világ rajza: a tervrajztól a mezőkig.
-WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/baked.c
+WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/bridges.c source/baked.c
 
 # A gazda szabályai: minden, amire a net_party.c épít.
 PARTY_C		= source/net_party.c source/prizes.c source/waves.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
@@ -250,8 +250,8 @@ RULES_C		:= source/breeds.c source/bestiary.c source/ink.c source/maps.c source/
 
 # A táborok, a lelőhelyek és a nagytérkép kiszámolása. A tájat, a fajokat vagy a
 # műhelyeket érintő változás után kell, a data/world.bin a repóba kerül.
-BAKE		= $(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Itools -Isource -Icontent \
-		-o build/bake tools/bake.c tools/walk.c source/journal.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C)
+BAKE		= $(HOSTCC) -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -Itools -Isource -Icontent \
+		-o build/bake tools/bake.c tools/walk.c tools/lay.c source/journal.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C) -lm
 bake:
 	@$(MKDIR) -p build
 	$(V)$(BAKE)
@@ -468,6 +468,15 @@ test-walk:
 	$(V)$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -Itools -Isource -Icontent \
 		-o build/walk_test tests/walk_test.c tools/walk.c source/journal.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C)
 	$(V)./build/walk_test
+
+# Minden út és híd járható-e végig, ugrás nélkül, mindkét irányba.
+test: test-road
+.PHONY: test-road
+test-road:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -Itools -Isource -Icontent \
+		-o build/road_test tests/road_test.c tools/lay.c source/slope.c source/regions.c source/nodes.c source/packs.c source/journal.c source/fx.c $(WORLD_C) $(RULES_C) -lm
+	$(V)./build/road_test
 
 clean:
 	@echo "  CLEAN"

@@ -10,10 +10,12 @@
 #include "craft.h"
 #include "journal.h"
 #include "land.h"
+#include "lay.h"
 #include "mafia.h"
 #include "packs.h"
 #include "shape.h"
 #include "walk.h"
+#include "ways.h"
 #include "world.h"
 
 static Baked out;
@@ -746,6 +748,17 @@ static int by_camp(const void *a, const void *b)
 
 int main(int argc, char **argv)
 {
+    // Előbb a nyers táj, ebből az utak magassága, abból a hidak, és csak utána a többi.
+    ways_use(NULL, 0);
+    bridges_use(NULL, 0);
+    world_init();
+    out.level_count = lay_levels(out.levels, WAY_PIECES);
+    if (!out.level_count)
+        return 1;
+    ways_use(out.levels, out.level_count);
+    land_init();
+    out.bridge_count = lay_bridges(out.bridges, BRIDGE_MAX);
+    bridges_use(out.bridges, out.bridge_count);
     world_init();
     int pits = walk_init(out.pits);
     nodes_init();
