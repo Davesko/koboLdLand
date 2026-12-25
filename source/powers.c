@@ -1,9 +1,11 @@
 #include "powers.h"
+#include "vows.h"
 #include "fx.h"
 
 #include <stddef.h>
 
 #include "net_party.h"
+#include "regions.h"
 
 static const struct
 {
@@ -144,7 +146,7 @@ void powers_drink(NetParty *p, int i)
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
     {
         const PlayerPacket *b = &p->view.players[k];
-        if (k != i && b->id && b->zone == p->view.zone && fighter_alive(&p->heroes[k])
+        if (k != i && b->id && b->zone == p->view.zone && fighter_alive(&p->heroes[k]) && !vow_dry(p, k)
             && distance2(a->x, a->y, b->x, b->y) <= MATE_RANGE * MATE_RANGE)
         {
             fighter_heal(&p->heroes[k], p->heroes[k].stats.value[STAT_HP] * 2 / 5);
@@ -172,6 +174,7 @@ void powers_kill(NetParty *p, int j)
     }
 }
 
+#define FUSE_POWER 130 // A robbanás a szörnyeknek, a tulajdonosa támadásának %-a
 static void explode(NetParty *p, Zone *z)
 {
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
@@ -180,8 +183,14 @@ static void explode(NetParty *p, Zone *z)
         if (a->id && a->zone == p->view.zone && distance2(a->x, a->y, z->x, z->y) <= z->radius * z->radius)
             party_scald(p, i, 24);
     }
+    int x = z->x, y = z->y, radius = z->radius, owner = z->owner;
     z->kind = ZONE_BOOM;
     z->left = SPARK / ZONE_TICKS;
+    // A vadonban a szörnyeket is éri: bele lehet csalni őket.
+    if (indoor(y >> 4) || !p->view.players[owner].id)
+        return;
+    party_blast(p, owner, x, y, radius, FUSE_POWER, STATUS_NONE, 0, 0);
+    element_area(p, owner, x, y, radius, EL_FIRE);
 }
 
 static void zones_tick(NetParty *p)
@@ -202,9 +211,15 @@ static void zones_tick(NetParty *p)
         if ((p->powers.clock + k * 7) % 30 || !p->view.players[z->owner].id)
             continue;
         if (z->kind == ZONE_FIRE)
+        {
             party_blast(p, z->owner, z->x, z->y, z->radius, 35, STATUS_NONE, 0, 0);
+            element_area(p, z->owner, z->x, z->y, z->radius, EL_FIRE);
+        }
         else if (z->kind == ZONE_ICE)
+        {
             party_blast(p, z->owner, z->x, z->y, z->radius, 15, STATUS_SLOW, 55, 45);
+            element_area(p, z->owner, z->x, z->y, z->radius, EL_ICE);
+        }
     }
 }
 

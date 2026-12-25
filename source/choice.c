@@ -15,7 +15,7 @@
 
 static struct
 {
-    char text[40], side[32], hint[80];
+    char text[64], side[48], hint[104];
     int16_t id;
     bool enabled;
 } rows[CHOICE_ROWS];

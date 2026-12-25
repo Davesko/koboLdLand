@@ -68,11 +68,12 @@ typedef struct
     MafiaTies ties;          // Hogy állok a családokkal
     Errand errand;           // A fogadóban vállalt megbízás
     Daily daily;             // Mely dungeonökben nyertem ma
-    uint32_t spare5;
-    uint64_t spare4[2];
+    uint32_t lore;           // Kipróbált reakciók, lásd lore.h
+    uint64_t fates;          // Döntések, lásd fates.h
+    uint64_t spare4;
     uint32_t chips;          // Kaszinózseton
     uint16_t gift_day;       // Melyik napon kapott ingyenzsetont
-    uint16_t spare2;
+    uint8_t vow, vow_level;  // VOW_ és az utolsó eskü szintje, lásd vows.h
     Prefs prefs;             // Beállítások és a gombok helye
     Journal journal;         // Küldetésnapló
     Renown renown;           // Hírnév, napi küldetések, cím

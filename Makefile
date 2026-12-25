@@ -243,9 +243,9 @@ HOSTCC		?= cc
 WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/bridges.c source/baked.c
 
 # A gazda szabályai: minden, amire a net_party.c épít.
-PARTY_C		= source/net_party.c source/prizes.c source/waves.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+PARTY_C		= source/net_party.c source/boons.c source/vows.c source/air.c source/elements.c source/traits.c source/grudge.c source/prizes.c source/waves.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 
-RULES_C		:= source/breeds.c source/bestiary.c source/ink.c source/maps.c source/orders.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/hall_id.c source/look.c source/loot.c source/paint.c source/rng.c \
+RULES_C		:= source/breeds.c source/boon_data.c source/fates.c source/fate_table.c source/bestiary.c source/lore.c source/ink.c source/maps.c source/orders.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/hall_id.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
 
 # A táborok, a lelőhelyek és a nagytérkép kiszámolása. A tájat, a fajokat vagy a
@@ -277,6 +277,10 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/net_party_test tests/net_party_test.c source/wire.c $(PARTY_C)
 	$(V)./build/net_party_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/depth_test tests/depth_test.c $(PARTY_C)
+	$(V)./build/depth_test
 	$(V)$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -g -Itests/stub -Isource -Icontent \
 		-o build/solo_test tests/solo_test.c source/prefs.c source/save.c source/names.c source/wire.c $(PARTY_C)
 	$(V)./build/solo_test
@@ -319,7 +323,7 @@ test:
 	$(V)./build/quest_game_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/dialog_test tests/dialog_test.c source/prefs.c source/mafia_ties.c source/jobs.c source/errands.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/dialog_text.twl.c source/talk.c source/folk.c source/quests.c source/prowl.c source/renown.c source/daily.c source/prizes.c source/town.c source/marks.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+		-o build/dialog_test tests/dialog_test.c source/prefs.c source/vows.c source/air.c source/mafia_ties.c source/jobs.c source/errands.c source/shops.c source/craft_work.c source/packs.c source/pocket.c source/corpses.c source/nodes.c source/dialog.c source/dialog_text.twl.c source/talk.c source/folk.c source/quests.c source/prowl.c source/renown.c source/daily.c source/prizes.c source/town.c source/town_talk.twl.c source/marks.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 	$(V)./build/dialog_test
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
 		-fsanitize=address,undefined -Isource -Icontent \
@@ -363,6 +367,9 @@ test-calling:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/calling_test tests/calling_test.c $(PARTY_C)
 	$(V)./build/calling_test
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Isource -Icontent \
+		-o build/fates_test tests/fates_test.c $(PARTY_C)
+	$(V)./build/fates_test
 
 test: test-bestiary
 .PHONY: test-bestiary
@@ -397,7 +404,7 @@ test-chart:
 	@$(MKDIR) -p build
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/chart_test tests/chart_test.c source/prefs.c source/town.c source/marks.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/dialog_text.twl.c source/talk.c source/quests.c source/prowl.c source/renown.c source/daily.c $(PARTY_C)
+		-o build/chart_test tests/chart_test.c source/prefs.c source/town.c source/town_talk.twl.c source/marks.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/dialog_text.twl.c source/talk.c source/quests.c source/agenda.c source/prowl.c source/renown.c source/daily.c $(PARTY_C)
 	$(V)./build/chart_test
 
 test: test-ink

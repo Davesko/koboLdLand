@@ -36,6 +36,7 @@ HostPacket packet = { .rewards[0].garas = 140 };
 Stable stable_mine;
 const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
+void net_gear(const Item *items, bool swapped) { (void)items; (void)swapped; }
 bool net_craft_busy(void) { return false; }
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 void sfx_play(int sound, int32_t distance) { (void)sound; (void)distance; }

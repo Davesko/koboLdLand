@@ -135,6 +135,9 @@ bool camps_free(const NetParty *p, int m)
 static int rare_guest(NetParty *p, const Camp *c)
 {
     int kind = region_rare(c->area);
+    for (int k = 0; k < c->count; k++)
+        if (grudge_level(p, c - camps, k))
+            return 0; // Itt a gyilkosod vár
     if (!kind || c->level < 4 || p->camps.rare_rest[c->area] || p->camps.dead[c - camps]
         || !rng_chance(&p->rng, 1, RARE_CHANCE))
         return 0;
@@ -171,12 +174,14 @@ static void wake_up(NetParty *p, int first, int camp)
             slot++;
         if (slot >= CAMP_SLOTS)
             return;
-        party_place_mob(p, slot, rare ? rare : c->kind, c->level + (rare || (c->chief && !k) ? 2 : k & 1),
+        party_place_mob(p, slot, rare ? rare : c->kind, c->level + (rare || (c->chief && !k) ? 2 : k & 1)
+                        + (rare ? 0 : grudge_level(p, camp, k)),
                         x, y);
         p->camps.camp[slot] = camp;
         p->camps.member[slot] = k;
         if (!rare && elite)
             party_elite(p, slot);
+        grudge_wake(p, slot);
         p->minds[slot].leashed = true;
         p->minds[slot].wait = rng_range(&p->rng, 20, 200);
     }
@@ -657,8 +662,12 @@ static void land(NetParty *p, int j)
             fighter_add_status(&p->enemy[j], STATUS_STUN, 0, 40);
             continue;
         }
-        fighter_hit(&p->rng, &p->enemy[j], hero, breed_frost(v->rewards[i].breed, mob_cold(m->kind), feat_lit(p, j) ? 170 : 100));
+        fighter_hit(&p->rng, &p->enemy[j], hero, breed_frost(v->rewards[i].breed, mob_cold(m->kind), (feat_lit(p, j) ? 170 : 100)
+                    * trait_fierce(p, j) / 100 * (air_night(p, m->y) ? NIGHT_FIERCE : 100) / 100));
         feat_hit(p, j, i);
+        trait_struck(p, j);
+        if (!fighter_alive(hero))
+            grudge_fell(p, i, j);
         if (grade_rule(p, RULE_VAMPIRE) && j < WAVE_COUNT && !feat_lit(p, j))
             fighter_heal(&p->enemy[j], p->enemy[j].stats.value[STAT_HP] / 12);
     }
@@ -728,19 +737,21 @@ static void hunt(NetParty *p, int j)
         }
     }
     int home = distance2(m->x, m->y, mind->home_x, mind->home_y);
-    if (target < 0 || (mind->leashed && (home > LEASH * LEASH || best > LOSE * LOSE
-                                         || mind->blocked > 90)))
+    if (target < 0 || (mind->leashed && !trait_fear(p, j) // A megfutamodott nem megy haza gyógyulni
+                       && (home > LEASH * LEASH || best > LOSE * LOSE || mind->blocked > 90)))
     {
         mind->state = mind->leashed ? MOB_RETURN : MOB_PATROL;
         mind->blocked = 0;
         return;
     }
     p->target[j] = target;
-    if (feat_flees(m->kind))
+    bool coward = feat_flees(m->kind);
+    if (coward || trait_fear(p, j))
     {
-        // Kicsit lassabb a futó koboldnál, és a fal mentén oldalra tér ki.
+        // Kicsit lassabb a futó koboldnál, és a fal mentén oldalra tér ki. A megfutamodott a pórázán belül marad.
         int dx = m->x - v->players[target].x, dy = m->y - v->players[target].y;
-        if ((v->sequence + j) % 4 && best < 160 * 160 && !step(p, j, m->x + dx, m->y + dy))
+        bool room = coward ? best < 160 * 160 : best < 140 * 140 && home < (LEASH - 32) * (LEASH - 32);
+        if ((v->sequence + j) % 4 && room && !step(p, j, m->x + dx, m->y + dy))
             step(p, j, m->x + (j & 1 ? dy : -dy), m->y + (j & 1 ? -dx : dx));
         return;
     }
@@ -835,6 +846,7 @@ void mob_tick(NetParty *p, int j)
         int d = nearest_player(p, m->x, m->y, &who);
         if (who >= 0 && d <= range * range && p->camps.camp[j] >= 0)
         {
+            range = air_notice(p, j, who, range);
             // Aki már harcol, abba más tábor nem köt bele.
             if (hunters(p, who) && !mob_peaceful(m->kind))
                 range = -1;

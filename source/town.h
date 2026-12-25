@@ -35,12 +35,20 @@ typedef struct
     uint8_t fame;       // Ismert alak: díszesebb a ruhája
     uint8_t trade;
     int8_t secret;      // Easter egg sorszáma vagy -1
-    const char *talk[3][2]; // Három köszöntés, két-két sor
 } Npc;
+
+typedef struct
+{
+    const char *name;       // Kié: csak a teszt nézi
+    const char *talk[3][2]; // Három köszöntés, két-két sor
+} TownLines;
+extern const TownLines town_lines[]; // DSi módon kívül tilos olvasni, lásd town_talk.twl.c
+extern const int town_lines_count;
 
 void town_init(void); // A world_init után: mindenki a világbeli helyére áll
 extern Npc npcs[];
 extern const int town_count;
+const char *const (*town_talk(const Npc *npc))[2]; // Három köszöntés, két-két sor
 
 bool town_here(const Npc *npc);         // Most ott van, nem épp minket kísér
 const Npc *town_near(int x, int z);     // Akivel innen beszélni lehet

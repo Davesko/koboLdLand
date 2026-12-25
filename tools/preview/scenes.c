@@ -35,6 +35,7 @@
 #include "gfx.h"
 #include "bestiary.h"
 #include "guide.h"
+#include "lore.h"
 #include "kobold.h"
 #include "town.h"
 #include "talk.h"
@@ -47,7 +48,12 @@
 #include "jobs_ui.h"
 #include "mafia_ui.h"
 #include "errands.h"
+#include "rests.h"
 #include "wayhouse.h"
+#include "vows.h"
+#include "boons.h"
+#include "fates.h"
+#include "fates_ui.h"
 #include "live_draw.h"
 #include "ink.h"
 #include "maps.h"
@@ -174,6 +180,125 @@ static void dens(void)
     choice_draw();
     sub("odu_ablak");
     choice_close();
+}
+
+static void vows(void)
+{
+    for (int i = 0; i < rest_count(); i++)
+        if (rest_at(i)->town < 0)
+        {
+            stand(rest_at(i)->x, rest_at(i)->z + 1);
+            break;
+        }
+    wayhouse_open(&hero);
+    choice_draw();
+    sub("fogado_lista");
+    for (int k = 0; k < 3; k++)
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    choice_draw();
+    sub("fogadalmak");
+    for (int k = 0; k < VOWS; k++)
+        assert(ui_text_width(vow_text(k)) <= 236);
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    wayhouse_open(&hero);
+    for (int k = 0; k < 3; k++)
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    choice_key(&hero, &(Input){ .pressed = KEY_UP });
+    choice_key(&hero, &(Input){ .pressed = KEY_UP });
+    choice_draw();
+    sub("fogadalom_zarva");
+    choice_close();
+    vow_mine = vow_level = 0;
+}
+
+static bool narrow(const char *text, int width)
+{
+    if (ui_text_width(text) > width)
+        printf("Kilóg (%d/%d): %s\n", ui_text_width(text), width, text);
+    return ui_text_width(text) <= width;
+}
+
+// Minden döntés kérdése és következménye, aztán a Döntéseim lap és a tárgyaik.
+static void fates(void)
+{
+    char name[32];
+    bool all = true;
+    uint64_t old = fates_mine;
+    Journal log = journal_mine;
+    static HostPacket before;
+    before = packet;
+    memset(packet.mobs, 0, sizeof(packet.mobs)); // Harc közben nem jön elő
+    memset(&packet.boss, 0, sizeof(packet.boss));
+    town_close();
+    int sack = hero.bag_size;
+    hero.bag_size = 20;
+    Item weapon = hero.equipment[SLOT_WEAPON], first = hero.bag[0];
+    for (int f = 0; f < FATES; f++)
+    {
+        fates_mine = f == 8 ? 2ull << 7 * FATE_BITS : 0;
+        fates_ui_claimed(fate_defs[f].quest);
+        choice_draw();
+        snprintf(name, sizeof(name), "dontes_%d", f);
+        sub(name);
+        for (int k = 0; k < FATE_OPTIONS; k++)
+            if (fate_defs[f].options[k].label)
+            {
+                const FateOption *o = &fate_defs[f].options[k];
+                bool fits = narrow(o->hint, 238) & narrow(o->item ? boon_text(o->item) : "", 238);
+                for (int i = 0; i < 3; i++)
+                    fits &= narrow(o->echo[i], 228);
+                for (int i = 0; i < 2; i++)
+                    fits &= narrow(o->greet[i], 236) & narrow(fate_defs[f].ask[i], 228);
+                all &= fits;
+            }
+        choice_close();
+        fate_decide(f, f == 8 ? 3 : 1);
+        journal_mine.done[fate_defs[f].echo >> 5] |= 1u << (fate_defs[f].echo & 31);
+        hero.bag[0] = (Item){ 0 };
+        for (int t = 0; t < 16; t++)
+            fates_ui_update(&hero);
+        assert(choice_shown());
+        choice_draw();
+        snprintf(name, sizeof(name), "dontes_%d_utana", f);
+        sub(name);
+        choice_close();
+    }
+    assert(all);
+    fates_mine = 0;
+    for (int f = 0; f < 6; f++)
+    {
+        fate_decide(f, f == 1 || f == 4 ? 2 : 1);
+        if (f < 4)
+            fate_settle(f);
+    }
+    journal_mine.done[99 >> 5] |= 1u << (99 & 31);
+    for (int r = 0; r < SOUL_RUNES; r++)
+        assert(narrow(soul_rune_text(r), 238));
+    fates_ui_open();
+    choice_draw();
+    sub("donteseim");
+    for (int k = 0; k < 9; k++)
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_draw();
+    sub("donteseim_runak");
+    choice_close();
+    fates_mine = 0;
+    for (int f = 0; f < FATES; f++)
+        fate_decide(f, f < 3 ? 2 : 1);
+    fates_ui_open();
+    for (int k = 0; k < 4; k++)
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_draw();
+    sub("donteseim_rejtett");
+    choice_close();
+    hero.bag_size = sack;
+    packet = before;
+    fates_mine = old;
+    journal_mine = log;
+    hero.equipment[SLOT_WEAPON] = weapon;
+    hero.bag[0] = first;
 }
 
 static void tavern(void)
@@ -463,7 +588,12 @@ static void callings(void)
     guide_touch(150, 80);
     guide_draw(&hero);
     sub("szornykonyv");
-    guide_touch(150, 80);
+    guide_touch(150, 145);
+    lore_mine = 1 << REACT_SHATTER | 1 << REACT_STEAM | 1 << REACT_SHOCK;
+    guide_touch(212, 67);
+    guide_draw(&hero);
+    sub("reakciotan");
+    guide_touch(150, 145);
     guide_close();
 
     // Egy csarnokkapu választója kincses térképekkel, ahogy az explore.c kitölti.
@@ -568,6 +698,7 @@ static void hud(void)
     memset(packet.mobs, 0, sizeof(packet.mobs));
     packet.mobs[2] = (ArenaMob){ .hp = 137, .max_hp = 480, .x = hero.x >> 8, .y = (hero.z >> 8) - 30, .kind = MOB_WOLF, .level = 12 | MOB_ELITE,
                                  .state = MOB_ANGRY | MOB_POISONED | MOB_SLOWED | MOB_MARKED };
+    packet.live.aura[1] = EL_WATER;
     target_update(&hero, &packet, 2);
     banner_show("Alsókorty", "A Nagyfüst fővárosa");
     feed_init();
@@ -582,6 +713,7 @@ static void hud(void)
     town_draw(hero.x, hero.z, 20);
     preview_overlay();
     save("felso_kiiras");
+    packet.live.aura[1] = 0;
     memset(packet.mobs, 0, sizeof(packet.mobs));
     target_update(&hero, &packet, -1);
     overlay_show(false);
@@ -876,6 +1008,22 @@ static void panels(void)
     for (int i = 0, n = 0; i < quest_count && n < LOG_ROOM; i++)
         if (strcmp(quest_at(i)->giver, "Dagadt Dömötör") && journal_offered(&journal_mine, quest_at(i)->id, 9))
             journal_take(&journal_mine, quest_at(i)->id, 9), n++;
+    // Teli napló: leadható elöl, aztán ami közel van.
+    journal_mine.log[3].count = journal_at(&journal_mine, 3)->count;
+    journal_mine.log[7].count = journal_at(&journal_mine, 7)->count;
+    panel_close();
+    touch(120, 170);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo_sorok");
+    touch(100, 60);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo_kuldetes");
+    panel_close();
+    chart_show(&hero);
+    chart_touch(&hero, 225, 8);
+    chart_draw(heroes, 1, 0, panel_tracked());
+    sub("terkep_kuldetesek");
+    chart_close();
     town_open(town_find("Dagadt Dömötör"));
     while (town_skip()) { }
     town_panel(0);
@@ -1354,6 +1502,8 @@ void scenes(void)
         solids();
         return;
     }
+    if (getenv("CSAK_DONTES"))
+        return fates();
     if (getenv("CSAK_TERKEP"))
         return panels();
     hud();
@@ -1366,6 +1516,8 @@ void scenes(void)
     plates();
     callings();
     dens();
+    vows();
+    fates();
     tavern();
     casino();
     beasts();

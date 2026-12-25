@@ -122,6 +122,7 @@ void journal_repeat(const uint16_t *ids, int count);  // A mai napi küldetések
 bool journal_daily(const Journal *j, int id);        // Ma újra elvállalható, vagy napiként van nálam
 int journal_calling(const Journal *j, int class_id); // A kaszt történetének soron lévő része, vagy 0
 bool journal_offered(const Journal *j, int id, int level); // Most elvállalható
+void journal_part(int id, int *part, int *whole);    // A sorozat hányadik része. Magányosnál 1 / 1
 int journal_need(const Quest *q);
 bool journal_ready(const Journal *j, int slot);
 int journal_head(int id, int breed);                 // Ennyivel indul az, akinek a népe ért hozzá

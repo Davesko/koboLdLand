@@ -57,7 +57,7 @@ bool target_shown(void) { return on_board >= 0; }
 
 void target_update(const Hero *hero, const HostPacket *view, int locked)
 {
-    static struct { int who, kind, level, hp, max, state; } was = { .who = -1 };
+    static struct { int who, kind, level, hp, max, state, aura, grudge; } was = { .who = -1 };
     char text[64];
     int who = hero->fighter.hp ? choose(hero, view, locked) : -1;
     on_board = who;
@@ -71,13 +71,19 @@ void target_update(const Hero *hero, const HostPacket *view, int locked)
     const ArenaMob *m = &view->mobs[who];
     if (was.who < 0) // Addig a küldetés sora állt itt
         overlay_clear(STRIP_TARGET, 0, overlay_height(STRIP_TARGET));
-    bool other = was.who != who || was.kind != m->kind || was.level != m->level;
+    const Grudge *grudge = grudge_on(view, who);
+    int aura = element_on(view, who), wins = grudge ? grudge->wins : 0;
+    bool other = was.who != who || was.kind != m->kind || was.level != m->level || was.grudge != wins;
     int state = m->state & MARK_BITS;
     if (other)
     {
-        snprintf(text, sizeof(text), "%s%s  %d. szint", mob_elite(m) ? "Elit " : "", ui_name(content_mob(m->kind)->name), mob_level(m));
+        const char *trait = trait_name(trait_of(m)), *name = ui_name(content_mob(m->kind)->name);
+        if (grudge) // A gyilkosom
+            snprintf(text, sizeof(text), "%s%s%s  %d. szint", grudge_name(grudge), *trait ? ", " : "", trait, mob_level(m));
+        else
+            snprintf(text, sizeof(text), "%s%s%s  %d. szint", *trait ? trait : mob_elite(m) ? "Elit" : "", mob_elite(m) ? " " : "", name, mob_level(m));
         overlay_clear(STRIP_TARGET, 0, BAR_Y - 1);
-        overlay_text(STRIP_TARGET, (256 - ui_text_width(text)) / 2, 1, 1, mob_elite(m) || mob_rare(m->kind) ? OVER_GOLD : OVER_PAPER, text);
+        overlay_text(STRIP_TARGET, (256 - ui_text_width(text)) / 2, 1, 1, grudge ? OVER_RED : mob_elite(m) || mob_rare(m->kind) ? OVER_GOLD : OVER_PAPER, text);
     }
     if (other || was.hp != m->hp || was.max != m->max_hp)
     {
@@ -87,7 +93,7 @@ void target_update(const Hero *hero, const HostPacket *view, int locked)
         overlay_fill(STRIP_TARGET, BAR_X, BAR_Y, BAR_W, BAR_H, OVER_GREY);
         overlay_fill(STRIP_TARGET, BAR_X, BAR_Y, full, BAR_H, m->hp * 4 < m->max_hp ? OVER_RED : OVER_GREEN);
     }
-    if (other || was.hp != m->hp || was.max != m->max_hp || was.state != state)
+    if (other || was.hp != m->hp || was.max != m->max_hp || was.state != state || was.aura != aura)
     {
         // Alatta számmal az élete, utána a hatások.
         overlay_clear(STRIP_TARGET, BAR_Y + BAR_H + 1, overlay_height(STRIP_TARGET) - BAR_Y - BAR_H - 1);
@@ -95,9 +101,16 @@ void target_update(const Hero *hero, const HostPacket *view, int locked)
         int wide = ui_text_width(text), y = BAR_Y + BAR_H + 1;
         for (int i = 0; i < MARKS; i++)
             wide += state & marks[i].bit ? ui_text_width(marks[i].name) + 7 : 0;
+        wide += aura ? ui_text_width(element_mark(aura)) + 7 : 0;
         int x = wide < 252 ? (256 - wide) / 2 : 2;
         overlay_text(STRIP_TARGET, x, y, 1, OVER_PAPER, text);
         x += ui_text_width(text) + 7;
+        if (aura)
+        {
+            static const uint8_t colors[ELEMENTS] = { 0, OVER_RED, OVER_BLUE, OVER_GOLD, OVER_GREEN, OVER_GREY, OVER_BLUE };
+            overlay_text(STRIP_TARGET, x, y, 1, colors[aura], element_mark(aura));
+            x += ui_text_width(element_mark(aura)) + 7;
+        }
         for (int i = 0; i < MARKS; i++)
             if (state & marks[i].bit)
             {
@@ -111,4 +124,6 @@ void target_update(const Hero *hero, const HostPacket *view, int locked)
     was.hp = m->hp;
     was.max = m->max_hp;
     was.state = state;
+    was.aura = aura;
+    was.grudge = wins;
 }

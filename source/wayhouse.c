@@ -25,12 +25,13 @@
 #include "sfx.h"
 #include "shops.h"
 #include "town.h"
+#include "vows.h"
 #include "world.h"
 
 #define SPEED  FX(0.38) // Képkockánként. A gyalogos ötszöröse, a táj még épp betöltődik.
 #define CRUISE FX(9)
 
-enum { ROW_REST = 1, ROW_DRINK, ROW_SHOP, ROW_WORK, ROW_FLY };
+enum { ROW_REST = 1, ROW_DRINK, ROW_SHOP, ROW_WORK, ROW_VOW, ROW_FLY };
 
 static bool flying;
 static int goal, pace;
@@ -57,6 +58,32 @@ static int shop_of(const Rest *r, int index)
     return level < 8 ? early[index % 4] : level < 13 ? SHOP_FIRE_GOODS : level < 20 ? SHOP_ICE_SMITH : SHOP_EMBER_SHOP;
 }
 
+static int my_level(void) { return net_party()->rewards[net_local_slot()].progress.level; }
+
+static void swear(Hero *hero, int id)
+{
+    choice_close();
+    if (here(hero) < 0 || panel_fighting() || id == vow_mine || !vow_free(id, my_level()))
+        return;
+    if (id)
+        vow_level = my_level();
+    vow_mine = vow_clean(id);
+    sfx_play(SFX_BLESS, 0);
+    panel_notice(vow_oath(vow_mine));
+}
+
+static void open_vows(void)
+{
+    choice_open("Mire esküszöl?", swear);
+    for (int k = 1; k <= VOWS; k++)
+    {
+        int vow = k % VOWS; // A feloldozás a végén
+        choice_row(vow, vow_name(vow), vow == vow_mine ? "most ez" : "", 
+                   vow == vow_mine || vow_free(vow, my_level()) ? vow_text(vow) : "Szintenként egy eskü. Lépj szintet!",
+                   vow != vow_mine && vow_free(vow, my_level()));
+    }
+}
+
 static void pick(Hero *hero, int id)
 {
     int at = here(hero);
@@ -71,6 +98,11 @@ static void pick(Hero *hero, int id)
     {
         choice_close();
         market_open(shop_of(rest_at(at), at));
+        return;
+    }
+    if (id == ROW_VOW)
+    {
+        open_vows();
         return;
     }
     if (id == ROW_WORK)
@@ -123,6 +155,7 @@ void wayhouse_open(Hero *hero)
                me->garas >= DRINK_PRICE && me->potions < DRINK_MAX);
     choice_row(ROW_WORK, errand_mine.theme ? "A megbízásom" : "Hirdetőtábla", "munka",
                errand_mine.theme ? errand_title(&errand_mine) : "Mindig sír itt valaki. Fizet is.", true);
+    choice_row(ROW_VOW, "Fogadalom", vow_mine ? vow_name(vow_mine) : "nincs", "Nehezebb élet, kövérebb jutalom.", true);
     if (r->town < 0)
     {
         choice_row(ROW_SHOP, "Mutasd az árut", "bolt", "Ami az úton lepottyant a szekerekről.", true);

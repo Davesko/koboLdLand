@@ -1,5 +1,7 @@
 #include "craft.h"
 
+#include "boons.h"
+
 #include <string.h>
 
 #include "ui.h" // Csak a színsorok számai
@@ -398,6 +400,8 @@ bool craft_enchant(Item *item, int good)
 // A loot.c innen tudja, mennyit ér a rúna.
 bool item_extra(int good, int *stat, int *value, bool *scales)
 {
+    if (boon_rune(good, stat, value, scales))
+        return true;
     const GoodDef *g = craft_good(good);
     if (!g || (g->kind != GOOD_GEM && g->kind != GOOD_RUNE))
         return false;

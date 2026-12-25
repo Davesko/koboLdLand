@@ -1,4 +1,5 @@
 #include "chart.h"
+#include "agenda.h"
 
 #include <nds.h>
 #include <stdio.h>
@@ -710,6 +711,7 @@ typedef struct
     const char *name, *place; // place: a ház, ahol bent van
     const char *about;        // Mire jó
     const char *more[2];      // Akik ugyanott vannak
+    int quest;                // A saját küldetésem helye a naplóban + 1
 } Mark;
 
 #define MARKS 260
@@ -737,7 +739,7 @@ static Mark *add_mark(int x, int z, int icon, int color, const char *name, const
         place = town->name;
     if (mark_count == MARKS)
         return NULL;
-    marks[mark_count] = (Mark){ x, z, px, py, icon, color, 1, house, name, place, NULL, { NULL } };
+    marks[mark_count] = (Mark){ x, z, px, py, icon, color, 1, house, name, place, NULL, { NULL }, 0 };
     return &marks[mark_count++];
 }
 
@@ -753,6 +755,19 @@ static void collect(const Hero *hero)
     const HostPacket *v = net_party();
     bool inside = state == LOCAL && indoor(hero->z >> 12);
     mark_count = 0;
+    // A felvett küldetéseim helye. A leadhatót a gazdája jele mutatja, a követettet a nagy cél.
+    for (int slot = 0; slot < LOG_ROOM && chart_sees(SEE_QUEST) && !inside; slot++)
+    {
+        const Quest *q = journal_at(&journal_mine, slot);
+        const Agenda *a = agenda_at(slot);
+        if (!q || a->far <= AGENDA_HERE || slot == panel_tracked() || journal_ready(&journal_mine, slot) || !within(full, a->x, a->z))
+            continue;
+        Mark *m = add_mark(a->x, a->z, MARK_CROSS, GOLD, q->title, NULL, false);
+        if (!m)
+            continue;
+        m->about = q->goal;
+        m->quest = slot + 1;
+    }
     for (See want = SEE_QUEST; want <= SEE_FOLK; want++)
         for (int i = 0; i < town_count && chart_sees(want); i++)
         {
@@ -809,6 +824,13 @@ static void collect(const Hero *hero)
             about(add_mark(rest_at(i)->x, rest_at(i)->z, MARK_BED, GOLD, "Fogadó", NULL, false), "Pihenés, bolt és munka az út mellett.");
     if (!chart_sees(SEE_EVENT))
         return;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        const Grudge *g = &v->live.grudges[i];
+        const Camp *lair = g->camp ? camp_at(g->camp - 1) : NULL;
+        if (lair && v->players[i].id && within(full, lair->x, lair->z))
+            about(add_mark(lair->x, lair->z, MARK_STAR, ROSE, grudge_name(g), NULL, false), "Leterített valakit. Állj bosszút, értékes zsákmány jár érte.");
+    }
     const HappenView *happen = &v->live.happen;
     if (happen->kind && happen->state < HAPPEN_WON && within(full, happen->x / 16, happen->y / 16))
         about(add_mark(happen->x / 16, happen->y / 16, MARK_STAR, ROSE, "Világesemény", NULL, false), "Most történik. Siess oda, jutalom jár érte.");
@@ -877,7 +899,7 @@ static void add_mates(const Hero heroes[], int count, int local)
         ui_color(UI_RAMP(RAMP_FREE, i), look_color(&heroes[i].look, LOOK_SKIN));
         marks[mark_count++] = (Mark){ x, z, fx_clamp(point_x(x), CHART_X + 5, CHART_X + CHART_W - 6),
                                       fx_clamp(point_y(z), CHART_Y + 5, CHART_Y + CHART_H - 6), MARK_MATE,
-                                      v->rewards[i].hp ? UI_RAMP(RAMP_FREE, i) : UI_RED, 1, false, mate_names[i], NULL, "A csapattársad.", { NULL } };
+                                      v->rewards[i].hp ? UI_RAMP(RAMP_FREE, i) : UI_RED, 1, false, mate_names[i], NULL, "A csapattársad.", { NULL }, 0 };
     }
 }
 
@@ -946,6 +968,7 @@ static struct
     int x, z, icon, color;
     char title[56], more[80];
     const char *about;
+    int quest;
 } info;
 
 static void info_mark(const Mark *m)
@@ -961,6 +984,13 @@ static void info_mark(const Mark *m)
     info.color = m->color;
     info.shown = true;
     info.more[0] = 0;
+    info.quest = m->quest;
+    if (m->quest)
+    {
+        const LogEntry *e = &journal_mine.log[m->quest - 1];
+        snprintf(info.more, sizeof(info.more), "%d / %d   %d m", e->count, journal_at(&journal_mine, m->quest - 1)->count, agenda_at(m->quest - 1)->far);
+        return;
+    }
     n = m->place ? snprintf(info.more, sizeof(info.more), "%s%s", m->place, m->count > 1 ? ": " : "") : 0;
     if (m->count > 1 && n < (int)sizeof(info.more))
         n += snprintf(info.more + n, sizeof(info.more) - n, "%s%s", m->place ? "" : "Itt van még: ", m->more[0]);
@@ -1006,7 +1036,7 @@ static void draw_info(void)
         return;
     bool set = info_target();
     card(249 - INFO_GO, y + INFO_H - 18, INFO_GO, 15, set ? SLATE : GOLD);
-    ui_text_center(249 - INFO_GO / 2, y + INFO_H - 16, set ? "Ne vezess" : "Odavezet", set ? PAPER : NIGHT, false);
+    ui_text_center(249 - INFO_GO / 2, y + INFO_H - 16, info.quest ? "Követem" : set ? "Ne vezess" : "Odavezet", set ? PAPER : NIGHT, false);
 }
 
 // Igaz, ha a kártya vette el az érintést.
@@ -1016,7 +1046,12 @@ static bool info_touch(int x, int y)
         return false;
     if (!indoor(info.z) && x >= 249 - INFO_GO && y >= info_y() + INFO_H - 20)
     {
-        if (info_target())
+        if (info.quest)
+        {
+            panel_track(info.quest - 1);
+            chart_unmark();
+        }
+        else if (info_target())
             chart_unmark();
         else
             chart_mark(info.x, info.z);

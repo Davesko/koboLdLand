@@ -12,6 +12,8 @@
 #include "panel.h"
 #include "plan.h"
 #include "regions.h"
+#include "lore.h"
+#include "elements.h"
 
 #define LIST_W  92
 #define LIST_Y  41
@@ -20,8 +22,14 @@
 #define SHOWN   4 // Ennyi fér ki egyszerre
 #define LOOT_X  98
 #define ROW_H   10
+#define CELL_X  145 // A Reakciótan táblája
+#define CELL_Y  54
+#define CELL_W  21
+#define CELL_H  11
 
-static bool open, halls, reading; // reading: a zsákmány helyett a Szörnykönyv lapja
+static bool open, halls;
+static enum { VIEW_LOOT, VIEW_BOOK, VIEW_LORE, VIEWS } view; // Mi áll a jobb oldalon
+static int row, column = 1; // A Reakciótan kijelölt párja
 static int land, hall, chosen;
 
 static int residents(uint8_t out[ENTRIES]);
@@ -171,8 +179,17 @@ void guide_touch(int x, int y)
         guide_close();
     else if (x < LIST_W + 4 && y >= 115)
         swap(x >= 48);
+    else if (view == VIEW_LORE && x >= CELL_X && y >= CELL_Y && y < CELL_Y + 5 * CELL_H)
+    {
+        int r = (y - CELL_Y) / CELL_H, c = (x - CELL_X) / CELL_W + 1;
+        if (c <= 5 && c > r)
+        {
+            row = r;
+            column = c;
+        }
+    }
     else if (x >= LOOT_X)
-        reading = !reading;
+        view = (view + 1) % VIEWS;
 }
 
 void guide_key(const Input *input)
@@ -187,8 +204,22 @@ void guide_key(const Input *input)
     if (input->pressed & KEY_A)
         swap(!halls);
     if (input->pressed & KEY_X)
-        reading = !reading;
-    if (side)
+        view = (view + 1) % VIEWS;
+    if (view == VIEW_LORE && (side || down)) // Itt a nyilak a párok közt lépnek
+    {
+        column += side ? side : down;
+        if (column > 5)
+        {
+            row = (row + 1) % 5;
+            column = row + 1;
+        }
+        else if (column <= row)
+        {
+            row = (row + 4) % 5;
+            column = 5;
+        }
+    }
+    else if (side)
         turn(side);
     else if (down)
     {
@@ -264,6 +295,40 @@ static void draw_page(int kind)
     label(LOOT_X + 6, 125, GOLD, text);
     snprintf(text, sizeof(text), "%d / %d", total, book_max());
     label(LOOT_X + 149 - ui_text_width(text), 125, GOLD, text);
+    label(LOOT_X + 6, 139, MUTE, "X vagy bökj ide: Reakciótan");
+}
+
+// Melyik elempárt próbáltuk már. Amelyik még üres, azt érdemes megkeresni.
+static void draw_lore(void)
+{
+    static const char *const heads[5] = { "Jég", "Vil", "Mér", "Kő", "Víz" };
+    char text[64];
+    card(LOOT_X, 23, 155, 130, INK);
+    label(LOOT_X + 6, 27, GOLD, "Reakciótan");
+    snprintf(text, sizeof(text), "%d / %d", lore_count(), REACTIONS - 1);
+    label(LOOT_X + 149 - ui_text_width(text), 27, GOLD, text);
+    for (int r = 0; r < 5; r++)
+    {
+        ui_text_center(CELL_X + r * CELL_W + CELL_W / 2, CELL_Y - 13, heads[r], r + 1 == column ? MINT : MUTE, false);
+        label(LOOT_X + 6, CELL_Y + r * CELL_H - 1, r == row ? MINT : MUTE, element_name(r + 1));
+        for (int c = r + 1; c <= 5; c++)
+        {
+            int x = CELL_X + (c - 1) * CELL_W, y = CELL_Y + r * CELL_H;
+            if (r == row && c == column)
+                ui_fill(x, y, CELL_W - 1, CELL_H - 1, PAPER);
+            ui_fill(x + 1, y + 1, CELL_W - 3, CELL_H - 3, lore_known(element_pair(r + 1, c + 1)) ? GOLD : NIGHT);
+        }
+    }
+    int pair = element_pair(row + 1, column + 1);
+    snprintf(text, sizeof(text), "%s + %s", element_name(row + 1), element_name(column + 1));
+    label(LOOT_X + 6, 110, lore_known(pair) ? GOLD : MUTE, lore_known(pair) ? reaction_name(pair) : text);
+    if (lore_known(pair))
+        label(LOOT_X + 6, 122, PAPER, reaction_text(pair));
+    else
+    {
+        snprintf(text, sizeof(text), "Még nem láttad.  +%d garas", LORE_GARAS);
+        label(LOOT_X + 6, 122, PAPER, text);
+    }
     label(LOOT_X + 6, 139, MUTE, "X vagy bökj ide: zsákmány");
 }
 
@@ -337,9 +402,9 @@ void guide_draw(const Hero *h)
     }
     card(4, 135, LIST_W, 18, SLATE);
     ui_text_center(50, 139, "B   Vissza", PAPER, false);
-    if (reading)
+    if (view != VIEW_LOOT)
     {
-        draw_page(list[chosen]);
+        view == VIEW_BOOK ? draw_page(list[chosen]) : draw_lore();
         return;
     }
     draw_loot(h, list[chosen]);

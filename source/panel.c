@@ -29,6 +29,7 @@
 #include "flock.h"
 #include "doors.h"
 #include "happen_ui.h"
+#include "fates_ui.h"
 #include "jobs_ui.h"
 #include "errands.h"
 #include "mafia_ui.h"
@@ -56,6 +57,7 @@
 #include "sky.h"
 #include "ui.h"
 #include "voice.h"
+#include "agenda.h"
 #include "world.h"
 
 #define MAP_NEWS      10  // Ennyi képkockánként nézi meg, milyen jelek vannak a közelben
@@ -85,8 +87,9 @@ enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
 
 // A Napló sorai: a vállalt küldetések, a kasztküldetés, a munkák és a mester küldetése.
 #define BOOK_ROW   14
+#define WAY_X      209 // A Napló sorainak végén a távolság gombja
 #define BOOK_LINES 8 // Ennyi sor egy lapon, alatta a lapozó
-enum { ROW_CALLING = LOG_ROOM, ROW_LANDS, ROW_JOBS, ROW_DUTY, BOOK_ROWS };
+enum { ROW_CALLING = LOG_ROOM, ROW_LANDS, ROW_JOBS, ROW_FATES, ROW_DUTY, BOOK_ROWS };
 static int book_page, land_page;
 #define LAND_LINES 6
 #define LAND_PAGES ((REALMS + LAND_LINES - 1) / LAND_LINES)
@@ -215,23 +218,26 @@ static int followed(void)
     int busy = journal_busy(&journal_mine); // Kíséret közben az az út kell, a felső sor is arról szól
     if (busy >= 0)
         return busy;
-    for (int i = 0; i < LOG_ROOM && !journal_at(&journal_mine, tracked); i++)
-        tracked = i;
     if (!journal_at(&journal_mine, tracked))
-        tracked = 0;
+        tracked = agenda_first();
     return tracked;
 }
 
 // A Napló sorai felülről: melyik helyről szól a row. sor, vagy -1.
+static int8_t book_order[LOG_ROOM]; // Ahogy a lapot kirajzoltuk: bökéskor is ez érvényes
+static int book_count;
 static int book_row(int row)
 {
-    for (int i = 0; i < BOOK_ROWS; i++)
-        if ((i < LOG_ROOM ? journal_mine.log[i].id != 0 : i != ROW_DUTY || craft_mine.prof) && !row--)
+    if (row < book_count)
+        return book_order[row];
+    row -= book_count;
+    for (int i = LOG_ROOM; i < BOOK_ROWS; i++)
+        if ((i != ROW_DUTY || craft_mine.prof) && !row--)
             return i;
     return -1;
 }
 
-static int book_pages(void) { return (journal_used(&journal_mine) + 3 + (craft_mine.prof > 0) + BOOK_LINES - 1) / BOOK_LINES; }
+static int book_pages(void) { return (journal_used(&journal_mine) + 4 + (craft_mine.prof > 0) + BOOK_LINES - 1) / BOOK_LINES; }
 bool panel_chest(void) { return chest_shown; }
 
 bool panel_talk(const Npc *npc)
@@ -609,8 +615,21 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
             else if(detail<0 && y>=26)
             {
                 detail=book_row(book_page*BOOK_LINES+(y-26)/BOOK_ROW);
+                // A sor végén a távolság egy gomb: rögtön azt követi.
+                if(detail>=0 && detail<LOG_ROOM && x>=WAY_X && journal_at(&journal_mine,detail))
+                {
+                    static char text[80];
+                    tracked=detail;
+                    chart_unmark();
+                    snprintf(text,sizeof(text),"Követed: %s",journal_at(&journal_mine,detail)->title);
+                    panel_close();
+                    panel_notice(text);
+                    changed=true;
+                    return PANEL_NONE;
+                }
                 sure=false;
                 if(detail==ROW_JOBS) { detail=-1; jobs_ui_open(); }
+                if(detail==ROW_FATES) { detail=-1; fates_ui_open(); }
             }
             else if(detail==ROW_LANDS) { if(land_touch(x,y)) panel_close(); }
             else if(detail>=ROW_CALLING && y>=115)
@@ -632,7 +651,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
                     if(sure) { journal_drop(&journal_mine,detail); detail=-1; }
                     sure=!sure;
                 }
-                else { tracked=detail; panel_close(); }
+                else { tracked=detail; chart_unmark(); panel_close(); }
             }
         }
         else if(active_tab==TAB_PARTY)
@@ -772,11 +791,17 @@ static void draw_tabs(void)
     }
 }
 
+// Ráépül a szörnyön lévő hatásra, vagy reagál az elemével.
+static bool builds_on(const HostPacket *v, int mob, const SkillDef *s)
+{
+    return mob_has(&v->mobs[mob], s->combo) || element_pair(element_on(v, mob), skill_element(s->id));
+}
+
 // Van-e hatótávon belül olyan célpont, amire most rá tud épülni.
 static bool combo_ready(const Hero *hero, int slot)
 {
     const SkillDef *s = content_skill(hero->skills.id[slot]);
-    if (!s || s->combo == STATUS_NONE || hero->skills.cooldown[slot]
+    if (!s || (s->combo == STATUS_NONE && !skill_element(s->id)) || hero->skills.cooldown[slot]
         || hero->fighter.mana < skill_mana_cost(s, &hero->fighter))
         return false;
     const HostPacket *v = net_party();
@@ -791,12 +816,12 @@ static bool combo_ready(const Hero *hero, int slot)
         int d = fx_length(m->x - (hero->x >> 8), m->y - (hero->z >> 8));
         if (d > best)
             continue;
-        if (!single && mob_has(m, s->combo))
+        if (!single && builds_on(v, i, s))
             return true;
         near = i;
         best = single ? d : best;
     }
-    return single && near >= 0 && mob_has(&v->mobs[near], s->combo);
+    return single && near >= 0 && builds_on(v, near, s);
 }
 
 static void draw_skill(const Hero *hero, int slot, int x, int y, int height)
@@ -1638,6 +1663,15 @@ static void draw_jobs_row(int y)
     label(68,y+3,j->type?PAPER:MUTE,j->type?buf:"Kérj a fogadóban vagy a maffiától");
 }
 
+static void draw_fates_row(int y)
+{
+    char buf[64];
+    fates_ui_row(buf,sizeof(buf));
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Döntéseim");
+    label(68,y+3,PAPER,buf);
+}
+
 static void draw_duty_row(int y)
 {
     const DutyDef *d=duty_def(craft_mine.prof,duty_mine.step);
@@ -1681,25 +1715,42 @@ static void draw_duty(void)
     ui_text_center(167,129,"Út a mesterhez",NIGHT,false);
 }
 
+// Szóhatárnál levágja, ami nem fér ki.
+static void cut(char *text,int room)
+{
+    if(ui_text_width(text)<=room) return;
+    while(ui_text_width(text)>room-6 && strrchr(text,' ')) *strrchr(text,' ')=0;
+    strcat(text,"..");
+}
+
 static void draw_quest_row(int slot,int y)
 {
     const Quest *q=journal_at(&journal_mine,slot);
     const LogEntry *e=&journal_mine.log[slot];
-    bool ready=journal_ready(&journal_mine,slot);
-    char buf[32];
+    bool ready=journal_ready(&journal_mine,slot),failed=e->state&LOG_FAILED;
+    int far=agenda_at(slot)->far;
+    char buf[64];
     if(!q) return;
-    card(5,y,246,BOOK_ROW-1,tracked==slot?DEEP:INK);
+    card(5,y,WAY_X-6,BOOK_ROW-1,tracked==slot?DEEP:INK);
     snprintf(buf,sizeof(buf),"%d.",q->level);
-    label(28-ui_text_width(buf),y+3,q->level>my_level()+2?ROSE:MUTE,buf);
-    label(34,y+3,tracked==slot?MINT:e->state&LOG_DAILY?GOLD:PAPER,q->title);
-    if(e->state&LOG_FAILED) snprintf(buf,sizeof(buf),"lejárt");
+    label(25-ui_text_width(buf),y+3,q->level>my_level()+2?ROSE:MUTE,buf);
+    if(failed) snprintf(buf,sizeof(buf),"lejárt");
     else if(ready && q->kind!=Q_RUSH) snprintf(buf,sizeof(buf),"kész");
     else if(q->kind==Q_RUSH) snprintf(buf,sizeof(buf),"%d:%02d",e->left/60,e->left%60);
     else snprintf(buf,sizeof(buf),"%d/%d",e->count,q->count);
-    label(247-ui_text_width(buf),y+3,e->state&LOG_FAILED?ROSE:ready?GOLD:MUTE,buf);
+    int right=WAY_X-5-ui_text_width(buf);
+    label(right,y+3,failed?ROSE:ready?GOLD:MUTE,buf);
+    snprintf(buf,sizeof(buf),"%s",q->title);
+    cut(buf,right-34);
+    label(29,y+3,tracked==slot?MINT:ready?GOLD:e->state&LOG_DAILY?PLUM:PAPER,buf);
+    if(far==AGENDA_ANYWHERE) snprintf(buf,sizeof(buf),"bárhol");
+    else if(far<4) snprintf(buf,sizeof(buf),"itt");
+    else snprintf(buf,sizeof(buf),"%d m",far<60?far:(far+5)/10*10);
+    card(WAY_X,y,251-WAY_X,BOOK_ROW-1,tracked==slot?DEEP:SLATE);
+    ui_text_center((WAY_X+251)/2,y+3,buf,tracked==slot?MINT:PAPER,false);
 }
 
-static void draw_quest(int local)
+static void draw_quest(const Hero *hero,int local)
 {
     const Quest *q=journal_at(&journal_mine,detail);
     const PlayerPacket *me=&net_party()->players[local];
@@ -1711,14 +1762,19 @@ static void draw_quest(int local)
     label(12,31,GOLD,q->title);
     snprintf(buf,sizeof(buf),"%s %d.%s",region_title(quest_region(q->id)),q->level,q->group?" csapat":"");
     label(244-ui_text_width(buf),31,MUTE,buf);
-    label(12,46,MUTE,q->story);
-    label(12,60,MINT,q->goal);
-    if(e->state&LOG_FAILED) snprintf(buf,sizeof(buf),"Lejárt az ideje. Kezdd újra nála: %s",q->giver);
-    else if(ready) snprintf(buf,sizeof(buf),"Leadás: %s",q->taker);
-    else snprintf(buf,sizeof(buf),"%d / %d",e->count,q->count);
-    label(12,74,e->state&LOG_FAILED?ROSE:PAPER,buf);
+    label(12,45,MUTE,q->story);
+    label(12,58,e->state&LOG_FAILED||ready?MUTE:MINT,q->goal);
+    // Ugyanaz a mondat, mint a felső képernyőn: mi a dolgom most.
+    char now[96],way[64];
+    quest_guide_text(hero,detail,now,sizeof(now),way,sizeof(way));
+    cut(now,232);
+    label(12,72,e->state&LOG_FAILED?ROSE:ready?GOLD:PAPER,now);
     quests_reward(q,buf,sizeof(buf));
     label(12,87,GOLD,buf);
+    int part,whole;
+    journal_part(q->id,&part,&whole);
+    snprintf(now,sizeof(now),"%d/%d. rész",part,whole);
+    if(whole>1 && ui_text_width(buf)+ui_text_width(now)<224) label(244-ui_text_width(now),87,MUTE,now);
     int x=me->x/16,z=me->y/16,a,b;
     if(town_goal(detail,x,z,&a,&b))
     {
@@ -1770,13 +1826,20 @@ static void book(const Hero *hero,int local)
     {
         if(detail<0)
         {
+            book_count=agenda_order(book_order);
             if(book_page>=book_pages()) book_page=0;
+            if(agenda_ready())
+            {
+                snprintf(buf,sizeof(buf),"%d leadható",agenda_ready());
+                label(121,10,PAPER,buf);
+            }
             for(int i=0;i<BOOK_LINES;i++)
             {
                 int row=book_row(book_page*BOOK_LINES+i),y=26+BOOK_ROW*i;
                 if(row==ROW_CALLING) draw_calling_row(y);
                 else if(row==ROW_LANDS) draw_lands_row(y);
                 else if(row==ROW_JOBS) draw_jobs_row(y);
+                else if(row==ROW_FATES) draw_fates_row(y);
                 else if(row==ROW_DUTY) draw_duty_row(y);
                 else if(row>=0) draw_quest_row(row,y);
             }
@@ -1790,7 +1853,7 @@ static void book(const Hero *hero,int local)
         else if(detail==ROW_CALLING) draw_calling();
         else if(detail==ROW_LANDS) draw_lands();
         else if(detail==ROW_DUTY) draw_duty();
-        else draw_quest(local);
+        else draw_quest(hero,local);
     }
     if(gifting)
     {
