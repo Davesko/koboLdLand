@@ -351,6 +351,7 @@ static void grow(int slot)
 }
 
 #include "prowl.h"
+#include "trail.h"
 #include "quester.c"
 
 // Lelőhelyhez, műhelyhez vagy eseményhez áll, és az A a dolga.
