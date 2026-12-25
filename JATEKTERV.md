@@ -753,8 +753,8 @@ választható, egyszerre egy. Amíg él, az ölésekért több XP és garas jár
 Száraz torok: ital és gyógyító étel nem gyógyít, +15%. Papírbőr: az élet 65%-a marad, +25%. Éjjeli műszak:
 éjjel +15%, nappal a szabad ég alatt -50%. Letenni is csak fogadóban lehet, és szintenként
 csak egyszer lehet esküdni (a legfelső szinten bármikor), hogy ne lehessen napszakonként váltogatni. A gazda tartatja be
-(`source/vows.h`). Mérve a 12. szintről, 40% ügyességgel: az első kettő négyszer-hatszor annyi halállal és
-másfél-két szinttel több haladással jár.
+(`source/vows.h`). Mérve a 12. szintről, 40% ügyességgel: az első kettő négyszer-ötször annyi halállal és
+nagyjából másfél szinttel több haladással jár.
 
 **Sötét tájak [KIPRÓBÁLÁS ALATT]:** Az Éjerdőben
 nincs nappal, a Lángtorok vulkán, a Feketejégen befagyott flotta áll. Saját
