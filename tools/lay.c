@@ -10,6 +10,9 @@
 #include "regions.h"
 #include "ways.h"
 
+// A gyökvonás minden gépen bitre ugyanazt adja, a hypot nem: a world.bin a GitHubon is ugyanaz legyen.
+static double distance(double x, double z) { return sqrt(x * x + z * z); }
+
 #define GRADE  0.30 // Emelkedés mezőnként
 #define LOWEST 0.45 // Ennyivel mindig a víz fölött
 #define CLOSE  10.0 // Ilyen közeli utak egymáshoz is igazodnak
@@ -81,7 +84,7 @@ static int knot_at(int u, int v, int way)
     return i;
 }
 
-static double apart(const Knot *a, const Knot *b) { return hypot(a->x - b->x, a->z - b->z); }
+static double apart(const Knot *a, const Knot *b) { return distance(a->x - b->x, a->z - b->z); }
 
 int lay_gather(void)
 {
@@ -123,7 +126,7 @@ static void pin(Knot *k)
         for (int a = -3; a <= 3; a++)
         {
             int x = lround(k->x) + a, z = lround(k->z) + b, u, v;
-            double far = hypot(x - k->x, z - k->z);
+            double far = distance(x - k->x, z - k->z);
             if (x < 0 || z < 0 || x >= REGION_WIDTH || z >= OUTDOOR_DEPTH || far >= best || !land_sheet(x * 2, z * 2, &u, &v))
                 continue;
             best = far;
@@ -326,11 +329,11 @@ static int over_ways(Bridge *out, int max)
             for (int k = 0; k < count; k++)
             {
                 double mx = (out[k].x0 + out[k].x1) / 32.0, mz = (out[k].z0 + out[k].z1) / 32.0;
-                known |= hypot((x0 + x1) / 2 - mx, (z0 + z1) / 2 - mz) < 5;
+                known |= distance((x0 + x1) / 2 - mx, (z0 + z1) / 2 - mz) < 5;
             }
             if (!known)
             {
-                double length = hypot(x1 - x0, z1 - z0);
+                double length = distance(x1 - x0, z1 - z0);
                 count = put(out, count, max, x0, z0, h0, x1, z1, h1, ways_piece(i).kind == WAY_ROAD ? 2.1 : 1.3, fmin(length / 22, 1));
             }
         }
