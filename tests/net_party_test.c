@@ -1555,7 +1555,9 @@ int main(void)
             assert(v->wave==w+1);
         }
         assert(v->mobs[0].kind==hall_boss(d) && !v->mobs[1].hp);
-        assert(v->mobs[0].level>=content_mob(hall_boss(d))->min_level && v->mobs[0].level<=hall_level(d)+2);
+        // A Záróra és az alvilág urai egyedül 10 szinttel gyengébbek, a többi a csarnok szintjén áll.
+        if(v->trial.mode!=TRIAL_GROUP && d>=hall_index(MOB_CLOSING)) assert(v->mobs[0].level==hall_level(d)-10);
+        else assert(v->mobs[0].level>=hall_level(d) && v->mobs[0].level<=hall_level(d)+2);
         if(d==HALL_COUNT-1) {
             if(pair) assert(v->mobs[0].max_hp>lone_hp*3/2);
             else lone_hp=v->mobs[0].max_hp;

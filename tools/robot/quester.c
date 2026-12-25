@@ -251,10 +251,14 @@ static bool fight(bool any)
     {
         // Mindig más oldalról: fa vagy víz ne legyen köztük
         side++;
+        int32_t from_x = h->x, from_z = h->z;
+        int32_t room = in_hall(h->z >> 12) ? inner_x(h->x >> 12) : -1;
         h->x = m->x * 256 + sinLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
         h->z = m->y * 256 + cosLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
         world_stream(h->x, h->z, WORLD_ALL);
         world_push_out(&h->x, &h->z, FX(0.25));
+        if (room >= 0 && (!in_hall(h->z >> 12) || inner_x(h->x >> 12) != room)) // Falon át a szomszéd csarnokba nem
+            h->x = from_x, h->z = from_z;
         h->y = world_floor(h->x, h->z, h->y + FX_ONE);
     }
     h->yaw = camera.yaw = fx_heading(m->x * 256 - h->x, m->y * 256 - h->z);
@@ -266,9 +270,21 @@ static bool fight(bool any)
         press(clock_now % 10 ? 0 : KEY_B);
         return true;
     }
+    // A Záróra szűkülő köre: a képernyő is kiírja, hogy középre kell állni.
+    const TrickView *trick = &p->view.live.trick;
+    if (career.on && trick->kind == TRICK_SHRINK && in_hall(h->z >> 12))
+    {
+        int32_t cx = inner_x(h->x >> 12) * FX_ONE, cz = HALL_Z * FX_ONE;
+        if (fx_beyond(h->x - cx, h->z - cz, FX(1.5)))
+        {
+            h->yaw = camera.yaw = fx_heading(cx - h->x, cz - h->z);
+            press(KEY_UP);
+            return true;
+        }
+    }
     if (career.on && skilled(m, best))
         return true;
-    press((clock_now % 12 ? 0 : KEY_A) | (best > (shooter ? FX(5) : FX(1.5)) ? KEY_UP : 0)); // Hátralökték: visszasétál
+    press((clock_now % 12 ? 0 : KEY_A) | (best > (shooter ? FX(5) : FX(1.5)) ? KEY_UP : shooter && best < FX(3.5) ? KEY_DOWN : 0)); // Hátralökték: visszasétál
     job.beats++;
     return true;
 }

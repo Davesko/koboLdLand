@@ -235,7 +235,11 @@ static void spawn_wave(NetParty *p, int guide)
     if (map_live(&v->live.grade)) maps_place(p,v->wave,cx,HALL_Z*16);
     else if (v->wave == 2)
     {
-        party_add_mob(p,0,hall_boss(depth-1),level,cx,(HALL_Z-3)*16);
+        // [ELDÖNTVE] A Záróra és az alvilág urai az Egyéni változatban 10 szinttel gyengébbek.
+        // A party_add_mob a faj legkisebb szintjére húzná vissza, ezért a party_place_mob kell.
+        if (v->trial.mode!=TRIAL_GROUP && depth-1 >= hall_index(MOB_CLOSING))
+            party_place_mob(p,0,hall_boss(depth-1),level-10,cx,(HALL_Z-3)*16);
+        else party_add_mob(p,0,hall_boss(depth-1),level,cx,(HALL_Z-3)*16);
         int hp = fx_clamp(p->enemy[0].hp*trial_health(p,depth-1)/100,1,60000);
         p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
         v->mobs[0].hp = v->mobs[0].max_hp = hp;
