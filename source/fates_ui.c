@@ -101,7 +101,7 @@ void fates_ui_claimed(int quest)
         ask(fate);
 }
 
-static void close(Hero *hero, int id)
+static void done(Hero *hero, int id)
 {
     (void)hero;
     (void)id;
@@ -114,7 +114,7 @@ static void tell(int fate)
     const FateOption *o = fate_choice(fate);
     char text[64], side[48];
     snprintf(head, sizeof(head), "%s emlékszik", d->who);
-    choice_open(head, close);
+    choice_open(head, done);
     for (int k = 0; k < 3; k++)
         choice_row(ROW_TEXT + k, o->echo[k], "", "", false);
     gain_text(&o->later, d->echo, side, sizeof(side));
