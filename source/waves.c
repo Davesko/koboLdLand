@@ -62,7 +62,7 @@ void waves_call(NetParty *p, int i, int kind, int arg2)
     if (!first)
         return;
     *w = (WaveBrain){ .first = first, .count = count, .who = i };
-    int side = rng_range(&p->rng, 0, 7), level = p->view.rewards[i].progress.level;
+    int side = rng_range(&p->rng, 0, 7), level = fx_clamp(p->view.rewards[i].progress.level - (arg2 >> 3 & 15) * WAVE_EASE, 1, 255);
     for (int k = 0; k < count; k++)
     {
         int x, y;

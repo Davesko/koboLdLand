@@ -235,6 +235,23 @@ static bool over_weak_land(int x, int z)
     return false;
 }
 
+// A küldetésadó mellett ne falka várjon: beszélgetés közben széttépné a játékost.
+static bool off_folk(int x, int z)
+{
+    enum { PEACE = 12 };
+    static struct { int x, z; } folk[] = {
+        #include "folk_spots.h"
+    };
+    static bool ready;
+    for (unsigned i = 0; i < sizeof(folk) / sizeof(folk[0]) && !ready; i++)
+        LAND_FIX(folk[i]);
+    ready = true;
+    for (unsigned i = 0; i < sizeof(folk) / sizeof(folk[0]); i++)
+        if (distance2(x, z, folk[i].x, folk[i].z) < PEACE * PEACE)
+            return false;
+    return true;
+}
+
 static bool good_camp(int x, int z)
 {
     int32_t start_x, start_z;
@@ -245,7 +262,7 @@ static bool good_camp(int x, int z)
         return false;
     // A kezdőhely, az átjárók és a műhelyek környéke szabad marad.
     if (distance2(x, z, start_x >> 12, start_z >> 12) < 20 * 20 || !off_gates(x, z, indoor(z) ? 5 : 9) || !off_stations(x, z, 12)
-        || !off_rests(x, z, 14))
+        || !off_rests(x, z, 14) || !off_folk(x, z))
         return false;
     for (int i = -2; i <= 2; i++)
         if (!dry(x + i, z) || !dry(x, z + i) || world_prop(x + i, z) == PROP_CAVE_WALL

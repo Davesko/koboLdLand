@@ -121,6 +121,7 @@ static void test_bystanders(void)
     waves_call(&party, 0, MOB_WOLF, 1);
     assert(party.waves.count == 1);
     int wolf = party.waves.first;
+    assert(mob_level(&party.view.mobs[wolf]) == party.view.rewards[0].progress.level);
     for (int k = 0; k < GANG_SIZE; k++)
     {
         party.view.mobs[wolf].x = party.view.mobs[view->first + k].x;
@@ -128,6 +129,17 @@ static void test_bystanders(void)
         camps_alert(&party, wolf, 0);
         assert(view->state == GANG_CALM && party.minds[view->first + k].state != MOB_HUNT);
     }
+}
+
+// Egy régi küldetés hulláma a küldetés szintjén jön, nem a miénken.
+static void test_easy_wave(void)
+{
+    meet(1);
+    int mine = party.view.rewards[0].progress.level = 30;
+    waves_call(&party, 0, MOB_WOLF, 2 | WAVE_WEAKER(14));
+    assert(party.waves.count == 2);
+    assert(mob_level(&party.view.mobs[party.waves.first]) == mine - 12);
+    assert(WAVE_WEAKER(200) + 7 < WAVE_ELITE);
 }
 
 static void test_walk(void)
@@ -312,6 +324,7 @@ int main(void)
     test_jobs();
     test_peace();
     test_bystanders();
+    test_easy_wave();
     test_walk();
     test_feud();
     test_help();
