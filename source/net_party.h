@@ -108,6 +108,7 @@ typedef struct {
     uint8_t action, arg, arg2; // Az arg a mesterségek műveleteihez, lásd craft_net.c
     uint8_t quality, revision;
     uint8_t ring, amulet;
+    uint8_t vow;          // VOW_, lásd vows.h
     uint8_t lock;         // A befogott ellenfél a mobs tömbben + 1, 0: nincs
     uint16_t aim_x, aim_y; // A térképen kijelölt hely
     int16_t gear[STAT_COUNT];

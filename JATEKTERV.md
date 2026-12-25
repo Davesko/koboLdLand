@@ -748,6 +748,13 @@ vidék szintjéhez illő bolttal. Minden településen reptetőmester vár: gara
 madár a már felfedezett településekre. Másik világba nem megy
 (`source/rests.c` a szabály, `source/wayhouse.c` a játékos oldala).
 
+**Fogadalmak [KIPRÓBÁLÁS ALATT]:** a fogadósnál és a reptetőmesternél egy önként vállalt nehezítés
+választható, egyszerre egy. Amíg él, az ölésekért több XP és garas jár, a küldetések jutalma nem változik.
+Száraz torok: ital és gyógyító étel nem gyógyít, +15%. Papírbőr: az élet 65%-a marad, +25%. Éjjeli műszak:
+éjjel +15%, nappal a szabad ég alatt -50%. Letenni is csak fogadóban lehet. A gazda tartatja be
+(`source/vows.h`). Mérve a 12. szintről, 40% ügyességgel: az első kettő négyszer-hatszor annyi halállal és
+másfél-két szinttel több haladással jár.
+
 **Sötét tájak [KIPRÓBÁLÁS ALATT]:** Az Éjerdőben
 nincs nappal, a Lángtorok vulkán, a Feketejégen befagyott flotta áll. Saját
 lényeik, településük és fényük van.

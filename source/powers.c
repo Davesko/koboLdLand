@@ -1,4 +1,5 @@
 #include "powers.h"
+#include "vows.h"
 #include "fx.h"
 
 #include <stddef.h>
@@ -145,7 +146,7 @@ void powers_drink(NetParty *p, int i)
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
     {
         const PlayerPacket *b = &p->view.players[k];
-        if (k != i && b->id && b->zone == p->view.zone && fighter_alive(&p->heroes[k])
+        if (k != i && b->id && b->zone == p->view.zone && fighter_alive(&p->heroes[k]) && !vow_dry(p, k)
             && distance2(a->x, a->y, b->x, b->y) <= MATE_RANGE * MATE_RANGE)
         {
             fighter_heal(&p->heroes[k], p->heroes[k].stats.value[STAT_HP] * 2 / 5);

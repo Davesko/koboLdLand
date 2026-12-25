@@ -1,4 +1,5 @@
 #include "save.h"
+#include "vows.h"
 #include "lore.h"
 
 #include <errno.h>
@@ -253,6 +254,7 @@ static bool clean_hero(SaveHero *h)
     duty_clean(&h->duty, c);
     book_clean(&h->book, h->book_more);
     h->lore = lore_clean(h->lore);
+    h->vow = vow_clean(h->vow);
     ties_clean(&h->ties);
     errand_clean(&h->errand);
     maps_clean(&h->maps);

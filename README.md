@@ -236,6 +236,8 @@ vadonban laknak, a nyúl, a szarvas és a többi békés állat pedig elfut elő
   ingyenes és teljesen meggyógyít, van ital és bolt is.
 - **Repülőjárat**: a települések reptetőmesterénél (kék madár mellett) az A gomb nyitja a
   listát. Csak oda visz, ahol már jártál, és garasba kerül.
+- **Fogadalom:** a fogadósnál megesküdhetsz egy nehezítésre (nincs ital, kevesebb élet, éjjeli műszak).
+  Amíg tartod, minden ölés többet ér. Letenni is a fogadóban tudod.
 - **Szintlépéskor** minden sebed begyógyul. Magától nem jön vissza az élet: ital, képesség vagy fogadó kell.
 - **Ha egyedül esel el**, a legközelebbi településen vagy fogadóban térsz magadhoz.
 

@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "vows.h"
 #include "breeds.h"
 #include "drop_table.h"
 #include "lug.h"
@@ -71,6 +72,7 @@ static void equip(NetParty *p, int i, bool reset)
     breed_stats(p->view.rewards[i].breed, &stats);
     talents_stats(&p->books[i], progress->class_id, &stats);
     craft_boost(&p->view.craft.seats[i], &stats);
+    vow_stats(vow_of(p, i), &stats);
     if (!reset)
     {
         fighter_set_stats(&p->heroes[i], &stats, progress->level);
@@ -638,9 +640,9 @@ static void reward_party(NetParty *p, int j)
         }
         bool elite=mob_elite(&p->view.mobs[j]);
         // Közös harcért több XP jár, a kötelékkel még több.
-        int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0)+(air_night(p,z)?NIGHT_XP:0);
+        int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0)+(air_night(p,z)?NIGHT_XP:0)+vow_pct(p,i,z);
         party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
+             pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1))*(100+vow_pct(p,i,z))/100);
         if (boss_kind(kind)) grades_reward(p,i,j);
         maps_loot(p,i,j);
         search_leave_body(p,i,&p->view.mobs[j]);
@@ -1329,7 +1331,7 @@ static void act(NetParty *p, int i)
     }
     if(a->action==DRINK)
     {
-        if(!trial_held(p,i) && fighter_alive(hero) && r->potions && !r->potion_wait
+        if(!trial_held(p,i) && !vow_dry(p,i) && fighter_alive(hero) && r->potions && !r->potion_wait
            && fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
         {
             --r->potions;
@@ -1486,7 +1488,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
                 p->weapons[i]=a.hand;
                 r->charge=r->echo=r->pulse=0;
             }
-            bool refresh=swap || memcmp(a.gear,old->gear,sizeof(a.gear));
+            bool refresh=swap || a.vow!=old->vow || memcmp(a.gear,old->gear,sizeof(a.gear));
             *old = a;
             if(refresh) equip(p,i,false);
         }

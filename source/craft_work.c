@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vows.h"
 #include "bestiary.h"
 #include "effects.h"
 #include "feed.h"
@@ -376,6 +377,11 @@ bool craft_use(const Hero *h, int good)
     if (h->potion_wait || use_wait || net_craft_busy())
     {
         tell("Még várni kell");
+        return false;
+    }
+    if (g->kind == GOOD_HEAL && vow_mine == VOW_DRY)
+    {
+        tell("Száraz torok: megesküdtél");
         return false;
     }
     if (g->kind == GOOD_HEAL && h->fighter.hp >= h->fighter.stats.value[STAT_HP])

@@ -1,4 +1,5 @@
 #include "craft_net.h"
+#include "vows.h"
 #include "breeds.h"
 #include "fx.h"
 
@@ -178,7 +179,7 @@ static void use(NetParty *p, int i, int good)
     CraftSeat *seat = &p->view.craft.seats[i];
     const PlayerPacket *a = &p->view.players[i];
     Fighter *hero = &p->heroes[i];
-    if (!g || g->kind >= GOOD_GEM || !fighter_alive(hero) || r->potion_wait)
+    if (!g || g->kind >= GOOD_GEM || !fighter_alive(hero) || r->potion_wait || (g->kind == GOOD_HEAL && vow_dry(p, i)))
         return;
     switch (g->kind)
     {
@@ -263,7 +264,7 @@ static void gadget_tick(NetParty *p, int i)
     {
         if (left % 60 == 0)
             for (int k = 0; k < NET_MAX_PLAYERS; k++)
-                if (p->view.players[k].id && near2(x, y, p->view.players[k].x, p->view.players[k].y) <= 72 * 72)
+                if (p->view.players[k].id && !vow_dry(p, k) && near2(x, y, p->view.players[k].x, p->view.players[k].y) <= 72 * 72)
                     fighter_heal(&p->heroes[k], p->heroes[k].stats.value[STAT_HP] * g->value / 100);
     }
     else if (left % 50 == 0)

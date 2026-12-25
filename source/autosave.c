@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "vows.h"
 #include "breeds.h"
 #include "casino_ui.h"
 #include "chart.h"
@@ -63,6 +64,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     book_mine = last.book;
     memcpy(book_more, last.book_more, sizeof(book_more));
     lore_mine = last.lore;
+    vow_mine = last.vow;
     ties_mine = last.ties;
     errand_mine = last.errand;
     maps_mine = last.maps;
@@ -139,6 +141,7 @@ static void snapshot(const Hero *h)
     now.book = book_mine;
     memcpy(now.book_more, book_more, sizeof(now.book_more));
     now.lore = lore_mine;
+    now.vow = vow_mine;
     now.ties = ties_mine;
     now.errand = errand_mine;
     now.maps = maps_mine;

@@ -6,8 +6,10 @@
 
 #include "lore.h"
 #include "net_party.h"
+#include "craft.h"
 #include "packs.h"
 #include "regions.h"
+#include "vows.h"
 #include "world.h"
 
 static NetParty party;
@@ -352,6 +354,66 @@ static void test_lore(void)
     assert(lore_clean(~0u) == lore_mine);
 }
 
+static void act(int action, int arg)
+{
+    in[0].attack++;
+    in[0].action = action;
+    in[0].arg = arg;
+    tick(1);
+}
+
+// Ennyi XP jár egy azonos ellenfélért ezzel a fogadalommal.
+static int worth(int vow, int air)
+{
+    begin(CLASS_WARRIOR, ITEM_SWORD, 12);
+    meet(lonely(0), 40);
+    v->live.air = air;
+    in[0].vow = vow;
+    v->players[0].vow = vow;
+    int before = v->rewards[0].progress.xp, z = v->players[0].y ? v->players[0].y : in[0].y;
+    party_gain(&party, 0, 1000 * (100 + vow_pct(&party, 0, z)) / 100, 0);
+    return v->rewards[0].progress.xp - before;
+}
+
+static void test_vows(void)
+{
+    begin(CLASS_WARRIOR, ITEM_SWORD, 12);
+    tick(1);
+    Fighter *hero = &party.heroes[0];
+    NetReward *r = &v->rewards[0];
+    int full = hero->stats.value[STAT_HP], potions = r->potions;
+    // Száraz torok: se ital, se gyógyító holmi, és az ital is megmarad.
+    in[0].vow = VOW_DRY;
+    hero->hp = full / 4;
+    act(DRINK, 0);
+    assert(hero->hp == full / 4 && r->potions == potions && !r->potion_wait);
+    int food = 0;
+    for (int g = 1; g < 100 && !food; g++)
+        food = craft_good(g) && craft_good(g)->kind == GOOD_HEAL ? g : 0;
+    assert(food);
+    act(USE, food);
+    assert(hero->hp == full / 4 && !r->potion_wait);
+    in[0].vow = VOW_NONE;
+    act(DRINK, 0);
+    assert(hero->hp > full / 4 && r->potions == potions - 1);
+    // Papírbőr: azonnal lecsökken, és a feloldozás nem gyógyít.
+    hero->hp = full;
+    in[0].vow = VOW_PAPER;
+    tick(1);
+    int thin = hero->stats.value[STAT_HP];
+    assert(thin == full * VOW_PAPER_HP / 100 && hero->hp <= thin);
+    in[0].vow = VOW_NONE;
+    tick(1);
+    assert(hero->stats.value[STAT_HP] == full && hero->hp <= thin + 1);
+    // Ismeretlen fogadalom nem ér semmit.
+    in[0].vow = VOWS;
+    tick(1);
+    assert(vow_of(&party, 0) == VOW_NONE && !vow_pct(&party, 0, in[0].y) && vow_clean(200) == VOW_NONE);
+    assert(worth(VOW_NONE, 1) == 1000 && worth(VOW_NONE, 3) == 1000);
+    assert(worth(VOW_DRY, 1) == 1000 + 10 * VOW_DRY_PCT && worth(VOW_PAPER, 3) == 1000 + 10 * VOW_PAPER_PCT);
+    assert(worth(VOW_NIGHT, 3) == 1000 + 10 * VOW_NIGHT_PCT && worth(VOW_NIGHT, 1) == 1000 - 10 * VOW_DAY_PCT);
+}
+
 int main(void)
 {
     world_init();
@@ -364,6 +426,7 @@ int main(void)
     test_events();
     test_rout();
     test_lore();
+    test_vows();
     puts("Mélység: rendben");
     return 0;
 }

@@ -20,6 +20,7 @@
 #include "save.h"
 #include "sets.h"
 #include "talents.h"
+#include "vows.h"
 #include "world.h"
 
 static NetParty party;
@@ -34,6 +35,7 @@ static Rng luck;
 static int skill;               // Ennyi százalék sikerül
 static int air = 1; // Napszak és eső, lásd air.h
 static int start = 1; // Kezdő szint a méréshez
+static int vow; // VOW_
 static int reacts, ambushes, routs, grudged, revenges; // Az új események száma
 static int extra = -1;          // Ennyi tábor két feladat közt, -1: a szinttel nő
 static double px, pz;           // A helye, 1/16 mező
@@ -273,7 +275,7 @@ static void fight(int want, bool goal, double goal_x, double goal_z)
         return;
     }
     int max = hero->stats.value[STAT_HP];
-    if (hero->hp * 100 < max * 45 && r->potions && !r->potion_wait)
+    if (vow != VOW_DRY && hero->hp * 100 < max * 45 && r->potions && !r->potion_wait)
     {
         drinks++;
         press(DRINK, 0, 0);
@@ -563,7 +565,7 @@ static Result campaign(int class_id, int ability, int seed, int quests, int gara
         }
     }
     party_welcome(&party, 0, &body.carry);
-    *me = (PlayerPacket){ .id = 1, .class_id = class_id, .zone = 2, .weapon = body.equipment[0].base_id, .hand = body.equipment[0] };
+    *me = (PlayerPacket){ .id = 1, .class_id = class_id, .zone = 2, .weapon = body.equipment[0].base_id, .hand = body.equipment[0], .vow = vow };
     dress(false);
     px = home.x * 16 + 8;
     pz = home.z * 16 + 8;
@@ -635,7 +637,7 @@ static Result campaign(int class_id, int ability, int seed, int quests, int gara
         stand(120);
         study();
         try_on();
-        while (r->potions < DRINK_MAX && r->garas >= DRINK_PRICE)
+        while (vow != VOW_DRY && r->potions < DRINK_MAX && r->garas >= DRINK_PRICE)
         {
             spare += DRINK_PRICE;
             act(BUY_DRINK, 0, 0);
@@ -660,6 +662,7 @@ int main(int argc, char **argv)
         extra = argc > 6 ? atoi(argv[6]) : -1;
         air = argc > 7 ? atoi(argv[7]) : 1;
         start = argc > 8 ? atoi(argv[8]) : 1;
+        vow = argc > 9 ? atoi(argv[9]) : 0;
         campaign(atoi(argv[1]), atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]), true);
         return 0;
     }

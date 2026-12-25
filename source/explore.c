@@ -85,6 +85,7 @@
 #include "tips.h"
 #include "title.h"
 #include "lore.h"
+#include "vows.h"
 #include "agenda.h"
 enum Screen { TITLE, CAMP, CREATE, NAMING, DELETING, INTRO, LOBBY, PLAY };
 static enum Screen scene;
@@ -328,6 +329,7 @@ static void work(Hero *h,Input *input,int *action)
     if(panel_quick(input->touching))
     {
         if(panel_good()) craft_use(h,panel_good());
+        else if(vow_mine==VOW_DRY) panel_notice("Száraz torok: megesküdtél");
         else *action=DRINK;
     }
     net_craft(craft_mine.prof,craft_mine.rank,
@@ -677,7 +679,7 @@ static void advise(const Hero *h,const HostPacket *v,int action)
     const NetReward *r=&v->rewards[local];
     if(!r->hp) return;
     TipView view={.level=r->progress.level,.action=action,.moving=h->pose.moving,.fight=panel_fighting(),.locked=locked>=0,
-                  .weak=r->hp*2<r->max_hp,.hurt=r->hp*4<r->max_hp*3,.potion=r->potions && !r->potion_wait,
+                  .weak=r->hp*2<r->max_hp,.hurt=r->hp*4<r->max_hp*3,.potion=r->potions && !r->potion_wait && vow_mine!=VOW_DRY,
                   .quiet=panel_free(said) && !town_talking() && !craft_panel_busy()};
     for(int i=0;i<SKILL_SLOTS;i++) view.skill|=r->bar[i] && !r->cooldown[i];
     for(int i=0;i<MOB_COUNT;i++)

@@ -48,6 +48,7 @@
 #include "jobs_ui.h"
 #include "mafia_ui.h"
 #include "errands.h"
+#include "rests.h"
 #include "wayhouse.h"
 #include "live_draw.h"
 #include "ink.h"
@@ -174,6 +175,25 @@ static void dens(void)
     den_open(&hero);
     choice_draw();
     sub("odu_ablak");
+    choice_close();
+}
+
+static void vows(void)
+{
+    for (int i = 0; i < rest_count(); i++)
+        if (rest_at(i)->town < 0)
+        {
+            stand(rest_at(i)->x, rest_at(i)->z + 1);
+            break;
+        }
+    wayhouse_open(&hero);
+    choice_draw();
+    sub("fogado_lista");
+    for (int k = 0; k < 3; k++)
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    choice_draw();
+    sub("fogadalmak");
     choice_close();
 }
 
@@ -1390,6 +1410,7 @@ void scenes(void)
     plates();
     callings();
     dens();
+    vows();
     tavern();
     casino();
     beasts();

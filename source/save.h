@@ -72,7 +72,7 @@ typedef struct
     uint64_t spare4[2];
     uint32_t chips;          // Kaszinózseton
     uint16_t gift_day;       // Melyik napon kapott ingyenzsetont
-    uint16_t spare2;
+    uint8_t vow, spare2;     // VOW_, lásd vows.h
     Prefs prefs;             // Beállítások és a gombok helye
     Journal journal;         // Küldetésnapló
     Renown renown;           // Hírnév, napi küldetések, cím
