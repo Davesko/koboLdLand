@@ -1,6 +1,6 @@
 // Hol mennyire szeretnek: a tizenhét vidék közösségeinél szerzett hírnév, a vidékek
 // készültsége, a napi küldetések és a címek. A hírnév nagy része a napló leadott
-// küldetéseiből jön ki, itt csak a többi van. Tiszta szabály, a hálózati oldala: quests.c.
+// küldetéseiből és a jellemünkből (repute.h) jön ki, itt csak a többi van. Tiszta szabály, a hálózati oldala: quests.c.
 
 #ifndef RENOWN_H
 #define RENOWN_H

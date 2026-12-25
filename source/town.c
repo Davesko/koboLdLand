@@ -25,6 +25,7 @@
 #include "nameplate.h"
 #include "panel.h"
 #include "regions.h"
+#include "repute.h"
 #include "renown.h"
 #include "talk.h"
 #include "voice.h"
@@ -322,6 +323,22 @@ const char *const (*town_talk(const Npc *npc))[2]
     return isDSiMode() ? town_lines[npc - npcs].talk : npc->shape == LOOK_GOOSE ? honk : shy;
 }
 
+// Bírja-e a jellemünket. Aki küldetést ad, az úgy gondolja, ahogy a vidéke, a többi vegyesen.
+static bool warm_to_us(const Npc *npc)
+{
+    static const Npc *last;
+    static int land;
+    if (last != npc)
+    {
+        last = npc;
+        land = -1;
+        for (int i = 0; i < quest_count && land < 0; i++)
+            if (!strcmp(quest_at(i)->giver, npc->name))
+                land = renown_land(quest_at(i)->id);
+    }
+    return land < 0 || !repute_land(land) ? (npc - npcs) & 1 : repute_land(land) > 0;
+}
+
 // Amit a lakók a népünkről mondanak, minden negyedik köszönéskor. Soronként: idegentől, sajáttól.
 static const char *const *greeting(const Npc *npc)
 {
@@ -355,6 +372,12 @@ static const char *const *greeting(const Npc *npc)
     const char *const *grudge = fate_greet(npc->name);
     if (grudge && seen % 2) // Akit a döntésünk érintett, az minden másodszor felemlegeti
         return grudge;
+    if (seen >= 2 && (seen + at) % 4 == 2) // Elterjed, milyen vagy
+    {
+        const char *const *talk = repute_gossip(warm_to_us(npc), seen / 4 + at);
+        if (talk)
+            return talk;
+    }
     if (seen < 2 || (seen + at) % 4 || mine >= BREED_COUNT)
         return town_talk(npc)[(seen + 2) % 3];
     return jokes[mine][(npc->breed == mine ? 3 : 0) + (seen / 4 + at) % 3];
@@ -904,7 +927,12 @@ void town_panel(int local)
         label(12, 66, GOLD, family_name(family));
         snprintf(text, sizeof(text), "Neked: %s, bizalom: %+d", family_rank(trust), trust);
         label(12, 82, trust <= TRUST_FEUD ? ROSE : MINT, text);
-        label(12, 98, MUTE, trust <= TRUST_FEUD ? "Nála lehet békét venni." : "Munka, védelem, feketepiac.");
+        int opinion = repute_family(family);
+        label(12, 98, opinion > 0 ? MINT : opinion < 0 ? ROSE : MUTE,
+              repute_sworn() == family ? "Közéjük tartozol. Örökre."
+              : trust <= TRUST_FEUD ? "Nála lehet békét venni."
+              : opinion > 0 ? "Bírják a fajtádat: olcsóbb, jobb bér." : opinion < 0 ? "Nem bírják a fajtádat: neked drágább."
+              : "Munka, védelem, feketepiac.");
         button = "A   Üzletről lenne szó";
     }
     else if (open->trade == TRADE_ORDERS)

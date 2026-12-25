@@ -770,6 +770,16 @@ a Napló **Döntéseim** sorából később is megválaszolható, a régi menté
   döntés után pedig a végleté. Van köztük, ami a félretett garasból csinál erőt, tehát költeni vagy
   gyűjteni is döntés. Fegyverenként egy rúna fér fel, úgyhogy mindig választani kell.
   Mérve a 12. szintről: egyik rúna és ékszerpár sem változtat fél szintnél többet a haladáson.
+- **A híred** (`source/repute.c`): a jellem mindenkinél visszajön, egyetlen kör szerint. A Szív népe nem bírja
+  a Zsebet, a Zsebé a Cselt, a Cselé a Szívet, tehát mindenkinek tetszeni nem lehet. A fok -3-tól 3-ig tart:
+  a kedvelt döntések száma mínusz az utáltaké.
+  - *Vidékek:* mind a tizenhét egy jellemet tisztel. Fokonként 5 hírnévpont jár vagy vész el, és a hírnév
+    a bolti árakat is viszi. A lakók is szóba hozzák, amit hallottak rólad.
+  - *Családok:* a Csendes Kéz a Cselt, az Olajos Kanál a Zsebet, a Selyemzokni a Szívet bírja. Fokonként 5%-kal
+    olcsóbb vagy drágább a védelem, a boríték és a béke, a munka bére is ennyivel mozdul.
+  - *Eskü:* legalább 2-es fok és 50 bizalom kell hozzá, a főnöknél. Egyszer lehet, egy családnak, örökre. Jár érte a
+    család pecsétje (egyedi ékszer), féláron a védelem és teli bizalom, a riválisuk viszont ellenség lesz.
+    Mérve a 12. szintről: egyik pecsét sem változtat fél szintnél többet a haladáson.
 - A választás előtt nem látszik, melyik jellemhez tartozik, és mi lesz a vége. A szövegek és a jutalmak:
   `source/fate_table.c`, a szabály: `source/fates.c`, az ablakok: `source/fates_ui.c`.
 

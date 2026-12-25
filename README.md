@@ -243,6 +243,9 @@ vadonban laknak, a nyúl, a szarvas és a többi békés állat pedig elfut elő
   küldetésnél visszakapod, amit adtál. Van ékszer és fegyverrúna, amit csak így szerezhetsz meg. Az eddigi
   döntéseid, a jellemed és a rúnáid a Napló **Döntéseim** sorában vannak.
   Hat rúna rejtett: két jellem keveréke vagy egyetlen jellem a végletekig nyitja ki őket.
+- **Híred:** a jellemed mindenhová megelőz. A Szív népe nem bírja a Zsebet, a Zsebé a Cselt, a Cselé a Szívet.
+  Akinek tetszel, annál olcsóbb vagy, akinek nem, annál drágább. Ha egy maffiacsalád bír, és 50 a bizalmatok,
+  a főnökénél egyszer, örökre felesküdhetsz. A **Döntéseim** lap „Kinek tetszik ez?” sora mindenkit felsorol.
 - **Szintlépéskor** minden sebed begyógyul. Magától nem jön vissza az élet: ital, képesség vagy fogadó kell.
 - **Ha egyedül esel el**, a legközelebbi településen vagy fogadóban térsz magadhoz.
 

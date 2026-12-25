@@ -243,3 +243,7 @@ ITEM(207, FATE_FACE, "A valódi arc", RING, ANY, 14, 3, 2)
 ITEM(208, FATE_SMUDGE, "Elkent arckép", AMULET, ANY, 14, 4, 1)
 ITEM(209, FATE_BEAN, "Kávészemgyűrű", RING, ANY, 20, 4, 2)
 ITEM(210, FATE_CUP, "Remegő csésze", AMULET, ANY, 20, 5, 1)
+// A maffiacsaládok pecsétjei, a FAMILY_ sorrendjében: csak az eskü adja (source/repute.c).
+ITEM(211, FATE_HAND, "A Csendes Kéz pecsétje", RING, ANY, 16, 4, 2)
+ITEM(212, FATE_SPOON, "Olajos pecsétgyűrű", RING, ANY, 16, 3, 3)
+ITEM(213, FATE_SOCK, "Selyem zoknitartó", AMULET, ANY, 16, 3, 3)

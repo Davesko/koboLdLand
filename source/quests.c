@@ -210,6 +210,11 @@ static void renown_update(void)
             snprintf(message, sizeof(message), "%s: mostantól %s vagy", region_title(land), renown_rank_name(rank));
             panel_notice(message);
         }
+        else if (known == renewed && rank < ranks[land]) // Csak egy döntés viheti le
+        {
+            snprintf(message, sizeof(message), "%s: elterjedt a híred, már csak %s vagy", region_title(land), renown_rank_name(rank));
+            panel_notice(message);
+        }
         ranks[land] = rank;
     }
     known = renewed;

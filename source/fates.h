@@ -58,8 +58,11 @@ bool fate_settle(int fate);              // A következménye megvolt. Hamis, ha
 int fate_soul(int soul);        // Hány ilyen döntése volt
 bool fate_rune_ready(int rune);   // SOUL_ vagy a boons.h RUNE_ sorszáma
 const char *soul_name(int soul);
+int fates_soul(void);             // Az uralkodó jelleme, vagy FATES_NEW, FATES_MIXED
+enum { FATES_NEW = -2, FATES_MIXED };
 const char *fates_title(void);    // Ahogy a nép ismeri
 const char *const *fate_greet(const char *npc); // Két sor, vagy NULL
 bool fate_item(int fate, int level, Item *out); // Ékszer a következményhez
+void fate_jewel(int id, int level, Item *out);
 
 #endif
