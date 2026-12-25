@@ -1066,7 +1066,7 @@ static void panels(void)
     touch(125, 8); // Toll
     static const uint8_t path[][2] = { { 40, 60 }, { 60, 50 }, { 80, 62 }, { 84, 90 }, { 60, 100 }, { 42, 88 }, { 40, 61 } };
     touch(path[0][0], path[0][1]);
-    for (int k = 0; k < 4; k++)
+    for (int k = 0; k < 6; k++)
         for (int f = 0; f <= 10; f++)
             panel_drag(&(Input){ .held = KEY_TOUCH, .touching = true, .touch_x = path[k][0] + (path[k + 1][0] - path[k][0]) * f / 10,
                                       .touch_y = path[k][1] + (path[k + 1][1] - path[k][1]) * f / 10 });
