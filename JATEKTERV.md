@@ -138,7 +138,8 @@ helyére (`source/herds.c`), ezért már a ködből látszanak. A helyüket a
 `make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. Nagy építmény
 mellé és gyalog elérhetetlen hegyzugba nem kerül tábor, és ahol egy vidék legalább tíz szinttel erősebb a szomszédjánál, ott
 üres sáv marad. Aki fának vagy sziklának feszül üldözés közben, megkerüli. A mobtanyákon
-vezér él, mellette láda.
+vezér él, mellette láda. Egy küldetés vadászhelyén a tábor legfeljebb egy szinttel erősebb a küldetésnél,
+és ha kiürült, a nyom előbb a hasonló szintű következőhöz visz.
 
 **[ELDÖNTVE]** Vidékenként nyolc-kilenc faj él, a fele valódi állat, a fele képtelenség.
 Vannak **békés állatok** is (nyúl, szarvas, birka, sirály, pingvin és társaik,
@@ -615,7 +616,7 @@ a végén a célnál. A nyom úton és ösvényen megy, csak a célhoz legközel
 mindenhol járható: sziklát, kerítést, házat megkerül. A `make bake` kiszámolja, melyik mezők
 közt nincs átjárás (`tools/walk.c`), és ahova csak leesve lehetne bejutni, oda nem tesz tábort.
 Ha a játékos egy fennsíkon vagy
-hegyoldalon áll, ahonnan sétálva nincs út, a nyom a legrövidebb lecsúszós kijáratot mutatja.
+hegyoldalon áll, ahonnan sétálva nincs út, a nyom a legrövidebb lecsúszós kijáratot mutatja. Ahol egy parton vagy párkányon közel van a kiút, csak nem oda-vissza járható, ott nem kerül több száz mezőt, hanem arra visz.
 A `tests/route_test.c` minden szabadtéri küldetéshez végigmegy a nyomon, ugrás nélkül.
 
 **Az A gomb [ELDÖNTVE]** Ha a játék kiírja, hogy "A: valami", akkor az A csak azt

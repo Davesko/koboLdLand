@@ -470,6 +470,15 @@ static void test_roads(void)
     assert(hunting(0) == 2);
 }
 
+// A küldetések vadja a küldetés szintjéhez igazodik, a vidékénél gyengébb is lehet.
+static bool hunted(const Camp *a)
+{
+    for (int i = 0; i < quest_count; i++)
+        if (quest_at(i)->mob == a->kind && a->level == quest_at(i)->level + 1)
+            return true;
+    return false;
+}
+
 static void test_camps(void)
 {
     assert(camp_count() > 1000);
@@ -481,7 +490,7 @@ static void test_camps(void)
         assert(!sanctuary(a->area) && region_pack(a->area,0) && a->count >= 1 && a->count <= PACK_MAX);
         // A szint a vidéké, nem a játékosé.
         region_levels(a->area, &low, &high);
-        assert(a->level >= low && a->level <= high + (a->chief ? 3 : 0));
+        assert(a->level >= 1 && (a->level >= low || hunted(a)) && a->level <= high + (a->chief ? 3 : 0));
         sizes[a->count]++;
         kinds[a->kind]++;
         for (int o = 0; o < c; o++)

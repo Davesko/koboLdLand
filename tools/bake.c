@@ -446,6 +446,19 @@ static void find_camps(void)
                 break;
             }
         }
+    // A küldetés vadja nem lehet sokkal erősebb, mint amennyire a küldetés szól.
+    for (int i = 0; i < quest_count; i++)
+    {
+        const Quest *q = quest_at(i);
+        int x, z;
+        if (q->hall || (q->kind != Q_KILL && q->kind != Q_DROP && q->kind != Q_SKIN))
+            continue;
+        land_from_plan(q->x, q->z, &x, &z);
+        hunting_ground(&x, &z);
+        for (int k = 0; k < camp_total; k++)
+            if (camps[k].kind == q->mob && !camps[k].chief && camps[k].level > q->level + 1 && distance2(x, z, camps[k].x, camps[k].z) < 70 * 70)
+                camps[k].level = q->level + 1;
+    }
 }
 
 // --- A maffiák útjai ----------------------------------------------------------
@@ -796,6 +809,7 @@ int main(int argc, char **argv)
         }
     }
     walk_drops(out.globe, out.tears, out.drops, rests[0].x, rests[0].z);
+    walk_shortcuts(out.globe, out.drops);
     find_routes();
     qsort(nodes, node_total, sizeof(Node), by_node);
     qsort(camps, camp_total, sizeof(Camp), by_camp);

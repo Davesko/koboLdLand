@@ -18,6 +18,7 @@ void route_init(void); // A world_init után
 // Képkockánként: honnan hova. Szobából a kijáratig, szobába a bejáratáig visz.
 void route_update(int x, int z, int tx, int tz);
 void route_stop(void);
+bool route_widen(void); // Ahonnan nem járható a legközelebbi út: messzebbre is számol. Hamis, ha már kész.
 // Az út mezői a játékostól a cél felé. 0: még nincs kész, vagy nem vezet oda út.
 int route_trace(int x, int z, RoutePoint *out, int max);
 int route_far(int x, int z); // Hány mező az út a célig, vagy az első kapuig. 0: nincs út

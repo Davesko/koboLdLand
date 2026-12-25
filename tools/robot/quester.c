@@ -20,8 +20,88 @@ static void trouble(const char *what)
     printf("BAJ %d \"%s\" (%s, fajta %d): %s itt: %d %d\n", job.q->id, job.q->title, job.q->giver, job.q->kind, what, x, z);
 }
 
+#include "bag.h"
+
+// KARRIER=<kaszt>: egyetlen kobold első szintről, csalás nélkül: igazi életerő és ütések, a
+// legalacsonyabb szintű elérhető küldetéssel. A jobb tárgyat felveszi, a pontjait elkölti.
+static struct { int on, falls, down, start, quests, skipped[32]; } career;
+
+static void career_next(void)
+{
+    const Progress *g = &host()->view.rewards[local].progress;
+    if (job.q)
+        printf("KARRIER %3d. %d \"%s\" ajánlott %d: szint %d, xp %u, %d mp, esés %d\n", ++career.quests, job.q->id, job.q->title, job.q->level,
+               g->level, (unsigned)g->xp, (clock_now - career.start) / 60, career.falls);
+    const Quest *best = NULL;
+    for (int i = 0; i < quest_count; i++)
+    {
+        const Quest *q = quest_at(i);
+        if (journal_offered(&journal_mine, q->id, g->level) && !(career.skipped[q->id / 32] >> q->id % 32 & 1) && (!best || q->level < best->level))
+            best = q;
+    }
+    if (!best || g->level >= 50)
+    {
+        printf("Kész: %d képkocka, szint %d, nincs több küldetés\n", clock_now, g->level);
+        exit(0);
+    }
+    job.q = best;
+    career.skipped[best->id / 32] |= 1u << best->id % 32;
+    job.phase = TAKING;
+    job.clock = job.idle = job.played = 0;
+    career.start = clock_now;
+    career.falls = 0;
+}
+
+static void career_care(Hero *h, Fighter *f)
+{
+    bool down = f->hp <= 0;
+    career.falls += down && !career.down;
+    if (down && !career.down)
+    {
+        const HostPacket *v = net_party();
+        printf("  elesett %d,%d, élet %d, ellenfelei:", h->x >> 12, h->z >> 12, f->stats.value[STAT_HP]);
+        for (int i = 0; i < MOB_COUNT; i++)
+            if (v->mobs[i].hp && v->mobs[i].state & MOB_ANGRY && !fx_beyond(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z, FX(12)))
+                printf(" %s(%d. szint, %d élet)", content_mob(mob_base(v->mobs[i].kind))->name, v->mobs[i].level, v->mobs[i].hp);
+        puts("");
+    }
+    career.down = down;
+    if (clock_now % 60)
+        return;
+    for (int i = 0; i < BAG_MAX; i++)
+        if (h->bag[i].base_id && hero_can_wear(h, &h->bag[i]) && bag_verdict(h, &h->bag[i]) == BAG_BETTER)
+        {
+            int slot = content_item(h->bag[i].base_id)->slot;
+            Item old = h->equipment[slot];
+            h->equipment[slot] = h->bag[i];
+            h->bag[i] = old;
+            net_gear(h->equipment, true);
+            panel_changed();
+            break;
+        }
+    NetParty *p = host();
+    for (int node = 0; node < TREE_NODES; node++)
+        if (skill_can_learn(&p->books[local], &p->view.rewards[local].progress, node) && !party_in_fight(p, local))
+        {
+            const SkillDef *k = tree_skill(p->view.rewards[local].progress.class_id, node);
+            skill_learn(&p->books[local], &p->view.rewards[local].progress, node);
+            for (int b = 0; k && b < SKILL_SLOTS && tree_rank(&p->books[local], node) == 1; b++)
+                if (!p->bars[local].id[b])
+                {
+                    skillbar_equip(&p->bars[local], &p->books[local], p->view.rewards[local].progress.class_id, b, k->id);
+                    break;
+                }
+            break;
+        }
+}
+
 static void quester_next(void)
 {
+    if (career.on && job.q)
+    {
+        career_next();
+        return;
+    }
     static SaveHero hero;
     if (job.index >= job.last)
     {
@@ -39,12 +119,12 @@ static void quester_next(void)
     Rng rng;
     rng_init(&rng, q->id);
     KoboldLook look = look_random(&rng);
-    int kind = quest_class(q->id) ? quest_class(q->id) : content_classes[q->id % content_class_count].id;
+    int kind = career.on ? career.on : quest_class(q->id) ? quest_class(q->id) : content_classes[q->id % content_class_count].id;
     save_new(&hero, "Robot\0\0", kind, arena_weapon(kind, 0), &look);
-    hero.carry.level = fx_clamp(q->level, 1, 50);
-    for (int i = 0; i < quest_count; i++)
+    hero.carry.level = career.on ? 1 : fx_clamp(q->level, 1, 50);
+    for (int i = 0; i < quest_count && !career.on; i++)
         hero.journal.done[quest_at(i)->id / 32] |= 1u << quest_at(i)->id % 32;
-    for (int id = q->id, more = 1; more;) // Ami erre épül, még nincs kész
+    for (int id = q->id, more = !career.on; more;) // Ami erre épül, még nincs kész
     {
         more = 0;
         hero.journal.done[id / 32] &= ~(1u << id % 32);
@@ -52,7 +132,8 @@ static void quester_next(void)
             if (quest_at(i)->after == id)
                 id = quest_at(i)->id, more = 1, i = quest_count;
     }
-    hero.renown.paid = ~0;
+    if (!career.on)
+        hero.renown.paid = ~0;
     hero.prefs.tips = ~0;
     save_write(0, &hero);
     if (scene == PLAY)
@@ -67,6 +148,17 @@ static void stand(int x, int z)
 {
     if (heroes[local].x >> 12 != x || heroes[local].z >> 12 != z)
         jump(&heroes[local], x, z);
+}
+
+// A lakó mellé, arra az oldalára, ahol hely is van.
+static void stand_by(const Npc *npc)
+{
+    static const int8_t sides[4][2] = { { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0, -1 } };
+    int k = 0;
+    world_stream(npc->x * FX_ONE, npc->z * FX_ONE, WORLD_ALL);
+    while (k < 3 && !world_free(npc->x * FX_ONE + FX(0.5) + sides[k][0] * FX(1.2), npc->z * FX_ONE + FX(0.5) + sides[k][1] * FX(1.2), FX(0.3)))
+        k++;
+    stand(npc->x + sides[k][0], npc->z + sides[k][1]);
 }
 
 // Minden n. képkockán egy A nyomás
@@ -92,7 +184,7 @@ static bool fight(bool any)
     if (found < 0)
         return false;
     ArenaMob *m = &p->view.mobs[found];
-    if (best < FX(3) && m->hp > 1 && !tough)
+    if (best < FX(3) && m->hp > 1 && !tough && !career.on)
         m->hp = p->enemy[found].hp = 1;
     static int side;
     if (best > FX(5) || clock_now % (h->pose.swimming ? 30 : 150) == 0) // Különben megvárja, amíg odaér
@@ -114,12 +206,13 @@ static bool fight(bool any)
         press(clock_now % 10 ? 0 : KEY_B);
         return true;
     }
-    tick(12);
+    press((clock_now % 12 ? 0 : KEY_A) | (best > FX(1.5) ? KEY_UP : 0)); // Hátralökték: visszasétál
     job.beats++;
     return true;
 }
 
 // GYALOG=1: ugrás helyett az arany nyomot követi, az igazi gombokkal és mozgással.
+static void trace(void);
 static bool on_foot(int slot)
 {
     static int asked = -2, wanted, best, since, still, waiting;
@@ -185,11 +278,17 @@ static bool on_foot(int slot)
         best = trail_far();
         since = 0;
     }
+    for (int i = 0; i < MOB_COUNT; i++) // Aki fogva tartja a harcban, az nem elakadás
+    {
+        const ArenaMob *m = &net_party()->mobs[i];
+        since -= since > 0 && m->hp && m->state & MOB_ANGRY && !fx_beyond(m->x * 256 - h->x, m->y * 256 - h->z, FX(8));
+    }
     if (++since > 2500)
     {
         char what[120];
         snprintf(what, sizeof(what), "gyalog elakadt, cél %d %d, hátra %d (legjobb %d), pont %d,%d,", tx, tz, trail_far(), best, p->x >> 12, p->z >> 12);
         trouble(what);
+        trace();
         lost = true;
         return false;
     }
@@ -197,7 +296,12 @@ static bool on_foot(int slot)
     was_x = h->x;
     was_z = h->z;
     if (still > 20)
+    {
         wanted = 30, still = 0;
+        world_push_out(&h->x, &h->z, FX(0.25)); // A stand() falba is tehette
+    }
+    if (getenv("KULD_LEP") && since % 60 == 0)
+        printf("  lép %d: %.1f,%.1f y%.1f úszik %d hátra %d pont %.1f,%.1f\n", since, h->x / 4096., h->z / 4096., h->y / 4096., h->pose.swimming, trail_far(), p->x / 4096., p->z / 4096.);
     camera.yaw = h->yaw = fx_heading(p->x - h->x, p->z - h->z);
     press(KEY_UP | (wanted > 0 ? since / 200 % 2 ? KEY_LEFT : KEY_RIGHT : 0));
     wanted--;
@@ -312,7 +416,7 @@ static void quester_do(int slot)
             if (!(journal_mine.log[slot].state & LOG_BUSY))
             {
                 const Npc *npc = town_find(q->giver);
-                stand(npc->x, npc->z + 1);
+                stand_by(npc);
                 press(clock_now % 20 ? 0 : KEY_B);
                 job.idle = 0;
                 break;
@@ -333,7 +437,7 @@ static void quester_do(int slot)
     }
 }
 
-// KULD_ID=370: csak az az egy küldetés, 0-tól 999-es lépéssel indítva. KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
+// KULD_LEP=1: a gyaloglás lépései. KULD_ID=370: csak az az egy küldetés, 0-tól 999-es lépéssel indítva. KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
 static void trace(void)
 {
     const Hero *h = &heroes[local];
@@ -457,7 +561,10 @@ static void quester_think(void)
         return;
     }
     Fighter *f = &p->heroes[local];
-    f->hp = f->stats.value[STAT_HP];
+    if (career.on)
+        career_care(h, f);
+    else
+        f->hp = f->stats.value[STAT_HP];
     int slot = journal_slot(&journal_mine, q->id);
     if (slot >= 0 && clock_now % 10 == 0) // A felső sáv 256 képpont széles, két soros
     {
@@ -469,7 +576,7 @@ static void quester_think(void)
             trouble(wide);
         }
     }
-    if (job.clock > 5000)
+    if (job.clock > (career.on ? 40000 : getenv("GYALOG") ? 9000 : 5000))
     {
         static const char *const stuck[] = { "nem tudta felvenni", "nem tudta megcsinálni", "nem tudta leadni" };
         trouble(stuck[job.phase]);
@@ -499,7 +606,7 @@ static void quester_think(void)
         {
             if (quests_threat(h) && fight(true))
                 return;
-            stand(npc->x, npc->z + 1);
+            stand_by(npc);
         }
         tick(10);
         return;
@@ -542,7 +649,7 @@ static void quester_think(void)
     {
         if (quests_threat(h) && fight(true))
             return;
-        stand(npc->x, npc->z + 1);
+        stand_by(npc);
     }
     tick(10);
 }
@@ -611,6 +718,7 @@ static bool hall_think(void)
 static void quester_start(int from, int step)
 {
     quester_on = true;
+    career.on = getenv("KARRIER") ? atoi(getenv("KARRIER")) : 0;
     job.index = from;
     if (getenv("KULD_ID")) // Csak ez az egy
         for (job.index = 0; quest_at(job.index)->id != atoi(getenv("KULD_ID")); job.index++) { }

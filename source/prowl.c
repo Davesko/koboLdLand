@@ -1,5 +1,6 @@
 #include "prowl.h"
 
+#include <stdint.h>
 #include <string.h>
 
 #include "baked.h"
@@ -57,13 +58,17 @@ void prowl_cleared(int camp)
 // A megadott helyhez legközelebbi tábor, ahol még van kire vadászni.
 static int seek(const Quest *q, int reach)
 {
-    int x, z, best = reach * reach, found = NONE;
+    int x, z, best = INT32_MAX, found = NONE;
     quest_spot(q, 0, &x, &z);
     BAKED_NEAR(c, baked()->camp_first, x, z, reach)
     {
         const Camp *camp = &baked_camps()[c];
-        int dx = camp->x - x, dz = camp->z - z, far = dx * dx + dz * dz;
-        if (camp->kind != q->mob || far >= best || empty(c) || (reach > PROWL_NEAR && camp->level > q->level + PROWL_OVER))
+        int dx = camp->x - x, dz = camp->z - z, far = dx * dx + dz * dz, over = camp->level - q->level - 1;
+        if (camp->kind != q->mob || far >= reach * reach)
+            continue;
+        if (over > 0) // Az erősebbhez csak akkor küld, ha a hasonló szintű jóval messzebb van
+            far += over * over * PROWL_STRONG * PROWL_STRONG;
+        if (far >= best || empty(c) || (reach > PROWL_NEAR && camp->level > q->level + PROWL_OVER))
             continue;
         best = far;
         found = c;

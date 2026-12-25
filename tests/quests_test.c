@@ -91,6 +91,9 @@ static void test_table(void)
             {
                 const Camp *camp = &baked_camps()[c];
                 near += camp->kind == q->mob && fx_length((camp->x - from_x) * 16, (camp->z - from_z) * 16) / 16 < 110 && camp->level <= q->level + 4;
+                if (camp->kind == q->mob && !camp->chief && camp->level > q->level + 2
+                    && fx_length((camp->x - from_x) * 16, (camp->z - from_z) * 16) / 16 < 25)
+                    printf("%d. %s: %d. szintű küldetés, %d. szintű tábor\n", q->id, q->title, q->level, camp->level), failures++;
                 if (camp->kind == q->mob)
                     for (int far = 0; far < 2; far++)
                         if (fx_length((camp->x - from_x) * 16, (camp->z - from_z) * 16) / 16 < (far ? PROWL_FAR : PROWL_NEAR)
