@@ -11,6 +11,7 @@
 
 #define PROWL_NEAR 260 // Előbb ekkora körben keres
 #define PROWL_FAR 600  // Ha ott már mind üres, ekkorában: mire visszaérünk, a közeliek is megjönnek
+#define PROWL_STRONG 60 // Szintenként ennyi mezővel számít messzebbnek, aki túl erős
 #define PROWL_OVER 4   // Távolra csak ennyivel erősebbhez küld
 
 void prowl_reset(void);

@@ -2,7 +2,6 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -561,8 +560,8 @@ static bool descends(size_t i, size_t j)
     {
         // A lejtő húzza: legfeljebb 60 fokkal térhet el tőle, mint a trail.c-ben (seek).
         int dx = (int)(j % width) - (int)(i % width), dz = (int)(j / width) - (int)(i / width);
-        double down_x = height[i - 1] - height[i + 1], down_z = height[i - width] - height[i + width];
-        if (2 * (dx * down_x + dz * down_z) < sqrt((dx * dx + dz * dz) * (down_x * down_x + down_z * down_z)))
+        int64_t down_x = height[i - 1] - height[i + 1], down_z = height[i - width] - height[i + width], along = dx * down_x + dz * down_z;
+        if (along < 0 || 4 * along * along < (dx * dx + dz * dz) * (down_x * down_x + down_z * down_z))
             return false;
     }
     if ((flags[i] | flags[j]) & STEEP_AT)

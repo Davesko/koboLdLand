@@ -138,7 +138,8 @@ helyére (`source/herds.c`), ezért már a ködből látszanak. A helyüket a
 `make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. Nagy építmény
 mellé és gyalog elérhetetlen hegyzugba nem kerül tábor, és ahol egy vidék legalább tíz szinttel erősebb a szomszédjánál, ott
 üres sáv marad. Aki fának vagy sziklának feszül üldözés közben, megkerüli. A mobtanyákon
-vezér él, mellette láda.
+vezér él, mellette láda. Egy küldetés vadászhelyén a tábor legfeljebb egy szinttel erősebb a küldetésnél,
+és ha kiürült, a nyom előbb a hasonló szintű következőhöz visz.
 
 **[ELDÖNTVE]** Vidékenként nyolc-kilenc faj él, a fele valódi állat, a fele képtelenség.
 Vannak **békés állatok** is (nyúl, szarvas, birka, sirály, pingvin és társaik,
