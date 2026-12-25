@@ -124,6 +124,23 @@ static void test_table(void)
         CHECK(kinds[k] || k == Q_VISIT, "minden feladatfajta előfordul");
 }
 
+// Egy csarnokban két hullám őr és egy főellenség van: ennyiből bármilyen szerencsével meg kell lennie.
+static void test_halls(void)
+{
+    static Journal j;
+    for (int i = 0; i < quest_count; i++)
+    {
+        const Quest *q = quest_at(i);
+        if (!q->hall || (q->kind != Q_KILL && q->kind != Q_DROP))
+            continue;
+        memset(&j, 0, sizeof(j));
+        j.log[0].id = q->id; // Kasztküldetést és folytatást nem lehetne üres naplóval felvenni
+        for (int k = 0; k < (q->count > 1 ? 7 : 1); k++)
+            journal_kill(&j, q->mob, q->hall, 0);
+        CHECK(journal_ready(&j, 0), q->title);
+    }
+}
+
 // Mindet el lehet vállalni, be lehet fejezni és le lehet adni, egyszer.
 static void test_log(void)
 {
@@ -221,6 +238,7 @@ int main(void)
 {
     world_init();
     test_table();
+    test_halls();
     test_log();
     test_homes();
     test_parts();

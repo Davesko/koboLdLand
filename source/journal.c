@@ -457,8 +457,8 @@ int journal_kill(Journal *j, int kind, int hall, uint32_t dice)
             continue;
         if (q->kind == Q_ESCORT || (q->kind == Q_SKIN && journal_game(j, i)))
             continue;
-        // Harmadszorra biztosan esik.
-        if (q->kind == Q_DROP && (dice >> i * 2 & 3) == 0 && ++j->log[i].left < 3)
+        // Harmadszorra biztosan esik. Csarnokban mindig: ott összesen hét szörny van, nem fogyhatnak el előbb.
+        if (q->kind == Q_DROP && !q->hall && (dice >> i * 2 & 3) == 0 && ++j->log[i].left < 3)
             continue;
         j->log[i].left = 0;
         if (journal_add(j, i, 1))
