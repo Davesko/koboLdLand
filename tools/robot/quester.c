@@ -245,7 +245,8 @@ static bool fight(bool any)
     if (best < FX(3) && m->hp > 1 && !tough && !career.on)
         m->hp = p->enemy[found].hp = 1;
     static int side;
-    bool shooter = career.on == CLASS_HUNTER || career.on == CLASS_MAGE; // Ő távolról lő, és nem várja be
+    int family = weapon_family(h->equipment[SLOT_WEAPON].base_id);
+    bool shooter = career.on && (family == ITEM_BOW || family == ITEM_STAFF || family == ITEM_WAND); // Ő távolról lő, és nem várja be
     if (best > (shooter ? FX(7) : FX(5)) || clock_now % (h->pose.swimming ? 30 : 150) == 0) // Különben megvárja, amíg odaér
     {
         // Mindig más oldalról: fa vagy víz ne legyen köztük
@@ -407,8 +408,13 @@ static void quester_do(int slot)
         else if (!fight(true))
         {
             // Beljebb megy, ott a többi.
+            static int stuck;
+            int32_t was = h->z;
             h->z -= FX(0.1);
             world_push_out(&h->x, &h->z, FX(0.25));
+            stuck = was - h->z < FX(0.05) ? stuck + 1 : 0;
+            if (stuck > 120) // A végére ért, és elment valaki mellett: elölről
+                stuck = 0, jump(h, g->tx, g->tz);
             press(0);
         }
         return;

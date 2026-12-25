@@ -152,6 +152,9 @@ static int detour(TrailPoint a, TrailPoint b, TrailPoint out[DETOUR])
             at = from[good];
             whole_way = at == end;
         }
+        // A rács végpontja látszik, de a fél mezővel odébb lévő igazi nem: előbb a rácsponthoz megy.
+        if (whole_way && n < DETOUR && !clear(last, b) && clear(PLACE(end), b))
+            out[n++] = PLACE(end);
     }
     #undef PLACE
     if (!whole_way)
@@ -353,7 +356,11 @@ static int seek(TrailPoint a, const TrailPoint *to, TrailPoint out[DETOUR], Rout
         while (good > 0 && i - good < 24 && slides(last, PLACE(line[good - 1])))
             good--;
         if (!good)
+        {
+            if (to && n < DETOUR && !slides(last, *to) && slides(PLACE(end), *to))
+                out[n++] = PLACE(end);
             break;
+        }
         if (n == DETOUR)
             break; // Az eleje is elég: onnan újra keres
         last = PLACE(line[good]);
