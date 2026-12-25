@@ -326,19 +326,26 @@ static void settle(int x, int z, uint32_t r, bool calm)
     add_camp(c);
 }
 
-// Hányan vannak egy fajból a hely körül.
+// A legutóbbi walk_around helyétől rövid úton, lecsúszás nélkül odaér-e.
+static bool strolls(int x, int z, int from_x, int from_z)
+{
+    int far = walk_steps(x, z);
+    return far >= 0 && far <= fx_length(x - from_x, z - from_z) * 4 + 24;
+}
+
+// Hányan vannak egy fajból a hely körül, akikhez oda is lehet sétálni.
 static int herd(int x, int z, int kind)
 {
     int n = 0;
     for (int i = 0; i < camp_total; i++)
-        if (camps[i].kind == kind && distance2(x, z, camps[i].x, camps[i].z) < 65 * 65)
+        if (camps[i].kind == kind && distance2(x, z, camps[i].x, camps[i].z) < 65 * 65 && strolls(camps[i].x, camps[i].z, x, z))
             n += camps[i].count;
     return n;
 }
 
 // Ahova egy küldetés szörnyért küld, ott lakjon is ilyen: a legközelebbi csendes helyen.
 // guest: ha a faj nem a vidék lakója, akkor ennyien költöznek át a tanyájáról.
-static bool beside_within(int x, int z, int kind, int reach, int guest)
+static bool beside_within(int x, int z, int kind, int reach, int guest, bool stroll)
 {
     for (int road = ROAD_CLOSE; road >= 0; road--)
     {
@@ -354,6 +361,8 @@ static bool beside_within(int x, int z, int kind, int reach, int guest)
                 const Pack *own = lives_there(area, kind);
                 if ((!own && !guest) || crowded(nx, nz, 7) || !good_camp(nx, nz) || (road && near_road(nx, nz, road)))
                     continue;
+                if (stroll && (!strolls(nx, nz, x, z) || walk_ledge(nx, nz, 4)))
+                    continue;
                 best = d;
                 found = (Camp){ .x = nx, .z = nz, .area = area, .kind = kind, .count = own ? own->max : guest,
                                 .level = region_level(area, nx, nz) };
@@ -367,7 +376,7 @@ static bool beside_within(int x, int z, int kind, int reach, int guest)
     return false;
 }
 
-static bool beside(int x, int z, int kind) { return beside_within(x, z, kind, 34, 0); }
+static bool beside(int x, int z, int kind) { return beside_within(x, z, kind, 34, 0, false); }
 
 // Mobtanya: középen a vezér, körülötte őrök.
 static void stronghold(int cx, int cz)
@@ -495,8 +504,11 @@ static void find_camps(void)
             continue;
         x = camps[near].x;
         z = camps[near].z;
-        while (herd(x, z, q->mob) < q->count + 2 && (beside_within(x, z, q->mob, 34, 0) || beside_within(x, z, q->mob, 60, 0) || beside_within(x, z, q->mob, 60, 2)))
+        walk_around(x, z);
+        while (herd(x, z, q->mob) < q->count + 2 && (beside_within(x, z, q->mob, 34, 0, true) || beside_within(x, z, q->mob, 60, 0, true) || beside_within(x, z, q->mob, 60, 2, true)))
             continue;
+        if (herd(x, z, q->mob) < q->count)
+            printf("Kevés a vad séta-közelben: %d %s, %d a %d helyett, %d %d\n", q->id, q->title, herd(x, z, q->mob), q->count, x, z);
     }
     // A küldetés vadja nem lehet sokkal erősebb, mint amennyire a küldetés szól.
     for (int i = 0; i < quest_count; i++)
