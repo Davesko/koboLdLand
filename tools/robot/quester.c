@@ -268,7 +268,7 @@ static bool fight(bool any)
     for (int i = 0; i < MOB_COUNT; i++)
     {
         ArenaMob *m = &p->view.mobs[i];
-        if (!m->hp)
+        if (!m->hp || mafia_peace(&p->view.live.mafia, i)) // A békés bandát nem fogja az ütés
             continue;
         bool wanted = any || m->state & MOB_ANGRY || (job.q && mob_base(m->kind) == job.q->mob);
         int far = fx_length(m->x * 256 - h->x, m->y * 256 - h->z);
