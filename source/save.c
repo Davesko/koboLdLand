@@ -1,4 +1,5 @@
 #include "save.h"
+#include "lore.h"
 
 #include <errno.h>
 #include <stddef.h>
@@ -113,7 +114,7 @@ static void convert_story(SaveHero *h, int old_size)
     h->carry.grade = grade;
     h->tracked = 0;
     h->spare3 = 0;
-    memset(&h->daily, 0, sizeof(h->daily) + sizeof(h->spare5) + sizeof(h->spare4));
+    memset(&h->daily, 0, sizeof(h->daily) + sizeof(h->lore) + sizeof(h->spare4));
     if (h->style == LOOK_CHOSEN)
         h->style = LOOK_OLD; // Fajtát egyszer ingyen választhat
 }
@@ -251,6 +252,7 @@ static bool clean_hero(SaveHero *h)
         h->junk[i] = !junk_def(i) ? 0 : h->junk[i] > STACK_MAX ? STACK_MAX : h->junk[i];
     duty_clean(&h->duty, c);
     book_clean(&h->book, h->book_more);
+    h->lore = lore_clean(h->lore);
     ties_clean(&h->ties);
     errand_clean(&h->errand);
     maps_clean(&h->maps);

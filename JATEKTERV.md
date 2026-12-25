@@ -204,6 +204,8 @@ Négy rendszer, ami egymásra is hat. Mindet a gazda gépe számolja.
   a pár. Ugyanazon a szörnyön 2,5 mp-enként lehet
   reakció, a természet vizével csak 5,5 mp-enként. Ha egy képességed most reagálna, aranyos
   a gombja.
+- **Reakciótan** (`lore.c`): az Útikalauz harmadik lapja. Egy tábla mutatja, melyik párt láttad már.
+  Egy új reakció 40 garast ér, mind a 15 együtt még 600-at.
 - **A természet is elem**: esőben és vízparton minden szörny vizes. Bomba, lángoló és jeges föld is
   hagy nyomot.
 - **Rajtaütés** (`air.c`): amelyik tábori szörny még nem vett észre, azt közelről az első ütés 175%-kal

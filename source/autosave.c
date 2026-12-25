@@ -20,6 +20,7 @@
 #include "stable.h"
 #include "town.h"
 #include "world.h"
+#include "lore.h"
 
 #define CHECK      30         // Ennyi képkockánként nézi meg, változott-e valami
 #define MINUTE     (60 * 60)
@@ -61,6 +62,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     orders_mine = last.orders;
     book_mine = last.book;
     memcpy(book_more, last.book_more, sizeof(book_more));
+    lore_mine = last.lore;
     ties_mine = last.ties;
     errand_mine = last.errand;
     maps_mine = last.maps;
@@ -136,6 +138,7 @@ static void snapshot(const Hero *h)
     now.orders = orders_mine;
     now.book = book_mine;
     memcpy(now.book_more, book_more, sizeof(now.book_more));
+    now.lore = lore_mine;
     now.ties = ties_mine;
     now.errand = errand_mine;
     now.maps = maps_mine;

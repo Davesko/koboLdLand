@@ -84,6 +84,7 @@
 
 #include "tips.h"
 #include "title.h"
+#include "lore.h"
 enum Screen { TITLE, CAMP, CREATE, NAMING, DELETING, INTRO, LOBBY, PLAY };
 static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
@@ -546,13 +547,12 @@ static void tell_event(const NetReward *r)
 {
     if(r->event>EVENT_REACT)
     {
-        // Az első alkalommal azt is kiírja, mit tesz.
-        static char line[64];
-        static uint32_t seen;
-        int react=r->event-EVENT_REACT;
-        if(seen>>react&1) snprintf(line,sizeof(line),"%s",reaction_name(react));
-        else snprintf(line,sizeof(line),"%s (%s)",reaction_name(react),reaction_text(react));
-        seen|=1u<<react;
+        // Az első alkalommal azt is kiírja, mit tesz, és a Reakciótan fizet érte.
+        static char line[80];
+        int react=r->event-EVENT_REACT, garas=lore_note(react);
+        if(!garas) snprintf(line,sizeof(line),"%s",reaction_name(react));
+        else snprintf(line,sizeof(line),"Új reakció! %s (%s)",reaction_name(react),reaction_text(react));
+        craft_work_owe(garas);
         panel_notice(line);
         return;
     }

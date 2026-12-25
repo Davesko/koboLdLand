@@ -35,6 +35,7 @@
 #include "gfx.h"
 #include "bestiary.h"
 #include "guide.h"
+#include "lore.h"
 #include "kobold.h"
 #include "town.h"
 #include "talk.h"
@@ -463,7 +464,12 @@ static void callings(void)
     guide_touch(150, 80);
     guide_draw(&hero);
     sub("szornykonyv");
-    guide_touch(150, 80);
+    guide_touch(150, 145);
+    lore_mine = 1 << REACT_SHATTER | 1 << REACT_STEAM | 1 << REACT_SHOCK;
+    guide_touch(212, 67);
+    guide_draw(&hero);
+    sub("reakciotan");
+    guide_touch(150, 145);
     guide_close();
 
     // Egy csarnokkapu választója kincses térképekkel, ahogy az explore.c kitölti.

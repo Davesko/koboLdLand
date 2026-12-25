@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lore.h"
 #include "net_party.h"
 #include "packs.h"
 #include "regions.h"
@@ -282,6 +283,20 @@ static void test_events(void)
     assert(v->rewards[0].event == EVENT_DODGE);
 }
 
+static void test_lore(void)
+{
+    int sum = 0;
+    assert(!lore_note(REACT_NONE) && !lore_note(REACTIONS));
+    for (int r = REACT_NONE + 1; r < REACTIONS; r++)
+    {
+        assert(!lore_known(r));
+        sum += lore_note(r);
+        assert(lore_known(r) && !lore_note(r)); // Csak egyszer fizet
+    }
+    assert(lore_count() == REACTIONS - 1 && sum == (REACTIONS - 1) * LORE_GARAS + LORE_ALL);
+    assert(lore_clean(~0u) == lore_mine);
+}
+
 int main(void)
 {
     world_init();
@@ -292,6 +307,7 @@ int main(void)
     test_grudge();
     test_grudge_edges();
     test_events();
+    test_lore();
     puts("Mélység: rendben");
     return 0;
 }
