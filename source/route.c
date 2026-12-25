@@ -14,12 +14,15 @@
 #define BUCKETS 16   // Több, mint a legdrágább lépés
 #define WAVE    3000 // Egy költségen legfeljebb ennyi mező vár
 #define HOP     10   // Egy kapu ára
-#define SLACK   150  // Ennyivel árad túl a játékoson, hogy letérve is legyen út
+#define SLACK   300  // Ennyivel árad túl a játékoson, hogy letérve is legyen út
 #define BUDGET  700  // Mező képkockánként
 #define LEAST   250  // Ugyanez, ha a gép nem bírja a tempót
 #define LINKS   32
 #define ROOM    24
 #define ARRIVAL 128  // A costs bitje: ide kapu vezet
+#define TORN_X  64   // A jobb szomszédjába nincs átjárás
+#define TORN_Z  32   // Az alsóba sincs
+#define PRICE   15   // A többi bit az ára
 
 static uint8_t *costs;  // 0: nem járható, különben egy lépés ára
 static uint16_t *far;   // A céltól mért költség
@@ -42,10 +45,10 @@ static int step_cost(int cell)
         return 0;
     switch (cell & GLOBE_GROUND)
     {
-        case GROUND_PATH: case GROUND_BRIDGE: return 2;
-        case GROUND_WATER: return 9;
-        case GROUND_LAVA: return 12;
-        default: return cell & GLOBE_WOOD ? 5 : 4;
+        case GROUND_PATH: case GROUND_BRIDGE: return 1;
+        case GROUND_WATER: return 14;
+        case GROUND_LAVA: return 15;
+        default: return cell & GLOBE_WOOD ? 12 : 10; // Ami nem út, az csak a végén kell
     }
 }
 
@@ -73,6 +76,8 @@ void route_init(void)
     const uint8_t *globe = baked()->globe[0];
     for (int i = 0; i < CELLS; i++)
         costs[i] = step_cost(globe[i]);
+    for (const uint32_t *t = baked()->tears; *t; t++)
+        costs[*t / 2] |= *t & 1 ? TORN_Z : TORN_X;
     link_count = 0;
     for (int i = 0; i < gate_count && link_count < LINKS; i++)
     {
@@ -145,11 +150,11 @@ static void spread(int budget)
         if (far[at] != level)
             continue; // Közben olcsóbban is elérték
         budget--;
-        int cost = level + (costs[at] & ~ARRIVAL);
-        if (x > 0) visit(x - 1, z, cost);
-        if (x < W - 1) visit(x + 1, z, cost);
-        if (z > 0) visit(x, z - 1, cost);
-        if (z < D - 1) visit(x, z + 1, cost);
+        int cost = level + (costs[at] & PRICE);
+        if (x > 0 && !(costs[at - 1] & TORN_X)) visit(x - 1, z, cost);
+        if (x < W - 1 && !(costs[at] & TORN_X)) visit(x + 1, z, cost);
+        if (z > 0 && !(costs[at - W] & TORN_Z)) visit(x, z - 1, cost);
+        if (z < D - 1 && !(costs[at] & TORN_Z)) visit(x, z + 1, cost);
         if (costs[at] & ARRIVAL)
             for (int i = 0; i < link_count; i++)
                 if (spot(links[i]->tx, links[i]->tz) == at)
@@ -269,8 +274,24 @@ static int distance_at(int x, int z, bool inside)
     return (unsigned)x < W && (unsigned)z < D ? far[z * W + x] : UNSEEN;
 }
 
+int route_cost(int x, int z)
+{
+    int cost = indoor(z) || !costs || goal_x < 0 ? UNSEEN : distance_at(globe_of(x), globe_of(z), false);
+    return cost == UNSEEN ? -1 : cost;
+}
+
+static int travelled; // A kiolvasott út hossza fél mezőben, az első kapuig
+
+static bool torn(int x, int z, int dx, int dz)
+{
+    if (dx && dz) // Átlósan bármelyik oldalon szakadás van, inkább kerül
+        return torn(x, z, dx, 0) || torn(x, z, 0, dz) || torn(x + dx, z, 0, dz) || torn(x, z + dz, dx, 0);
+    return costs[(z - (dz < 0)) * W + x - (dx < 0)] & (dx ? TORN_X : TORN_Z);
+}
+
 int route_trace(int x, int z, RoutePoint *out, int max)
 {
+    travelled = 0;
     bool inside = indoor(z);
     used = NULL;
     if (!inside && (!costs || goal_x < 0))
@@ -282,32 +303,45 @@ int route_trace(int x, int z, RoutePoint *out, int max)
     }
     // Fal tövéből, nyeregből a legközelebbi járható mezőről indul.
     int now = distance_at(x, z, inside), from_x = x, from_z = z;
-    for (int reach = 1; reach <= 3 && now == UNSEEN; reach++)
+    for (int reach = 0; reach <= 3 && now == UNSEEN; reach++)
         for (int dz = -reach; dz <= reach; dz++)
             for (int dx = -reach; dx <= reach; dx++)
+            {
+                // Járható, csak még nem ért ide az áradás: megvárja, nem indul át a sziklán.
+                int a = from_x + dx, b = from_z + dz;
+                if (running && !inside && (unsigned)a < W && (unsigned)b < D && costs[b * W + a] && far[b * W + a] == UNSEEN)
+                    return 0;
                 if (distance_at(from_x + dx, from_z + dz, inside) < now)
                 {
                     x = from_x + dx;
                     z = from_z + dz;
                     now = distance_at(x, z, inside);
                 }
+            }
     if (now == UNSEEN)
         return 0;
     int n = 0;
     bool jumped = false;
     while (n < max)
     {
-        out[n++] = inside ? (RoutePoint){ x, z, jumped } : (RoutePoint){ globe_middle(x), globe_middle(z), jumped };
+        if (out)
+            out[n] = inside ? (RoutePoint){ x, z, jumped } : (RoutePoint){ globe_middle(x), globe_middle(z), jumped };
+        n++;
         jumped = false;
-        int best = now, best_x = x, best_z = z;
+        // A belépés ára is számít: két egyforma messze lévő közül az út a jobb.
+        int best = now, best_x = x, best_z = z, cheap = UNSEEN;
         for (int dz = -1; dz <= 1; dz++)
             for (int dx = -1; dx <= 1; dx++)
             {
                 int d = distance_at(x + dx, z + dz, inside);
                 // Sarkon átlósan csak akkor, ha mindkét oldala szabad.
-                if (d < best && (!dx || !dz || (distance_at(x + dx, z, inside) != UNSEEN
+                if (d >= now || (!inside && torn(x, z, dx, dz)))
+                    continue;
+                int whole = inside ? d : d + (costs[(z + dz) * W + x + dx] & PRICE);
+                if (whole < cheap && (!dx || !dz || (distance_at(x + dx, z, inside) != UNSEEN
                                                 && distance_at(x, z + dz, inside) != UNSEEN)))
                 {
+                    cheap = whole;
                     best = d;
                     best_x = x + dx;
                     best_z = z + dz;
@@ -326,10 +360,18 @@ int route_trace(int x, int z, RoutePoint *out, int max)
         if (best >= now)
             break;
         now = best;
+        if (!used)
+            travelled += (inside ? 2 : 9) * (x != best_x && z != best_z ? 3 : 2) / 2;
         x = best_x;
         z = best_z;
     }
     return n;
+}
+
+int route_far(int x, int z)
+{
+    int n = route_trace(x, z, NULL, CELLS);
+    return n ? travelled / 2 + 1 : 0;
 }
 
 const Passage *route_gate(void) { return used; }

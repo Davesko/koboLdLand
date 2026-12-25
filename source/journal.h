@@ -115,6 +115,7 @@ void journal_folk(bool (*near)(int x, int z, int reach)); // A lakók ne álljan
 const Quest *journal_at(const Journal *j, int slot); // NULL: üres
 int journal_slot(const Journal *j, int id);          // -1: nincs nálunk
 int journal_used(const Journal *j);
+int journal_busy(const Journal *j); // Az épp zajló kíséret vagy védelem helye a naplóban, vagy -1
 bool journal_done(const Journal *j, int id);
 void journal_be(int class_id);                       // Kié a napló. 0: mindegyik kaszté
 void journal_repeat(const uint16_t *ids, int count);  // A mai napi küldetések vidékenként, lásd renown.h

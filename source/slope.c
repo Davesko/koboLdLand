@@ -22,6 +22,19 @@ static bool shore(int32_t x, int32_t z)
     return false;
 }
 
+// A lejtő a fél mezős rács pontján mérve. Így a térkép (tools/walk.c), a nyom (footing.c) és a
+// mozgás mind ugyanazt tartja járhatónak, és nem marad hajszálvékony, láthatatlan akadály.
+static int32_t grade(int32_t x, int32_t z, int32_t *dx, int32_t *dz)
+{
+    return world_downhill((x & ~2047) + 1024, (z & ~2047) + 1024, dx, dz);
+}
+
+bool slope_steep(int32_t x, int32_t z)
+{
+    int32_t dx, dz;
+    return !indoor(z >> 12) && grade(x, z, &dx, &dz) > STEEP && !shore(x, z);
+}
+
 // Visszaveszi a lépés felfelé vivő részét, a hegyoldal mentén tovább enged.
 static void flatten(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t down_x, int32_t down_z)
 {
@@ -40,7 +53,7 @@ bool slope_hold(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t 
     int32_t here = world_height(from_x, from_z);
     if (y > here + FX(4) || world_floor(from_x, from_z, y) > here)
         return false; // Magasan repül, vagy lebegő udvaron áll
-    int32_t slope = world_downhill(from_x, from_z, &down_x, &down_z);
+    int32_t slope = grade(from_x, from_z, &down_x, &down_z);
     bool steep = slope > STEEP && !shore(from_x, from_z);
     if (baked_pit(from_x >> 12, from_z >> 12)) // Innen nincs más kiút: lassan, de felmászik
     {
@@ -62,7 +75,7 @@ bool slope_hold(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t 
         dx = dx * 256 / length * 16;
         dz = dz * 256 / length * 16;
         int32_t ahead_x = from_x + fx_mul(dx, SAMPLE), ahead_z = from_z + fx_mul(dz, SAMPLE);
-        int32_t there = world_downhill(ahead_x, ahead_z, &down_x, &down_z);
+        int32_t there = grade(ahead_x, ahead_z, &down_x, &down_z);
         bool wall = there > STEEP && world_height(ahead_x, ahead_z) > y + STEP && !shore(ahead_x, ahead_z);
         if (wall)
             flatten(x, z, from_x, from_z, down_x, down_z);

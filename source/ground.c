@@ -27,6 +27,24 @@ void ground_ring(int32_t x, int32_t z, int32_t inner, int32_t outer, int32_t lif
     glEnd();
 }
 
+void ground_arrow(int32_t x, int32_t z, int32_t dx, int32_t dz, int32_t size, int32_t lift, rgb color)
+{
+    if (!gfx_level(world_height(x, z)))
+        return;
+    int32_t ax = fx_mul(dx, size), az = fx_mul(dz, size); // Előre, oldalra -az, ax
+    gfx_color(color, 31);
+    gfx_uv(TILE_PLAIN, 8, 8);
+    glBegin(GL_QUADS);
+    for (int side = -1; side <= 1; side += 2)
+    {
+        ground_vertex(x + ax * 3 / 4, z + az * 3 / 4, lift);
+        ground_vertex(x - ax / 2 - side * az, z - az / 2 + side * ax, lift);
+        ground_vertex(x - ax - side * az, z - az + side * ax, lift);
+        ground_vertex(x + ax / 4, z + az / 4, lift);
+    }
+    glEnd();
+}
+
 void ground_strip(int x0, int x1, int y0, int y1, int32_t lift, rgb color)
 {
     if (!gfx_level(world_height(x0 * 256, y0 * 256)))

@@ -154,6 +154,8 @@ const char *world_place_name(int cell_x, int cell_z);
 int32_t world_height(int32_t x, int32_t z); // A járható felszín, hídnál a pályája
 int32_t world_rough(int32_t x, int32_t z);  // Ugyanaz, de a még be nem töltött tájon is tudja, nagyjából
 void world_push_out(int32_t *x, int32_t *z, int32_t radius); // Tárgyakból kitol
+// Egy 8 x 8-as darab fél mezős rácsa: 1-es bit, ahol egy ekkora test tárgyba lógna.
+void world_stamp(int cx, int cz, int32_t radius, uint16_t rows[16]);
 bool world_free(int32_t x, int32_t z, int32_t radius);        // Semmi sem áll ott útban
 // Egy lépés után: kitol, vagy ha nincs hova, visszaállít a kiindulópontra.
 void world_walk(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t radius);

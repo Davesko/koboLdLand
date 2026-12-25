@@ -24,6 +24,7 @@
 #include "rests.h"
 #include "route.h"
 #include "town.h"
+#include "trail.h"
 #include "ui.h"
 #include "world.h"
 
@@ -1356,7 +1357,11 @@ bool chart_guide(const Hero *hero, int local, int tracked)
         dirty = true;
     }
     if (chart_goal(local, tracked, &tx, &tz))
+    {
         route_update(x, z, tx, tz);
+        if (!indoor(z))
+            trail_update(hero->x, hero->z, tx, tz);
+    }
     return there;
 }
 

@@ -12,13 +12,14 @@
 #include "regions.h"
 #include "rests.h"
 
-#define BAKED_MAGIC 0x37444c4bu
+#define BAKED_MAGIC 0x38444c4bu
 
 // A világ kicsinyített képe: mezője az elrendezés (plan.h) egy mezője, azaz 4,5 mező.
 enum { GLOBE_W = PLAN_WIDTH, GLOBE_D = PLAN_DEPTH };
 enum { GLOBE_GROUND = 15, GLOBE_WOOD = 16, GLOBE_BLOCKED = 32, GLOBE_LIT = 64, GLOBE_DARK = 128 };
 static inline int globe_of(int cell) { return cell * 2 / 9; }
 static inline int globe_middle(int g) { return (g * 9 + 4) / 2; }
+static inline int globe_from(int g) { return (g * 9 + 1) / 2 * 2; } // A mező első pontja, fél mezőben
 
 // A lelőhelyek és a táborok 64 mezős tömbök szerint sorban állnak.
 #define BLOCK_CELLS  64
@@ -30,6 +31,7 @@ static inline int globe_middle(int g) { return (g * 9 + 4) / 2; }
 // mezőkön a slope modul enged kikapaszkodni.
 typedef struct { int16_t x, z; uint8_t w, h; } Pit;
 #define PIT_MAX 400
+#define TEAR_MAX 160
 #define WAY_PIECES 9000 // Ennyi szakasza lehet az utaknak, lásd ways.h
 
 typedef struct
@@ -41,6 +43,7 @@ typedef struct
     Pit pits[PIT_MAX]; // A végén üresek
     Bridge bridges[BRIDGE_MAX];
     uint16_t bridge_count, level_count;
+    uint32_t tears[TEAR_MAX]; // A globe két élő szomszédja, ami közt nincs átjárás: hely * 2 + (lefelé), a végén 0
     uint8_t levels[WAY_PIECES][2]; // Az utak szakaszainak magassága a két végén, 1/8 mező
     // Utána a Node, a Camp, a Rest, a GangRoute és a GangPoint tömb.
 } Baked;

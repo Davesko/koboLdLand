@@ -711,6 +711,36 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
     world_keep_in(x, z);
 }
 
+void world_stamp(int cx, int cz, int32_t radius, uint16_t rows[16])
+{
+    for (int i = 0; i < 16; i++)
+        rows[i] = 0;
+    for (int z = cz * 8 - 5; z < cz * 8 + 13; z++)
+        for (int x = cx * 8 - 5; x < cx * 8 + 13; x++)
+        {
+            PropId prop = world_prop(x, z);
+            if (!radii[prop])
+                continue;
+            Solid parts[3];
+            int count = add_solid(parts, prop, x, z);
+            for (int k = 0; k < count; k++)
+            {
+                const Solid *s = &parts[k];
+                int32_t w = (s->w ? s->w : s->d) + radius, d = s->d + radius, left = s->x - cx * FX(8), top = s->z - cz * FX(8);
+                // A rács pontjai negyed mezőnél kezdődnek, félenként.
+                int from_a = (left - w - FX(0.25)) >> 11, to_a = (left + w - FX(0.25)) >> 11;
+                int from_b = (top - d - FX(0.25)) >> 11, to_b = (top + d - FX(0.25)) >> 11;
+                for (int b = from_b < 0 ? 0 : from_b; b <= to_b && b < 16; b++)
+                    for (int a = from_a < 0 ? 0 : from_a; a <= to_a && a < 16; a++)
+                    {
+                        int32_t px = s->x - left + a * FX(0.5) + FX(0.25), pz = s->z - top + b * FX(0.5) + FX(0.25);
+                        if (push_from(s, &px, &pz, radius))
+                            rows[b] |= 1 << a;
+                    }
+            }
+        }
+}
+
 bool world_free(int32_t x, int32_t z, int32_t radius)
 {
     int32_t to_x = x, to_z = z;

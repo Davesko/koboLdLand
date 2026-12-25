@@ -2,6 +2,7 @@
 
 #include <nds.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "chart.h"
@@ -21,6 +22,7 @@
 #include "quests.h"
 #include "regions.h"
 #include "town.h"
+#include "trail.h"
 #include "ui.h"
 #include "world.h"
 
@@ -101,8 +103,13 @@ const Npc *quest_guide_talk(const Hero *h) { return quest_guide_first(h) ? NULL 
 static void tell_way(const Hero *h, int tx, int tz, char *way, int size)
 {
     int x = h->x >> 12, z = h->z >> 12;
+    bool known = !indoor(z) && trail_leads(tx, tz);
     const char *gate = waypoint(x, z, &tx, &tz);
     int far = span(tx - x, tz - z);
+    if (known && trail_gate())
+        gate = trail_gate()->kind == PASS_FERRY ? "Rév" : trail_gate()->label;
+    if (known && (far > 20 || trail_gate())) // A kanyargó út hossza, közel a célhoz légvonalban
+        far = trail_far();
     if (far > 60)
         far = (far + 5) / 10 * 10; // Messziről ne pörögjön
     if (!strcmp(gate, "Cél") || !strcmp(gate, "Helyben"))
@@ -213,14 +220,6 @@ static bool tell_here(const Hero *h, char *line, int size)
     return true;
 }
 
-static int busy_slot(void)
-{
-    for (int i = 0; i < LOG_ROOM; i++)
-        if (journal_at(&journal_mine, i) && journal_mine.log[i].state & LOG_BUSY && !journal_ready(&journal_mine, i))
-            return i;
-    return -1;
-}
-
 static void say(const char *line, const char *way, bool here)
 {
     if (!strcmp(line, shown_line) && !strcmp(way, shown_way) && here == shown_here)
@@ -256,7 +255,7 @@ void quest_guide_update(const Hero *h, bool quiet)
     if (++clock % 8)
         return;
     line[0] = way[0] = 0;
-    int x = h->x >> 12, z = h->z >> 12, tx, tz, slot = busy_slot();
+    int x = h->x >> 12, z = h->z >> 12, tx, tz, slot = journal_busy(&journal_mine);
     if (!h->fighter.hp || h->aloft || town_talking())
         ;
     else if (tell_here(h, line, sizeof(line)))
@@ -428,18 +427,62 @@ static void draw_prey(const Hero *h, int frame)
     gfx_glow(false);
 }
 
+// Halvány arany nyílhegyek futnak előre az úton, amerre menni kell.
+static void draw_trail(const Hero *h, int frame)
+{
+    enum { MOST = 9 };
+    static const int32_t gap = FX(1.7);
+    int tx, tz, slot = journal_busy(&journal_mine);
+    if (slot < 0)
+        slot = panel_tracked();
+    const Quest *q = journal_at(&journal_mine, slot);
+    if (indoor(h->z >> 12) || h->aloft || quest_game_shown() || !chart_goal(net_local_slot(), slot, &tx, &tz) || !trail_leads(tx, tz))
+        return;
+    if (!chart_marked() && hunting(slot, q) && !q->hall && prey(h, q) >= 0)
+        return; // Már a szörny fölötti nyíl vezet
+    TrailMark marks[MOST];
+    int count = trail_marks(marks, MOST, gap, 0);
+    rgb color = chart_marked() ? RGB15(31, 14, 16) : GOLDEN;
+    gfx_glow(true);
+    for (int i = 0; i < count; i++)
+    {
+        const TrailMark *m = &marks[i];
+        // Elöl és hátul elhalványul, és egy fényhullám fut rajta végig.
+        int alpha = fx_clamp(fx_clamp((m->far - FX(0.8)) / 200, 0, 17), 0, (FX(17) - m->far) / 900);
+        int wave = (frame * 2 - (m->far >> 8)) & 63;
+        alpha += wave < 16 && alpha > 2 ? 8 - abs(wave - 8) : 0;
+        if (alpha < 1 || !gfx_visible(m->x, m->z, FX_ONE))
+            continue;
+        glPolyFmt(POLY_ALPHA(alpha) | POLY_CULL_NONE | POLY_ID(48) | POLY_FOG);
+        ground_arrow(m->x, m->z, m->dx, m->dz, FX(0.5), 210, gfx_mix(color, WHITE, 9));
+    }
+    gfx_glow(false);
+}
+
 // Magas, halvány fényoszlop a cél fölött. A látóhatáron túli célt az irányában mutatja.
 static void draw_pillar(const Hero *h, int frame)
 {
-    int x = h->x >> 12, z = h->z >> 12, tx, tz, slot = busy_slot();
+    int x = h->x >> 12, z = h->z >> 12, tx, tz, slot = journal_busy(&journal_mine);
     const Quest *q = journal_at(&journal_mine, slot < 0 ? slot = panel_tracked() : slot);
     if (indoor(z) || quest_game_shown() || !chart_goal(net_local_slot(), slot, &tx, &tz))
         return;
     int near = 3;
     if (!chart_marked() && hunting(slot, q) && !q->hall)
         near = prey(h, q) >= 0 ? 24 : 6;
-    waypoint(x, z, &tx, &tz);
-    int32_t gx = tx * FX_ONE + FX_ONE / 2, gz = tz * FX_ONE + FX_ONE / 2;
+    bool led = trail_leads(tx, tz);
+    int32_t gx, gz;
+    if (led && trail_bend(&gx, &gz))
+    {
+        // Az oszlop a következő kanyarban áll, és csak a végén a célnál.
+        if (!trail_ends())
+            near = 1;
+    }
+    else
+    {
+        waypoint(x, z, &tx, &tz);
+        gx = tx * FX_ONE + FX_ONE / 2;
+        gz = tz * FX_ONE + FX_ONE / 2;
+    }
     int32_t dx = gx - h->x, dz = gz - h->z;
     int32_t far = span(dx >> 8, dz >> 8) << 8, reach = gfx_sight - FX(4);
     int fade = fx_clamp((far - near * FX_ONE) * 31 / FX(3), 0, 31); // Közelről a jel elég
@@ -473,6 +516,7 @@ void quest_guide_draw(const Hero *h, int frame)
     draw_places(h, frame);
     draw_items(h, frame);
     draw_prey(h, frame);
+    draw_trail(h, frame);
     draw_pillar(h, frame);
 }
 

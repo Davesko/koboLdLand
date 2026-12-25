@@ -18,6 +18,8 @@ void route_update(int x, int z, int tx, int tz);
 void route_stop(void);
 // Az út mezői a játékostól a cél felé. 0: még nincs kész, vagy nem vezet oda út.
 int route_trace(int x, int z, RoutePoint *out, int max);
+int route_far(int x, int z); // Hány mező az út a célig, vagy az első kapuig. 0: nincs út
+int route_cost(int x, int z); // Mennyire van innen a cél, a route_update mércéjével. -1: nem tudni
 const Passage *route_gate(void); // Az első kapu a legutóbb kiolvasott úton, vagy NULL
 
 #endif

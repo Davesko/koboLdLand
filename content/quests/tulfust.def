@@ -39,7 +39,7 @@ DONE()
 SAY("Elfelejtett Elek", "Hallom! Az én dalom! Van benne refrén is! Senkinek nem volt még belőlem refrénje!")
 
 QUEST(269, 33, "Elfelejtett Elek", "Zongorás Zsuzsa", 268, "A Feledés maga", "Valami eszi Eleket. Újra elfelejtik.",
-      "Érintsd meg a követ, és győzd le a Feledést!", CHOICE, SUMMON(WISP, 368, 96), THING(RUNES, "A Feledés köve"))
+      "Érintsd meg a követ, és győzd le a Feledést!", CHOICE, SUMMON(WISP, 362, 98), THING(RUNES, "A Feledés köve"))
 SAY("Elfelejtett Elek", "Zsuzsa ma reggel megint fogasnak nézett. Valami jár itt éjjel, és eszi a nevemet.")
 SAY("Te", "Hogy néz ki?")
 SAY("Elfelejtett Elek", "Pont ez a baj vele. Fuss, mielőtt te is elfelejted, hova indultál!")

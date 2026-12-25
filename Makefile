@@ -478,6 +478,15 @@ test-road:
 		-o build/road_test tests/road_test.c tools/lay.c source/slope.c source/regions.c source/nodes.c source/packs.c source/journal.c source/fx.c $(WORLD_C) $(RULES_C) -lm
 	$(V)./build/road_test
 
+# A küldetések útja: a mutatott nyomon, ugrás nélkül oda is lehet-e érni.
+test: test-route
+.PHONY: test-route
+test-route:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -Isource -Icontent \
+		-o build/route_test tests/route_test.c source/route.c source/trail.c source/footing.c source/slope.c source/regions.c source/nodes.c source/packs.c source/journal.c source/fx.c $(WORLD_C) $(RULES_C)
+	$(V)./build/route_test
+
 clean:
 	@echo "  CLEAN"
 	$(V)$(RM) $(ROM) $(DUMP) build $(SDIMAGE) compile_commands.json

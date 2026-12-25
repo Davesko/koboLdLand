@@ -14,5 +14,15 @@
 // real: a rács után az igazi mozgással is keres csapdát, lásd escape.h. Ez fél perc.
 int walk_init(Pit *pits, bool real);
 bool walk_reach(int x, int z); // Mezőben: oda is és onnan vissza is van út, repülés nélkül
+// A nagytérkép mezői közt hol lehet átmenni: ami nem kerül BLOCKED alá, annak minden szabad
+// szomszédja oda-vissza elérhető, ugrás és meredek nélkül, kivéve a tears párjait. Az útkereső (route.c) erre épít.
+void walk_globe(uint8_t globe[GLOBE_D][GLOBE_W], uint32_t tears[TEAR_MAX]);
+
+// Egy cél (tábor, küldetéshely, fogadó) mellől kizárja azokat a mezőket, ahonnan nem lehet
+// odasétálni: a szikla vagy a part alól ne induljon felé út. A walk_globe után hívandó.
+// Hamis, ha a közelből sehonnan sem.
+bool walk_goal(uint8_t globe[GLOBE_D][GLOBE_W], int x, int z);
+// Hány mező érhető el x, z-ből úszva, gyalog és kapukon, vagy 0, ha a tx, tz cél nincs köztük.
+int walk_linked(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, int x, int z, int tx, int tz);
 
 #endif

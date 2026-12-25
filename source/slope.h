@@ -10,6 +10,7 @@
 
 // A lépés után hívandó, még a magasság beállítása előtt. from: ahonnan lépett, y: a
 // talpa. Igaz, ha csúszik.
+bool slope_steep(int32_t x, int32_t z); // Túl meredek, hogy felmenjen rajta
 bool slope_hold(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t y);
 
 #endif

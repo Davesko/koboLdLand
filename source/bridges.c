@@ -61,6 +61,13 @@ const BridgeSpan *bridges_at(int32_t x, int32_t z, int32_t margin, int32_t slack
     return NULL;
 }
 
+bool bridges_rail(int32_t x, int32_t z)
+{
+    int32_t along, side;
+    const BridgeSpan *s = bridges_at(x, z, FX(0.35), 0, &along, &side);
+    return s && abs(side) > s->half - FX(0.2);
+}
+
 int bridges_ramp(int x, int z, int32_t *level)
 {
     int most = 0;
