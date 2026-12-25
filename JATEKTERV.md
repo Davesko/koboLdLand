@@ -138,7 +138,8 @@ helyére (`source/herds.c`), ezért már a ködből látszanak. A helyüket a
 `make bake` sorsolja ki: veszélyes foltokban sűrűn, köztük nyugalom van. Nagy építmény
 mellé és gyalog elérhetetlen hegyzugba nem kerül tábor, és ahol egy vidék legalább tíz szinttel erősebb a szomszédjánál, ott
 üres sáv marad. Aki fának vagy sziklának feszül üldözés közben, megkerüli. A mobtanyákon
-vezér él, mellette láda. Egy küldetés vadászhelyén a tábor legfeljebb egy szinttel erősebb a küldetésnél,
+vezér él, mellette láda. Egy küldetés vadászhelyén 70 mezőn belül van annyi szörny, amennyit a küldetés kér. A tábor ott
+legfeljebb egy szinttel erősebb a küldetésnél,
 és ha kiürült, a nyom előbb a hasonló szintű következőhöz visz. A szabadban álló lakóktól 12 mezőn belül nincs tábor.
 A védekezés és a kísérés támadói is a küldetés szintjén jönnek (a napi ismétlésnél a játékosén), a keményebb
 fajták kettesével.

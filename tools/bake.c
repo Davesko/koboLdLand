@@ -166,13 +166,14 @@ enum { ROAD_CAMP = 6, ROAD_CLOSE = 3, APART = 9 };
 
 // Rács a gyors szomszédkereséshez.
 #define GRID 16
-static int16_t bucket[WORLD_END / GRID + 1][REGION_WIDTH / GRID + 1][4];
+#define BUCKET 8 // Ennyi tábor fér egy cellába: ha betelik, a többiek nem vennék észre egymást
+static int16_t bucket[WORLD_END / GRID + 1][REGION_WIDTH / GRID + 1][BUCKET];
 
 static bool crowded(int x, int z, int range)
 {
     for (int b = (z - range) / GRID; b <= (z + range) / GRID; b++)
         for (int a = (x - range) / GRID; a <= (x + range) / GRID; a++)
-            for (int k = 0; k < 4 && a >= 0 && b >= 0 && a <= REGION_WIDTH / GRID && b <= WORLD_END / GRID; k++)
+            for (int k = 0; k < BUCKET && a >= 0 && b >= 0 && a <= REGION_WIDTH / GRID && b <= WORLD_END / GRID; k++)
             {
                 int i = bucket[b][a][k] - 1;
                 if (i >= 0 && distance2(x, z, camps[i].x, camps[i].z) < range * range)
@@ -190,12 +191,14 @@ static void add_camp(Camp c)
     }
     camps[camp_total++] = c;
     int16_t *b = bucket[c.z / GRID][c.x / GRID];
-    for (int k = 0; k < 4; k++)
+    for (int k = 0; k < BUCKET; k++)
         if (!b[k])
         {
             b[k] = camp_total;
             return;
         }
+    fprintf(stderr, "Betelt egy cella: %d %d\n", c.x, c.z);
+    exit(1);
 }
 
 // A piramis és a palota lába körben áll, belül üres: aki oda születik, azt nem látni
@@ -323,26 +326,36 @@ static void settle(int x, int z, uint32_t r, bool calm)
     add_camp(c);
 }
 
-// Ahova egy küldetés szörnyért küld, ott lakjon is ilyen: a legközelebbi csendes helyen.
-static bool beside(int x, int z, int kind)
+// Hányan vannak egy fajból a hely körül.
+static int herd(int x, int z, int kind)
 {
-    enum { REACH = 34 };
+    int n = 0;
+    for (int i = 0; i < camp_total; i++)
+        if (camps[i].kind == kind && distance2(x, z, camps[i].x, camps[i].z) < 65 * 65)
+            n += camps[i].count;
+    return n;
+}
+
+// Ahova egy küldetés szörnyért küld, ott lakjon is ilyen: a legközelebbi csendes helyen.
+// guest: ha a faj nem a vidék lakója, akkor ennyien költöznek át a tanyájáról.
+static bool beside_within(int x, int z, int kind, int reach, int guest)
+{
     for (int road = ROAD_CLOSE; road >= 0; road--)
     {
-        int best = REACH * REACH;
+        int best = reach * reach;
         Camp found = { 0 };
-        for (int nz = z - REACH; nz <= z + REACH; nz++)
-            for (int nx = x - REACH; nx <= x + REACH; nx++)
+        for (int nz = z - reach; nz <= z + reach; nz++)
+            for (int nx = x - reach; nx <= x + reach; nx++)
             {
                 int d = distance2(x, z, nx, nz);
                 if (d >= best || !dry(nx, nz))
                     continue;
                 int area = habitat(nx, nz);
                 const Pack *own = lives_there(area, kind);
-                if (!own || crowded(nx, nz, 7) || !good_camp(nx, nz) || (road && near_road(nx, nz, road)))
+                if ((!own && !guest) || crowded(nx, nz, 7) || !good_camp(nx, nz) || (road && near_road(nx, nz, road)))
                     continue;
                 best = d;
-                found = (Camp){ .x = nx, .z = nz, .area = area, .kind = kind, .count = own->max,
+                found = (Camp){ .x = nx, .z = nz, .area = area, .kind = kind, .count = own ? own->max : guest,
                                 .level = region_level(area, nx, nz) };
             }
         if (found.kind)
@@ -353,6 +366,8 @@ static bool beside(int x, int z, int kind)
     }
     return false;
 }
+
+static bool beside(int x, int z, int kind) { return beside_within(x, z, kind, 34, 0); }
 
 // Mobtanya: középen a vezér, körülötte őrök.
 static void stronghold(int cx, int cz)
@@ -463,6 +478,26 @@ static void find_camps(void)
                 break;
             }
         }
+    // Annyi legyen a közelben, amennyit a küldetés kér: ládából egy táborban csak egy él, a tanyák
+    // pedig kicsik. Kettő ráadás, mert az elérhetetlen táborok később kiesnek.
+    for (int i = 0; i < quest_count; i++)
+    {
+        const Quest *q = quest_at(i);
+        int x, z, near = -1;
+        if (q->hall || (q->kind != Q_KILL && q->kind != Q_DROP && q->kind != Q_SKIN))
+            continue;
+        land_from_plan(q->x, q->z, &x, &z);
+        hunting_ground(&x, &z);
+        for (int k = 0; k < camp_total; k++) // A játék is a legközelebbi táborhoz visz
+            if (camps[k].kind == q->mob && !indoor(camps[k].z) && (near < 0 || distance2(x, z, camps[k].x, camps[k].z) < distance2(x, z, camps[near].x, camps[near].z)))
+                near = k;
+        if (near < 0)
+            continue;
+        x = camps[near].x;
+        z = camps[near].z;
+        while (herd(x, z, q->mob) < q->count + 2 && (beside_within(x, z, q->mob, 34, 0) || beside_within(x, z, q->mob, 60, 0) || beside_within(x, z, q->mob, 60, 2)))
+            continue;
+    }
     // A küldetés vadja nem lehet sokkal erősebb, mint amennyire a küldetés szól.
     for (int i = 0; i < quest_count; i++)
     {

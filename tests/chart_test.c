@@ -472,6 +472,30 @@ static void test_calm_folk(void)
         }
 }
 
+// Ahova egy küldetés vadászni küld, ott legyen annyi szörny, amennyit kér.
+static void test_enough_prey(void)
+{
+    for (int i = 0; quest_at(i); i++)
+    {
+        const Quest *q = quest_at(i);
+        int x, z, herd = 0;
+        if (q->hall || (q->kind != Q_KILL && q->kind != Q_DROP && q->kind != Q_SKIN))
+            continue;
+        quest_spot(q, 0, &x, &z);
+        if (indoor(z))
+            continue;
+        for (int c = 0; c < baked()->camp_count; c++)
+        {
+            const Camp *k = &baked_camps()[c];
+            int dx = k->x - x, dz = k->z - z;
+            if (mob_base(k->kind) == q->mob && dx * dx + dz * dz < 70 * 70)
+                herd += k->count;
+        }
+        if (herd < q->count)
+            printf("Kevés a vad: %d %s, %d a %d helyett\n", q->id, q->title, herd, q->count), assert(false);
+    }
+}
+
 int main(void)
 {
     world_init();
@@ -489,6 +513,7 @@ int main(void)
     test_mates();
     test_everywhere();
     test_calm_folk();
+    test_enough_prey();
     if (!failures)
         printf("A térkép rendben: szűrő, nagyítás, húzás, társak\n");
     return failures != 0;
