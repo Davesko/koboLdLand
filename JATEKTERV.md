@@ -629,7 +629,7 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
   jár. A cím a társak feje fölött a kaszttal felváltva látszik. Mind a tizenhét után külön cím van.
 - **Kemény csapatküldetések:** négy háromrészes sor pontosan az 50. szinttől (`content/quests/csapat.def`),
   egyszerre három vén szörnnyel vagy tizennyolc támadóval. A végén legendás tárgy választható.
-- **DS mód:** a párbeszédek szövege a DSi többletmemóriájában van (`source/dialog_text.twl.c`),
+- **DS mód:** a párbeszédek és a lakók csevegése a DSi többletmemóriájában van (`source/dialog_text.twl.c`, `source/town_talk.twl.c`),
   mert a DS mód memóriája betelt. DS módban a küldetések ugyanúgy mennek, de párbeszéd
   helyett csak a történet és a cél sora látszik.
 - **Dungeonküldetések:** a térkép a kapuhoz visz. Naponta az első győzelem minden dungeonben

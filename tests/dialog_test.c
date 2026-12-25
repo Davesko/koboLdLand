@@ -168,6 +168,7 @@ static void test_lines(void)
 // Mindenkinek van foglalkozása és hangja, és a tábláján is ez látszik.
 static void test_folk(void)
 {
+    CHECK(town_lines_count == town_count, "town_talk.twl.c");
     for (int i = 0; i < town_count; i++)
     {
         const Npc *npc = &npcs[i];
@@ -179,7 +180,8 @@ static void test_folk(void)
         plated[0] = voiced[0] = 0;
         town_draw(npc->x * FX_ONE + FX_ONE / 2, npc->z * FX_ONE + FX_ONE / 2, 0);
         CHECK(strstr(plated, npc->name), npc->name);
-        CHECK(npc->talk[0][0], npc->name);
+        CHECK(!strcmp(town_lines[npc - npcs].name, npc->name), npc->name);
+        CHECK(town_talk(npc)[0][0], npc->name);
         if (npc->trade == TRADE_CHEST || npc->trade == TRADE_BOARD)
             continue;
         town_open(npc);
