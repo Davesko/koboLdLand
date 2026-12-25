@@ -29,6 +29,7 @@
 #define LEAVE     30           // Ennyire távolodva abbamarad
 #define ASTRAY    14           // Innen már visszahívja a felirat, és nem jön új hullám
 #define LULL      150          // Képkocka két hullám közt
+#define TOUGH     1200 // Élet × támadás (mobs.def): az ilyenből eggyel kevesebb jön egyszerre
 #define BATCH     3
 
 static char message[96];
@@ -319,10 +320,13 @@ static int living_near(const Hero *h, int kind)
     return n;
 }
 
-static void call(int kind, int count, bool elite)
+// A küldetés szintjén jönnek, ha mi már erősebbek vagyunk. A napi ismétlés a mi szintünkön szól.
+static void call(int slot, int count, bool elite)
 {
+    const Quest *q = journal_at(&journal_mine, slot);
+    int over = level() - q->level - 1;
     if (!net_craft_busy())
-        net_craft_action(SWARM, kind, count | (elite ? WAVE_ELITE : 0));
+        net_craft_action(SWARM, q->mob, count | (elite ? WAVE_ELITE : 0) | (over > 0 && !(journal_mine.log[slot].state & LOG_DAILY) ? WAVE_WEAKER(over) : 0));
 }
 
 static void stop(int slot, const char *why)
@@ -338,6 +342,15 @@ static void stop(int slot, const char *why)
     panel_changed();
 }
 
+// Vár-e még nála jutalom: amíg igen, nem indul el velünk, különben nem lenne kinek leadni.
+static bool owes(const char *giver)
+{
+    for (int i = 0; i < LOG_ROOM; i++)
+        if (journal_ready(&journal_mine, i) && !strcmp(journal_host(&journal_mine, i), giver))
+            return true;
+    return false;
+}
+
 static void escort(Hero *h, int slot, const Quest *q)
 {
     LogEntry *e = &journal_mine.log[slot];
@@ -346,7 +359,7 @@ static void escort(Hero *h, int slot, const Quest *q)
     {
         // Aki mellé odalépsz, az veled indul. Egyszerre csak egy.
         const Npc *npc = town_find(q->giver);
-        if (guest.slot >= 0 || !npc || !within(h, npc->x, npc->z, 3) || town_talking() || !living())
+        if (guest.slot >= 0 || !npc || !within(h, npc->x, npc->z, 3) || town_talking() || !living() || owes(q->giver))
             return;
         e->state |= LOG_BUSY;
         guest.slot = slot;
@@ -360,6 +373,13 @@ static void escort(Hero *h, int slot, const Quest *q)
     if (guest.slot != slot)
     {
         e->state &= ~LOG_BUSY;
+        return;
+    }
+    const Npc *home = town_find(q->giver);
+    if (home && within(h, home->x, home->z, 6) && owes(q->giver)) // Otthon visszaáll a helyére, hogy le lehessen adni nála
+    {
+        e->state &= ~LOG_BUSY;
+        guest.slot = -1;
         return;
     }
     if (!living())
@@ -398,7 +418,7 @@ static void escort(Hero *h, int slot, const Quest *q)
     if (!ambush && q->mob && left < whole / 2 && far < FX(8) && !indoor(h->z >> 12) && !h->pose.swimming)
     {
         ambush = 1;
-        call(q->mob, 2 + (q->level > 5), false);
+        call(slot, 2 + (q->level > 5), false);
         panel_notice("Rajtaütés! Védd meg!");
     }
     if (left < FX(5) && far < FX(12) && !panel_fighting())
@@ -436,9 +456,10 @@ static void siege(const Hero *h, int slot, const Quest *q)
         lull = 0;
     else if (++lull >= LULL)
     {
-        int left = q->count - e->count;
+        const MobDef *mob = content_mob(q->mob);
+        int left = q->count - e->count, batch = !q->group && mob->hp * mob->attack >= TOUGH ? BATCH - 1 : BATCH;
         lull = 0;
-        call(q->mob, left < BATCH ? left : BATCH, q->kind == Q_SUMMON);
+        call(slot, left < batch ? left : batch, q->kind == Q_SUMMON);
         if (q->kind == Q_DEFEND)
             panel_notice("Jönnek!");
     }

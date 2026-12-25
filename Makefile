@@ -250,10 +250,13 @@ RULES_C		:= source/breeds.c source/bestiary.c source/ink.c source/maps.c source/
 
 # A táborok, a lelőhelyek és a nagytérkép kiszámolása. A tájat, a fajokat vagy a
 # műhelyeket érintő változás után kell, a data/world.bin a repóba kerül.
-BAKE		= $(HOSTCC) -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -Itools -Isource -Icontent \
+# A szabadban álló lakók helye a town.c táblájából: melléjük nem sütünk szörnytábort.
+FOLK_SPOTS	= LC_ALL=C sed -nE 's/^ +\{ "[^"]+", ([0-9]+), ([0-9]+),.*/{ \1, \2 },/p' source/town.c > build/folk_spots.h
+BAKE		= $(HOSTCC) -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -Ibuild -Itools -Isource -Icontent \
 		-o build/bake tools/bake.c tools/walk.c tools/escape.c source/slope.c tools/lay.c source/journal.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C) -lm
 bake:
 	@$(MKDIR) -p build
+	$(V)$(FOLK_SPOTS)
 	$(V)$(BAKE)
 	$(V)./build/bake data/world.bin
 
@@ -456,6 +459,7 @@ test: test-baked
 .PHONY: test-baked
 test-baked:
 	@$(MKDIR) -p build
+	$(V)$(FOLK_SPOTS)
 	$(V)$(BAKE)
 	$(V)./build/bake build/world.bin
 	$(V)cmp build/world.bin data/world.bin || (echo "A data/world.bin régi: make bake" && false)

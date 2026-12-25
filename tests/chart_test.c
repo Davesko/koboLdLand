@@ -1,6 +1,8 @@
 // A nagy térkép: szűrő, nagyítás, húzás, jelek és társak. Futtatás: make test
 #include "chart.c"
 
+#include "baked.h"
+#include "camps.h"
 #include <assert.h>
 
 #include "craft_work.h"
@@ -457,6 +459,19 @@ static void test_bosses(void)
     assert(bosses == FAMILIES && all == 10);
 }
 
+// A szabadban álló lakó mellett beszélgetés közben ne tépjen szét egy falka.
+static void test_calm_folk(void)
+{
+    for (int i = 0; i < town_count; i++)
+        for (int c = 0; c < baked()->camp_count && !indoor(npcs[i].z); c++)
+        {
+            const Camp *k = &baked_camps()[c];
+            int dx = k->x - npcs[i].x, dz = k->z - npcs[i].z;
+            if (dx * dx + dz * dz < 12 * 12)
+                printf("%s mellett tábor: %d %d\n", npcs[i].name, k->x, k->z), assert(false);
+        }
+}
+
 int main(void)
 {
     world_init();
@@ -473,6 +488,7 @@ int main(void)
     test_overview();
     test_mates();
     test_everywhere();
+    test_calm_folk();
     if (!failures)
         printf("A térkép rendben: szűrő, nagyítás, húzás, társak\n");
     return failures != 0;

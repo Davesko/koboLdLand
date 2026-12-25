@@ -16,7 +16,9 @@ typedef struct
 } WaveBrain;
 
 struct NetParty;
-#define WAVE_ELITE 128 // A WAVE művelet arg2 értékében a darabszám mellett
+#define WAVE_ELITE 128 // A SWARM művelet arg2 értékében a darabszám mellett
+#define WAVE_EASE 3    // A 3-6. bit: ennyiszer ennyi szinttel gyengébbek a hívójuknál
+#define WAVE_WEAKER(levels) (((levels) / WAVE_EASE > 15 ? 15 : (levels) / WAVE_EASE) << 3)
 void waves_reset(struct NetParty *p);
 void waves_call(struct NetParty *p, int player, int kind, int arg2);
 void waves_tick(struct NetParty *p);

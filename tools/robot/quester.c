@@ -30,13 +30,19 @@ static void career_next(void)
 {
     const Progress *g = &host()->view.rewards[local].progress;
     if (job.q)
-        printf("KARRIER %3d. %d \"%s\" ajánlott %d: szint %d, xp %u, %d mp, esés %d\n", ++career.quests, job.q->id, job.q->title, job.q->level,
-               g->level, (unsigned)g->xp, (clock_now - career.start) / 60, career.falls);
+        printf("KARRIER %3d. %d \"%s\" ajánlott %d: szint %d, xp %u, garas %d, napló %d, %d mp, esés %d\n", ++career.quests, job.q->id, job.q->title, job.q->level,
+               g->level, (unsigned)g->xp, (int)host()->view.rewards[local].garas, journal_used(&journal_mine), (clock_now - career.start) / 60, career.falls);
     const Quest *best = NULL;
     for (int i = 0; i < quest_count; i++)
     {
         const Quest *q = quest_at(i);
         if (journal_offered(&journal_mine, q->id, g->level) && !(career.skipped[q->id / 32] >> q->id % 32 & 1) && (!best || q->level < best->level))
+            best = q;
+    }
+    for (int i = 0; i < LOG_ROOM; i++) // Amit közben elvállalt, azt előbb megcsinálja
+    {
+        const Quest *q = quest_def(journal_mine.log[i].id);
+        if (q && !(career.skipped[q->id / 32] >> q->id % 32 & 1) && (!best || q->level <= best->level))
             best = q;
     }
     if (!best || g->level >= 50)
@@ -50,6 +56,9 @@ static void career_next(void)
     job.clock = job.idle = job.played = 0;
     career.start = clock_now;
     career.falls = 0;
+    NetReward *r = &host()->view.rewards[local]; // Útközben feltölti az italát
+    while (r->potions < DRINK_MAX && r->garas >= DRINK_PRICE)
+        r->potions++, r->garas -= DRINK_PRICE;
 }
 
 static void career_care(Hero *h, Fighter *f)
@@ -62,7 +71,7 @@ static void career_care(Hero *h, Fighter *f)
         printf("  elesett %d,%d, élet %d, ellenfelei:", h->x >> 12, h->z >> 12, f->stats.value[STAT_HP]);
         for (int i = 0; i < MOB_COUNT; i++)
             if (v->mobs[i].hp && v->mobs[i].state & MOB_ANGRY && !fx_beyond(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z, FX(12)))
-                printf(" %s(%d. szint, %d élet)", content_mob(mob_base(v->mobs[i].kind))->name, v->mobs[i].level, v->mobs[i].hp);
+                printf(" %s(%d. szint, %d élet)", content_mob(mob_base(v->mobs[i].kind))->name, mob_level(&v->mobs[i]), v->mobs[i].hp);
         puts("");
     }
     career.down = down;
@@ -79,6 +88,17 @@ static void career_care(Hero *h, Fighter *f)
             panel_changed();
             break;
         }
+    int full = 0;
+    for (int i = 0; i < BAG_MAX; i++)
+        full += h->bag[i].base_id != 0;
+    if (full > BAG_MAX / 2 || !craft_bag_room) // Ami nem jobb, azt eladja
+    {
+        for (int i = 0; i < BAG_MAX; i++)
+            if (h->bag[i].base_id && bag_verdict(h, &h->bag[i]) != BAG_BETTER)
+                h->bag[i] = (Item){ 0 };
+        net_gear(h->equipment, true);
+        panel_changed();
+    }
     NetParty *p = host();
     for (int node = 0; node < TREE_NODES; node++)
         if (skill_can_learn(&p->books[local], &p->view.rewards[local].progress, node) && !party_in_fight(p, local))
@@ -164,6 +184,44 @@ static void stand_by(const Npc *npc)
 // Minden n. képkockán egy A nyomás
 static void tick(int n) { press(clock_now % n ? 0 : KEY_A); }
 
+// Aki tud játszani: iszik, ha fogy az élete, kigurul a jelzett csapás elől, és használja a képességeit.
+static bool skilled(const ArenaMob *m, int far)
+{
+    static const uint8_t spots[PREF_PLACES][2] = { { 28, 20 }, { 228, 20 }, { 28, 75 }, { 228, 75 }, { 28, 122 }, { 228, 122 } };
+    Hero *h = &heroes[local];
+    NetParty *p = host();
+    const Fighter *f = &p->heroes[local];
+    NetReward *r = &p->view.rewards[local];
+    static int wait, aim;
+    if (aim)
+    {
+        aim = 0;
+        tap(128, 60);
+        return true;
+    }
+    if (wait > 0 && wait--)
+        return false;
+    bool thirsty = f->hp * 2 < f->stats.value[STAT_HP] && r->potions && !r->potion_wait;
+    for (int i = 0; i < PREF_PLACES; i++)
+    {
+        int what = prefs_place(i);
+        const SkillDef *k = what >= PUT_SKILL && what < PUT_SKILL + 4 ? content_skill(h->skills.id[what - PUT_SKILL]) : NULL;
+        if (what == PUT_POTION ? !thirsty : thirsty || !k || h->skills.cooldown[what - PUT_SKILL] || f->mana < skill_mana_cost(k, f))
+            continue;
+        wait = 20;
+        aim = k && k->target == TARGET_GROUND;
+        tap(spots[i][0], spots[i][1]);
+        return true;
+    }
+    if (m->warning && m->warning < 14 && far < FX(4) && !h->pose.roll)
+    {
+        wait = 10;
+        press(KEY_Y | (clock_now & 64 ? KEY_LEFT : KEY_RIGHT));
+        return true;
+    }
+    return false;
+}
+
 // Aki a feladathoz kell, vagy aki ránk támad. Igaz, ha van kit ütni.
 static bool tough; // Rendes életerővel: így a főellenségek trükkjei is sorra kerülnek
 static bool fight(bool any)
@@ -187,12 +245,13 @@ static bool fight(bool any)
     if (best < FX(3) && m->hp > 1 && !tough && !career.on)
         m->hp = p->enemy[found].hp = 1;
     static int side;
-    if (best > FX(5) || clock_now % (h->pose.swimming ? 30 : 150) == 0) // Különben megvárja, amíg odaér
+    bool shooter = career.on == CLASS_HUNTER || career.on == CLASS_MAGE; // Ő távolról lő, és nem várja be
+    if (best > (shooter ? FX(7) : FX(5)) || clock_now % (h->pose.swimming ? 30 : 150) == 0) // Különben megvárja, amíg odaér
     {
         // Mindig más oldalról: fa vagy víz ne legyen köztük
         side++;
-        h->x = m->x * 256 + sinLerp(side * 4096 & 32767) * 11 / 10;
-        h->z = m->y * 256 + cosLerp(side * 4096 & 32767) * 11 / 10;
+        h->x = m->x * 256 + sinLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
+        h->z = m->y * 256 + cosLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
         world_stream(h->x, h->z, WORLD_ALL);
         world_push_out(&h->x, &h->z, FX(0.25));
         h->y = world_floor(h->x, h->z, h->y + FX_ONE);
@@ -206,7 +265,9 @@ static bool fight(bool any)
         press(clock_now % 10 ? 0 : KEY_B);
         return true;
     }
-    press((clock_now % 12 ? 0 : KEY_A) | (best > FX(1.5) ? KEY_UP : 0)); // Hátralökték: visszasétál
+    if (career.on && skilled(m, best))
+        return true;
+    press((clock_now % 12 ? 0 : KEY_A) | (best > (shooter ? FX(5) : FX(1.5)) ? KEY_UP : 0)); // Hátralökték: visszasétál
     job.beats++;
     return true;
 }
@@ -578,6 +639,9 @@ static void quester_think(void)
     }
     if (job.clock > (career.on ? 40000 : getenv("GYALOG") ? 9000 : 5000))
     {
+        if (career.on && journal_used(&journal_mine) >= LOG_ROOM)
+            for (int i = 0; i < LOG_ROOM; i++)
+                printf("  naplóban: %d %s, %d. szint, állapot %d, kész %d\n", journal_mine.log[i].id, quest_def(journal_mine.log[i].id)->title, quest_def(journal_mine.log[i].id)->level, journal_mine.log[i].state, journal_ready(&journal_mine, i));
         static const char *const stuck[] = { "nem tudta felvenni", "nem tudta megcsinálni", "nem tudta leadni" };
         trouble(stuck[job.phase]);
         quester_next();
@@ -586,6 +650,18 @@ static void quester_think(void)
     if (job.phase != DOING && quest_game_shown()) // Harc közben egy tetembe kutatott bele
     {
         press(clock_now % 10 ? 0 : KEY_B);
+        return;
+    }
+    if (job.phase != DOING && town_talking() && job.clock % 900 > 840) // Rossz emberrel állt szóba, vagy nem haladnak
+    {
+        press(clock_now % 10 ? 0 : KEY_B);
+        return;
+    }
+    if (job.phase == DOING && slot >= 0 && journal_mine.log[slot].state & LOG_FAILED)
+    {
+        if (!town_talking())
+            stand_by(town_find(q->giver));
+        tick(10);
         return;
     }
     if (job.phase == TAKING)
