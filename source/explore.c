@@ -88,6 +88,9 @@ enum Screen { TITLE, CAMP, CREATE, NAMING, DELETING, INTRO, LOBBY, PLAY };
 static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
 static Camera camera;
+// A rajzok frame*sebesség & 32767 alakban számolnak: 2^19-nél körbefordulva a lengés nem ugrik,
+// és 4095-ös sebességig a szorzat sem csordul túl. Ez kb. két és fél óra játék.
+#define FRAME_WRAP (1<<19)
 static int frame,local,locked=-1,hold_x;
 static uint32_t mask;
 static NetPosition positions[NET_MAX_PLAYERS];
@@ -1289,7 +1292,7 @@ static void catch_up(Input input)
     update(input);
     sky_update();
     effects_update(heroes[local].x,heroes[local].z,frame);
-    frame++;
+    frame=(frame+1)%FRAME_WRAP;
     step_cost=load_since(started);
 }
 
@@ -1379,7 +1382,7 @@ void explore_run(void)
         load_mark();
         effects_update(heroes[local].x,heroes[local].z,frame);
         draw();
-        frame++;
+        frame=(frame+1)%FRAME_WRAP;
         if(scene==PLAY && playing && load_room(step_cost)) catch_up(input);
         else if(step_cost) step_cost--; // Hogy egy nehéz pillanat után újra próbálja
         load_end();
