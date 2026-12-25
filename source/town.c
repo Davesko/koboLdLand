@@ -1360,6 +1360,7 @@ void town_panel(int local)
     const NetReward *r = reward(local);
     int slot = shown_slot();
     const Quest *quest = quest_def(shown_quest());
+    bool full = false; // Nincs hely a naplóban vagy a táskában: a szalag üzenete innen nem látszik
     bool taken = slot >= 0, ready = journal_ready(&journal_mine, slot), late = taken && journal_mine.log[slot].state & LOG_FAILED;
     const char *const *talk = greeting(open);
     const char *button = "Na, szevasz";
@@ -1386,7 +1387,8 @@ void town_panel(int local)
         {
             for (int i = 0; i < PRIZE_ITEMS && prize_item(quest, r->progress.class_id, i, &item); i++)
                 draw_prize(78 + i * 13, &item, i == pick, i == 0);
-            button = "A   Ezt kérem";
+            full = !craft_bag_room;
+            button = full ? "Tele a táskád, üríts!" : "A   Ezt kérem";
         }
         else
         {
@@ -1396,8 +1398,9 @@ void town_panel(int local)
                 snprintf(text, sizeof(text), "%d / %d", journal_mine.log[slot].count, quest->count);
             else
                 quests_reward(quest, text, sizeof(text));
-            label(12, 102, GOLD, text);
-            button = ready ? "A   Jutalom átvétele" : late ? "A   Újra!" : taken ? "A   Megyek már" : "A   Elvállalom";
+            full = !taken && journal_used(&journal_mine) >= LOG_ROOM;
+            label(12, 102, full ? ROSE : GOLD, full ? "Tele a naplód. Adj le vagy dobj el valamit!" : text);
+            button = full ? "Tele a napló" : ready ? "A   Jutalom átvétele" : late ? "A   Újra!" : taken ? "A   Megyek már" : "A   Elvállalom";
         }
     }
     else if (open->trade == TRADE_SMITH)
@@ -1508,8 +1511,8 @@ void town_panel(int local)
     }
     else
         ui_text_center(43, 129, page + 1 < page_count || (quest && open->trade != TRADE_NONE) ? "B   Más" : "B   Vissza", PAPER, false);
-    card(85, 119, 164, 31, GOLD);
-    ui_text_center(167, 129, button, NIGHT, false);
+    card(85, 119, 164, 31, full ? SLATE : GOLD);
+    ui_text_center(167, 129, button, full ? MUTE : NIGHT, false);
 }
 
 // --- Rajz ------------------------------------------------------------------

@@ -870,6 +870,17 @@ static void panels(void)
     town_panel(0);
     sub("napi_ablak");
     town_close();
+    // Tele napló: a gomb szürke, és kiírja, mi a baj.
+    journal_mine = (Journal){ 0 };
+    packet.rewards[0].progress.level = 9;
+    for (int i = 0, n = 0; i < quest_count && n < LOG_ROOM; i++)
+        if (strcmp(quest_at(i)->giver, "Dagadt Dömötör") && journal_offered(&journal_mine, quest_at(i)->id, 9))
+            journal_take(&journal_mine, quest_at(i)->id, 9), n++;
+    town_open(town_find("Dagadt Dömötör"));
+    while (town_skip()) { }
+    town_panel(0);
+    sub("tele_naplo");
+    town_close();
     journal_mine = was;
     renown_mine = (Renown){ 0 };
     renown_count(&journal_mine, 26, BREED_EARED, 7);

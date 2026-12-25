@@ -30,8 +30,8 @@ static void career_next(void)
 {
     const Progress *g = &host()->view.rewards[local].progress;
     if (job.q)
-        printf("KARRIER %3d. %d \"%s\" ajánlott %d: szint %d, xp %u, %d mp, esés %d\n", ++career.quests, job.q->id, job.q->title, job.q->level,
-               g->level, (unsigned)g->xp, (clock_now - career.start) / 60, career.falls);
+        printf("KARRIER %3d. %d \"%s\" ajánlott %d: szint %d, xp %u, garas %d, napló %d, %d mp, esés %d\n", ++career.quests, job.q->id, job.q->title, job.q->level,
+               g->level, (unsigned)g->xp, (int)host()->view.rewards[local].garas, journal_used(&journal_mine), (clock_now - career.start) / 60, career.falls);
     const Quest *best = NULL;
     for (int i = 0; i < quest_count; i++)
     {
