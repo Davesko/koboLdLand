@@ -14,11 +14,13 @@
 
 typedef struct { int16_t cx, cz; uint16_t rows[16], steep[16]; } Patch; // 1-es bit: ott nem lehet megállni. steep: mert meredek
 
-static Patch patches[SLOTS];
+static Patch *patches; // Az első kérésre foglalja le
 
 void footing_reset(void)
 {
-    for (int i = 0; i < SLOTS; i++)
+    if (!patches)
+        patches = malloc(SLOTS * sizeof(*patches));
+    for (int i = 0; i < SLOTS && patches; i++)
         patches[i].cx = -1;
 }
 
@@ -34,6 +36,10 @@ static Patch *slot(int cx, int cz) { return &patches[(cz & 7) * 8 + (cx & 7)]; }
 
 static const Patch *patch(int cx, int cz)
 {
+    if (!patches)
+        footing_reset();
+    if (!patches)
+        return NULL;
     Patch *p = slot(cx, cz);
     if (p->cx == cx && p->cz == cz)
         return p;
@@ -68,8 +74,8 @@ void footing_update(int32_t x, int32_t z)
         for (int b = -reach; b <= reach; b++)
             for (int a = -reach; a <= reach; a += abs(b) == reach ? 1 : 2 * reach)
             {
-                const Patch *p = slot(cx + a, cz + b);
-                if ((p->cx != cx + a || p->cz != cz + b) && patch(cx + a, cz + b))
+                const Patch *p = patches ? slot(cx + a, cz + b) : NULL;
+                if (p && (p->cx != cx + a || p->cz != cz + b) && patch(cx + a, cz + b))
                     return;
             }
 }
@@ -113,8 +119,8 @@ bool footing_gather(int hx, int hz, int side)
     for (int cz = hz >> 4; cz <= (hz + side - 1) >> 4; cz++)
         for (int cx = hx >> 4; cx <= (hx + side - 1) >> 4; cx++)
         {
-            const Patch *p = slot(cx, cz);
-            if ((p->cx != cx || p->cz != cz) && patch(cx, cz))
+            const Patch *p = patches ? slot(cx, cz) : NULL;
+            if (p && (p->cx != cx || p->cz != cz) && patch(cx, cz))
                 return false;
         }
     return true;

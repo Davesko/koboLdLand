@@ -43,6 +43,15 @@ static bool paved(int x, int z)
     return g == GROUND_PATH || g == GROUND_BRIDGE;
 }
 
+// A két kereső közös munkaterülete. A DS mód memóriája szűk, ezért csak kérésre foglalja le.
+#define SIDE 48
+typedef struct
+{
+    int16_t from[SIDE * SIDE], line[SIDE * SIDE];
+    uint8_t marks[(SIDE + 2) * (SIDE + 2)];
+} Search;
+static Search *search;
+
 static bool clear(TrailPoint a, TrailPoint b) { return footing_clear(a.x, a.z, b.x, b.z); }
 
 // Ház, kerítés vagy szikla áll a két pont közt: fél mezőnként keres kerülőt. A végpontok
@@ -54,7 +63,6 @@ static struct { TrailPoint a, b, by[DETOUR]; int count; } kept[KEPT];
 
 static int detour(TrailPoint a, TrailPoint b, TrailPoint out[DETOUR])
 {
-    enum { SIDE = 48 };
     static int next;
     for (int i = 0; i < KEPT; i++)
         if (kept[i].b.x == b.x && kept[i].b.z == b.z && !fx_beyond(kept[i].a.x - a.x, kept[i].a.z - a.z, 64))
@@ -63,8 +71,8 @@ static int detour(TrailPoint a, TrailPoint b, TrailPoint out[DETOUR])
                 out[k] = kept[i].by[k];
             return kept[i].count;
         }
-    static int16_t from[SIDE * SIDE], line[SIDE * SIDE];
-    static uint8_t free[(SIDE + 2) * (SIDE + 2)]; // Zárt szegéllyel. 1: elfér, 2: fél mező hely is van körülötte
+    int16_t *from = search->from, *line = search->line;
+    uint8_t *room = search->marks; // Zárt szegéllyel. 1: elfér, 2: fél mező hely is van körülötte
     if (fx_beyond(a.x - b.x, a.z - b.z, FX(SIDE / 2 - 4)))
         return 0;
     int x0 = ((a.x + b.x) >> 12) - SIDE / 2, z0 = ((a.z + b.z) >> 12) - SIDE / 2, n = 0;
@@ -72,14 +80,15 @@ static int detour(TrailPoint a, TrailPoint b, TrailPoint out[DETOUR])
         return WAIT;
     int start = ((a.z >> 11) - z0) * SIDE + (a.x >> 11) - x0, end = ((b.z >> 11) - z0) * SIDE + (b.x >> 11) - x0;
     #define PLACE(at) ((TrailPoint){ (x0 + (at) % SIDE) * FX(0.5) + FX(0.25), (z0 + (at) / SIDE) * FX(0.5) + FX(0.25) })
-    #define FREE(at) (free + ((at) / SIDE + 1) * (SIDE + 2) + (at) % SIDE + 1)
+    #define FREE(at) (room + ((at) / SIDE + 1) * (SIDE + 2) + (at) % SIDE + 1)
+    memset(room, 0, sizeof(search->marks));
     for (int z = 0; z < SIDE; z++)
         for (int x = 0; x < SIDE; x++)
-            free[(z + 1) * (SIDE + 2) + x + 1] = footing_open(x0 + x, z0 + z);
+            room[(z + 1) * (SIDE + 2) + x + 1] = footing_open(x0 + x, z0 + z);
     for (int z = 1; z <= SIDE; z++)
         for (int x = 1; x <= SIDE; x++)
         {
-            uint8_t *f = free + z * (SIDE + 2) + x;
+            uint8_t *f = room + z * (SIDE + 2) + x;
             if (*f && f[-1] && f[1] && f[-SIDE - 2] && f[SIDE + 2])
                 *f = 2;
         }
@@ -89,7 +98,7 @@ static int detour(TrailPoint a, TrailPoint b, TrailPoint out[DETOUR])
     for (int need = 2; need > 0; need--)
     {
         int head = 0, tail = 0;
-        memset(from, -1, sizeof(from));
+        memset(from, -1, sizeof(search->from));
         // A céltól visszafelé, így az eredmény sorrendben olvasható ki.
         from[end] = end;
         line[tail++] = end;
@@ -253,9 +262,8 @@ static bool slides(TrailPoint a, TrailPoint b)
 #define NOWHERE -2
 static int descend(TrailPoint a, const TrailPoint *to, TrailPoint out[DETOUR], RoutePoint *found)
 {
-    enum { SIDE = 48 };
-    static int16_t from[SIDE * SIDE], line[SIDE * SIDE];
-    static uint8_t steps[SIDE * SIDE];
+    int16_t *from = search->from, *line = search->line;
+    uint8_t *steps = search->marks;
     TrailPoint mid = to ? (TrailPoint){ (a.x + to->x) / 2, (a.z + to->z) / 2 } : a;
     if (to && fx_beyond(a.x - to->x, a.z - to->z, FX(SIDE / 2 - 4)))
         return NOWHERE;
@@ -264,7 +272,7 @@ static int descend(TrailPoint a, const TrailPoint *to, TrailPoint out[DETOUR], R
         return WAIT;
     #define PLACE(at) ((TrailPoint){ (x0 + (at) % SIDE) * FX(0.5) + FX(0.25), (z0 + (at) / SIDE) * FX(0.5) + FX(0.25) })
     int start = ((a.z >> 11) - z0) * SIDE + (a.x >> 11) - x0, end = to ? ((to->z >> 11) - z0) * SIDE + (to->x >> 11) - x0 : -1;
-    memset(from, -1, sizeof(from));
+    memset(from, -1, sizeof(search->from));
     from[start] = start;
     steps[start] = 0;
     line[tail++] = start;
@@ -507,6 +515,8 @@ void trail_update(int32_t x, int32_t z, int tx, int tz)
     TrailPoint me = { x, z };
     me_x = x;
     me_z = z;
+    if (!search && !(search = malloc(sizeof(*search))))
+        return; // Kevés a memória: az oszlop toronyiránt mutat
     if (tx != asked_x || tz != asked_z)
     {
         trail_reset();
