@@ -298,6 +298,69 @@ bool walk_reach(int x, int z)
 
 static bool firm(size_t i) { return (flags[i] & (OPEN | THERE | BACK | RAIL)) == (OPEN | THERE | BACK) && !(flags[i] & STEEP_AT); }
 
+// --- Egy hely környéke ---------------------------------------------------------
+
+enum { NEAR = 160, NEAR_SIDE = 2 * NEAR + 1 }; // Fél mezőben
+static int16_t steps[NEAR_SIDE][NEAR_SIDE];
+static int near_x, near_z;
+
+static size_t footing(int x, int z)
+{
+    for (int r = 0; r <= 3; r++)
+        for (int b = z * 2 - r; b <= z * 2 + 1 + r; b++)
+            for (int a = x * 2 - r; a <= x * 2 + 1 + r; a++)
+                if (a >= 0 && b >= 0 && a < width && b < depth && firm(index_of(a, b)))
+                    return index_of(a, b);
+    return 0;
+}
+
+void walk_around(int x, int z)
+{
+    static int line[NEAR_SIDE * NEAR_SIDE];
+    int head = 0, tail = 0;
+    size_t start = footing(x, z);
+    memset(steps, -1, sizeof(steps));
+    near_x = start % width - NEAR;
+    near_z = start / width - NEAR;
+    if (!start)
+        return;
+    steps[NEAR][NEAR] = 0;
+    line[tail++] = NEAR * NEAR_SIDE + NEAR;
+    while (head < tail)
+    {
+        int at = line[head++], i = at % NEAR_SIDE, j = at / NEAR_SIDE, gx = near_x + i, gz = near_z + j;
+        for (int k = 0; k < 9; k++)
+        {
+            int a = i + k % 3 - 1, b = j + k / 3 - 1, wx = near_x + a, wz = near_z + b;
+            if (a < 0 || b < 0 || a >= NEAR_SIDE || b >= NEAR_SIDE || wx < 0 || wz < 0 || wx >= width || wz >= depth || steps[b][a] >= 0)
+                continue;
+            size_t from = index_of(gx, gz), to = index_of(wx, wz);
+            if (!firm(to) || room[from] != room[to] || abs(height[from] - height[to]) > FX(0.6))
+                continue;
+            if (wx != gx && wz != gz && (!firm(index_of(wx, gz)) || !firm(index_of(gx, wz))))
+                continue;
+            steps[b][a] = steps[j][i] + 1;
+            line[tail++] = b * NEAR_SIDE + a;
+        }
+    }
+}
+
+int walk_steps(int x, int z)
+{
+    size_t at = footing(x, z);
+    int a = (int)(at % width) - near_x, b = (int)(at / width) - near_z;
+    return !at || a < 0 || b < 0 || a >= NEAR_SIDE || b >= NEAR_SIDE ? -1 : steps[b][a];
+}
+
+bool walk_ledge(int x, int z, int reach)
+{
+    for (int b = (z - reach) * 2; b <= (z + reach) * 2; b++)
+        for (int a = (x - reach) * 2; a <= (x + reach) * 2; a++)
+            if (a >= 0 && b >= 0 && a < width && b < depth && flags[index_of(a, b)] & STEEP_AT)
+                return true;
+    return false;
+}
+
 // A mező közepéhez legközelebbi pont, ahol az út megy, vagy ha nincs út, ahol állni lehet.
 static size_t heart(int g, int f, bool road)
 {
