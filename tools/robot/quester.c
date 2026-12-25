@@ -266,6 +266,18 @@ static bool fight(bool any)
         press(clock_now % 10 ? 0 : KEY_B);
         return true;
     }
+    // A Záróra szűkülő köre: a képernyő is kiírja, hogy középre kell állni.
+    const TrickView *trick = &p->view.live.trick;
+    if (career.on && trick->kind == TRICK_SHRINK && in_hall(h->z >> 12))
+    {
+        int32_t cx = inner_x(h->x >> 12) * FX_ONE, cz = HALL_Z * FX_ONE;
+        if (fx_beyond(h->x - cx, h->z - cz, FX(1.5)))
+        {
+            h->yaw = camera.yaw = fx_heading(cx - h->x, cz - h->z);
+            press(KEY_UP);
+            return true;
+        }
+    }
     if (career.on && skilled(m, best))
         return true;
     press((clock_now % 12 ? 0 : KEY_A) | (best > (shooter ? FX(5) : FX(1.5)) ? KEY_UP : shooter && best < FX(3.5) ? KEY_DOWN : 0)); // Hátralökték: visszasétál
