@@ -1189,6 +1189,28 @@ static void bridge_places(void)
         }
 }
 
+// Kihez nem lehet rendesen odaállni: falban, bokorban vagy meredeken áll.
+static void cramped_folk(void)
+{
+    for (int i = 0; i < town_count; i++)
+    {
+        const Npc *n = &npcs[i];
+        stand(n->x, n->z + 2);
+        int32_t x = n->x * FX_ONE + FX(0.5), z = n->z * FX_ONE + FX(0.5);
+        int room = 0;
+        for (int k = 0; k < 49; k++)
+            room += world_free(x + (k % 7 - 3) * FX(0.5), z + (k / 7 - 3) * FX(0.5), FX(0.25));
+        if (room >= 24)
+            continue;
+        look_at(x, z, FX(4), FX(7));
+        town_draw(hero.x, hero.z, 20);
+        char name[32];
+        snprintf(name, sizeof(name), "lako_%03d", i);
+        save(name);
+        printf("%s %s (%d,%d) hely %d/49, tárgy %d\n", name, n->name, n->x, n->z, room, world_prop(n->x, n->z));
+    }
+}
+
 // Zsebváros, a banda, az üzlet és a fogadói megbízások.
 static void families(void)
 {
@@ -1302,6 +1324,11 @@ void scenes(void)
     if (getenv("CSAK_HIDAK"))
     {
         bridge_places();
+        return;
+    }
+    if (getenv("CSAK_LAKOK"))
+    {
+        cramped_folk();
         return;
     }
     if (getenv("CSAK_HELYEK"))

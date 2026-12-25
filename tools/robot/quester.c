@@ -69,6 +69,17 @@ static void stand(int x, int z)
         jump(&heroes[local], x, z);
 }
 
+// A lakó mellé, arra az oldalára, ahol hely is van.
+static void stand_by(const Npc *npc)
+{
+    static const int8_t sides[4][2] = { { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0, -1 } };
+    int k = 0;
+    world_stream(npc->x * FX_ONE, npc->z * FX_ONE, WORLD_ALL);
+    while (k < 3 && !world_free(npc->x * FX_ONE + FX(0.5) + sides[k][0] * FX(1.2), npc->z * FX_ONE + FX(0.5) + sides[k][1] * FX(1.2), FX(0.3)))
+        k++;
+    stand(npc->x + sides[k][0], npc->z + sides[k][1]);
+}
+
 // Minden n. képkockán egy A nyomás
 static void tick(int n) { press(clock_now % n ? 0 : KEY_A); }
 
@@ -324,7 +335,7 @@ static void quester_do(int slot)
             if (!(journal_mine.log[slot].state & LOG_BUSY))
             {
                 const Npc *npc = town_find(q->giver);
-                stand(npc->x, npc->z + 1);
+                stand_by(npc);
                 press(clock_now % 20 ? 0 : KEY_B);
                 job.idle = 0;
                 break;
@@ -481,7 +492,7 @@ static void quester_think(void)
             trouble(wide);
         }
     }
-    if (job.clock > 5000)
+    if (job.clock > (getenv("GYALOG") ? 9000 : 5000))
     {
         static const char *const stuck[] = { "nem tudta felvenni", "nem tudta megcsinálni", "nem tudta leadni" };
         trouble(stuck[job.phase]);
@@ -511,7 +522,7 @@ static void quester_think(void)
         {
             if (quests_threat(h) && fight(true))
                 return;
-            stand(npc->x, npc->z + 1);
+            stand_by(npc);
         }
         tick(10);
         return;
@@ -554,7 +565,7 @@ static void quester_think(void)
     {
         if (quests_threat(h) && fight(true))
             return;
-        stand(npc->x, npc->z + 1);
+        stand_by(npc);
     }
     tick(10);
 }
