@@ -111,7 +111,8 @@ bool prowl_spot(const Quest *q, int *x, int *z)
         slot++;
     if (slot == LOG_ROOM)
     {
-        for (slot = 0; slot < LOG_ROOM - 1 && known[slot].q; slot++) { }
+        // Üres hely, vagy egy olyané, ami már nincs a naplóban: a tizenhat élő így mindig elfér.
+        for (slot = 0; slot < LOG_ROOM - 1 && known[slot].q && journal_slot(&journal_mine, known[slot].q->id) >= 0; slot++) { }
         known[slot].q = q;
         known[slot].camp = seek(q, PROWL_NEAR);
         if (known[slot].camp == NONE)

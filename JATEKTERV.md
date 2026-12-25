@@ -636,6 +636,11 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
   nagy bónusz: a következő szint 45%-a és garas, a kapu ki is írja (`source/daily.c`). A nap
   a gép órája szerint éjfélkor vált. A magas szintű karakter a gyenge dungeonben ehhez képest keveset kap.
 - **Napló:** egyszerre 16 küldetés, bármelyik eldobható. Az adók fölött `!`, a leadásnál `?`.
+- **Teendők [ELDÖNTVE]:** a Napló elején a leadható küldetések állnak, utánuk a többi közelség szerint,
+  a lejártak leghátul. A sor végén a távolság gomb is: egy bökés, és azt követed. A lapon ugyanaz a
+  mondat mondja meg a következő lépést, mint a felső képernyőn, és látszik, hányadik része a sorozatnak.
+  A térképen arany kereszt jelzi a többi felvett küldetés helyét. Ha a követett küldetés elfogy, a játék
+  a sor elejéről választ újat, és szól, ha egy leadható gazdája mellett mész el (`source/agenda.h`).
 - **Fajták:** ölés, szörnyből eső holmi, nyúzás, gyűjtögetés, nyomkövetés, beszélgetés, időre
   szállítás, kísérés, védekezés hullámok ellen, idézett ellenfél, világesemény, érintős játék.
 - **Jutalom:** a kicsik garast és italt adnak, a sorok vége három tárgyból egyet.

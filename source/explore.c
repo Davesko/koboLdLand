@@ -85,6 +85,7 @@
 #include "tips.h"
 #include "title.h"
 #include "lore.h"
+#include "agenda.h"
 enum Screen { TITLE, CAMP, CREATE, NAMING, DELETING, INTRO, LOBBY, PLAY };
 static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
@@ -1023,6 +1024,7 @@ static void update(Input input)
     relics_update(h);
     quest_work_update();
     quests_update(h);
+    agenda_tick(panel_tracked());
     show_paint();
     autosave_tick(h);
     spells_update(v,heroes,local);

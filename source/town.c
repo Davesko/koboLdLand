@@ -1380,7 +1380,11 @@ void town_panel(int local)
     if (quest)
     {
         label(12, 66, GOLD, quest->title);
-        snprintf(text, sizeof(text), "%s%d. szint%s", daily ? "napi, " : "", quest->level, quest->group ? ", csapat" : "");
+        int part, whole;
+        journal_part(quest->id, &part, &whole);
+        int n = snprintf(text, sizeof(text), "%s%d. szint%s", daily ? "napi, " : "", quest->level, quest->group ? ", csapat" : "");
+        if (whole > 1 && !daily)
+            snprintf(text + n, sizeof(text) - n, "  %d/%d", part, whole);
         label(244 - ui_text_width(text), 66, quest->level > r->progress.level + 2 ? ROSE : MUTE, text);
         Item item;
         if (ready && prize_item(quest, r->progress.class_id, 0, &item))

@@ -884,6 +884,22 @@ static void panels(void)
     for (int i = 0, n = 0; i < quest_count && n < LOG_ROOM; i++)
         if (strcmp(quest_at(i)->giver, "Dagadt Dömötör") && journal_offered(&journal_mine, quest_at(i)->id, 9))
             journal_take(&journal_mine, quest_at(i)->id, 9), n++;
+    // Teli napló: leadható elöl, aztán ami közel van.
+    journal_mine.log[3].count = journal_at(&journal_mine, 3)->count;
+    journal_mine.log[7].count = journal_at(&journal_mine, 7)->count;
+    panel_close();
+    touch(120, 170);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo_sorok");
+    touch(100, 60);
+    panel_draw(heroes, 1, 0, 0);
+    sub("naplo_kuldetes");
+    panel_close();
+    chart_show(&hero);
+    chart_touch(&hero, 225, 8);
+    chart_draw(heroes, 1, 0, panel_tracked());
+    sub("terkep_kuldetesek");
+    chart_close();
     town_open(town_find("Dagadt Dömötör"));
     while (town_skip()) { }
     town_panel(0);

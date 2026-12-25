@@ -349,6 +349,22 @@ bool journal_offered(const Journal *j, int id, int level)
     return q && level + 4 >= q->level && (!journal_done(j, id) || repeated(id)) && journal_slot(j, id) < 0 && (!q->after || journal_done(j, q->after));
 }
 
+void journal_part(int id, int *part, int *whole)
+{
+    const Quest *q = quest_def(id);
+    *part = *whole = 1;
+    for (const Quest *was = q; was && was->after; was = quest_def(was->after))
+        ++*part;
+    *whole = *part;
+    for (int i = 0; q && i < quest_count; i++)
+        if (quest_at(i)->after == id)
+        {
+            ++*whole;
+            id = quest_at(i)->id;
+            i = -1; // A folytatása bárhol lehet a táblában
+        }
+}
+
 int journal_need(const Quest *q) { return q->kind == Q_TALK || q->kind == Q_RUSH ? 0 : q->count; }
 
 bool journal_ready(const Journal *j, int slot)

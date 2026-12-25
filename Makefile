@@ -401,7 +401,7 @@ test-chart:
 	@$(MKDIR) -p build
 	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
 		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
-		-o build/chart_test tests/chart_test.c source/prefs.c source/town.c source/marks.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/dialog_text.twl.c source/talk.c source/quests.c source/prowl.c source/renown.c source/daily.c $(PARTY_C)
+		-o build/chart_test tests/chart_test.c source/prefs.c source/town.c source/marks.c source/folk.c source/names.c source/craft_work.c source/pocket.c source/dialog.c source/dialog_text.twl.c source/talk.c source/quests.c source/agenda.c source/prowl.c source/renown.c source/daily.c $(PARTY_C)
 	$(V)./build/chart_test
 
 test: test-ink
