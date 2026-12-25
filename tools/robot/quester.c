@@ -21,6 +21,7 @@ static void trouble(const char *what)
 }
 
 #include "bag.h"
+#include "craft_work.h"
 
 // KARRIER=<kaszt>: egyetlen kobold első szintről, csalás nélkül: igazi életerő és ütések, a
 // legalacsonyabb szintű elérhető küldetéssel. A jobb tárgyat felveszi, a pontjait elkölti.
@@ -132,6 +133,9 @@ static void career_care(Hero *h, Fighter *f)
         for (int i = 0; i < BAG_MAX; i++)
             if (h->bag[i].base_id && !worth(h, &h->bag[i]))
                 h->bag[i] = (Item){ 0 };
+        // Csupa olyan holmi maradt, amit nem vehet fel: a játékos is kidobna egyet, hogy a jutalom beférjen.
+        if (craft_free_slot(h) < 0)
+            h->bag[0] = (Item){ 0 };
         net_gear(h->equipment, true);
         panel_changed();
     }
@@ -587,7 +591,7 @@ static void trace(void)
            slot < 0 ? 0 : journal_mine.log[slot].state, town_talking(), quests_threat(h), panel_fighting(), near, angry, wanted,
            h->pose.attack, a ? a : "-", b ? b : "-");
     const Npc *near_npc = town_near(h->x >> 12, h->z >> 12);
-    printf("  lakó: %s, foglalt %d, kapcsolat %d, hátas %d, repül %d, célpont %d, ablak %d, A-ra: %s\n", near_npc ? near_npc->name : "-", net_craft_busy(), net_state(),
+    printf("  lakó: %s, foglalt %d, táskahely %d, kapcsolat %d, hátas %d, repül %d, célpont %d, ablak %d, A-ra: %s\n", near_npc ? near_npc->name : "-", net_craft_busy(), craft_bag_room, net_state(),
            h->mount, h->aloft, locked, panel_chest(), offered(h, v) ? "felirat" : doors_here(h->x, h->z) ? "ajtó" : enemy_near(h) ? "ellenfél" : "-");
     int gx, gz;
     if (slot >= 0 && quests_goal(slot, &gx, &gz))
@@ -723,6 +727,15 @@ static void quester_think(void)
     }
     if (job.phase != DOING && quest_game_shown()) // Harc közben egy tetembe kutatott bele
     {
+        press(clock_now % 10 ? 0 : KEY_B);
+        return;
+    }
+    static int ajar; // Mióta van nyitva egy választó ablak
+    ajar = choice_shown() ? ajar + 1 : 0;
+    if (job.phase != DOING && ajar > 120) // Olyan sornál áll, amit nem választhat
+    {
+        if (ajar == 121)
+            printf("ABLAK %d. sor, itt: %d %d, %s\n", choice_current(), h->x >> 12, h->z >> 12, q->title);
         press(clock_now % 10 ? 0 : KEY_B);
         return;
     }
