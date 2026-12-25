@@ -268,19 +268,30 @@ static void test_grudge_edges(void)
     assert(!"nincs elit vezér");
 }
 
-// A kombó nem veszhet el, ha ugyanaz a csapás reakciót is kivált.
+// Egy csapás kombó, reakció és bosszú is lehet: mindnek ki kell mennie, a kombónak elsőként.
 static void test_events(void)
 {
+    static const int all[] = { EVENT_REACT + REACT_LAVA, EVENT_ROUT, EVENT_REVENGE };
     begin(CLASS_WARRIOR, ITEM_SWORD, 15);
-    tick(2);
-    party_event(&party, 0, EVENT_COMBO);
-    party_event(&party, 0, EVENT_REACT + REACT_LAVA);
-    assert(v->rewards[0].event == EVENT_COMBO);
-    tick(1);
-    party_event(&party, 0, EVENT_REACT + REACT_LAVA);
-    assert(v->rewards[0].event == EVENT_REACT + REACT_LAVA);
+    tick(EVENT_GAP + 1);
+    for (int first = 0; first < 2; first++) // Akkor is, ha a reakció jött előbb
+    {
+        if (first)
+            party_event(&party, 0, all[0]);
+        party_event(&party, 0, EVENT_COMBO);
+        for (int k = first; k < 3; k++)
+            party_event(&party, 0, all[k]);
+        assert(v->rewards[0].event == EVENT_COMBO);
+        for (int k = 0; k < 3; k++)
+        {
+            tick(EVENT_GAP);
+            assert(v->rewards[0].event == all[k]);
+        }
+        tick(EVENT_GAP);
+    }
+    party_event(&party, 0, all[0]);
     party_event(&party, 0, EVENT_DODGE);
-    assert(v->rewards[0].event == EVENT_DODGE);
+    assert(v->rewards[0].event == EVENT_DODGE && party.lines[0].count == 1);
 }
 
 // Az elit vezér halálára a falkája futni kezd, és a robbanás a szörnyeket is éri.
@@ -308,11 +319,15 @@ static void test_rout(void)
         assert(party.traits.fear[other] && v->rewards[0].event == EVENT_ROUT);
         ArenaMob *o = &v->mobs[other];
         int before = (o->x - in[0].x) * (o->x - in[0].x) + (o->y - in[0].y) * (o->y - in[0].y);
+        int life = party.enemy[other].hp;
         tick(60);
         int after = (o->x - in[0].x) * (o->x - in[0].x) + (o->y - in[0].y) * (o->y - in[0].y);
         assert(after > before);
-        tick(FEAR_FRAMES);
-        assert(!party.traits.fear[other]);
+        while (party.traits.fear[other])
+        {
+            assert(party.minds[other].state == MOB_HUNT && party.enemy[other].hp <= life); // Nem ment haza gyógyulni
+            tick(1);
+        }
         int hp = party.enemy[other].hp;
         zone_add(&party, ZONE_FUSE, o->x, o->y, 60, 20, 0);
         for (int f = 0; f < 60 && party.enemy[other].hp == hp; f++)

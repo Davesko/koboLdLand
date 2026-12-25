@@ -21,8 +21,8 @@ static Grudge *find(NetParty *p, int camp, int member)
 const char *grudge_name(const Grudge *g)
 {
     static const char *const names[] = {
-        "Harapós Huba", "Vérszagú Vendel", "Sunyi Szeverin", "Kegyetlen Kelemen", "Agyaras Ágoston", "Morcos Mátyás",
-        "Karmos Kázmér", "Undok Uzor", "Lompos Lázár", "Rúgós Rókus", "Fogas Fábián", "Zord Zebulon",
+        "Harapós Hümér", "Vérszagú Vazul", "Sunyi Szeverin", "Kegyetlen Kada", "Agyaras Ajtony", "Morcos Mátyás",
+        "Karmos Keve", "Undok Uzor", "Lompos Lázár", "Rúgós Rókus", "Fogas Fábián", "Zord Zebulon",
     };
     return names[(g->camp * 31u + g->member * 7u) % (sizeof(names) / sizeof(names[0]))];
 }

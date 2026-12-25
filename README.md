@@ -243,6 +243,12 @@ ház előtt érintsd meg a helyszín nevét a kör alakú térkép alatt. A foga
 déli falánál ugyanezzel a mozdulattal jössz ki. Északra a régi bánya
 bejárata nyílik a Harmadik Műszakba.
 
+Harcban figyeld a célpont tábláját fent: ott áll, milyen **elem** van rajta (Vizes, Dermedt,
+Parázslik…). Más elemű képesség reakciót vált ki, ilyenkor aranyos a gombja. Az Útikalauz harmadik
+lapja, a Reakciótan mutatja, melyik elempárt láttad már. Aki még nem vett észre, azt az első ütés
+rajtaütésként éri: hátulról, éjjel és esőben könnyebb közel jutni. Az elitek neve előtt a
+jellemvonásuk áll. Ha egy tábori szörny leterít, megjegyez magának, és a térképen látod, hol vár.
+
 A keleti rév áthajóz Hamuföldre. Üstvárosban a Lángkohó, a második rév után
 Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.
 A térképen arany kapu jelzi az ajtókat, kék hajó a réveket, piros keret a követett célt.

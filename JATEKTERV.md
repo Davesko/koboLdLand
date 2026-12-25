@@ -226,7 +226,7 @@ Négy rendszer, ami egymásra is hat. Mindet a gazda gépe számolja.
   sebződik. Dönthetsz: előbb a gyengéket, vagy a vezért, és utána vadászol.
 - **Csalogatás**: a vadonban a Puskaporos robbanása és a Viharos csapása a szörnyeket is éri, és
   tűznyomot hagy rajtuk.
-- **Bosszú** (`grudge.c`): a tábori szörny, amelyik leterít, nevet kap, szintet lép, a 8. szinttől elit
+- **Bosszú** (`grudge.c`): a tábori szörny, amelyik az ütésével leterít, nevet kap, szintet lép, a 8. szinttől elit
   lesz, és ott vár a táborában. A térkép mutatja. Ha újra nyer, tovább erősödik, legfeljebb három
   szintet. Aki legyőzi, ritka tárgyat, garast és sok tapasztalatot kap, három győzelem után hősit.
   Ha rögtön leütik, mielőtt megerősödne, nem jár érte jutalom. Játékosonként egy ilyen ellenség él, és csak addig, amíg a gazda játéka fut.

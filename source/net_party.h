@@ -185,6 +185,13 @@ typedef struct {
 
 #define GIFTS 8
 
+// Egy csomagban játékosonként egy esemény fér el. Ami épp nem fér ki, az itt vár a sorára.
+#define EVENT_GAP 10
+typedef struct
+{
+    uint8_t wait, count, late[4];
+} EventLine;
+
 typedef struct NetParty {
     HostPacket view;
     int area; // A kazamata, ahol valaki harcol, különben -1
@@ -226,7 +233,7 @@ typedef struct NetParty {
     PowerBrain powers;
     ElementBrain elements;
     uint8_t vengeful[MOB_COUNT]; // Ennyi győzelemmel ébredt, lásd grudge.h
-    uint16_t told[NET_MAX_PLAYERS]; // Mikor volt fontos eseménye
+    EventLine lines[NET_MAX_PLAYERS];
     TraitBrain traits;
     StackBrain stacks; // Egymásra rakott varázslatok
     bool fused;        // A most becsapódó összeolvadt: a csapatkombó helyett az jár

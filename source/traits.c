@@ -100,10 +100,7 @@ void trait_death(NetParty *p, int j)
         party_event(p, p->hitter[j], EVENT_ROUT);
 }
 
-bool trait_fear(NetParty *p, int j)
-{
-    return p->traits.fear[j] && --p->traits.fear[j];
-}
+bool trait_fear(const NetParty *p, int j) { return p->traits.fear[j]; }
 
 void traits_tick(NetParty *p)
 {
@@ -111,6 +108,7 @@ void traits_tick(NetParty *p)
     {
         const ArenaMob *m = &p->view.mobs[j];
         p->traits.open[j] -= p->traits.open[j] > 0;
+        p->traits.fear[j] -= p->traits.fear[j] > 0;
         if (!m->hp || p->minds[j].state != MOB_HUNT || trait_of(m) != TRAIT_STORMY)
         {
             p->traits.wait[j] = STORMY_WAIT / 2;

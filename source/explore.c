@@ -552,7 +552,7 @@ static void tell_event(const NetReward *r)
         int react=r->event-EVENT_REACT, garas=lore_note(react);
         if(!garas) snprintf(line,sizeof(line),"%s",reaction_name(react));
         else snprintf(line,sizeof(line),"Új reakció! %s (%s)",reaction_name(react),reaction_text(react));
-        craft_work_owe(garas);
+        craft_owe(garas);
         panel_notice(line);
         return;
     }

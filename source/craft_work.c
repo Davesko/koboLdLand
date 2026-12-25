@@ -237,8 +237,6 @@ static void take_map(int n)
     panel_changed();
 }
 
-void craft_work_owe(int garas) { owed += garas; }
-
 static void write_book(int mob)
 {
     int star = book_note(mob);

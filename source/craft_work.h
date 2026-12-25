@@ -30,7 +30,6 @@ extern Gather craft_gather;
 bool gather_now(void);         // Most kell nyomni
 void gather_window(int *from, int *to); // A kör ezredében
 
-void craft_work_owe(int garas); // A gazda fizeti ki a következő csomaggal
 void craft_work_init(void);
 // Az A gomb lelőhelynél. Igaz, ha elvette a gombokat.
 #define CRAFT_BENCH_HINT "Bökj ide: Műhely"

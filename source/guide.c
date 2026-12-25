@@ -301,7 +301,7 @@ static void draw_page(int kind)
 // Melyik elempárt próbáltuk már. Amelyik még üres, azt érdemes megkeresni.
 static void draw_lore(void)
 {
-    static const char *const heads[5] = { "Jé", "Vi", "Mé", "Kő", "Ví" };
+    static const char *const heads[5] = { "Jég", "Vil", "Mér", "Kő", "Víz" };
     char text[64];
     card(LOOT_X, 23, 155, 130, INK);
     label(LOOT_X + 6, 27, GOLD, "Reakciótan");

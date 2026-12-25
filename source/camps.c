@@ -737,19 +737,21 @@ static void hunt(NetParty *p, int j)
         }
     }
     int home = distance2(m->x, m->y, mind->home_x, mind->home_y);
-    if (target < 0 || (mind->leashed && (home > LEASH * LEASH || best > LOSE * LOSE
-                                         || mind->blocked > 90)))
+    if (target < 0 || (mind->leashed && !trait_fear(p, j) // A megfutamodott nem megy haza gyógyulni
+                       && (home > LEASH * LEASH || best > LOSE * LOSE || mind->blocked > 90)))
     {
         mind->state = mind->leashed ? MOB_RETURN : MOB_PATROL;
         mind->blocked = 0;
         return;
     }
     p->target[j] = target;
-    if (feat_flees(m->kind) || trait_fear(p, j))
+    bool coward = feat_flees(m->kind);
+    if (coward || trait_fear(p, j))
     {
-        // Kicsit lassabb a futó koboldnál, és a fal mentén oldalra tér ki.
+        // Kicsit lassabb a futó koboldnál, és a fal mentén oldalra tér ki. A megfutamodott a pórázán belül marad.
         int dx = m->x - v->players[target].x, dy = m->y - v->players[target].y;
-        if ((v->sequence + j) % 4 && best < 160 * 160 && !step(p, j, m->x + dx, m->y + dy))
+        bool room = coward ? best < 160 * 160 : best < 140 * 140 && home < (LEASH - 32) * (LEASH - 32);
+        if ((v->sequence + j) % 4 && room && !step(p, j, m->x + dx, m->y + dy))
             step(p, j, m->x + (j & 1 ? dy : -dy), m->y + (j & 1 ? -dx : dx));
         return;
     }

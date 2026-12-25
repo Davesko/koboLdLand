@@ -48,7 +48,7 @@ int trait_fierce(const struct NetParty *p, int j);                          // A
 void trait_struck(struct NetParty *p, int j); // Eltalált egy játékost
 void trait_crack(struct NetParty *p, int i, int j);
 void trait_death(struct NetParty *p, int j); // Még a tábora törlése előtt
-bool trait_fear(struct NetParty *p, int j);  // Épp fut-e. Képkockánként egyszer
+bool trait_fear(const struct NetParty *p, int j); // Épp fut-e
 void traits_tick(struct NetParty *p);
 
 #endif

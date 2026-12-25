@@ -460,18 +460,60 @@ void party_mana(NetParty *p, int i, int pct)
     if (hero->mana > max) hero->mana = max;
 }
 
-void party_event(NetParty *p, int i, int event)
+// Ezeket a küldetések is számolják, ezért azonnal mennek. A többi várhat.
+static bool urgent(int event)
 {
-    if (event == EVENT_DODGE)
-        talents_dodge(p, i);
-    // Egy képkockában csak egy fér ki: a kombót és a kitérést a küldetések is számolják.
-    bool counts = event == EVENT_COMBO || event == EVENT_TEAM || event == EVENT_FUSE || event == EVENT_DODGE || event == EVENT_BREAK;
-    if (counts)
-        p->told[i] = p->view.sequence + 1;
-    else if ((event > EVENT_REACT || event == EVENT_AMBUSH) && p->told[i] == (uint16_t)(p->view.sequence + 1))
-        return;
+    return event == EVENT_COMBO || event == EVENT_TEAM || event == EVENT_FUSE || event == EVENT_DODGE || event == EVENT_BREAK;
+}
+
+static bool patient(int event) { return event >= EVENT_AMBUSH; }
+
+static void queue_event(EventLine *line, int event)
+{
+    if (line->count < sizeof(line->late))
+        line->late[line->count++] = event;
+}
+
+static void say_event(NetParty *p, int i, int event)
+{
+    p->lines[i].wait = EVENT_GAP;
     p->view.rewards[i].event = event;
     ++p->view.rewards[i].events;
+}
+
+void party_event(NetParty *p, int i, int event)
+{
+    EventLine *line = &p->lines[i];
+    if (event == EVENT_DODGE)
+        talents_dodge(p, i);
+    if (patient(event) && line->wait)
+    {
+        queue_event(line, event);
+        return;
+    }
+    if (urgent(event) && line->wait == EVENT_GAP && patient(p->view.rewards[i].event))
+        queue_event(line, p->view.rewards[i].event); // Ebben a képkockában előzte meg, még nem ment ki
+    say_event(p, i, event);
+}
+
+static void events_flow(NetParty *p)
+{
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        EventLine *line = &p->lines[i];
+        if (!p->view.players[i].id)
+        {
+            *line = (EventLine){ 0 };
+            continue;
+        }
+        if (line->wait)
+            line->wait--;
+        if (line->wait || !line->count)
+            continue;
+        int event = line->late[0];
+        memmove(line->late, line->late + 1, --line->count);
+        say_event(p, i, event);
+    }
 }
 
 static int dist(int x,int y,int a,int b);
@@ -1387,6 +1429,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
 {
     HostPacket *v = &p->view;
     ++v->sequence;
+    events_flow(p);
     bool request[NET_MAX_PLAYERS] = {false};
     // A helyszínt a gazda választja. Ha elment, a magára maradt társ.
     int lead = 0;
