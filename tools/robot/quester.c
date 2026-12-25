@@ -268,7 +268,7 @@ static bool fight(bool any)
     }
     if (career.on && skilled(m, best))
         return true;
-    press((clock_now % 12 ? 0 : KEY_A) | (best > (shooter ? FX(5) : FX(1.5)) ? KEY_UP : 0)); // Hátralökték: visszasétál
+    press((clock_now % 12 ? 0 : KEY_A) | (best > (shooter ? FX(5) : FX(1.5)) ? KEY_UP : shooter && best < FX(3.5) ? KEY_DOWN : 0)); // Hátralökték: visszasétál
     job.beats++;
     return true;
 }
