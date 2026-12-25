@@ -1,7 +1,9 @@
 #include "footing.h"
 
 #include <stdlib.h>
+#include <string.h>
 
+#include "baked.h"
 #include "bridges.h"
 #include "fx.h"
 #include "slope.h"
@@ -10,13 +12,15 @@
 #define SLOTS 64 // Egy 8 x 8-as négyzet darab
 #define BODY  FX(0.25)
 
-typedef struct { int16_t cx, cz; uint16_t rows[16]; } Patch; // 1-es bit: ott nem lehet megállni
+typedef struct { int16_t cx, cz; uint16_t rows[16], steep[16]; } Patch; // 1-es bit: ott nem lehet megállni. steep: mert meredek
 
-static Patch patches[SLOTS];
+static Patch *patches; // Az első kérésre foglalja le
 
 void footing_reset(void)
 {
-    for (int i = 0; i < SLOTS; i++)
+    if (!patches)
+        patches = malloc(SLOTS * sizeof(*patches));
+    for (int i = 0; i < SLOTS && patches; i++)
         patches[i].cx = -1;
 }
 
@@ -32,6 +36,10 @@ static Patch *slot(int cx, int cz) { return &patches[(cz & 7) * 8 + (cx & 7)]; }
 
 static const Patch *patch(int cx, int cz)
 {
+    if (!patches)
+        footing_reset();
+    if (!patches)
+        return NULL;
     Patch *p = slot(cx, cz);
     if (p->cx == cx && p->cz == cz)
         return p;
@@ -40,11 +48,20 @@ static const Patch *patch(int cx, int cz)
     p->cx = cx;
     p->cz = cz;
     world_stamp(cx, cz, BODY, p->rows);
+    memset(p->steep, 0, sizeof(p->steep));
+    bool pit = baked_pit_in(cx * 8, cz * 8, 8);
     for (int i = 0; i < 256; i++)
     {
         int32_t x = cx * FX(8) + (i & 15) * FX(0.5) + FX(0.25), z = cz * FX(8) + (i >> 4) * FX(0.5) + FX(0.25);
-        if (!(p->rows[i >> 4] >> (i & 15) & 1) && (slope_steep(x, z) || bridges_rail(x, z)))
+        if (p->rows[i >> 4] >> (i & 15) & 1)
+            continue;
+        if (bridges_rail(x, z))
             p->rows[i >> 4] |= 1 << (i & 15);
+        else if (slope_steep(x, z) && !(pit && baked_pit(x >> 12, z >> 12))) // A gödörből ki lehet kapaszkodni
+        {
+            p->rows[i >> 4] |= 1 << (i & 15);
+            p->steep[i >> 4] |= 1 << (i & 15);
+        }
     }
     return p;
 }
@@ -57,13 +74,19 @@ void footing_update(int32_t x, int32_t z)
         for (int b = -reach; b <= reach; b++)
             for (int a = -reach; a <= reach; a += abs(b) == reach ? 1 : 2 * reach)
             {
-                const Patch *p = slot(cx + a, cz + b);
-                if ((p->cx != cx + a || p->cz != cz + b) && patch(cx + a, cz + b))
+                const Patch *p = patches ? slot(cx + a, cz + b) : NULL;
+                if (p && (p->cx != cx + a || p->cz != cz + b) && patch(cx + a, cz + b))
                     return;
             }
 }
 
 bool footing_ready(int32_t x, int32_t z) { return patch(x >> 15, z >> 15) != NULL; }
+
+bool footing_steep(int hx, int hz)
+{
+    const Patch *p = patch(hx >> 4, hz >> 4);
+    return p && p->steep[hz & 15] >> (hx & 15) & 1;
+}
 
 bool footing_open(int hx, int hz)
 {
@@ -96,8 +119,8 @@ bool footing_gather(int hx, int hz, int side)
     for (int cz = hz >> 4; cz <= (hz + side - 1) >> 4; cz++)
         for (int cx = hx >> 4; cx <= (hx + side - 1) >> 4; cx++)
         {
-            const Patch *p = slot(cx, cz);
-            if ((p->cx != cx || p->cz != cz) && patch(cx, cz))
+            const Patch *p = patches ? slot(cx, cz) : NULL;
+            if (p && (p->cx != cx || p->cz != cz) && patch(cx, cz))
                 return false;
         }
     return true;

@@ -23,6 +23,8 @@ void walk_globe(uint8_t globe[GLOBE_D][GLOBE_W], uint32_t tears[TEAR_MAX]);
 // Hamis, ha a közelből sehonnan sem.
 bool walk_goal(uint8_t globe[GLOBE_D][GLOBE_W], int x, int z);
 // Hány mező érhető el x, z-ből úszva, gyalog és kapukon, vagy 0, ha a tx, tz cél nincs köztük.
+// A zárt fennsíkokról a lecsúszós kijárat, a baked.h drops tömbjébe. x, z: a világ többi része.
+void walk_drops(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, uint32_t drops[DROP_MAX][2], int x, int z);
 int walk_linked(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, int x, int z, int tx, int tz);
 
 #endif

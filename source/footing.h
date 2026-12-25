@@ -10,6 +10,7 @@
 void footing_reset(void); // Megváltozott a világ
 // Képkockánként legfeljebb egy darabot számol ki előre a hely körül.
 void footing_update(int32_t x, int32_t z);
+bool footing_steep(int hx, int hz); // Csak meredek, lefelé át lehet csúszni rajta
 bool footing_open(int half_x, int half_z);          // Fél mezőben
 bool footing_clear(int32_t ax, int32_t az, int32_t bx, int32_t bz); // Egyenesen végig lehet-e futni
 bool footing_ready(int32_t x, int32_t z);           // A hely környéke már be van töltve

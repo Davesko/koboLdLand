@@ -523,32 +523,146 @@ bool walk_goal(uint8_t globe[GLOBE_D][GLOBE_W], int x, int z)
     return found;
 }
 
+static uint8_t seen[CELLS], cut[CELLS];
+
+// A nagytérképen at-ból elérhető mezők, a vége a line-ban lévők száma.
+static int gather(uint8_t globe[GLOBE_D][GLOBE_W], int at, uint32_t *line, int mark)
+{
+    int head = 0, tail = 0;
+    #define PUSH(i) do { int n_ = (i); if (!seen[n_] && !(globe[0][n_] & GLOBE_BLOCKED)) { seen[n_] = mark; line[tail++] = n_; } } while (0)
+    PUSH(at);
+    while (head < tail)
+    {
+        at = line[head++];
+        int f = at % GLOBE_W;
+        if (f && !(cut[at - 1] & 1)) PUSH(at - 1);
+        if (f + 1 < GLOBE_W && !(cut[at] & 1)) PUSH(at + 1);
+        if (at >= GLOBE_W && !(cut[at - GLOBE_W] & 2)) PUSH(at - GLOBE_W);
+        if (at + GLOBE_W < CELLS && !(cut[at] & 2)) PUSH(at + GLOBE_W);
+        for (int i = 0; i < gate_count; i++)
+            if (!indoor(gates[i].z) && !indoor(gates[i].tz) && globe_of(gates[i].z) * GLOBE_W + globe_of(gates[i].x) == at)
+                PUSH(globe_of(gates[i].tz) * GLOBE_W + globe_of(gates[i].tx));
+    }
+    #undef PUSH
+    return tail;
+}
+
+// Lefelé a meredeken is át lehet menni, felfelé nem.
+static bool descends(size_t i, size_t j)
+{
+    if (flags[i] & IN_PIT && flags[j] & OPEN && !(flags[j] & RAIL) && room[i] == room[j])
+        return true;
+    if ((flags[j] & (OPEN | RAIL)) != OPEN || room[i] != room[j])
+        return false;
+    if ((flags[i] | flags[j]) & STEEP_AT)
+        return height[j] <= height[i];
+    return abs(height[i] - height[j]) <= FX(0.6);
+}
+
+void walk_drops(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, uint32_t drops[DROP_MAX][2], int x, int z)
+{
+    enum { AROUND = 36, SIDE = 2 * AROUND + 1 };
+    static uint32_t line[CELLS], cells[CELLS];
+    static uint16_t queue[SIDE * SIDE];
+    static bool pocket[CELLS];
+    int found = 0, lost = 0;
+    memset(seen, 0, sizeof(seen));
+    memset(cut, 0, sizeof(cut));
+    for (const uint32_t *t = tears; *t; t++)
+        cut[*t / 2] |= 1 << (*t & 1);
+    gather(globe, globe_of(z) * GLOBE_W + globe_of(x), line, 1);
+    // Több körben: egy fennsíkról a másikra is le lehet jutni. Az utolsóban már ugrani is szabad.
+    for (int round = 0; round < 4; round++)
+    {
+        lost = 0;
+        memset(pocket, 0, sizeof(pocket));
+        for (int i = 0; i < CELLS; i++)
+        {
+            if (seen[i] || pocket[i] || globe[0][i] & GLOBE_BLOCKED || !hearts[i])
+                continue;
+            int n = gather(globe, i, line, 2), best = 1 << 30, from = 0, to = 0;
+            memcpy(cells, line, n * sizeof(*line));
+            for (int k = 0; k < n; k++)
+            {
+                seen[cells[k]] = 0;
+                pocket[cells[k]] = true;
+            }
+            for (int k = 0; k < n; k++)
+            {
+                if (!hearts[cells[k]])
+                    continue;
+                int cx = hearts[cells[k]] % width - AROUND, cz = hearts[cells[k]] / width - AROUND, head = 0, tail = 0;
+                static uint16_t steps[SIDE * SIDE];
+                memset(steps, 0, sizeof(steps));
+                queue[tail++] = AROUND * SIDE + AROUND;
+                steps[queue[0]] = 1;
+                while (head < tail && steps[queue[head]] < best)
+                {
+                    int at = queue[head++], a = cx + at % SIDE, b = cz + at / SIDE;
+                    int g = (unsigned)a < (unsigned)width && (unsigned)b < 2 * OUTDOOR_DEPTH ? globe_of(b / 2) * GLOBE_W + globe_of(a / 2) : -1;
+                    if (g < 0)
+                        continue;
+                    if (seen[g] && hearts[g] == index_of(a, b))
+                    {
+                        best = steps[at];
+                        from = cells[k];
+                        to = g;
+                        break;
+                    }
+                    for (int w = 0; w < 24 && round == 3; w++)
+                    {
+                        int far = 2 + w / 8, k8 = w % 8 + (w % 8 > 3), c = a + (k8 % 3 - 1) * far, d = b + (k8 / 3 - 1) * far;
+                        int next = (d - cz) * SIDE + c - cx;
+                        if (c < cx || d < cz || c >= cx + SIDE || d >= cz + SIDE || c < 0 || d < 0 || c >= width || d >= depth || steps[next]
+                            || !hop(index_of(a, b), index_of(c, d), far))
+                            continue;
+                        steps[next] = steps[at] + 1;
+                        queue[tail++] = next;
+                    }
+                    for (int w = 0; w < 9; w++)
+                    {
+                        int c = a + w % 3 - 1, d = b + w / 3 - 1, next = (d - cz) * SIDE + c - cx;
+                        if (c < cx || d < cz || c >= cx + SIDE || d >= cz + SIDE || c < 0 || d < 0 || c >= width || d >= depth || steps[next])
+                            continue;
+                        if (c != a && d != b && (!(flags[index_of(c, b)] & OPEN) || !(flags[index_of(a, d)] & OPEN)))
+                            continue;
+                        if (!descends(index_of(a, b), index_of(c, d)))
+                            continue;
+                        steps[next] = steps[at] + 1;
+                        queue[tail++] = next;
+                    }
+                }
+            }
+            if (!to)
+            {
+                lost += n;
+                if (getenv("GODROK") && n > 8)
+                    printf("Nincs kijárat: %d mező, %d %d\n", n, globe_middle(i % GLOBE_W), globe_middle(i / GLOBE_W));
+                continue;
+            }
+            if (found == DROP_MAX - 1)
+            {
+                fprintf(stderr, "Betelt a lecsúszók tömbje\n");
+                exit(1);
+            }
+            drops[found][0] = from;
+            drops[found++][1] = to;
+            gather(globe, i, line, 1);
+        }
+    }
+    printf("Lecsúszó kijárat: %d, kijárat nélkül %d mező\n", found, lost);
+}
+
 int walk_linked(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, int x, int z, int tx, int tz)
 {
     // Az x, z-ből elérhető mezők száma egyszer, utána csak a célt nézi.
-    static uint8_t seen[CELLS], cut[CELLS];
     static uint32_t line[CELLS];
     static int known;
     if (!known)
     {
-        int head = 0, tail = 0;
         for (const uint32_t *t = tears; *t; t++)
             cut[*t / 2] |= 1 << (*t & 1);
-        #define PUSH(i) do { int n_ = (i); if (!seen[n_] && !(globe[0][n_] & GLOBE_BLOCKED)) { seen[n_] = 1; line[tail++] = n_; } } while (0)
-        PUSH(globe_of(z) * GLOBE_W + globe_of(x));
-        while (head < tail)
-        {
-            int at = line[head++], f = at % GLOBE_W;
-            if (f && !(cut[at - 1] & 1)) PUSH(at - 1);
-            if (f + 1 < GLOBE_W && !(cut[at] & 1)) PUSH(at + 1);
-            if (at >= GLOBE_W && !(cut[at - GLOBE_W] & 2)) PUSH(at - GLOBE_W);
-            if (at + GLOBE_W < CELLS && !(cut[at] & 2)) PUSH(at + GLOBE_W);
-            for (int i = 0; i < gate_count; i++)
-                if (!indoor(gates[i].z) && !indoor(gates[i].tz) && globe_of(gates[i].z) * GLOBE_W + globe_of(gates[i].x) == at)
-                    PUSH(globe_of(gates[i].tz) * GLOBE_W + globe_of(gates[i].tx));
-        }
-        #undef PUSH
-        known = tail;
+        known = gather(globe, globe_of(z) * GLOBE_W + globe_of(x), line, 1);
     }
     // Ugyanaz a kör, amiből a route.c indul.
     int f = globe_of(tx), g = globe_of(tz);

@@ -92,6 +92,8 @@ void route_init(void)
             costs[spot(g->tx, g->tz)] = 3;
         costs[spot(g->tx, g->tz)] |= ARRIVAL;
     }
+    for (int i = 0; i < DROP_MAX && baked()->drops[i][1]; i++)
+        costs[baked()->drops[i][1]] |= ARRIVAL;
     goal_x = -1;
 }
 
@@ -159,6 +161,9 @@ static void spread(int budget)
             for (int i = 0; i < link_count; i++)
                 if (spot(links[i]->tx, links[i]->tz) == at)
                     visit(globe_of(links[i]->x), globe_of(links[i]->z), level + HOP);
+        for (int i = 0; costs[at] & ARRIVAL && i < DROP_MAX && baked()->drops[i][1]; i++)
+            if (baked()->drops[i][1] == (uint32_t)at)
+                visit(baked()->drops[i][0] % W, baked()->drops[i][0] / W, level + HOP);
     }
 }
 
@@ -357,6 +362,15 @@ int route_trace(int x, int z, RoutePoint *out, int max)
                 if (!used)
                     used = links[i];
             }
+        for (int i = 0; i < DROP_MAX && !inside && best >= now && baked()->drops[i][1]; i++)
+        {
+            int from = baked()->drops[i][0], to = baked()->drops[i][1];
+            if (from != z * W + x || far[to] >= now)
+                continue;
+            best = far[to];
+            best_x = to % W;
+            best_z = to / W;
+        }
         if (best >= now)
             break;
         now = best;

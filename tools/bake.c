@@ -795,6 +795,7 @@ int main(int argc, char **argv)
                 printf("Elérhetetlen küldetés: %d %s, %d %d\n", q->id, q->title, x, z);
         }
     }
+    walk_drops(out.globe, out.tears, out.drops, rests[0].x, rests[0].z);
     find_routes();
     qsort(nodes, node_total, sizeof(Node), by_node);
     qsort(camps, camp_total, sizeof(Camp), by_camp);

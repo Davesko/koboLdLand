@@ -614,6 +614,8 @@ halvány arany nyílhegyek vezetnek a földön, és a fényoszlop mindig a köve
 a végén a célnál. A nyom úton és ösvényen megy, csak a célhoz legközelebbi ponton tér le, és
 mindenhol járható: sziklát, kerítést, házat megkerül. A `make bake` kiszámolja, melyik mezők
 közt nincs átjárás (`tools/walk.c`), és ahova csak leesve lehetne bejutni, oda nem tesz tábort.
+Ha a játékos egy fennsíkon vagy
+hegyoldalon áll, ahonnan sétálva nincs út, a nyom a legrövidebb lecsúszós kijáratot mutatja.
 A `tests/route_test.c` minden szabadtéri küldetéshez végigmegy a nyomon, ugrás nélkül.
 
 **Az A gomb [ELDÖNTVE]** Ha a játék kiírja, hogy "A: valami", akkor az A csak azt
