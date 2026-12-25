@@ -283,6 +283,46 @@ static void test_events(void)
     assert(v->rewards[0].event == EVENT_DODGE);
 }
 
+// Az elit vezér halálára a falkája futni kezd, és a robbanás a szörnyeket is éri.
+static void test_rout(void)
+{
+    for (int c = 0; c < camp_count(); c++)
+    {
+        const Camp *a = camp_at(c);
+        int x, y;
+        bool elite;
+        camp_member(c, 0, &x, &y, &elite);
+        if (!elite || a->count < 3 || a->level < 10 || a->level > 16 || mob_peaceful(a->kind) || indoor(a->z))
+            continue;
+        begin(CLASS_WARRIOR, ITEM_SWORD, 30);
+        int m = meet(c, 60), other = -1;
+        camps_alert(&party, m, 0);
+        for (int k = 0; k < CAMP_SLOTS; k++)
+            if (k != m && party.camps.camp[k] == c && party.minds[k].state == MOB_HUNT)
+                other = k;
+        if (other < 0)
+            continue;
+        party.hitter[m] = 0;
+        party.enemy[m].hp = 0;
+        tick(1);
+        assert(party.traits.fear[other] && v->rewards[0].event == EVENT_ROUT);
+        ArenaMob *o = &v->mobs[other];
+        int before = (o->x - in[0].x) * (o->x - in[0].x) + (o->y - in[0].y) * (o->y - in[0].y);
+        tick(60);
+        int after = (o->x - in[0].x) * (o->x - in[0].x) + (o->y - in[0].y) * (o->y - in[0].y);
+        assert(after > before);
+        tick(FEAR_FRAMES);
+        assert(!party.traits.fear[other]);
+        int hp = party.enemy[other].hp;
+        zone_add(&party, ZONE_FUSE, o->x, o->y, 60, 20, 0);
+        for (int f = 0; f < 60 && party.enemy[other].hp == hp; f++)
+            tick(1);
+        assert(party.enemy[other].hp < hp);
+        return;
+    }
+    assert(!"nincs elit vezetésű falka");
+}
+
 static void test_lore(void)
 {
     int sum = 0;
@@ -307,6 +347,7 @@ int main(void)
     test_grudge();
     test_grudge_edges();
     test_events();
+    test_rout();
     test_lore();
     puts("Mélység: rendben");
     return 0;

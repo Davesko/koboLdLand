@@ -49,7 +49,7 @@ int trait_guard(NetParty *p, int i, int j, bool skill, bool mighty)
 {
     const ArenaMob *m = &p->view.mobs[j];
     const PlayerPacket *a = &p->view.players[i];
-    int pct = led(p, j) ? 70 : 100;
+    int pct = p->traits.fear[j] ? FEAR_HURT : led(p, j) ? 70 : 100;
     switch (trait_of(m))
     {
         case TRAIT_THORNS:
@@ -85,6 +85,24 @@ void trait_death(NetParty *p, int j)
     const ArenaMob *m = &p->view.mobs[j];
     if (trait_of(m) == TRAIT_VOLATILE)
         zone_add(p, ZONE_FUSE, m->x, m->y, 38, 75, p->hitter[j]);
+    int camp = j < CAMP_SLOTS ? p->camps.camp[j] : -1;
+    if (camp < 0 || !mob_elite(m))
+        return;
+    bool any = false;
+    for (int k = 0; k < CAMP_SLOTS; k++)
+        if (k != j && p->camps.camp[k] == camp && fighter_alive(&p->enemy[k]) && p->minds[k].state == MOB_HUNT)
+        {
+            p->traits.fear[k] = FEAR_FRAMES;
+            p->view.mobs[k].warning = 0;
+            any = true;
+        }
+    if (any)
+        party_event(p, p->hitter[j], EVENT_ROUT);
+}
+
+bool trait_fear(NetParty *p, int j)
+{
+    return p->traits.fear[j] && --p->traits.fear[j];
 }
 
 void traits_tick(NetParty *p)

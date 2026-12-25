@@ -69,7 +69,7 @@ _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
 enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE,
        EVENT_ROB, EVENT_SHELL, EVENT_BEHIND,
        EVENT_FUSE, EVENT_HELP,
-       EVENT_AMBUSH, EVENT_GRUDGE, EVENT_REVENGE,
+       EVENT_AMBUSH, EVENT_GRUDGE, EVENT_REVENGE, EVENT_ROUT,
        EVENT_REACT = 32 }; // + REACT_.  // A liba lopott, a páncél fogott, hátba találta. HELP: segített egy küldetésben
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.

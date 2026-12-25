@@ -150,6 +150,7 @@ void party_remove_mob(NetParty *p, int slot)
     p->elements.rest[slot] = 0;
     p->traits.open[slot] = 0;
     p->vengeful[slot] = 0;
+    p->traits.fear[slot] = 0;
     p->traits.wait[slot] = STORMY_WAIT / 2;
     p->hitter[slot] = 0;
     p->combo[slot] = p->swing[slot] = p->target[slot] = 0;

@@ -745,7 +745,7 @@ static void hunt(NetParty *p, int j)
         return;
     }
     p->target[j] = target;
-    if (feat_flees(m->kind))
+    if (feat_flees(m->kind) || trait_fear(p, j))
     {
         // Kicsit lassabb a futó koboldnál, és a fal mentén oldalra tér ki.
         int dx = m->x - v->players[target].x, dy = m->y - v->players[target].y;

@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "net_party.h"
+#include "regions.h"
 
 static const struct
 {
@@ -172,6 +173,7 @@ void powers_kill(NetParty *p, int j)
     }
 }
 
+#define FUSE_POWER 130 // A robbanás a szörnyeknek, a tulajdonosa támadásának %-a
 static void explode(NetParty *p, Zone *z)
 {
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
@@ -180,8 +182,14 @@ static void explode(NetParty *p, Zone *z)
         if (a->id && a->zone == p->view.zone && distance2(a->x, a->y, z->x, z->y) <= z->radius * z->radius)
             party_scald(p, i, 24);
     }
+    int x = z->x, y = z->y, radius = z->radius, owner = z->owner;
     z->kind = ZONE_BOOM;
     z->left = SPARK / ZONE_TICKS;
+    // A vadonban a szörnyeket is éri: bele lehet csalni őket.
+    if (indoor(y >> 4) || !p->view.players[owner].id)
+        return;
+    party_blast(p, owner, x, y, radius, FUSE_POWER, STATUS_NONE, 0, 0);
+    element_area(p, owner, x, y, radius, EL_FIRE);
 }
 
 static void zones_tick(NetParty *p)

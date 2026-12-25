@@ -222,6 +222,10 @@ Négy rendszer, ami egymásra is hat. Mindet a gazda gépe számolja.
 | Burkos | Alig sebződik, amíg ép a burka | Reakció vagy villanó ütés |
 | Viharos | Időnként a lábad alá csap | Ne állj meg |
 
+- **Megfutamodás**: ha az elit vezér elesik, a harcoló falkája 3 mp-ig fut, és közben 25%-kal többet
+  sebződik. Dönthetsz: előbb a gyengéket, vagy a vezért, és utána vadászol.
+- **Csalogatás**: a vadonban a Puskaporos robbanása és a Viharos csapása a szörnyeket is éri, és
+  tűznyomot hagy rajtuk.
 - **Bosszú** (`grudge.c`): a tábori szörny, amelyik leterít, nevet kap, szintet lép, a 8. szinttől elit
   lesz, és ott vár a táborában. A térkép mutatja. Ha újra nyer, tovább erősödik, legfeljebb három
   szintet. Aki legyőzi, ritka tárgyat, garast és sok tapasztalatot kap, három győzelem után hősit.

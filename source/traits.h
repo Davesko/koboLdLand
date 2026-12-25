@@ -26,6 +26,8 @@ typedef enum
 #define LEADER_NEAR 128
 #define SHELL_DOWN  480 // Ennyi ideig marad törve a burok
 #define STORMY_WAIT 260
+#define FEAR_FRAMES 200 // Az elit vezér halála után a falkája megfutamodik
+#define FEAR_HURT   125 // Futás közben ennyi %-ot sebződik
 
 struct NetParty;
 struct ArenaMob;
@@ -34,6 +36,7 @@ typedef struct
 {
     uint16_t open[MOB_COUNT]; // A burok ennyi ideig törött
     uint16_t wait[MOB_COUNT];
+    uint8_t fear[MOB_COUNT]; // Ennyi ideig menekül
 } TraitBrain;
 
 TraitId trait_of(const struct ArenaMob *mob);
@@ -44,7 +47,8 @@ int trait_guard(struct NetParty *p, int i, int j, bool skill, bool mighty); // A
 int trait_fierce(const struct NetParty *p, int j);                          // Az ütése %-a
 void trait_struck(struct NetParty *p, int j); // Eltalált egy játékost
 void trait_crack(struct NetParty *p, int i, int j);
-void trait_death(struct NetParty *p, int j);
+void trait_death(struct NetParty *p, int j); // Még a tábora törlése előtt
+bool trait_fear(struct NetParty *p, int j);  // Épp fut-e. Képkockánként egyszer
 void traits_tick(struct NetParty *p);
 
 #endif

@@ -570,6 +570,7 @@ static void tell_event(const NetReward *r)
         case EVENT_AMBUSH: panel_notice("Rajtaütés!"); break;
         case EVENT_GRUDGE: panel_notice("Megjegyzett magának! Vár a táborában"); break;
         case EVENT_REVENGE: panel_notice("Megbosszultad! Értékes zsákmány"); break;
+        case EVENT_ROUT: panel_notice("Elesett a vezérük, megfutamodtak!"); break;
         case EVENT_HELP:  panel_notice("Segítettél! Kaptál érte"); break;
     }
 }
