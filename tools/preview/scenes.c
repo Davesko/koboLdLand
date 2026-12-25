@@ -688,6 +688,24 @@ static void guided_way(int id, int x, int z, int ahead, const char *file)
         guide_picture(fx_heading(p[0].x - hero.x, p[0].z - hero.z), file);
 }
 
+// Minden rév: a kikötő a hajóval.
+static void harbours(void)
+{
+    char name[24];
+    for (int i = 0, n = 0; i < gate_count; i++)
+    {
+        const Passage *g = &gates[i];
+        if (g->kind != PASS_FERRY)
+            continue;
+        stand(g->x, g->z);
+        while (world_stream(hero.x, hero.z, WORLD_ALL)) { }
+        hero.y = world_height(hero.x, hero.z);
+        look_from(FX(3), FX(13), FX(9));
+        snprintf(name, sizeof(name), "rev_%02d", n++);
+        save(name);
+    }
+}
+
 static void guide_ways(void)
 {
     route_init();
@@ -1274,6 +1292,11 @@ void scenes(void)
     if (getenv("CSAK_UT"))
     {
         guide_ways();
+        return;
+    }
+    if (getenv("CSAK_REVEK"))
+    {
+        harbours();
         return;
     }
     if (getenv("CSAK_HIDAK"))

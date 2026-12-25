@@ -28,6 +28,9 @@ static void quester_next(void)
         printf("Kész: %d képkocka\n", clock_now);
         exit(0);
     }
+    const char *only = getenv("KULD_ID"); // Csak ezt az egyet
+    while (only && job.index < job.last - 1 && quest_at(job.index)->id != atoi(only))
+        job.index++;
     const Quest *q = quest_at(job.index);
     job.index += job.step;
     job.q = q;
@@ -113,6 +116,91 @@ static bool fight(bool any)
     }
     tick(12);
     job.beats++;
+    return true;
+}
+
+// GYALOG=1: ugrás helyett az arany nyomot követi, az igazi gombokkal és mozgással.
+static bool on_foot(int slot)
+{
+    static int asked = -2, wanted, best, since, still, waiting;
+    static int32_t was_x, was_z;
+    static bool lost;
+    Hero *h = &heroes[local];
+    int x = h->x >> 12, z = h->z >> 12, tx, tz;
+    if (!getenv("GYALOG") || town_talking() || quest_game_shown() || in_hall(z) || !town_goal(slot, x, z, &tx, &tz))
+        return false;
+    int now = (job.q->id * 4 + job.phase) * 8192 + (tx * 7 + tz) % 8192;
+    if (asked != now)
+    {
+        asked = now;
+        best = 1 << 30;
+        since = waiting = 0;
+        lost = false;
+    }
+    if (lost)
+        return false;
+    if (indoor(z))
+    {
+        if (indoor(tz) && inner_gate(x, z) == inner_gate(tx, tz))
+            return false;
+        const Passage *g = &gates[inner_gate(x, z)]; // Kilép az ajtón
+        jump(h, g->x, g->z + 1);
+    }
+    int gx = tx, gz = tz;
+    if (indoor(tz))
+        gx = gates[inner_gate(tx, tz)].x, gz = gates[inner_gate(tx, tz)].z;
+    int round = job.q->kind == Q_PICK || job.q->kind == Q_DEFEND || job.q->kind == Q_SUMMON ? 16 : 6;
+    if (abs(gx - x) <= round && abs(gz - z) <= round)
+        return false;
+    if (job.phase == DOING && (job.q->kind == Q_KILL || job.q->kind == Q_DROP || job.q->kind == Q_SKIN) && abs(gx - x) < 25 && abs(gz - z) < 25)
+        return false;
+    job.clock--;
+    if (choice_shown() || tavern_shown() || casino_shown() || hall_gate_shown() || market_shown())
+    {
+        press(clock_now % 10 ? 0 : KEY_B);
+        return true;
+    }
+    const TrailPoint *p;
+    if (!trail_leads(tx, tz) || !trail_points(&p))
+    {
+        press(0);
+        if (++waiting > 900)
+        {
+            trouble("gyalog: nincs nyom");
+            lost = true;
+        }
+        return true;
+    }
+    waiting = 0;
+    const Passage *g = trail_gate();
+    if (g && !fx_beyond(g->x * FX_ONE + FX_ONE / 2 - h->x, g->z * FX_ONE + FX_ONE / 2 - h->z, FX(2)))
+    {
+        jump(h, g->tx, g->tz + 1);
+        best = 1 << 30;
+        since = -200; // A hossz csak később frissül
+        return true;
+    }
+    if (since >= 0 && trail_far() < best)
+    {
+        best = trail_far();
+        since = 0;
+    }
+    if (++since > 2500)
+    {
+        char what[120];
+        snprintf(what, sizeof(what), "gyalog elakadt, cél %d %d, hátra %d (legjobb %d), pont %d,%d,", tx, tz, trail_far(), best, p->x >> 12, p->z >> 12);
+        trouble(what);
+        lost = true;
+        return false;
+    }
+    still = fx_beyond(h->x - was_x, h->z - was_z, 100) ? 0 : still + 1;
+    was_x = h->x;
+    was_z = h->z;
+    if (still > 20)
+        wanted = 30, still = 0;
+    camera.yaw = h->yaw = fx_heading(p->x - h->x, p->z - h->z);
+    press(KEY_UP | (wanted > 0 ? since / 200 % 2 ? KEY_LEFT : KEY_RIGHT : 0));
+    wanted--;
     return true;
 }
 
@@ -245,7 +333,7 @@ static void quester_do(int slot)
     }
 }
 
-// KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
+// KULD_ID=370: csak az az egy küldetés, 0-tól 999-es lépéssel indítva. KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
 static void trace(void)
 {
     const Hero *h = &heroes[local];
@@ -431,7 +519,7 @@ static void quester_think(void)
         }
         else if (town_talking())
             press(clock_now % 10 ? 0 : KEY_B);
-        else
+        else if (!on_foot(slot))
             quester_do(slot);
         return;
     }
@@ -440,6 +528,8 @@ static void quester_think(void)
         quester_next();
         return;
     }
+    if (on_foot(slot))
+        return;
     const char *name = journal_host(&journal_mine, slot);
     const Npc *npc = name ? town_find(name) : NULL;
     if (!npc)

@@ -8,6 +8,7 @@
 #define SLIDE  FX(0.045) // A legkisebb csúszás képkockánként
 #define STEP   FX(0.3)   // Ekkora peremre ugrás nélkül is fellép
 #define SAMPLE FX(0.6)
+#define TOUCH  FX(0.3)   // Ilyen közel engedi a meredekhez: a mellette lévő fél mező még járható
 
 // A partra mindig ki lehet mászni.
 static bool shore(int32_t x, int32_t z)
@@ -77,7 +78,7 @@ bool slope_hold(int32_t *x, int32_t *z, int32_t from_x, int32_t from_z, int32_t 
         int32_t ahead_x = from_x + fx_mul(dx, SAMPLE), ahead_z = from_z + fx_mul(dz, SAMPLE);
         int32_t there = grade(ahead_x, ahead_z, &down_x, &down_z);
         bool wall = there > STEEP && world_height(ahead_x, ahead_z) > y + STEP && !shore(ahead_x, ahead_z);
-        if (wall)
+        if (wall && slope_steep(from_x + fx_mul(dx, TOUCH), from_z + fx_mul(dz, TOUCH)))
             flatten(x, z, from_x, from_z, down_x, down_z);
         return false;
     }

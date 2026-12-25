@@ -287,11 +287,12 @@ static int descend(TrailPoint a, const TrailPoint *to, TrailPoint out[DETOUR], R
             int c = x + ways[k][0], d = z + ways[k][1], next = d * SIDE + c;
             if ((unsigned)c >= SIDE || (unsigned)d >= SIDE || from[next] != -1 || !FREE(c, d))
                 continue;
-            if (k > 3 && (!FREE(c, z) || !FREE(x, d)))
+            bool first = at == start; // Fa tövéből is kibújhat, csak felfelé nem
+            if (k > 3 && !first && (!FREE(c, z) || !FREE(x, d)))
                 continue;
-            TrailPoint p = PLACE(at), q = PLACE(next);
+            TrailPoint p = first ? a : PLACE(at), q = PLACE(next);
             // A meredeken oldalazni sem lehet: legalább félig lefelé visz.
-            if (steep ? world_height(q.x, q.z) > world_height(p.x, p.z) - STEEP / (k > 3 ? 3 : 4)
+            if (steep || first ? world_height(q.x, q.z) > world_height(p.x, p.z) - (first ? 0 : STEEP / (k > 3 ? 3 : 4)) && (steep || footing_steep(x0 + c, z0 + d))
                       : footing_steep(x0 + c, z0 + d) && world_height(q.x, q.z) > world_height(p.x, p.z))
                 continue;
             from[next] = at;

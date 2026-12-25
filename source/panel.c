@@ -51,6 +51,7 @@
 #include "tavern_ui.h"
 #include "wayhouse.h"
 #include "town.h"
+#include "trail.h"
 #include "tree_panel.h"
 #include "sky.h"
 #include "ui.h"
@@ -1083,6 +1084,25 @@ static void draw_signs(int from,int to)
     }
 }
 
+// Közel ugyanazt a vonalat mutatja, amit a földön az arany nyom, onnantól a nagytérkép útját.
+static int blend_trail(int traced)
+{
+    const TrailPoint *p;
+    int near=trail_points(&p),from=0,best=INT32_MAX;
+    if(!near || traced<2) return traced;
+    int end_x=p[near-1].x>>12,end_z=p[near-1].z>>12;
+    for(int i=0;i<traced && !trail[i].jump;i++)
+    {
+        int far=abs(trail[i].x-end_x)+abs(trail[i].z-end_z);
+        if(far<=best) { best=far; from=i+1; }
+    }
+    int more=traced-from;
+    if(near+more>200) more=200-near;
+    memmove(trail+near,trail+from,more*sizeof(*trail));
+    for(int i=0;i<near;i++) trail[i]=(RoutePoint){p[i].x>>12,p[i].z>>12,false};
+    return near+more;
+}
+
 static void draw_route(const Hero heroes[],int local,bool fresh)
 {
     static struct { bool on,hunting; int x,z,traced; } goal;
@@ -1099,6 +1119,7 @@ static void draw_route(const Hero heroes[],int local,bool fresh)
         goal.on=chart_goal(local,followed(),&goal.x,&goal.z);
         if(goal.on)
         {
+            bool led=!indoor(at_z) && trail_leads(goal.x,goal.z);
             waypoint(at_x,at_z,&goal.x,&goal.z);
             for(int i=0;i<MOB_COUNT && hunt;i++) {
                 const ArenaMob *m=&v->mobs[i];
@@ -1121,6 +1142,7 @@ static void draw_route(const Hero heroes[],int local,bool fresh)
                 from[0]=at_x; from[1]=at_z; from[2]=goal.x; from[3]=goal.z;
                 age=0;
                 gate=goal.traced?route_gate():NULL;
+                if(led) goal.traced=blend_trail(goal.traced);
             }
             if(!goal.hunting && gate) { goal.x=gate->x; goal.z=gate->z; } // Amerre a pöttyök visznek
         }
@@ -1132,7 +1154,7 @@ static void draw_route(const Hero heroes[],int local,bool fresh)
     {
         int a,b;
         cell_point(trail[i].x,trail[i].z,&a,&b);
-        if(!i && fx_length(a,b)<20) continue; // A saját mezőm közepe, akár mögöttem
+        if(!i && goal.traced>1 && fx_length(a,b)<20) continue; // A saját mezőm közepe, akár mögöttem
         if(trail[i].jump) { x=last_x; z=last_z; break; }
         int from_x=last_x,from_z=last_z,far=fx_length(a-last_x,b-last_z);
         bool over=false;
