@@ -32,6 +32,20 @@ static void career_next(void)
     if (job.q)
         printf("KARRIER %3d. %d \"%s\" ajánlott %d: szint %d, xp %u, garas %d, napló %d, %d mp, esés %d\n", ++career.quests, job.q->id, job.q->title, job.q->level,
                g->level, (unsigned)g->xp, (int)host()->view.rewards[local].garas, journal_used(&journal_mine), (clock_now - career.start) / 60, career.falls);
+    if (career.quests % 10 == 9)
+    {
+        const Hero *me = &heroes[local];
+        const int *v = host()->heroes[local].stats.value;
+        printf("ALKAT szint %d erő %d ügy %d ért %d áll %d támadás %d páncél %d krit %d élet %d mana %d |", g->level, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]);
+        for (int i = 0; i < SLOT_COUNT; i++)
+            if (me->equipment[i].base_id)
+                printf(" %s(%d)", content_item(me->equipment[i].base_id)->name, me->equipment[i].level);
+        printf(" | képesség:");
+        for (int i = 0; i < SKILL_SLOTS; i++)
+            if (me->skills.id[i])
+                printf(" %s", content_skill(me->skills.id[i])->name);
+        puts("");
+    }
     const Quest *best = NULL;
     for (int i = 0; i < quest_count; i++)
     {
@@ -61,6 +75,28 @@ static void career_next(void)
         r->potions++, r->garas -= DRINK_PRICE;
 }
 
+// Mint egy játékos: a támadás többet ér egy kis mananál. Csak a tisztán jobbat felvéve
+// a 31. szinten is az első buzogányával járna.
+static bool worth(const Hero *h, const Item *item)
+{
+    BagVerdict v = bag_verdict(h, item);
+    if (v != BAG_MIXED)
+        return v == BAG_BETTER;
+    const Item *worn = &h->equipment[content_item(item->base_id)->slot];
+    if (content_item(item->base_id)->slot == SLOT_WEAPON && worn->base_id && weapon_family(worn->base_id) != weapon_family(item->base_id))
+    {
+        int was = weapon_family(worn->base_id);
+        if (was == ITEM_BOW || was == ITEM_STAFF || was == ITEM_WAND)
+            return false;
+    }
+    static const uint8_t weight[STAT_COUNT] = { [STAT_ATTACK] = 3, [STAT_ARMOR] = 1, [STAT_HP] = 2 };
+    const int *mine = host()->heroes[local].stats.value;
+    int gain = 0;
+    for (int i = 0; i < STAT_COUNT; i++)
+        gain += bag_versus(h, item, i) * 1000 / (mine[i] > 0 ? mine[i] : 1) * weight[i];
+    return gain > 0;
+}
+
 static void career_care(Hero *h, Fighter *f)
 {
     bool down = f->hp <= 0;
@@ -78,7 +114,7 @@ static void career_care(Hero *h, Fighter *f)
     if (clock_now % 60)
         return;
     for (int i = 0; i < BAG_MAX; i++)
-        if (h->bag[i].base_id && hero_can_wear(h, &h->bag[i]) && bag_verdict(h, &h->bag[i]) == BAG_BETTER)
+        if (h->bag[i].base_id && hero_can_wear(h, &h->bag[i]) && worth(h, &h->bag[i]))
         {
             int slot = content_item(h->bag[i].base_id)->slot;
             Item old = h->equipment[slot];
@@ -94,7 +130,7 @@ static void career_care(Hero *h, Fighter *f)
     if (full > BAG_MAX / 2 || !craft_bag_room) // Ami nem jobb, azt eladja
     {
         for (int i = 0; i < BAG_MAX; i++)
-            if (h->bag[i].base_id && bag_verdict(h, &h->bag[i]) != BAG_BETTER)
+            if (h->bag[i].base_id && !worth(h, &h->bag[i]))
                 h->bag[i] = (Item){ 0 };
         net_gear(h->equipment, true);
         panel_changed();
@@ -232,7 +268,7 @@ static bool fight(bool any)
     for (int i = 0; i < MOB_COUNT; i++)
     {
         ArenaMob *m = &p->view.mobs[i];
-        if (!m->hp)
+        if (!m->hp || mafia_peace(&p->view.live.mafia, i)) // A békés bandát nem fogja az ütés
             continue;
         bool wanted = any || m->state & MOB_ANGRY || (job.q && mob_base(m->kind) == job.q->mob);
         int far = fx_length(m->x * 256 - h->x, m->y * 256 - h->z);

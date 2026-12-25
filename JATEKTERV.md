@@ -635,6 +635,7 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 - **Dungeonküldetések:** a térkép a kapuhoz visz. Naponta az első győzelem minden dungeonben
   nagy bónusz: a következő szint 45%-a és garas, a kapu ki is írja (`source/daily.c`). A nap
   a gép órája szerint éjfélkor vált. A magas szintű karakter a gyenge dungeonben ehhez képest keveset kap.
+  Csarnokban a küldetés holmija mindig leesik, mert ott összesen hét szörny van.
 - **Napló:** egyszerre 16 küldetés, bármelyik eldobható. Az adók fölött `!`, a leadásnál `?`.
 - **Teendők [ELDÖNTVE]:** a Napló elején a leadható küldetések állnak, utánuk a többi közelség szerint,
   a lejártak leghátul. A sor végén a távolság gomb is: egy bökés, és azt követed. A lapon ugyanaz a

@@ -37,7 +37,7 @@ int trial_size(const NetParty *p)
 int trial_health(const NetParty *p, int hall)
 {
     // A fajok életereje nem egyforma: ezek hozzák a csarnokok nehézségét a szintjükhöz.
-    static const uint16_t story[HALL_COUNT] = { 180, 117, 139, 110, 126, 104, 100, 111, 67, 59, 57, 54 };
+    static const uint16_t story[HALL_COUNT] = { 180, 117, 139, 110, 126, 104, 100, 111, 100, 59, 57, 54 };
     static const uint16_t group[HALL_COUNT] = { 450, 380, 320, 420, 350, 310, 440, 420, 170, 160, 135, 115 };
     if (p->view.trial.mode == TRIAL_GROUP)
         return group[hall];

@@ -145,7 +145,9 @@ void quest_guide_text(const Hero *h, int slot, char *line, int size, char *way, 
         const char *mob = ui_name(content_mob(q->mob)->name);
         bool moved = prowl_spot(q, &tx, &tz);
         bool there = quests_inside(q, x, z) || span(tx - x, tz - z) <= NEAR_BY;
-        if (q->hall && q->count > 1 && !there)
+        if (q->hall && there && net_party()->wave >= 3) // Aki közben vette fel, annak kevés jutott
+            snprintf(line, size, "Üres a terem: menj ki, és lépj be újra!");
+        else if (q->hall && q->count > 1 && !there)
             snprintf(line, size, "Be a kapun, bent bármelyik szörny jó: %d/%d", e->count, q->count);
         else if (q->hall && q->count > 1 && q->kind == Q_KILL)
             snprintf(line, size, "Győzz le bent bárkit: %d/%d", e->count, q->count);
