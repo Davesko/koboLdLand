@@ -766,6 +766,35 @@ int main(int argc, char **argv)
     find_camps();
     find_nodes();
     draw_globe();
+    walk_globe(out.globe, out.tears);
+    // Ahova csak leesve lehet bejutni, ott ne lakjon senki: a küldetés másik tábort talál.
+    int kept = 0;
+    bool *shut = calloc(camp_total, sizeof(*shut));
+    for (int i = 0; i < camp_total; i++)
+        shut[i] = !indoor(camps[i].z) && !walk_goal(out.globe, camps[i].x, camps[i].z);
+    for (int i = 0; i < camp_total; i++)
+        if (indoor(camps[i].z) || (!shut[i] && walk_linked(out.globe, out.tears, rests[0].x, rests[0].z, camps[i].x, camps[i].z)))
+            camps[kept++] = camps[i];
+        else
+            printf("Elérhetetlen tábor: %d, %d %d\n", camps[i].kind, camps[i].x, camps[i].z);
+    free(shut);
+    camp_total = kept;
+    for (int i = 0; i < rest_total; i++)
+        if (!walk_goal(out.globe, rests[i].x, rests[i].z))
+            printf("Elérhetetlen fogadó: %d %d\n", rests[i].x, rests[i].z);
+    for (int i = 0; i < quest_count; i++)
+    {
+        const Quest *q = quest_at(i);
+        int x, z;
+        if (q->hall || q->kind == Q_KILL || q->kind == Q_DROP || q->kind == Q_SKIN)
+            continue; // A vadászat a táboroknál van
+        for (int step = 0; step < (q->trail ? q->count : 1); step++)
+        {
+            quest_spot(q, step, &x, &z);
+            if (!walk_goal(out.globe, x, z) || !walk_linked(out.globe, out.tears, rests[0].x, rests[0].z, x, z))
+                printf("Elérhetetlen küldetés: %d %s, %d %d\n", q->id, q->title, x, z);
+        }
+    }
     find_routes();
     qsort(nodes, node_total, sizeof(Node), by_node);
     qsort(camps, camp_total, sizeof(Camp), by_camp);

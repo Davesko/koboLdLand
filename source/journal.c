@@ -294,6 +294,14 @@ int journal_slot(const Journal *j, int id)
     return -1;
 }
 
+int journal_busy(const Journal *j)
+{
+    for (int i = 0; i < LOG_ROOM; i++)
+        if (journal_at(j, i) && j->log[i].state & LOG_BUSY && !journal_ready(j, i))
+            return i;
+    return -1;
+}
+
 int journal_used(const Journal *j)
 {
     int n = 0;

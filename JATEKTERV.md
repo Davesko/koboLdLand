@@ -605,9 +605,16 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 **Egyértelmű küldetések [ELDÖNTVE]** (`source/quest_guide.c`, `quest_props.c`)
 Minden küldetés helyén az a tárgy áll, amiről szól: kád, széf, gong, oltár, láda.
 Fölötte lebegő nyíl és felirat, alatta fénykör. A felső képernyő sora mindig
-megmondja, mi a teendő és milyen messze van, a célt magas fényoszlop jelzi. A
+megmondja, mi a teendő és hány méter az út odáig, a célt magas fényoszlop jelzi. A
 keresett szörnyek feje fölött piros nyíl van. A célszöveg a tárgyat és a mozdulatot
 nevezi meg ("Üsd meg a gongot, és verd le a bérgúnárt!").
+
+**Az út a célig [ELDÖNTVE]** (`source/route.c`, `trail.c`, `footing.c`) A követett küldetéshez
+halvány arany nyílhegyek vezetnek a földön, és a fényoszlop mindig a következő kanyarban áll,
+a végén a célnál. A nyom úton és ösvényen megy, csak a célhoz legközelebbi ponton tér le, és
+mindenhol járható: sziklát, kerítést, házat megkerül. A `make bake` kiszámolja, melyik mezők
+közt nincs átjárás (`tools/walk.c`), és ahova csak leesve lehetne bejutni, oda nem tesz tábort.
+A `tests/route_test.c` minden szabadtéri küldetéshez végigmegy a nyomon, ugrás nélkül.
 
 **Az A gomb [ELDÖNTVE]** Ha a játék kiírja, hogy "A: valami", akkor az A csak azt
 csinálja, és elengedésig nem lehet belőle ütés. Ha közben rád támadnak, az A üt, és

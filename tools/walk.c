@@ -9,13 +9,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "bridges.h"
 #include "escape.h"
 #include "fx.h"
 #include "regions.h"
 #include "world.h"
 
 // Fél mezős rács. OPEN: elfér rajta a kobold. STEEP_AT: innen csak lefelé visz út.
-enum { OPEN = 1, STEEP_AT = 2, THERE = 4, BACK = 8, IN_PIT = 16, SEEN = 32 };
+enum { OPEN = 1, STEEP_AT = 2, THERE = 4, BACK = 8, IN_PIT = 16, SEEN = 32, ROADWAY = 64, RAIL = 128 }; // RAIL: korlát vagy szűk rés, arra ne vezessen út
 enum { WINDOW = 64, WORKERS = 6, HOP = FX(0.7), STEP_UP = FX(0.3), HOP_FAR = 4 };
 
 static int width, depth;
@@ -49,14 +50,15 @@ static void survey(int from_x, int from_z)
                 continue;
             if (world_prop(x, z) == PROP_CAVE_WALL) // A vastag fal belsejében a kitolás tévedhet
                 continue;
-            bool flat = indoor(z) || shore(x, z);
+            GroundId ground = world_ground(x, z);
+            bool flat = indoor(z) || shore(x, z), road = ground == GROUND_PATH || ground == GROUND_BRIDGE;
             for (int k = 0; k < 4; k++)
             {
                 int32_t wx = x * FX_ONE + FX(0.25) + (k & 1) * FX(0.5), wz = z * FX_ONE + FX(0.25) + (k >> 1) * FX(0.5), dx, dz;
                 size_t i = index_of(x * 2 + (k & 1), z * 2 + (k >> 1));
                 height[i] = world_height(wx, wz);
                 room[i] = a.x / 8 + a.z / 8 * 37;
-                flags[i] = (world_free(wx, wz, FX(0.25)) ? OPEN : 0) | (!flat && world_downhill(wx, wz, &dx, &dz) > STEEP ? STEEP_AT : 0);
+                flags[i] = (road ? ROADWAY : 0) | (bridges_rail(wx, wz) || !world_free(wx, wz, FX(0.28)) ? RAIL : 0) | (world_free(wx, wz, FX(0.25)) ? OPEN : 0) | (!flat && world_downhill(wx, wz, &dx, &dz) > STEEP ? STEEP_AT : 0);
             }
         }
 }
@@ -289,4 +291,280 @@ int walk_init(Pit *pits, bool real)
 bool walk_reach(int x, int z)
 {
     return beside(x, z, THERE | BACK, 1);
+}
+
+// --- A nagytérkép --------------------------------------------------------------
+
+
+static bool firm(size_t i) { return (flags[i] & (OPEN | THERE | BACK | RAIL)) == (OPEN | THERE | BACK) && !(flags[i] & STEEP_AT); }
+
+// A mező közepéhez legközelebbi pont, ahol az út megy, vagy ha nincs út, ahol állni lehet.
+static size_t heart(int g, int f, bool road)
+{
+    int x0 = globe_from(f), z0 = globe_from(g), x1 = globe_from(f + 1), z1 = globe_from(g + 1), best = 1 << 30;
+    size_t found = 0;
+    for (int b = z0; b < z1; b++)
+        for (int a = x0; a < x1; a++)
+        {
+            size_t i = index_of(a, b);
+            int dx = 2 * a + 1 - x0 - x1, dz = 2 * b + 1 - z0 - z1, far = dx * dx + dz * dz;
+            if (far < best && firm(i) && (!road || flags[i] & ROADWAY))
+            {
+                best = far;
+                found = i;
+            }
+        }
+    return found;
+}
+
+// Két szomszédos mező szíve közt oda-vissza járható-e, a környékükön maradva.
+static bool joined(size_t from, size_t to)
+{
+    enum { AROUND = 12, SIDE = 48 };
+    int ax = from % width, az = from / width, bx = to % width, bz = to / width;
+    int x0 = (ax < bx ? ax : bx) - AROUND, z0 = (az < bz ? az : bz) - AROUND;
+    int x1 = (ax > bx ? ax : bx) + AROUND, z1 = (az > bz ? az : bz) + AROUND;
+    static uint16_t line[SIDE * SIDE];
+    static uint32_t marks[SIDE * SIDE], turn;
+    turn++;
+    int head = 0, tail = 0;
+    line[tail++] = (az - z0) * SIDE + ax - x0;
+    marks[line[0]] = turn;
+    while (head < tail)
+    {
+        int at = line[head++], x = x0 + at % SIDE, z = z0 + at / SIDE;
+        size_t i = index_of(x, z);
+        if (i == to)
+            return true;
+        for (int k = 0; k < 9; k++)
+        {
+            int a = x + k % 3 - 1, b = z + k / 3 - 1, next = (b - z0) * SIDE + a - x0;
+            if (a < x0 || b < z0 || a > x1 || b > z1 || a < 0 || b < 0 || a >= width || b >= depth || marks[next] == turn)
+                continue;
+            size_t j = index_of(a, b);
+            if (a != x && b != z && (!firm(index_of(a, z)) || !firm(index_of(x, b))))
+                continue; // Két tárgy sarka közt nem fér át
+            // Meredeket nem érint, ezért a két irány ugyanaz.
+            if (!firm(j) || room[i] != room[j] || abs(height[i] - height[j]) > FX(0.6))
+                continue;
+            marks[next] = turn;
+            line[tail++] = next;
+        }
+    }
+    return false;
+}
+
+enum { ROAD = 4, CELLS = GLOBE_D * GLOBE_W };
+static size_t hearts[CELLS];
+static bool roads[CELLS];
+
+void walk_globe(uint8_t globe[GLOBE_D][GLOBE_W], uint32_t tears[TEAR_MAX])
+{
+    enum { RIGHT = 1, DOWN = 2 };
+    uint8_t *links = shared(CELLS);
+    for (int i = 0; i < CELLS; i++)
+    {
+        hearts[i] = heart(i / GLOBE_W, i % GLOBE_W, true);
+        if (hearts[i])
+            links[i] = ROAD;
+        else
+            hearts[i] = heart(i / GLOBE_W, i % GLOBE_W, false);
+    }
+    fflush(NULL);
+    for (int w = 0; w < WORKERS; w++)
+        if (!fork())
+        {
+            for (int i = w; i < CELLS; i += WORKERS)
+            {
+                if (hearts[i] && i % GLOBE_W + 1 < GLOBE_W && hearts[i + 1] && joined(hearts[i], hearts[i + 1]))
+                    links[i] |= RIGHT;
+                if (hearts[i] && i + GLOBE_W < CELLS && hearts[i + GLOBE_W] && joined(hearts[i], hearts[i + GLOBE_W]))
+                    links[i] |= DOWN;
+            }
+            _exit(0);
+        }
+    for (int w = 0, status; w < WORKERS; w++)
+        if (wait(&status) < 0 || status)
+            exit(1);
+    // Kezdetben minden mező él, aminek van szíve. Akinek nincs meg az átjárása egy élő
+    // szomszédhoz, az kiesik, ha nélküle is összeérnek a szomszédai. Ami kell, az marad, és
+    // a szakadás a listába kerül.
+    static bool alive[CELLS];
+    for (int i = 0; i < CELLS; i++)
+        alive[i] = hearts[i] != 0;
+    int shut = 0, torn = 0;
+    #define JOINED(i, d) (links[(d) == 1 ? (i) - 1 : (d) == 3 ? (i) - GLOBE_W : (i)] & ((d) & 1 ? (d) == 1 ? RIGHT : DOWN : (d) ? DOWN : RIGHT))
+    static const int steps[4] = { 1, -1, GLOBE_W, -GLOBE_W };
+    for (int round = 0; round < 3; round++)
+        for (int i = GLOBE_W + 1; i < CELLS - GLOBE_W - 1; i++)
+        {
+            int f = i % GLOBE_W, bad = 0;
+            if (!alive[i] || links[i] & ROAD || !f || f == GLOBE_W - 1)
+                continue;
+            int kin[4], count = 0;
+            for (int d = 0; d < 4; d++)
+            {
+                if (alive[i + steps[d]] && !JOINED(i, d))
+                    bad++;
+                else if (alive[i + steps[d]])
+                    kin[count++] = i + steps[d];
+            }
+            if (!bad)
+                continue;
+            // A nyolc szomszédon belül körbejárja, hogy nélküle is egyben maradnak-e.
+            int seen = count ? 1 << ((kin[0] - i + GLOBE_W + 1) / GLOBE_W * 3 + (kin[0] - i + GLOBE_W + 1) % GLOBE_W) : 0;
+            for (int turn = 0; turn < 8; turn++)
+                for (int k = 0; k < 9; k++)
+                    for (int d = 0; d < 4 && seen >> k & 1; d++)
+                    {
+                        int a = k % 3 + (d == 0) - (d == 1), b = k / 3 + (d == 2) - (d == 3);
+                        int from = i + (k / 3 - 1) * GLOBE_W + k % 3 - 1, to = i + (b - 1) * GLOBE_W + a - 1;
+                        if (a >= 0 && b >= 0 && a < 3 && b < 3 && to != i && alive[to] && JOINED(from, d))
+                            seen |= 1 << (b * 3 + a);
+                    }
+            bool needed = false;
+            for (int k = 1; k < count; k++)
+                needed |= !(seen >> ((kin[k] - i + GLOBE_W + 1) / GLOBE_W * 3 + (kin[k] - i + GLOBE_W + 1) % GLOBE_W) & 1);
+            if (needed)
+                continue;
+            alive[i] = false;
+            shut++;
+        }
+    #undef JOINED
+    for (int i = 0; i < CELLS; i++)
+    {
+        if (alive[i] && i % GLOBE_W + 1 < GLOBE_W && alive[i + 1] && !(links[i] & RIGHT))
+            tears[torn++] = i * 2;
+        if (alive[i] && i + GLOBE_W < CELLS && alive[i + GLOBE_W] && !(links[i] & DOWN))
+            tears[torn++] = i * 2 + 1;
+        if (torn > TEAR_MAX - 3)
+        {
+            fprintf(stderr, "Betelt a szakadások tömbje\n");
+            exit(1);
+        }
+    }
+    for (int i = 0; i < CELLS; i++)
+    {
+        uint8_t *v = &globe[i / GLOBE_W][i % GLOBE_W];
+        *v = (*v & ~GLOBE_BLOCKED) | (alive[i] ? 0 : GLOBE_BLOCKED);
+        roads[i] = links[i] & ROAD;
+        // Az út mezője, akkor is, ha a minta a szélét sem érte
+        if (links[i] & ROAD && (*v & GLOBE_GROUND) != GROUND_BRIDGE)
+            *v = (*v & ~GLOBE_GROUND) | GROUND_PATH;
+    }
+    if (getenv("GODROK"))
+        for (int i = 0; i < CELLS; i++)
+            if (links[i] & ROAD && ((links[i + 1] & ROAD && !(links[i] & RIGHT)) || (links[i + GLOBE_W] & ROAD && !(links[i] & DOWN))))
+                printf("szakadt út %d %d\n", globe_middle(i % GLOBE_W), globe_middle(i / GLOBE_W));
+    printf("Nagytérkép: %d mező kiesett, %d szakadás marad (%d mező)\n", shut, torn, CELLS);
+    munmap(links, CELLS);
+}
+
+bool walk_goal(uint8_t globe[GLOBE_D][GLOBE_W], int x, int z)
+{
+    enum { AROUND = 22, SIDE = 2 * AROUND + 1 };
+    static uint32_t marks[SIDE * SIDE], line[SIDE * SIDE], turn;
+    int x0 = 2 * x - AROUND, z0 = 2 * z - AROUND, head = 0, tail = 0, far = 1 << 30;
+    if (x0 < 0 || z0 < 0 || x0 + SIDE > width || z0 + SIDE > depth)
+        return true;
+    turn++;
+    // A cél melletti legközelebbi hely, ahol állni lehet.
+    for (int b = -6; b <= 7; b++)
+        for (int a = -6; a <= 7; a++)
+            if (a * a + b * b < far && firm(index_of(2 * x + a, 2 * z + b)))
+            {
+                far = a * a + b * b;
+                line[0] = (AROUND + b) * SIDE + AROUND + a;
+                tail = 1;
+            }
+    if (!tail)
+        return false;
+    marks[line[0]] = turn;
+    while (head < tail)
+    {
+        int at = line[head++], a = at % SIDE, b = at / SIDE;
+        size_t i = index_of(x0 + a, z0 + b);
+        for (int k = 0; k < 9; k++)
+        {
+            int c = a + k % 3 - 1, d = b + k / 3 - 1;
+            if ((unsigned)c >= SIDE || (unsigned)d >= SIDE || marks[d * SIDE + c] == turn)
+                continue;
+            size_t j = index_of(x0 + c, z0 + d);
+            if (!firm(j) || room[i] != room[j] || abs(height[i] - height[j]) > FX(0.6))
+                continue;
+            if (a != c && b != d && (!firm(index_of(x0 + c, z0 + b)) || !firm(index_of(x0 + a, z0 + d))))
+                continue;
+            marks[d * SIDE + c] = turn;
+            line[tail++] = d * SIDE + c;
+        }
+    }
+    // A route.c egyre nagyobb négyzetből indul: az első jóig minden rossz kiesik.
+    int f = globe_of(x), g = globe_of(z), found = 0;
+    static int bad[121];
+    int count = 0;
+    for (int reach = 1; reach <= 5 && !found; reach += 2)
+    {
+        count = 0;
+        for (int i = 0; i < (2 * reach + 1) * (2 * reach + 1); i++)
+        {
+            int a = f + i % (2 * reach + 1) - reach, b = g + i / (2 * reach + 1) - reach;
+            if ((unsigned)a >= GLOBE_W || (unsigned)b >= GLOBE_D || globe[b][a] & GLOBE_BLOCKED)
+                continue;
+            size_t heart = hearts[b * GLOBE_W + a];
+            int c = (int)(heart % width) - x0, d = (int)(heart / width) - z0;
+            if ((unsigned)c < SIDE && (unsigned)d < SIDE && marks[d * SIDE + c] == turn)
+                found = 1;
+            else if (!roads[b * GLOBE_W + a])
+                bad[count++] = b * GLOBE_W + a;
+        }
+    }
+    for (int i = 0; i < count && found; i++)
+        globe[bad[i] / GLOBE_W][bad[i] % GLOBE_W] |= GLOBE_BLOCKED;
+    return found;
+}
+
+int walk_linked(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, int x, int z, int tx, int tz)
+{
+    // Az x, z-ből elérhető mezők száma egyszer, utána csak a célt nézi.
+    static uint8_t seen[CELLS], cut[CELLS];
+    static uint32_t line[CELLS];
+    static int known;
+    if (!known)
+    {
+        int head = 0, tail = 0;
+        for (const uint32_t *t = tears; *t; t++)
+            cut[*t / 2] |= 1 << (*t & 1);
+        #define PUSH(i) do { int n_ = (i); if (!seen[n_] && !(globe[0][n_] & GLOBE_BLOCKED)) { seen[n_] = 1; line[tail++] = n_; } } while (0)
+        PUSH(globe_of(z) * GLOBE_W + globe_of(x));
+        while (head < tail)
+        {
+            int at = line[head++], f = at % GLOBE_W;
+            if (f && !(cut[at - 1] & 1)) PUSH(at - 1);
+            if (f + 1 < GLOBE_W && !(cut[at] & 1)) PUSH(at + 1);
+            if (at >= GLOBE_W && !(cut[at - GLOBE_W] & 2)) PUSH(at - GLOBE_W);
+            if (at + GLOBE_W < CELLS && !(cut[at] & 2)) PUSH(at + GLOBE_W);
+            for (int i = 0; i < gate_count; i++)
+                if (!indoor(gates[i].z) && !indoor(gates[i].tz) && globe_of(gates[i].z) * GLOBE_W + globe_of(gates[i].x) == at)
+                    PUSH(globe_of(gates[i].tz) * GLOBE_W + globe_of(gates[i].tx));
+        }
+        #undef PUSH
+        known = tail;
+    }
+    // Ugyanaz a kör, amiből a route.c indul.
+    int f = globe_of(tx), g = globe_of(tz);
+    for (int reach = 1; reach <= 5; reach += 2)
+    {
+        int any = 0, good = 0;
+        for (int i = 0; i < (2 * reach + 1) * (2 * reach + 1); i++)
+        {
+            int a = f + i % (2 * reach + 1) - reach, b = g + i / (2 * reach + 1) - reach;
+            if ((unsigned)a >= GLOBE_W || (unsigned)b >= GLOBE_D || globe[b][a] & GLOBE_BLOCKED)
+                continue;
+            any = 1;
+            good |= seen[b * GLOBE_W + a];
+        }
+        if (any)
+            return good ? known : 0;
+    }
+    return 0;
 }

@@ -47,6 +47,7 @@ int minimap_ground_color(GroundId g) { return UI_GROUND + 2 * (g == GROUND_BRIDG
 int minimap_prop_color(PropId p) { return p == PROP_NONE ? -1 : NIGHT; }
 const HostPacket *net_party(void) { return &packet; }
 int net_local_slot(void) { return 0; }
+void trail_update(int32_t x, int32_t z, int a, int b) { (void)x; (void)z; (void)a; (void)b; }
 void route_update(int x, int z, int a, int b) { (void)x; (void)z; (void)a; (void)b; }
 int route_trace(int x, int z, RoutePoint *out, int max) { (void)x; (void)z; (void)out; (void)max; return 0; }
 

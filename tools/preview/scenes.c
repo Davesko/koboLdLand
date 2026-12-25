@@ -66,6 +66,8 @@
 #include "renown.h"
 #include "ride.h"
 #include "route.h"
+#include "footing.h"
+#include "trail.h"
 #include "sing.h"
 #include "tavern_ui.h"
 #include "world.h"
@@ -586,6 +588,30 @@ static void hud(void)
 }
 
 // Küldetések helyszínei úgy, ahogy játék közben látszanak: messziről, odaérve, vadászaton.
+static void guide_picture(int16_t yaw, const char *file)
+{
+    for (int pass = 0; pass < 6; pass++)
+    {
+        preview_clear(512, 384, 0x9ab4d8);
+        gfx_begin_frame();
+        gfx_set_light(27, 27, 27);
+        gfx_set_origin(hero.x, hero.y, hero.z);
+        Camera camera = { .x = hero.x - fx_mul(sinLerp(yaw), FX(4)), .y = hero.y + FX(2.2), .z = hero.z - fx_mul(cosLerp(yaw), FX(4)), .yaw = yaw };
+        gfx_set_view(camera.x, camera.z, yaw);
+        camera_apply(&camera, hero.x + fx_mul(sinLerp(yaw), FX(1)), hero.y + FX(0.9), hero.z + fx_mul(cosLerp(yaw), FX(1)));
+        world_draw(&camera);
+        town_draw(hero.x, hero.z, 20);
+        hero_draw(&hero, 20);
+        quests_draw(&hero, 20);
+        quest_guide_draw(&hero, 20);
+        nameplate_draw(20, true);
+        nameplate_upload();
+    }
+    preview_overlay();
+    save(file);
+    overlay_show(false);
+}
+
 static void guided(int id, int back, const char *file, int phase)
 {
     int x, z;
@@ -616,26 +642,65 @@ static void guided(int id, int back, const char *file, int phase)
     overlay_flush();
     int32_t gx = x * FX_ONE + FX_ONE / 2, gz = z * FX_ONE + FX_ONE / 2;
     int16_t yaw = fx_heading(gx - hero.x, gz - hero.z);
-    for (int pass = 0; pass < 6; pass++)
+    guide_picture(yaw, file);
+}
+
+// Követett küldetés a nyomon: x, z-ből indul, és ahead mezőt halad rajta.
+static void guided_way(int id, int x, int z, int ahead, const char *file)
+{
+    int tx, tz;
+    const TrailPoint *p;
+    memset(&journal_mine, 0, sizeof(journal_mine));
+    journal_mine.log[0] = (LogEntry){ .id = id };
+    panel_track(0);
+    stand(x, z);
+    hero.fighter.hp = 100;
+    trail_reset();
+    for (int i = 0; i < 6000; i++)
     {
-        preview_clear(512, 384, 0x9ab4d8);
-        gfx_begin_frame();
-        gfx_set_light(27, 27, 27);
-        gfx_set_origin(hero.x, hero.y, hero.z);
-        Camera camera = { .x = hero.x - fx_mul(sinLerp(yaw), FX(4)), .y = hero.y + FX(2.2), .z = hero.z - fx_mul(cosLerp(yaw), FX(4)), .yaw = yaw };
-        gfx_set_view(camera.x, camera.z, yaw);
-        camera_apply(&camera, hero.x + fx_mul(sinLerp(yaw), FX(1)), hero.y + FX(0.9), hero.z + fx_mul(cosLerp(yaw), FX(1)));
-        world_draw(&camera);
-        town_draw(hero.x, hero.z, 20);
-        hero_draw(&hero, 20);
-        quests_draw(&hero, 20);
-        quest_guide_draw(&hero, 20);
-        nameplate_draw(20, true);
-        nameplate_upload();
+        if (!town_goal(0, hero.x >> 12, hero.z >> 12, &tx, &tz))
+            return;
+        route_update(hero.x >> 12, hero.z >> 12, tx, tz);
+        trail_update(hero.x, hero.z, tx, tz);
+        int count = trail_points(&p);
+        if (i < 2000 || !count || ahead <= 0 || i % 8)
+            continue;
+        int32_t dx = p->x - hero.x, dz = p->z - hero.z, far = fx_length(dx, dz);
+        if (far < 64)
+            continue;
+        hero.x += dx / 2 * 1 / (far / FX_ONE + 1);
+        hero.z += dz / 2 * 1 / (far / FX_ONE + 1);
+        ahead -= i % 16 == 0;
+        while (world_stream(hero.x, hero.z, WORLD_ALL)) { }
     }
-    preview_overlay();
-    save(file);
-    overlay_show(false);
+    hero.y = world_height(hero.x, hero.z);
+    overlay_init();
+    overlay_show(true);
+    quest_guide_reset();
+    for (int i = 0; i < 8; i++)
+        quest_guide_update(&hero, false);
+    overlay_flush();
+    int32_t bx, bz;
+    trail_bend(&bx, &bz);
+    int count = trail_points(&p);
+    printf("%s: %d pont, táv %d, kanyar %.1f %.1f, én %.1f %.1f\n", file, count, trail_far(), bx / 4096., bz / 4096., hero.x / 4096., hero.z / 4096.);
+    if (count)
+        guide_picture(fx_heading(p[0].x - hero.x, p[0].z - hero.z), file);
+}
+
+static void guide_ways(void)
+{
+    route_init();
+    footing_reset();
+    guided_way(56, 825, 283, 0, "ut_1");
+    guided_way(56, 825, 283, 14, "ut_2");
+    guided_way(56, 825, 283, 45, "ut_3");
+    guided_way(439, 3251, 477, 20, "ut_4");
+    guided_way(303, 666, 1906, 0, "ut_5");
+    guided_way(7, 606, 1030, 25, "ut_6");
+    guided_way(231, 1822, 1662, 40, "ut_7");
+    guided_way(270, 2889, 244, 20, "ut_8");
+    memset(&journal_mine, 0, sizeof(journal_mine));
 }
 
 static void guide_views(void)
@@ -1204,6 +1269,11 @@ void scenes(void)
     if (getenv("CSAK_TARGYAK"))
     {
         portraits();
+        return;
+    }
+    if (getenv("CSAK_UT"))
+    {
+        guide_ways();
         return;
     }
     if (getenv("CSAK_HIDAK"))

@@ -33,6 +33,7 @@ const BridgeSpan *bridges_at(int32_t x, int32_t z, int32_t margin, int32_t slack
 int bridges_ramp(int x, int z, int32_t *level);
 int32_t bridges_deck(int32_t x, int32_t z, int32_t none); // A pálya magassága egy GROUND_BRIDGE mezőn, vagy none
 int32_t bridges_height(const BridgeSpan *s, int32_t along);
+bool bridges_rail(int32_t x, int32_t z);          // Itt a korlát fut
 bool bridges_over(int x, int z);                 // A mező a pálya alatt van
 bool bridges_beside(int x, int z);               // Vagy pár mezőre mellette
 // A korlát: aki a pályán jár, nem léphet le oldalt, csak ha átugorja. y: a talpa.

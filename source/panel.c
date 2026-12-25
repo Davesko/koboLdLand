@@ -211,6 +211,9 @@ void panel_track(int slot) { tracked = slot; }
 // Mindig egy élő küldetést követünk, ha van.
 static int followed(void)
 {
+    int busy = journal_busy(&journal_mine); // Kíséret közben az az út kell, a felső sor is arról szól
+    if (busy >= 0)
+        return busy;
     for (int i = 0; i < LOG_ROOM && !journal_at(&journal_mine, tracked); i++)
         tracked = i;
     if (!journal_at(&journal_mine, tracked))
@@ -1110,13 +1113,16 @@ static void draw_route(const Hero heroes[],int local,bool fresh)
             // A járható út pöttyei a korong széléig. Szörny felé és út híján egyenesen.
             // Az út mezőnként változik, nem képkockánként: addig a régi pontok is jók.
             static int from[4],age;
+            static const Passage *gate;
             if(goal.hunting) goal.traced=0;
             else if(!goal.traced || from[0]!=at_x || from[1]!=at_z || from[2]!=goal.x || from[3]!=goal.z || ++age>=10)
             {
                 goal.traced=route_trace(at_x,at_z,trail,200);
                 from[0]=at_x; from[1]=at_z; from[2]=goal.x; from[3]=goal.z;
                 age=0;
+                gate=goal.traced?route_gate():NULL;
             }
+            if(!goal.hunting && gate) { goal.x=gate->x; goal.z=gate->z; } // Amerre a pöttyök visznek
         }
     }
     if(!goal.on) return;
