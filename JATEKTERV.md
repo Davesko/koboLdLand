@@ -193,6 +193,44 @@ fokozatot fejlődik.
 
 Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harmadik szakaszban.
 
+### Elemek, rajtaütés, jellemvonások, bosszú [KIPRÓBÁLÁS ALATT]
+
+Négy rendszer, ami egymásra is hat. Mindet a gazda gépe számolja.
+
+- **Elemek** (`elements.c`): a legtöbb támadó képességnek eleme van (tűz, jég, villám, méreg, kő,
+  víz), és 8 mp-ig nyomot hagy a célponton. Ha egy másik elem éri, a kettő **reagál**. Mind a 15 pár
+  mást tesz: a kő szilánkokra töri a dermedtet, a villám átugrik a vizesről a többire, a tűz
+  kirobbantja a mérget. Minden kasztnak legalább két eleme van, így egyedül is megy, csapatban több
+  a pár. Ugyanazon a szörnyön 2,5 mp-enként lehet
+  reakció, a természet vizével csak 5,5 mp-enként. Ha egy képességed most reagálna, aranyos
+  a gombja.
+- **Reakciótan** (`lore.c`): az Útikalauz harmadik lapja. Egy tábla mutatja, melyik párt láttad már.
+  Egy új reakció 40 garast ér, mind a 15 együtt még 600-at.
+- **A természet is elem**: esőben és vízparton minden szörny vizes. Bomba, lángoló és jeges föld is
+  hagy nyomot.
+- **Rajtaütés** (`air.c`): amelyik tábori szörny még nem vett észre, azt közelről az első ütés 175%-kal
+  éri. Akit egy csapásra leterítesz, az nem riasztja a falkáját. Hátulról, éjjel és esőben később
+  vesznek észre. Éjjel viszont 12%-kal nagyobbat ütnek, és 15%-kal több tapasztalatot adnak.
+- **Az elitek jellemvonásai** (`traits.c`), a 6. szinttől, a nevük előtt áll:
+
+| Jellemvonás | Mit tesz | Mit kér tőled |
+| --- | --- | --- |
+| Tüskés | A gyors közeli ütés visszaszúr | Képesség vagy nagy ütés |
+| Vérszívó | Az ütése gyógyítja | Gurulj el előle |
+| Puskaporos | Halálakor robban | Fuss el időben |
+| Falkavezér | A társai keményebbek, nagyobbat ütnek | Őt öld meg előbb |
+| Burkos | Alig sebződik, amíg ép a burka | Reakció vagy villanó ütés |
+| Viharos | Időnként a lábad alá csap | Ne állj meg |
+
+- **Megfutamodás**: ha az elit vezér elesik, a harcoló falkája 3 mp-ig fut, és közben 25%-kal többet
+  sebződik. Dönthetsz: előbb a gyengéket, vagy a vezért, és utána vadászol.
+- **Csalogatás**: a vadonban a Puskaporos robbanása és a Viharos csapása a szörnyeket is éri, és
+  tűznyomot hagy rajtuk.
+- **Bosszú** (`grudge.c`): a tábori szörny, amelyik az ütésével leterít, nevet kap, szintet lép, a 8. szinttől elit
+  lesz, és ott vár a táborában. A térkép mutatja. Ha újra nyer, tovább erősödik, legfeljebb három
+  szintet. Aki legyőzi, ritka tárgyat, garast és sok tapasztalatot kap, három győzelem után hősit.
+  Ha rögtön leütik, mielőtt megerősödne, nem jár érte jutalom. Játékosonként egy ilyen ellenség él, és csak addig, amíg a gazda játéka fut.
+
 ### Kasztok [JAVASLAT]
 
 | Kaszt | Szerep | Fegyver | Páncél |
@@ -591,13 +629,18 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
   jár. A cím a társak feje fölött a kaszttal felváltva látszik. Mind a tizenhét után külön cím van.
 - **Kemény csapatküldetések:** négy háromrészes sor pontosan az 50. szinttől (`content/quests/csapat.def`),
   egyszerre három vén szörnnyel vagy tizennyolc támadóval. A végén legendás tárgy választható.
-- **DS mód:** a párbeszédek szövege a DSi többletmemóriájában van (`source/dialog_text.twl.c`),
+- **DS mód:** a párbeszédek és a lakók csevegése a DSi többletmemóriájában van (`source/dialog_text.twl.c`, `source/town_talk.twl.c`),
   mert a DS mód memóriája betelt. DS módban a küldetések ugyanúgy mennek, de párbeszéd
   helyett csak a történet és a cél sora látszik.
 - **Dungeonküldetések:** a térkép a kapuhoz visz. Naponta az első győzelem minden dungeonben
   nagy bónusz: a következő szint 45%-a és garas, a kapu ki is írja (`source/daily.c`). A nap
   a gép órája szerint éjfélkor vált. A magas szintű karakter a gyenge dungeonben ehhez képest keveset kap.
 - **Napló:** egyszerre 16 küldetés, bármelyik eldobható. Az adók fölött `!`, a leadásnál `?`.
+- **Teendők [ELDÖNTVE]:** a Napló elején a leadható küldetések állnak, utánuk a többi közelség szerint,
+  a lejártak leghátul. A sor végén a távolság gomb is: egy bökés, és azt követed. A lapon ugyanaz a
+  mondat mondja meg a következő lépést, mint a felső képernyőn, és látszik, hányadik része a sorozatnak.
+  A térképen arany kereszt jelzi a többi felvett küldetés helyét. Ha a követett küldetés elfogy, a játék
+  a sor elejéről választ újat, és szól, ha egy leadható gazdája mellett mész el (`source/agenda.h`).
 - **Fajták:** ölés, szörnyből eső holmi, nyúzás, gyűjtögetés, nyomkövetés, beszélgetés, időre
   szállítás, kísérés, védekezés hullámok ellen, idézett ellenfél, világesemény, érintős játék.
 - **Jutalom:** a kicsik garast és italt adnak, a sorok vége három tárgyból egyet.
@@ -704,6 +747,31 @@ helyszínhez, a kerítésen rés van. A `tests/road_test.c` minden utat végigfu
 vidék szintjéhez illő bolttal. Minden településen reptetőmester vár: garasért elvisz egy
 madár a már felfedezett településekre. Másik világba nem megy
 (`source/rests.c` a szabály, `source/wayhouse.c` a játékos oldala).
+
+**Fogadalmak [KIPRÓBÁLÁS ALATT]:** a fogadósnál és a reptetőmesternél egy önként vállalt nehezítés
+választható, egyszerre egy. Amíg él, az ölésekért több XP és garas jár, a küldetések jutalma nem változik.
+Száraz torok: ital és gyógyító étel nem gyógyít, +15%. Papírbőr: az élet 65%-a marad, +25%. Éjjeli műszak:
+éjjel +15%, nappal a szabad ég alatt -50%. Letenni is csak fogadóban lehet, és szintenként
+csak egyszer lehet esküdni (a legfelső szinten bármikor), hogy ne lehessen napszakonként váltogatni. A gazda tartatja be
+(`source/vows.h`). Mérve a 12. szintről, 40% ügyességgel: az első kettő négyszer-ötször annyi halállal és
+nagyjából másfél szinttel több haladással jár.
+
+**Döntések [KIPRÓBÁLÁS ALATT]:** tíz küldetés leadása után választani kell két-három út közül. A
+választás azonnal ad valamit (garas, anyag, családi bizalom, vagy semmi), és egy későbbi küldetés után
+visszatér: az érintett emlékszik rá, és ékszert, anyagot vagy garast ad érte. Minden másodszor azóta a
+köszönésében is felemlegeti. Van út, ami csak egy korábbi döntés után nyílik ki. A B gombbal elnapolható,
+a Napló **Döntéseim** sorából később is megválaszolható, a régi mentésekben is.
+- **Tíz ékszer** csak így szerezhető meg, döntésenként a kettőből az egyik. Mindegyik más játékra jó:
+  ép vagy félholt ellenfélre, falkára, rajtaütésre, gurulás utáni ütésre (`source/boons.c`).
+- **Jellem:** minden választás Szív, Zseb vagy Csel. Három egyforma után jár a jellem **rúnája**, amit a
+  Döntéseim lapon lehet a kézben lévő fegyverre vésni. A régi rúna helyére kerül, és gyengébb
+  számot ad nála, viszont hatása van. Mindhárom rúnát csak az éri el, aki tudatosan osztja el a döntéseit.
+- **Hat rejtett rúna:** ha két jellemből is megvan a három döntés, a páros rúnájuk nyílik ki, hat egyforma
+  döntés után pedig a végleté. Van köztük, ami a félretett garasból csinál erőt, tehát költeni vagy
+  gyűjteni is döntés. Fegyverenként egy rúna fér fel, úgyhogy mindig választani kell.
+  Mérve a 12. szintről: egyik rúna és ékszerpár sem változtat fél szintnél többet a haladáson.
+- A választás előtt nem látszik, melyik jellemhez tartozik, és mi lesz a vége. A szövegek és a jutalmak:
+  `source/fate_table.c`, a szabály: `source/fates.c`, az ablakok: `source/fates_ui.c`.
 
 **Sötét tájak [KIPRÓBÁLÁS ALATT]:** Az Éjerdőben
 nincs nappal, a Lángtorok vulkán, a Feketejégen befagyott flotta áll. Saját

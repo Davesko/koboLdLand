@@ -907,6 +907,13 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     if (elite && frame % 9 == index % 9)
         effects_rise(x, y + FX(0.2), z, FX(0.5), 1, RGB15(31, 24, 6));
 
+    // Az elem nyoma: a színéből látszik, mivel érdemes reagáltatni.
+    static const rgb aura_colors[ELEMENTS] = { 0, RGB15(31, 12, 2), RGB15(18, 28, 31), RGB15(31, 30, 12),
+                                               RGB15(10, 29, 5), RGB15(20, 16, 11), RGB15(5, 14, 31) };
+    int aura = element_on(view, index);
+    if (aura && (frame + index * 3) % 14 == 0)
+        effects_rise(x, y + FX(0.4), z, FX(0.35), 1, aura_colors[aura]);
+
     tint = flash > 2 ? WHITE : m->state & MOB_SLOWED ? RGB15(8, 20, 31) : RGB15(8, 29, 4);
     tinted = flash > 2 ? 26 : m->state & (MOB_SLOWED | MOB_POISONED) ? 14 : 0;
 

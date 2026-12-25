@@ -200,12 +200,30 @@ static void test_homes(void)
     CHECK(low == 1 && high == 9, "Dérfalva");
 }
 
+// A sorozat részei: az első 1, a következő eggyel több. Elágazásnál az egész az első folytatásé.
+static void test_parts(void)
+{
+    for (int i = 0; i < quest_count; i++)
+    {
+        const Quest *q = quest_at(i);
+        int part, whole, before, all;
+        journal_part(q->id, &part, &whole);
+        CHECK(part >= 1 && part <= whole, q->title);
+        CHECK((part == 1) == !q->after, q->title);
+        if (!q->after)
+            continue;
+        journal_part(q->after, &before, &all);
+        CHECK(before == part - 1 && all >= part, q->title);
+    }
+}
+
 int main(void)
 {
     world_init();
     test_table();
     test_log();
     test_homes();
+    test_parts();
     printf(failures ? "%d HIBA\n" : "Küldetések: rendben\n", failures);
     return failures != 0;
 }

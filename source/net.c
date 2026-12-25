@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "vows.h"
 #include "ink.h"
 #include "sets.h"
 #include "paint.h"
@@ -261,6 +262,7 @@ void net_pose(int16_t yaw, int16_t height, uint8_t pose)
 void net_craft(int prof, int rank, int work)
 {
     me.craft = prof | rank << 4;
+    me.vow = vow_mine;
     me.work = work | full_set << 4;
 }
 
@@ -830,6 +832,7 @@ static void host_tick(void)
         party.purse[local_slot] = chips;
     }
     party.view.live.pace = prefs_pace();
+    party.view.live.air = air_now();
     party.foes = prefs_foes() == 100 ? 0 : prefs_foes();
     if (party_beat(&party, known))
         party_tick(&party, known);

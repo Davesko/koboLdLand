@@ -179,8 +179,9 @@ A csapat minden tagja azonos ROM-ot használjon. Egyedül az Egyedül gombbal in
   a vadonban laknak.
 - A világtérképre bökve saját jelet teszel le, a jelre bökve leveszed. A pontsor a
   járható úton vezet oda, hidakon, réveken, barlangokon és portálokon át.
-- A Napló fülön legfeljebb 16 küldetés van. Nyiss meg egyet,
-  jelöld követésre, majd a cél után vedd át az XP-t. Az arany pont az úti cél,
+- A Napló fülön legfeljebb 16 küldetés van: elöl a leadhatók, utánuk ami közel van.
+  A sor végén a távolságra bökve rögtön azt követed, a címére bökve a részletek nyílnak meg.
+  A nagy térképen arany kereszt mutatja a többit, arra bökve is követheted. Az arany pont az úti cél,
   a sárga pont nyugodt, a piros támadó ellenfél, a fehér gyűrű a befogott. A harc a napló és a táska böngészése alatt is folytatódik.
 - A táskában koppints a tárgyra az összehasonlításhoz. Újabb koppintás megszünteti
   a kijelölést. Ekkor a Rendezés ritkaság szerint sorba rakja a tárgyakat.
@@ -235,6 +236,13 @@ vadonban laknak, a nyúl, a szarvas és a többi békés állat pedig elfut elő
   ingyenes és teljesen meggyógyít, van ital és bolt is.
 - **Repülőjárat**: a települések reptetőmesterénél (kék madár mellett) az A gomb nyitja a
   listát. Csak oda visz, ahol már jártál, és garasba kerül.
+- **Fogadalom:** a fogadósnál megesküdhetsz egy nehezítésre (nincs ital, kevesebb élet, éjjeli műszak).
+  Amíg tartod, minden ölés többet ér. Letenni is a fogadóban tudod,
+  újat viszont csak a következő szinten vállalhatsz.
+- **Döntések:** néhány küldetés leadása után választanod kell. Az érintettek nem felejtenek: egy későbbi
+  küldetésnél visszakapod, amit adtál. Van ékszer és fegyverrúna, amit csak így szerezhetsz meg. Az eddigi
+  döntéseid, a jellemed és a rúnáid a Napló **Döntéseim** sorában vannak.
+  Hat rúna rejtett: két jellem keveréke vagy egyetlen jellem a végletekig nyitja ki őket.
 - **Szintlépéskor** minden sebed begyógyul. Magától nem jön vissza az élet: ital, képesség vagy fogadó kell.
 - **Ha egyedül esel el**, a legközelebbi településen vagy fogadóban térsz magadhoz.
 
@@ -242,6 +250,12 @@ Alsókortyban, a főtér közelében indulsz. A központi
 ház előtt érintsd meg a helyszín nevét a kör alakú térkép alatt. A fogadó
 déli falánál ugyanezzel a mozdulattal jössz ki. Északra a régi bánya
 bejárata nyílik a Harmadik Műszakba.
+
+Harcban figyeld a célpont tábláját fent: ott áll, milyen **elem** van rajta (Vizes, Dermedt,
+Parázslik…). Más elemű képesség reakciót vált ki, ilyenkor aranyos a gombja. Az Útikalauz harmadik
+lapja, a Reakciótan mutatja, melyik elempárt láttad már. Aki még nem vett észre, azt az első ütés
+rajtaütésként éri: hátulról, éjjel és esőben könnyebb közel jutni. Az elitek neve előtt a
+jellemvonásuk áll. Ha egy tábori szörny leterít, megjegyez magának, és a térképen látod, hol vár.
 
 A keleti rév áthajóz Hamuföldre. Üstvárosban a Lángkohó, a második rév után
 Dértoronyban a Csillagvizsgáló járható be. A szigetekhez úszni kell.

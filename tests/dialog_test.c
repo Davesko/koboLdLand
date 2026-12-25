@@ -7,6 +7,8 @@
 #include "nodes.h"
 #include "content.h"
 #include "errands.h"
+#include "fates.h"
+#include "fates_ui.h"
 #include "folk.h"
 #include "gfx.h"
 #include "../source/list.h"
@@ -53,6 +55,8 @@ void party_event(NetParty *p, int i, int event) { (void)p; (void)i; (void)event;
 void party_gain(NetParty *p, int i, int xp, int garas) { (void)p; (void)i; (void)xp; (void)garas; }
 bool party_give(NetParty *p, int i, const Item *item) { (void)p; (void)i; (void)item; return true; }
 void jobs_ui_board(void) { board = true; }
+static int fated; // Ennyi döntést kérdezett a leadás
+void fates_ui_claimed(int quest) { fated += fate_of(quest) >= 0; }
 void jobs_ui_kill(int kind) { (void)kind; }
 bool panel_close(void) { return town_close(); }
 static int market = -1;
@@ -168,6 +172,7 @@ static void test_lines(void)
 // Mindenkinek van foglalkozása és hangja, és a tábláján is ez látszik.
 static void test_folk(void)
 {
+    CHECK(town_lines_count == town_count, "town_talk.twl.c");
     for (int i = 0; i < town_count; i++)
     {
         const Npc *npc = &npcs[i];
@@ -179,7 +184,8 @@ static void test_folk(void)
         plated[0] = voiced[0] = 0;
         town_draw(npc->x * FX_ONE + FX_ONE / 2, npc->z * FX_ONE + FX_ONE / 2, 0);
         CHECK(strstr(plated, npc->name), npc->name);
-        CHECK(npc->talk[0][0], npc->name);
+        CHECK(!strcmp(town_lines[npc - npcs].name, npc->name), npc->name);
+        CHECK(town_talk(npc)[0][0], npc->name);
         if (npc->trade == TRADE_CHEST || npc->trade == TRADE_BOARD)
             continue;
         town_open(npc);
@@ -290,6 +296,35 @@ static void test_quests(void)
         }
     for (int i = 0; i < quest_count; i++)
         CHECK(journal_done(&journal_mine, quest_at(i)->id), quest_at(i)->title);
+    CHECK(fated == FATES, "minden döntés egyszer kerül elő");
+}
+
+// Akit a döntés érintett, az létezik, és minden szava kifér.
+static void test_fates(void)
+{
+    for (int f = 0; f < FATES; f++)
+    {
+        const Npc *npc = find(fate_defs[f].who);
+        CHECK(npc, fate_defs[f].who);
+        for (int k = 1; npc && k <= FATE_OPTIONS; k++)
+        {
+            if (!fate_defs[f].options[k - 1].label)
+                continue;
+            fates_mine = (uint64_t)k << f * FATE_BITS;
+            const char *line = fate_defs[f].options[k - 1].greet[0];
+            bool said = false;
+            for (int n = 0; n < 2; n++)
+            {
+                town_open(npc);
+                play();
+                town_panel(0);
+                said |= strstr(screen, line) != NULL;
+                town_close();
+            }
+            CHECK(said, line);
+        }
+    }
+    fates_mine = 0;
 }
 
 static void test_flow(void)
@@ -377,6 +412,7 @@ int main(void)
     test_places();
     test_folk();
     test_quests();
+    test_fates();
     test_flow();
     test_things();
     if (failures)

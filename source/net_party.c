@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "vows.h"
 #include "breeds.h"
 #include "drop_table.h"
 #include "lug.h"
@@ -71,6 +72,7 @@ static void equip(NetParty *p, int i, bool reset)
     breed_stats(p->view.rewards[i].breed, &stats);
     talents_stats(&p->books[i], progress->class_id, &stats);
     craft_boost(&p->view.craft.seats[i], &stats);
+    vow_stats(vow_of(p, i), &stats);
     if (!reset)
     {
         fighter_set_stats(&p->heroes[i], &stats, progress->level);
@@ -146,6 +148,12 @@ void party_remove_mob(NetParty *p, int slot)
     p->view.mobs[slot] = (ArenaMob){0};
     p->enemy[slot] = (Fighter){0};
     p->minds[slot] = (MobBrain){0};
+    element_forget(p, slot);
+    p->elements.rest[slot] = 0;
+    p->traits.open[slot] = 0;
+    p->vengeful[slot] = 0;
+    p->traits.fear[slot] = 0;
+    p->traits.wait[slot] = STORMY_WAIT / 2;
     p->hitter[slot] = 0;
     p->combo[slot] = p->swing[slot] = p->target[slot] = 0;
     memset(p->owner[slot], 0, sizeof(p->owner[slot]));
@@ -454,12 +462,60 @@ void party_mana(NetParty *p, int i, int pct)
     if (hero->mana > max) hero->mana = max;
 }
 
-void party_event(NetParty *p, int i, int event)
+// Ezeket a küldetések is számolják, ezért azonnal mennek. A többi várhat.
+static bool urgent(int event)
 {
-    if (event == EVENT_DODGE)
-        talents_dodge(p, i);
+    return event == EVENT_COMBO || event == EVENT_TEAM || event == EVENT_FUSE || event == EVENT_DODGE || event == EVENT_BREAK;
+}
+
+static bool patient(int event) { return event >= EVENT_AMBUSH; }
+
+static void queue_event(EventLine *line, int event)
+{
+    if (line->count < sizeof(line->late))
+        line->late[line->count++] = event;
+}
+
+static void say_event(NetParty *p, int i, int event)
+{
+    p->lines[i].wait = EVENT_GAP;
     p->view.rewards[i].event = event;
     ++p->view.rewards[i].events;
+}
+
+void party_event(NetParty *p, int i, int event)
+{
+    EventLine *line = &p->lines[i];
+    if (event == EVENT_DODGE)
+        talents_dodge(p, i);
+    if (patient(event) && line->wait)
+    {
+        queue_event(line, event);
+        return;
+    }
+    if (urgent(event) && line->wait == EVENT_GAP && patient(p->view.rewards[i].event))
+        queue_event(line, p->view.rewards[i].event); // Ebben a képkockában előzte meg, még nem ment ki
+    say_event(p, i, event);
+}
+
+static void events_flow(NetParty *p)
+{
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        EventLine *line = &p->lines[i];
+        if (!p->view.players[i].id)
+        {
+            *line = (EventLine){ 0 };
+            continue;
+        }
+        if (line->wait)
+            line->wait--;
+        if (line->wait || !line->count)
+            continue;
+        int event = line->late[0];
+        memmove(line->late, line->late + 1, --line->count);
+        say_event(p, i, event);
+    }
 }
 
 static int dist(int x,int y,int a,int b);
@@ -584,9 +640,9 @@ static void reward_party(NetParty *p, int j)
         }
         bool elite=mob_elite(&p->view.mobs[j]);
         // Közös harcért több XP jár, a kötelékkel még több.
-        int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0);
+        int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0)+(air_night(p,z)?NIGHT_XP:0)+vow_pct(p,i,z);
         party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
+             vow_garas(p,i,z,pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1))));
         if (boss_kind(kind)) grades_reward(p,i,j);
         maps_loot(p,i,j);
         search_leave_body(p,i,&p->view.mobs[j]);
@@ -822,6 +878,14 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     bool stuns = s && s->status == STATUS_STUN, mighty = power >= PERFECT_POWER;
     bool third = !v->rewards[i].charge; // Minden harmadik ütés
     bond = bond * feat_guard(p, i, j) / 100; // A páncélos elölről alig sebződik
+    bond = bond * trait_guard(p, i, j, s != NULL, mighty) / 100;
+    bool ambush = air_ambush(p, i, j); // Még nem vett észre
+    if (ambush)
+    {
+        bond = bond * AMBUSH_PCT / 100;
+        party_event(p, i, EVENT_AMBUSH);
+    }
+    bond = bond * boons_before(p, i, j, third, ambush) / 100;
     Hit hit;
     p->hitter[j] = i;
     bond = bond * talents_before(p, i, j, s, power) / 100;
@@ -847,6 +911,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         }
         if (mighty) powers_perfect(p, i, j);
     }
+    boons_after(p, i, j, hit.crit, mighty && !s);
     talents_after(p, i, j, s, power, third, hit.crit, party_blast);
     if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
     if (s && boss_kind(m->kind)) trial_struck(p, i);
@@ -856,7 +921,11 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         boss_struck(p, i, s != NULL);
         return;
     }
-    camps_alert(p, j, i);
+    // Akit egy csapásra leterítesz, az nem riasztja a többit.
+    if (!ambush || fighter_alive(enemy))
+        camps_alert(p, j, i);
+    if (s)
+        element_hit(p, i, j, skill_element(s->id));
     // Kábítás vagy jól időzített nagy ütés megszakítja a támadását.
     if (m->warning && fighter_alive(enemy) && (stuns || mighty) && !steady(m->kind) && !feat_lit(p, j))
     {
@@ -877,6 +946,7 @@ static void harm(NetParty *p, int i, int j, int power, StatusId status, int valu
     Fighter *enemy = &p->enemy[j];
     ArenaMob *m = &v->mobs[j];
     p->hitter[j] = i;
+    power = power * trait_guard(p, i, j, true, false) / 100;
     Hit hit = fighter_hit(&p->rng, &p->heroes[i], enemy, power);
     if (status != STATUS_NONE)
     {
@@ -928,6 +998,8 @@ static void land(NetParty *p, int i, const Shot *shot)
         int value = bomb->effect == STATUS_MARK ? 25 : bomb->value;
         int power = bomb->effect == STATUS_NONE || bomb->effect == STATUS_MARK ? shot->power : 50;
         party_blast(p, i, x, y, shot->splash, power, bomb->effect, value, frames);
+        element_area(p, i, x, y, shot->splash, bomb->effect == STATUS_POISON ? EL_VENOM : bomb->effect == STATUS_SLOW ? EL_ICE
+                     : bomb->effect == STATUS_NONE ? EL_FIRE : EL_NONE);
         return;
     }
     p->fused = s && stack_land(p, i, s, x, y);
@@ -1261,7 +1333,7 @@ static void act(NetParty *p, int i)
     }
     if(a->action==DRINK)
     {
-        if(!trial_held(p,i) && fighter_alive(hero) && r->potions && !r->potion_wait
+        if(!trial_held(p,i) && !vow_dry(p,i) && fighter_alive(hero) && r->potions && !r->potion_wait
            && fighter_heal(hero,hero->stats.value[STAT_HP]*2/5))
         {
             --r->potions;
@@ -1280,6 +1352,7 @@ static void act(NetParty *p, int i)
             if(a->ring==ITEM_STAR) restore_mana(hero,8);
             p->dodge[i] = 65;
             powers_evade(p,i);
+            boons_evade(p,i);
             set_rolled(p, i, a->work >> 4);
         }
     }
@@ -1361,6 +1434,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
 {
     HostPacket *v = &p->view;
     ++v->sequence;
+    events_flow(p);
     bool request[NET_MAX_PLAYERS] = {false};
     // A helyszínt a gazda választja. Ha elment, a magára maradt társ.
     int lead = 0;
@@ -1417,7 +1491,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
                 p->weapons[i]=a.hand;
                 r->charge=r->echo=r->pulse=0;
             }
-            bool refresh=swap || memcmp(a.gear,old->gear,sizeof(a.gear));
+            bool refresh=swap || a.vow!=old->vow || memcmp(a.gear,old->gear,sizeof(a.gear));
             *old = a;
             if(refresh) equip(p,i,false);
         }
@@ -1478,6 +1552,8 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         shots_tick(p,i);
     }
     tame_guard(p);
+    elements_tick(p);
+    traits_tick(p);
     bool chanting = trial_tick(p);
     for (int j = 0; j < MOB_COUNT; ++j)
     {
@@ -1495,6 +1571,9 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             m->warning = 0;
             powers_kill(p,j);
+            boons_kill(p,j);
+            trait_death(p,j);
+            grudge_killed(p,j);
             grades_kill(p,j);
             tame_killed(p,j);
             reward_party(p,j);
@@ -1504,6 +1583,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     }
     if (p->area>=0) hall_settle(p);
     powers_tick(p);
+    boons_tick(p);
     grades_tick(p);
     craft_tick(p);
     corpse_tick(p);

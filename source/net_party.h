@@ -1,6 +1,7 @@
 #ifndef NET_PARTY_H
 #define NET_PARTY_H
 
+#include "boons.h"
 #include "casino.h"
 #include "net.h"
 #include "stack.h"
@@ -17,9 +18,10 @@
 #include "skills.h"
 #include "talents.h"
 #include "waves.h"
+#include "air.h"
+#include "elements.h"
+#include "traits.h"
 
-#define BOSS       CAMP_SLOTS // A Bányarém helye a mobs tömbben
-#define MOB_COUNT  (BOSS + 1)
 
 // LEARN + hely: pont a képességfára.
 // EQUIP + gomb * SKILL_NODES + képesség (skill_node): képesség a gombra.
@@ -67,7 +69,9 @@ _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
 // NetReward.event: mi történt utoljára. Az events számláló jelzi az újat.
 enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE,
        EVENT_ROB, EVENT_SHELL, EVENT_BEHIND,
-       EVENT_FUSE, EVENT_HELP }; // A liba lopott, a páncél fogott, hátba találta. HELP: segített egy küldetésben
+       EVENT_FUSE, EVENT_HELP,
+       EVENT_AMBUSH, EVENT_GRUDGE, EVENT_REVENGE, EVENT_ROUT,
+       EVENT_REACT = 32 }; // + REACT_.  // A liba lopott, a páncél fogott, hátba találta. HELP: segített egy küldetésben
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.
 enum { CAST_GOOD = 128, // + G_ azonosító: bomba
@@ -105,6 +109,7 @@ typedef struct {
     uint8_t action, arg, arg2; // Az arg a mesterségek műveleteihez, lásd craft_net.c
     uint8_t quality, revision;
     uint8_t ring, amulet;
+    uint8_t vow;          // VOW_, lásd vows.h
     uint8_t lock;         // A befogott ellenfél a mobs tömbben + 1, 0: nincs
     uint16_t aim_x, aim_y; // A térképen kijelölt hely
     int16_t gear[STAT_COUNT];
@@ -138,7 +143,7 @@ typedef struct {
     uint8_t grade; // Legjobb csarnokfokozat
 } NetReward;
 
-typedef struct {
+typedef struct ArenaMob {
     uint16_t hp, max_hp;
     uint16_t x, y;
     uint8_t kind, warning, level;
@@ -182,6 +187,13 @@ typedef struct {
 
 #define GIFTS 8
 
+// Egy csomagban játékosonként egy esemény fér el. Ami épp nem fér ki, az itt vár a sorára.
+#define EVENT_GAP 10
+typedef struct
+{
+    uint8_t wait, count, late[4];
+} EventLine;
+
 typedef struct NetParty {
     HostPacket view;
     int area; // A kazamata, ahol valaki harcol, különben -1
@@ -221,6 +233,11 @@ typedef struct NetParty {
     uint8_t hitter[MOB_COUNT]; // Ki ütötte utoljára
     uint8_t venom[MOB_COUNT];  // A mérge ereje: a halál a hatásokat törli
     PowerBrain powers;
+    BoonBrain boons;
+    ElementBrain elements;
+    uint8_t vengeful[MOB_COUNT]; // Ennyi győzelemmel ébredt, lásd grudge.h
+    EventLine lines[NET_MAX_PLAYERS];
+    TraitBrain traits;
     StackBrain stacks; // Egymásra rakott varázslatok
     bool fused;        // A most becsapódó összeolvadt: a csapatkombó helyett az jár
     TrickBrain tricks;

@@ -8,8 +8,10 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "fates.h"
 #include "names.h"
 #include "save.h"
+#include "vows.h"
 #include "grades.h"
 
 static char folder[] = "/tmp/kobXXXXXX";
@@ -264,6 +266,21 @@ static void test_round(void)
         h.carry.garas = 400 + i;
         assert(save_write(2, &h) && save_open(folder) && save_hero(2)->carry.garas == 400 + i);
     }
+    // A fogadalom megmarad, a sérült érték semmivé válik.
+    h.vow = VOW_PAPER;
+    h.vow_level = 14;
+    assert(save_write(2, &h) && save_open(folder) && save_hero(2)->vow == VOW_PAPER && save_hero(2)->vow_level == 14);
+    h.vow = VOWS;
+    h.vow_level = LEVEL_MAX + 1;
+    assert(save_write(2, &h) && save_open(folder) && !save_hero(2)->vow && !save_hero(2)->vow_level);
+    h.vow = h.vow_level = 0;
+    // A döntések megmaradnak, a nem létező választás elvész.
+    h.fates = 5 | 2 << 3;
+    assert(save_write(2, &h) && save_open(folder) && save_hero(2)->fates == (5 | 2 << 3));
+    h.fates = 3 | 1 << 3 | 1ull << 60;
+    assert(save_write(2, &h) && save_open(folder) && save_hero(2)->fates == 1 << 3);
+    h.fates = 0;
+    assert(save_write(2, &h));
     assert(size_of("kobold3a.sav") == size_of("kobold3b.sav") && size_of("kobold3a.sav") > 1000);
 }
 

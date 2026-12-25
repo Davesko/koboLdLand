@@ -4,8 +4,10 @@
 #ifndef LIVE_H
 #define LIVE_H
 
+#include "camps.h"
 #include "events.h"
 #include "grades.h"
+#include "grudge.h"
 #include "mafia.h"
 #include "net.h"
 #include "powers.h"
@@ -24,6 +26,9 @@ typedef struct
     MafiaView mafia;
     uint8_t pals[NET_MAX_PLAYERS]; // A társak élete, lásd pals.h
     uint8_t pace; // A játék üteme százalékban, a gazda beállítása
+    uint8_t air;  // Napszak és eső, lásd air.h
+    uint8_t aura[(MOB_COUNT + 1) / 2]; // Melyik szörnyön milyen elem van, négy-négy biten
+    Grudge grudges[NET_MAX_PLAYERS];
 } LiveView;
 
 #endif

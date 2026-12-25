@@ -1,4 +1,6 @@
 // A nagy térkép: szűrő, nagyítás, húzás, jelek és társak. Futtatás: make test
+#include "fates.h"
+#include "fates_ui.h"
 #include "chart.c"
 
 #include "baked.h"
@@ -16,8 +18,11 @@ static Outfit nobody;
 const Outfit *net_outfit(int slot) { (void)slot; return &nobody; }
 void net_quests(const uint16_t *list) { (void)list; }
 bool panel_fighting(void) { return false; }
-void panel_track(int slot) { (void)slot; }
+bool panel_free(const char *text) { (void)text; return true; }
+static int followed;
+void panel_track(int slot) { followed = slot; }
 void jobs_ui_board(void) { }
+void fates_ui_claimed(int quest) { (void)quest; }
 void effects_rise(int32_t x, int32_t y, int32_t z, rgb c) { (void)x; (void)y; (void)z; (void)c; }
 
 static int failures;
@@ -60,9 +65,10 @@ bool net_craft_busy(void) { return false; }
 void feed_from(const char *source) { (void)source; }
 void feed_full(const char *text) { (void)text; }
 void feed_add(const char *text, int count, int color) { (void)text; (void)count; (void)color; }
-void panel_notice(const char *text) { (void)text; }
+static char noticed[96];
+void panel_notice(const char *text) { snprintf(noticed, sizeof(noticed), "%s", text); }
 void panel_changed(void) { }
-int panel_tracked(void) { return 0; }
+int panel_tracked(void) { return followed; }
 bool panel_close(void) { return false; }
 void market_open(int kind) { (void)kind; }
 bool market_close(void) { return false; }
@@ -496,6 +502,64 @@ static void test_enough_prey(void)
     }
 }
 
+// A Napló sorrendje: leadható elöl, aztán közelség szerint. A térképen a küldetés jele követhető.
+static void test_agenda(void)
+{
+    memset(&journal_mine, 0, sizeof(journal_mine));
+    packet.players[0].x = 60 * 16;
+    packet.players[0].y = 50 * 16;
+    int n = 0;
+    for (int i = 0; i < quest_count && n < 8; i++)
+        n += quest_at(i)->level <= 5 && journal_take(&journal_mine, quest_at(i)->id, 5) >= 0;
+    CHECK(n == 8);
+    int done = -1;
+    for (int slot = n - 1; slot >= 0 && done < 0; slot--)
+        if (journal_need(journal_at(&journal_mine, slot)))
+            journal_mine.log[done = slot].count = journal_need(journal_at(&journal_mine, slot));
+    CHECK(done >= 0 && journal_ready(&journal_mine, done) && agenda_ready() >= 1);
+    int8_t order[LOG_ROOM];
+    CHECK(agenda_order(order) == n);
+    uint32_t seen = 0;
+    bool open = false;
+    for (int k = 0; k < n; k++)
+    {
+        bool ready = journal_ready(&journal_mine, order[k]);
+        CHECK(!ready || !open); // Kész nem állhat hátrébb
+        open |= !ready;
+        seen |= 1u << order[k];
+        if (k && ready == journal_ready(&journal_mine, order[k - 1]) && agenda_at(order[k])->far >= 0)
+            CHECK(agenda_at(order[k - 1])->far <= agenda_at(order[k])->far);
+    }
+    CHECK(seen == (1u << n) - 1 && agenda_first() == order[0]);
+    // A lejárt a sor végére kerül, akármilyen közel van.
+    int late = order[1];
+    journal_mine.log[late].state |= LOG_FAILED;
+    CHECK(agenda_order(order) == n && order[n - 1] == late);
+    journal_mine.log[late].state &= ~LOG_FAILED;
+    // A leadható gazdája mellett egyszer szól.
+    int x = agenda_at(done)->x, z = agenda_at(done)->z;
+    packet.players[0].x = x * 16 + 48;
+    packet.players[0].y = z * 16;
+    noticed[0] = 0;
+    for (int f = 0; f < 200; f++)
+        agenda_tick((done + 1) % n);
+    CHECK(!strncmp(noticed, "Itt lead", 8));
+    noticed[0] = 0;
+    for (int f = 0; f < 200; f++)
+        agenda_tick((done + 1) % n);
+    CHECK(!noticed[0]);
+    // Bökés a térképjelre: követhető.
+    Mark mark = { .x = x, .z = z, .name = "Próba", .quest = 3 };
+    info_mark(&mark);
+    CHECK(info.quest == 3);
+    state = WORLD;
+    info_touch(249 - 5, info_y() + INFO_H - 5);
+    CHECK(followed == 2);
+    state = CLOSED;
+    followed = 0;
+    memset(&journal_mine, 0, sizeof(journal_mine));
+}
+
 int main(void)
 {
     world_init();
@@ -515,6 +579,7 @@ int main(void)
     test_calm_folk();
     test_enough_prey();
     if (!failures)
-        printf("A térkép rendben: szűrő, nagyítás, húzás, társak\n");
+        test_agenda();
+    printf("A térkép rendben: szűrő, nagyítás, húzás, társak\n");
     return failures != 0;
 }

@@ -45,6 +45,14 @@ void weather_update(int mood, bool inside)
         kind = here;
 }
 
+bool weather_foul(void) { return wanted; }
+
+void weather_follow(bool foul)
+{
+    wanted = foul;
+    clock_left = SPELL;
+}
+
 rgb weather_tint(rgb color)
 {
     static const rgb tints[] = { 0, RGB15(13, 16, 19), RGB15(24, 27, 29), RGB15(27, 21, 12), RGB15(11, 8, 8), RGB15(23, 19, 13) };

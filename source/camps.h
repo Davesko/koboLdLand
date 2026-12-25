@@ -14,6 +14,8 @@
 #include <stdint.h>
 
 #define CAMP_SLOTS   12 // Ennyi ellenfél fér el egyszerre a nyílt világban
+#define BOSS       CAMP_SLOTS // A Bányarém helye a mobs tömbben
+#define MOB_COUNT  (BOSS + 1)
 #define WAVE_COUNT   3  // Ebből a kazamata hullámáé az első három hely
 #define CAMP_MAX     14000
 #define CAMP_CALLED  7  // A member helyén: vonyításra jött, nem lakik ott

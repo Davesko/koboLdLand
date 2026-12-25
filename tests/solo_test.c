@@ -20,6 +20,7 @@
 #include "save.h"
 #include "sets.h"
 #include "talents.h"
+#include "vows.h"
 #include "world.h"
 
 static NetParty party;
@@ -32,6 +33,10 @@ static SaveHero body;
 static Rng luck;
 
 static int skill;               // Ennyi százalék sikerül
+static int air = 1; // Napszak és eső, lásd air.h
+static int start = 1; // Kezdő szint a méréshez
+static int vow; // VOW_
+static int reacts, ambushes, routs, grudged, revenges; // Az új események száma
 static int extra = -1;          // Ennyi tábor két feladat közt, -1: a szinttel nő
 static double px, pz;           // A helye, 1/16 mező
 static int hold, rolling, drops;
@@ -106,8 +111,18 @@ static void tick(void)
 {
     me->x = px;
     me->y = pz;
+    party.view.live.air = air;
+    int events = r->events;
     party_tick(&party, in);
     frames++;
+    if (r->events != events)
+    {
+        reacts += r->event > EVENT_REACT;
+        ambushes += r->event == EVENT_AMBUSH;
+        routs += r->event == EVENT_ROUT;
+        grudged += r->event == EVENT_GRUDGE;
+        revenges += r->event == EVENT_REVENGE;
+    }
     if (r->drops != drops)
     {
         drops = r->drops;
@@ -260,7 +275,7 @@ static void fight(int want, bool goal, double goal_x, double goal_z)
         return;
     }
     int max = hero->stats.value[STAT_HP];
-    if (hero->hp * 100 < max * 45 && r->potions && !r->potion_wait)
+    if (vow != VOW_DRY && hero->hp * 100 < max * 45 && r->potions && !r->potion_wait)
     {
         drinks++;
         press(DRINK, 0, 0);
@@ -538,14 +553,25 @@ static Result campaign(int class_id, int ability, int seed, int quests, int gara
     memset(in, 0, sizeof(in));
     party_init(&party, seed);
     body.carry.garas = garas;
+    if (start > 1) // A szintjéhez illő, átlagos holmival
+    {
+        body.carry.level = start;
+        for (int k = 0; k < content_item_count; k++)
+        {
+            const ItemDef *def = &content_items[k];
+            if (item_plain(def->id) && def->min_level <= start && class_can_use(content_class(class_id), def)
+                && (!body.equipment[def->slot].base_id || def->min_level >= content_item(body.equipment[def->slot].base_id)->min_level))
+                item_make(&luck, def->id, RARITY_FINE, start, &body.equipment[def->slot]);
+        }
+    }
     party_welcome(&party, 0, &body.carry);
-    *me = (PlayerPacket){ .id = 1, .class_id = class_id, .zone = 2, .weapon = body.equipment[0].base_id, .hand = body.equipment[0] };
+    *me = (PlayerPacket){ .id = 1, .class_id = class_id, .zone = 2, .weapon = body.equipment[0].base_id, .hand = body.equipment[0], .vow = vow };
     dress(false);
     px = home.x * 16 + 8;
     pz = home.z * 16 + 8;
     deaths = trips = drinks = frames = calm_frames = drops = 0;
     tick();
-    assert(v->players[0].id && r->progress.level == 1);
+    assert(v->players[0].id && r->progress.level == start);
     int fights = 0, spare = 0;
     static Journal log;
     log = (Journal){ 0 };
@@ -611,15 +637,15 @@ static Result campaign(int class_id, int ability, int seed, int quests, int gara
         stand(120);
         study();
         try_on();
-        while (r->potions < DRINK_MAX && r->garas >= DRINK_PRICE)
+        while (vow != VOW_DRY && r->potions < DRINK_MAX && r->garas >= DRINK_PRICE)
         {
             spare += DRINK_PRICE;
             act(BUY_DRINK, 0, 0);
         }
     }
-    printf("%-12s ügyesség %2d%%: %2d. szint, %3d harc, %3d halál, %3d fogadó, %3d ital, %4d perc (várakozás %d), italra %d garas, elakadt %d\n",
+    printf("%-12s ügyesség %2d%%: %2d. szint, %3d harc, %3d halál, %3d fogadó, %3d ital, %4d perc (várakozás %d), italra %d garas, elakadt %d, reakció %d, rajtaütés %d, futás %d, harag %d, bosszú %d\n",
            content_class(class_id)->name, ability, r->progress.level, fights, deaths, trips, drinks, frames / 3600,
-           calm_frames / 3600, spare, out.stuck);
+           calm_frames / 3600, spare, out.stuck, reacts, ambushes, routs, grudged, revenges);
     return out;
 }
 
@@ -634,6 +660,9 @@ int main(int argc, char **argv)
     if (argc > 5)
     {
         extra = argc > 6 ? atoi(argv[6]) : -1;
+        air = argc > 7 ? atoi(argv[7]) : 1;
+        start = argc > 8 ? atoi(argv[8]) : 1;
+        vow = argc > 9 ? atoi(argv[9]) : 0;
         campaign(atoi(argv[1]), atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]), true);
         return 0;
     }

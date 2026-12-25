@@ -3,6 +3,8 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+#include "elements.h"
+
 static bool harms(const SkillDef *s) { return s->target <= TARGET_GROUND; }
 
 const char *skill_sort(const SkillDef *s)
@@ -98,6 +100,8 @@ void skill_lesson(const SkillDef *s, int rank, int max_mana, char *out, int size
         say_status(&p, s, rank_pct);
     if (s->combo && needs[s->combo])
         say(&p, " Ráépül: ha a célpont %s, %d%%-kal többet sebez, de ezzel a hatás elmúlik.", needs[s->combo], s->combo_pct);
+    if (skill_element(s->id))
+        say(&p, " Eleme a %s: más elemmel reagál.", element_name(skill_element(s->id)));
     say(&p, " Ára %d füst, utána %d mp-ig tölt.", s->mana_pct * max_mana / 100, s->cooldown / 10);
 }
 
