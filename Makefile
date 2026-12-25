@@ -251,7 +251,7 @@ RULES_C		:= source/breeds.c source/bestiary.c source/ink.c source/maps.c source/
 # A táborok, a lelőhelyek és a nagytérkép kiszámolása. A tájat, a fajokat vagy a
 # műhelyeket érintő változás után kell, a data/world.bin a repóba kerül.
 BAKE		= $(HOSTCC) -std=gnu11 -O2 -ffp-contract=off -Wall -Wextra -Itools -Isource -Icontent \
-		-o build/bake tools/bake.c tools/walk.c tools/lay.c source/journal.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C) -lm
+		-o build/bake tools/bake.c tools/walk.c tools/escape.c source/slope.c tools/lay.c source/journal.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C) -lm
 bake:
 	@$(MKDIR) -p build
 	$(V)$(BAKE)
@@ -466,7 +466,7 @@ test: test-walk
 test-walk:
 	@$(MKDIR) -p build
 	$(V)$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -Itools -Isource -Icontent \
-		-o build/walk_test tests/walk_test.c tools/walk.c source/journal.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C)
+		-o build/walk_test tests/walk_test.c tools/walk.c tools/escape.c source/slope.c source/journal.c source/regions.c source/nodes.c source/packs.c source/fx.c $(WORLD_C) $(RULES_C)
 	$(V)./build/walk_test
 
 # Minden út és híd járható-e végig, ugrás nélkül, mindkét irányba.

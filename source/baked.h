@@ -50,6 +50,7 @@ const Node *baked_nodes(void);
 const Camp *baked_camps(void);
 const Rest *baked_rests(void);
 bool baked_pit(int x, int z); // Mezőben
+void baked_pits_use(const Pit *all); // Csak a saját gépen: a make bake még csak keresi őket
 static inline uint8_t globe_at(int x, int z) // A világ mezőin, csak kültér
 {
     int a = globe_of(x), b = globe_of(z);

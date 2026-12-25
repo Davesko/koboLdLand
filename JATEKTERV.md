@@ -676,7 +676,8 @@ köszönt. A messzi hegyek párás sziluettként látszanak, vidékenként más 
 kereszteződésekben nyíl mutatja a két legközelebbit. Keskeny ösvények visznek a romokhoz, a
 természeti csodákhoz és a mobtanyákhoz (`content/sites.def`). **Meredek hegyoldalra nem
 lehet felfutni** (`source/slope.c`): visszacsúszol, az ugrás sem segít, az út felvisz. Kivétel a
-gödör, ahonnan máshol nincs kiút: abból lassan ki lehet kapaszkodni. Ezeket a `make bake` keresi meg.
+gödör, ahonnan máshol nincs kiút: abból lassan ki lehet kapaszkodni. Ezeket a `make bake` keresi meg:
+minden mezőről, a játék igazi mozgásával próbál kijutni (`tools/escape.c`).
 
 **Utak és hidak [ELDÖNTVE]:** minden út és ösvény végig járható, ugrás nélkül, mindkét
 irányba. A `make bake` előre kiszámolja a magasságukat (`tools/lay.c`): a hegyen bevágás, a

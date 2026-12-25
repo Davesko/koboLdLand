@@ -760,7 +760,7 @@ int main(int argc, char **argv)
     out.bridge_count = lay_bridges(out.bridges, BRIDGE_MAX);
     bridges_use(out.bridges, out.bridge_count);
     world_init();
-    int pits = walk_init(out.pits);
+    int pits = walk_init(out.pits, true);
     nodes_init();
     find_rests();
     find_camps();
