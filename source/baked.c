@@ -33,6 +33,15 @@ const Rest *baked_rests(void) { return (const Rest *)(baked_camps() + baked()->c
 static const Pit *pits;
 void baked_pits_use(const Pit *all) { pits = all; }
 
+bool baked_pit_in(int x, int z, int side)
+{
+    const Pit *p = pits ? pits : baked()->pits;
+    for (int i = 0; i < PIT_MAX && p[i].w; i++)
+        if (p[i].x < x + side && p[i].x + p[i].w > x && p[i].z < z + side && p[i].z + p[i].h > z)
+            return true;
+    return false;
+}
+
 bool baked_pit(int x, int z)
 {
     const Pit *p = pits ? pits : baked()->pits;

@@ -12,7 +12,7 @@
 #include "regions.h"
 #include "rests.h"
 
-#define BAKED_MAGIC 0x38444c4bu
+#define BAKED_MAGIC 0x39444c4bu
 
 // A világ kicsinyített képe: mezője az elrendezés (plan.h) egy mezője, azaz 4,5 mező.
 enum { GLOBE_W = PLAN_WIDTH, GLOBE_D = PLAN_DEPTH };
@@ -32,6 +32,7 @@ static inline int globe_from(int g) { return (g * 9 + 1) / 2 * 2; } // A mező e
 typedef struct { int16_t x, z; uint8_t w, h; } Pit;
 #define PIT_MAX 400
 #define TEAR_MAX 160
+#define DROP_MAX 200
 #define WAY_PIECES 9000 // Ennyi szakasza lehet az utaknak, lásd ways.h
 
 typedef struct
@@ -44,6 +45,8 @@ typedef struct
     Bridge bridges[BRIDGE_MAX];
     uint16_t bridge_count, level_count;
     uint32_t tears[TEAR_MAX]; // A globe két élő szomszédja, ami közt nincs átjárás: hely * 2 + (lefelé), a végén 0
+    // Fennsík, ahonnan sétálva nincs út, csak lecsúszva: a globe honnan és hova mezője, a végén 0.
+    uint32_t drops[DROP_MAX][2];
     uint8_t levels[WAY_PIECES][2]; // Az utak szakaszainak magassága a két végén, 1/8 mező
     // Utána a Node, a Camp, a Rest, a GangRoute és a GangPoint tömb.
 } Baked;
@@ -53,6 +56,7 @@ const Node *baked_nodes(void);
 const Camp *baked_camps(void);
 const Rest *baked_rests(void);
 bool baked_pit(int x, int z); // Mezőben
+bool baked_pit_in(int x, int z, int side); // Van-e gödör a négyzetben
 void baked_pits_use(const Pit *all); // Csak a saját gépen: a make bake még csak keresi őket
 static inline uint8_t globe_at(int x, int z) // A világ mezőin, csak kültér
 {

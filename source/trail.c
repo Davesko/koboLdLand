@@ -220,40 +220,134 @@ static int straight(TrailPoint from)
 static TrailPoint middle(int x, int z) { return (TrailPoint){ x * FX_ONE + FX_ONE / 2, z * FX_ONE + FX_ONE / 2 }; }
 
 // Hozzáfűz egy pontot, és ami útban áll, azt megkerüli.
+// Melyik mezőről induljon: a legolcsóbb szomszéd, aminek a pontjához oda is lehet jutni. A saját
+// mezőnk közepe egy fal túloldalán is lehet.
+// Csúszva a meredeken lefelé is átmegy, tárgyon nem.
+static bool slides(TrailPoint a, TrailPoint b)
+{
+    int32_t dx = b.x - a.x, dz = b.z - a.z, high = world_height(a.x, a.z);
+    int steps = fx_length(dx, dz) / FX(0.25) + 1;
+    bool was = footing_steep(a.x >> 11, a.z >> 11);
+    for (int i = 1; i <= steps; i++)
+    {
+        int32_t x = a.x + dx * i / steps, z = a.z + dz * i / steps;
+        bool steep = footing_steep(x >> 11, z >> 11);
+        if (!steep && !footing_open(x >> 11, z >> 11))
+            return false;
+        if (steep || was)
+        {
+            int32_t y = world_height(x, z);
+            if (y > high)
+                return false;
+            high = y;
+        }
+        else
+            high = world_height(x, z);
+        was = steep;
+    }
+    return true;
+}
+
+// Mint a detour, de a meredeken lefelé is átvág. Ha nincs to, a nagytérkép elérhető mezői
+// közül azt keresi, ahonnan a legrövidebb az út, és ez kerül a found-ba. -2: nincs semerre.
+#define NOWHERE -2
+static int descend(TrailPoint a, const TrailPoint *to, TrailPoint out[DETOUR], RoutePoint *found)
+{
+    enum { SIDE = 48 };
+    static int16_t from[SIDE * SIDE], line[SIDE * SIDE];
+    static uint8_t steps[SIDE * SIDE];
+    TrailPoint mid = to ? (TrailPoint){ (a.x + to->x) / 2, (a.z + to->z) / 2 } : a;
+    if (to && fx_beyond(a.x - to->x, a.z - to->z, FX(SIDE / 2 - 4)))
+        return NOWHERE;
+    int x0 = (mid.x >> 11) - SIDE / 2, z0 = (mid.z >> 11) - SIDE / 2, head = 0, tail = 0;
+    if (!footing_gather(x0, z0, SIDE))
+        return WAIT;
+    #define PLACE(at) ((TrailPoint){ (x0 + (at) % SIDE) * FX(0.5) + FX(0.25), (z0 + (at) / SIDE) * FX(0.5) + FX(0.25) })
+    int start = ((a.z >> 11) - z0) * SIDE + (a.x >> 11) - x0, end = to ? ((to->z >> 11) - z0) * SIDE + (to->x >> 11) - x0 : -1;
+    memset(from, -1, sizeof(from));
+    from[start] = start;
+    steps[start] = 0;
+    line[tail++] = start;
+    while (head < tail && (end < 0 || from[end] < 0))
+    {
+        static const int8_t ways[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } };
+        int at = line[head++], x = at % SIDE, z = at / SIDE;
+        bool steep = footing_steep(x0 + x, z0 + z);
+        #define FREE(c, d) (footing_open(x0 + (c), z0 + (d)) || footing_steep(x0 + (c), z0 + (d)))
+        for (int k = 0; k < 8; k++)
+        {
+            int c = x + ways[k][0], d = z + ways[k][1], next = d * SIDE + c;
+            if ((unsigned)c >= SIDE || (unsigned)d >= SIDE || from[next] != -1 || !FREE(c, d))
+                continue;
+            if (k > 3 && (!FREE(c, z) || !FREE(x, d)))
+                continue;
+            TrailPoint p = PLACE(at), q = PLACE(next);
+            // A meredeken oldalazni sem lehet: legalább félig lefelé visz.
+            if (steep ? world_height(q.x, q.z) > world_height(p.x, p.z) - STEEP / (k > 3 ? 3 : 4)
+                      : footing_steep(x0 + c, z0 + d) && world_height(q.x, q.z) > world_height(p.x, p.z))
+                continue;
+            from[next] = at;
+            steps[next] = steps[at] < 250 ? steps[at] + 1 : 250;
+            line[tail++] = next;
+        }
+        #undef FREE
+    }
+    if (!to)
+    {
+        int least = INT32_MAX, f = globe_of(a.x >> 12), g = globe_of(a.z >> 12);
+        for (int k = 0; k < 49; k++)
+        {
+            RoutePoint r = { globe_middle(f + k % 7 - 3), globe_middle(g + k / 7 - 3), false };
+            int cost = route_cost(r.x, r.z);
+            if (cost < 0 || cost >= least)
+                continue;
+            TrailPoint p = settle(r.x, r.z);
+            int c = (p.x >> 11) - x0, d = (p.z >> 11) - z0;
+            if ((unsigned)c >= SIDE || (unsigned)d >= SIDE || from[d * SIDE + c] < 0 || (cost += steps[d * SIDE + c]) >= least)
+                continue;
+            least = cost;
+            end = d * SIDE + c;
+            *found = r;
+        }
+    }
+    if (end < 0 || from[end] < 0)
+        return NOWHERE;
+    // Megfordítja, aztán csak a szükséges sarkokat tartja meg.
+    int size = 0, n = 0;
+    for (int at = end; at != start && size < SIDE * SIDE; at = from[at])
+        line[size++] = at;
+    TrailPoint last = a;
+    for (int i = size - 1; i > 0;)
+    {
+        int good = i;
+        while (good > 0 && i - good < 24 && slides(last, PLACE(line[good - 1])))
+            good--;
+        if (!good)
+            break;
+        if (n == DETOUR)
+            break; // Az eleje is elég: onnan újra keres
+        last = PLACE(line[good]);
+        out[n++] = last;
+        i = good == i ? i - 1 : good;
+    }
+    #undef PLACE
+    return n;
+}
+
 static bool append(TrailPoint p)
 {
     TrailPoint last = count ? points[count - 1] : passed, by[DETOUR];
     int more = clear(last, p) ? 0 : detour(last, p, by);
+    if (!more && !clear(last, p)) // Csak lefelé csúszva
+        more = descend(last, &p, by, NULL);
+    if (more == NOWHERE)
+        more = 0;
     if (more == WAIT || count + more >= TRAIL_POINTS)
         return false;
     for (int k = 0; k < more; k++)
         points[count++] = by[k];
     points[count++] = p;
     return true;
-}
-
-// Melyik mezőről induljon: a legolcsóbb szomszéd, aminek a pontjához oda is lehet jutni. A saját
-// mezőnk közepe egy fal túloldalán is lehet.
-static RoutePoint nearest(int32_t x, int32_t z)
-{
-    RoutePoint own = { x >> 12, z >> 12, false }, best = own;
-    TrailPoint me = { x, z }, by[DETOUR];
-    int f = globe_of(own.x), g = globe_of(own.z), least = INT32_MAX;
-    if (indoor(own.z))
-        return own;
-    for (int k = 0; k < 9; k++)
-    {
-        RoutePoint r = { globe_middle(f + k % 3 - 1), globe_middle(g + k / 3 - 1), false };
-        int cost = route_cost(r.x, r.z);
-        TrailPoint p = settle(r.x, r.z);
-        if (cost < 0 || (cost += fx_length(p.x - x, p.z - z) >> 11) >= least)
-            continue;
-        if (!clear(me, p) && !detour(me, p, by))
-            continue;
-        least = cost;
-        best = r;
-    }
-    return best;
 }
 
 // Egy pontot készít el. Hamis, ha most nincs mit.
@@ -267,8 +361,13 @@ static bool extend(int32_t x, int32_t z)
     if (rough_done + 1 >= rough_count)
     {
         // Az utolsó kiolvasott mezőtől folytatja, az elején a sajátunktól.
-        RoutePoint from = rough_count ? rough[rough_count - 1] : nearest(x, z);
-        int had = rough_count;
+        TrailPoint by[DETOUR];
+        RoutePoint from = { x >> 12, z >> 12, false };
+        int had = rough_count, more = 0;
+        if (had)
+            from = rough[rough_count - 1];
+        else if (!indoor(z >> 12) && (more = descend(passed, NULL, by, &from)) == WAIT)
+            return false;
         rough_count = route_trace(from.x, from.z, rough, ROUGH);
         rough_done = 0;
         next_gate = route_gate();
@@ -281,13 +380,13 @@ static bool extend(int32_t x, int32_t z)
         if (!had)
         {
             // Ha innen a második mező még nem látszik, előbb a sajátunk közepére megy.
-            TrailPoint by[DETOUR], to = rough_count > 1 && !rough[1].jump ? settle(rough[1].x, rough[1].z) : passed;
+            TrailPoint to = rough_count > 1 && !rough[1].jump ? settle(rough[1].x, rough[1].z) : passed;
             before = passed;
-            int by_way = clear(passed, to) ? 1 : detour(passed, to, by);
-            if (by_way == WAIT || (!by_way && !append(settle(from.x, from.z))))
+            if (!clear(passed, to))
             {
-                rough_count = 0; // Újrakezdi, ha felmérte a környéket
-                return false;
+                for (int k = 0; k < more; k++)
+                    points[count++] = by[k];
+                points[count++] = settle(from.x, from.z);
             }
         }
     }
@@ -342,9 +441,20 @@ static void repair(TrailPoint me)
     if (++blind < 2)
         return;
     int more = detour(me, points[0], by);
+    if (!more)
+    {
+        if (blind < 10 && slides(me, points[0]))
+            return; // Már csúszik lefelé
+        more = descend(me, &points[0], by, NULL);
+    }
     if (more == WAIT)
         return;
     blind = 0;
+    if (more == NOWHERE || more == 0) // Innen nincs oda út: a saját helyéről újat keres
+    {
+        restart();
+        return;
+    }
     if (!more || count + more > TRAIL_POINTS)
         return;
     for (int k = count - 1; k >= 0; k--)
@@ -376,8 +486,12 @@ static void advance(TrailPoint me)
             drop(k + 1);
             return;
         }
-    if (count > 1 && !fx_beyond(points[0].x - me.x, points[0].z - me.z, FX(0.3)))
+    static int here; // Egy tárgy mellett nem mindig ér pontosan a közepére
+    if (count > 1 && !fx_beyond(points[0].x - me.x, points[0].z - me.z, FX(0.3)) && (slides(me, points[1]) || ++here > 8))
+    {
+        here = 0;
         drop(1);
+    }
 }
 
 void trail_reset(void)
