@@ -120,6 +120,8 @@ static const Passage drawn_gates[]={
     SHIP(94,34,90,175,"Zöldhon","Szarvasliget"),
     SHIP(94,56,228,98,"Zöldhon","Dérfalva"),
     ROOM(77,38,GOLDBUTT,"Arany Csikk Kaszinó"),
+    // Az időzavaros szigetre csak innen jár hajó
+    SHIP(93,167,98,239,"Szarvasliget","Borostyánlépcső"),
 };
 const int gate_count=sizeof(drawn_gates)/sizeof(drawn_gates[0]);
 static Passage real_gates[sizeof(drawn_gates)/sizeof(drawn_gates[0])];

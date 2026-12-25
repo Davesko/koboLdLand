@@ -1246,43 +1246,69 @@ void world_draw(const Camera *camera)
     draw_walls(camera,in_hall(at_z));
 }
 
-// Hol ringat a rév hajója: a kapujához legközelebbi nyílt vízen.
-static bool berth(int i,int32_t *x,int32_t *z)
+// Hol vár a rév hajója: a kapujához legközelebbi nyílt vízen. Ha nincs víz a közelben,
+// akkor léghajó lebeg a kapu fölött.
+#define BERTHS 16
+#define QUAY   10
+typedef enum { UNSEEN_BERTH, AFLOAT, ALOFT } Berth;
+static Berth berth(const Passage *g,int i,int32_t *x,int32_t *z)
 {
-    static int16_t at[4][2];
-    static bool known[4];
-    const Passage *g=&gates[8+i];
-    for(int r=2;r<14 && !known[i];r++)
+    static int16_t at[BERTHS][2];
+    static uint8_t known[BERTHS];
+    for(int r=2;r<QUAY && !known[i];r++)
         for(int k=0;k<8*r && !known[i];k++)
         {
             int side=k/(2*r),along=k%(2*r)-r,a=g->x+(side==0?along:side==1?r:side==2?-along:-r),b=g->z+(side==0?-r:side==1?along:side==2?r:-along);
-            if(!world_chunk(a>>3,b>>3)) return false;
+            if(!world_chunk(a>>3,b>>3)) return UNSEEN_BERTH;
             bool open=true;
             for(int j=0;j<9;j++) open&=world_ground(a+j%3*2-2,b+j/3-1)==GROUND_WATER;
             if(!open) continue;
             at[i][0]=a;
             at[i][1]=b;
-            known[i]=true;
+            known[i]=AFLOAT;
         }
-    if(!known[i]) return false;
+    if(!known[i])
+    {
+        at[i][0]=g->x;
+        at[i][1]=g->z;
+        known[i]=ALOFT;
+    }
     *x=at[i][0]*FX_ONE+FX(0.5);
     *z=at[i][1]*FX_ONE+FX(0.5);
-    return true;
+    return known[i];
+}
+
+static void balloon(rgb stripe)
+{
+    // A kötelek a négy sarkon, fölöttük a foltos léggömb
+    for(int k=0;k<4;k++)
+        gfx_box(&(Box){k&1?13:-13,7,k&2?6:-6,1,24,1,8,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
+    static const uint8_t rings[5][3]={{26,30,6},{38,36,8},{46,44,14},{38,58,7},{24,65,4}};
+    for(int k=0;k<5;k++)
+        gfx_box(&(Box){0,rings[k][1],0,rings[k][0],rings[k][2],rings[k][0]*3/4,16,TILE_CANVAS,TILE_CANVAS,TILE_CANVAS},k&1?WHITE:stripe);
+    gfx_box(&(Box){0,-48,8,5,44,1,8,TILE_PLANKS,TILE_PLANKS,TILE_PLANKS},WHITE); // Hágcsó
 }
 
 void world_draw_water(const Camera *camera, int frame)
 {
     glPolyFmt(SOLID);
-    for(int i=8;i<12 && !inside;i++)
+    for(int i=0,ship=-1;i<gate_count && !inside;i++)
     {
+        if(gates[i].kind!=PASS_FERRY || ++ship>=BERTHS) continue;
         int32_t x=gates[i].x*FX_ONE,z=gates[i].z*FX_ONE;
-        if(fx_beyond(x-gfx_origin[0],z-gfx_origin[2],gfx_sight+FX(14)) || !berth(i-8,&x,&z)) continue;
+        if(fx_beyond(x-gfx_origin[0],z-gfx_origin[2],gfx_sight+FX(14))) continue;
+        Berth kind=berth(&gates[i],ship,&x,&z);
+        if(!kind) continue;
+        rgb sail=i%2?RGB15(15,27,31):RGB15(31,20,8);
         glPushMatrix();
-        gfx_translate(x,WATER_Y+sinLerp(frame*163)/18,z);
+        gfx_translate(x,(kind==AFLOAT?WATER_Y:world_height(x,z)+FX(3.2))+sinLerp(frame*163)/18,z);
         gfx_box(&(Box){0,-5,0,38,12,16,39,TILE_LOG,TILE_PLANKS,TILE_PLANKS},WHITE);
-        gfx_box(&(Box){0,6,0,2,57,2,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
-        gfx_box(&(Box){0,16,0,23,41,2,5,TILE_CANVAS,TILE_CANVAS,TILE_CANVAS},
-                i%2?RGB15(15,27,31):RGB15(31,20,8));
+        if(kind==AFLOAT)
+        {
+            gfx_box(&(Box){0,6,0,2,57,2,32,TILE_LOG,TILE_LOG,TILE_LOG},WHITE);
+            gfx_box(&(Box){0,16,0,23,41,2,5,TILE_CANVAS,TILE_CANVAS,TILE_CANVAS},sail);
+        }
+        else balloon(sail);
         glPopMatrix(1);
     }
     water_shift = (frame / 8) & 7;

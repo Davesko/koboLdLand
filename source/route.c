@@ -17,7 +17,7 @@
 #define SLACK   300  // Ennyivel árad túl a játékoson, hogy letérve is legyen út
 #define BUDGET  700  // Mező képkockánként
 #define LEAST   250  // Ugyanez, ha a gép nem bírja a tempót
-#define LINKS   32
+#define LINKS   ROUTE_LINKS
 #define ROOM    24
 #define ARRIVAL 128  // A costs bitje: ide kapu vezet
 #define TORN_X  64   // A jobb szomszédjába nincs átjárás

@@ -12,6 +12,8 @@
 
 typedef struct { int16_t x, z; bool jump; } RoutePoint; // jump: ide kapun át érkezett
 
+#define ROUTE_LINKS 48 // Ennyi szabadtéri átjáró fér el. A route_test szól, ha már kevés.
+
 void route_init(void); // A world_init után
 // Képkockánként: honnan hova. Szobából a kijáratig, szobába a bejáratáig visz.
 void route_update(int x, int z, int tx, int tz);

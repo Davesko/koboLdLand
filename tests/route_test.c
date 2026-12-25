@@ -106,6 +106,13 @@ int main(int count, char **args)
     regions_init();
     world_init();
     nodes_init();
+    // Ami nem fér be, azt a nyom némán kihagyná, és körbe vinne.
+    int open = 0;
+    for (int i = 0; i < gate_count; i++)
+        open += !indoor(gates[i].z) && !indoor(gates[i].tz);
+    printf("%d szabadtéri átjáró, hely: %d\n", open, ROUTE_LINKS);
+    if (open > ROUTE_LINKS)
+        return 1;
     fflush(NULL);
     int *sum = NULL, pipes[2];
     (void)sum;

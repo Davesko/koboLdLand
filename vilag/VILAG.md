@@ -163,7 +163,9 @@ fajtájuk van, és mindegyik biztos benne, hogy a másik kettő bűzlik:
 
 A világ három nagy földrész, köztük tenger: nyugaton Zöldhon, az Éjerdő, az Aranyerdő és
 a Pöfetegdzsungel, keleten Hamuföld, a Lángtorok és a Szomjas-sivatag, északon Fagyperem
-és a Feketejég. A kontinensek közt **révek** járnak. A jelenlegi próbában mindhárom
+és a Feketejég. A kontinensek közt **révek** járnak. Ahol nincs víz a
+rév közelében, ott **léghajó** vár: foltos léggömbre kötött csónak. A Borostyánlépcső
+szigetére Szarvasligetből visz hajó. A jelenlegi próbában mindhárom
 bejárható szinttől függetlenül. A szintek a végleges játékra szólnak.
 
 ### Koboldtábor, ahol a játék indul
