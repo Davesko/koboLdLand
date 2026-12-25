@@ -12,7 +12,7 @@
 #include "regions.h"
 #include "rests.h"
 
-#define BAKED_MAGIC 0x39444c4bu
+#define BAKED_MAGIC 0x3a444c4bu
 
 // A világ kicsinyített képe: mezője az elrendezés (plan.h) egy mezője, azaz 4,5 mező.
 enum { GLOBE_W = PLAN_WIDTH, GLOBE_D = PLAN_DEPTH };
@@ -32,7 +32,7 @@ static inline int globe_from(int g) { return (g * 9 + 1) / 2 * 2; } // A mező e
 typedef struct { int16_t x, z; uint8_t w, h; } Pit;
 #define PIT_MAX 400
 #define TEAR_MAX 160
-#define DROP_MAX 200
+#define DROP_MAX 600
 #define WAY_PIECES 9000 // Ennyi szakasza lehet az utaknak, lásd ways.h
 
 typedef struct

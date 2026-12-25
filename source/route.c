@@ -106,8 +106,11 @@ static void visit(int x, int z, int cost)
     wave[bucket][waiting[bucket]++] = at;
 }
 
+static bool wide; // Nem áll meg a játékosnál, a teljes térképet bejárja
+
 static void begin(int tx, int tz, int from)
 {
+    wide = false;
     goal_x = tx;
     goal_z = tz;
     memset(far, 0xff, CELLS * sizeof(*far));
@@ -275,10 +278,16 @@ void route_update(int x, int z, int tx, int tz)
     if (tx != goal_x || tz != goal_z)
         begin(tx, tz, 1);
     int mine = far_from(x, z);
-    if (running && (mine == UNSEEN || level < mine + SLACK))
+    if (running && (mine == UNSEEN || level < mine + SLACK || wide))
         spread(BUDGET - (BUDGET - LEAST) * load_ease() / 31);
     else if (!running && mine == UNSEEN && ring < 25)
         begin(tx, tz, ring + 6); // Zárt üregben van a cél: nagyobb körből újra
+}
+
+bool route_widen(void)
+{
+    wide = true;
+    return running;
 }
 
 void route_stop(void)

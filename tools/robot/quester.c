@@ -114,12 +114,13 @@ static bool fight(bool any)
         press(clock_now % 10 ? 0 : KEY_B);
         return true;
     }
-    tick(12);
+    press((clock_now % 12 ? 0 : KEY_A) | (best > FX(1.5) ? KEY_UP : 0)); // Hátralökték: visszasétál
     job.beats++;
     return true;
 }
 
 // GYALOG=1: ugrás helyett az arany nyomot követi, az igazi gombokkal és mozgással.
+static void trace(void);
 static bool on_foot(int slot)
 {
     static int asked = -2, wanted, best, since, still, waiting;
@@ -185,11 +186,17 @@ static bool on_foot(int slot)
         best = trail_far();
         since = 0;
     }
+    for (int i = 0; i < MOB_COUNT; i++) // Aki fogva tartja a harcban, az nem elakadás
+    {
+        const ArenaMob *m = &net_party()->mobs[i];
+        since -= since > 0 && m->hp && m->state & MOB_ANGRY && !fx_beyond(m->x * 256 - h->x, m->y * 256 - h->z, FX(8));
+    }
     if (++since > 2500)
     {
         char what[120];
         snprintf(what, sizeof(what), "gyalog elakadt, cél %d %d, hátra %d (legjobb %d), pont %d,%d,", tx, tz, trail_far(), best, p->x >> 12, p->z >> 12);
         trouble(what);
+        trace();
         lost = true;
         return false;
     }
@@ -197,7 +204,12 @@ static bool on_foot(int slot)
     was_x = h->x;
     was_z = h->z;
     if (still > 20)
+    {
         wanted = 30, still = 0;
+        world_push_out(&h->x, &h->z, FX(0.25)); // A stand() falba is tehette
+    }
+    if (getenv("KULD_LEP") && since % 60 == 0)
+        printf("  lép %d: %.1f,%.1f y%.1f úszik %d hátra %d pont %.1f,%.1f\n", since, h->x / 4096., h->z / 4096., h->y / 4096., h->pose.swimming, trail_far(), p->x / 4096., p->z / 4096.);
     camera.yaw = h->yaw = fx_heading(p->x - h->x, p->z - h->z);
     press(KEY_UP | (wanted > 0 ? since / 200 % 2 ? KEY_LEFT : KEY_RIGHT : 0));
     wanted--;
@@ -333,7 +345,7 @@ static void quester_do(int slot)
     }
 }
 
-// KULD_ID=370: csak az az egy küldetés, 0-tól 999-es lépéssel indítva. KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
+// KULD_LEP=1: a gyaloglás lépései. KULD_ID=370: csak az az egy küldetés, 0-tól 999-es lépéssel indítva. KULD_NYOM=1: másodpercenként kiírja, mit lát a robot.
 static void trace(void)
 {
     const Hero *h = &heroes[local];

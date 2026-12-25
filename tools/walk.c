@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -547,6 +548,8 @@ static int gather(uint8_t globe[GLOBE_D][GLOBE_W], int at, uint32_t *line, int m
     return tail;
 }
 
+static bool sideways; // Végső esetben a meredeken oldalazva is
+
 // Lefelé a meredeken is át lehet menni, felfelé nem.
 static bool descends(size_t i, size_t j)
 {
@@ -554,9 +557,17 @@ static bool descends(size_t i, size_t j)
         return true;
     if ((flags[j] & (OPEN | RAIL)) != OPEN || room[i] != room[j])
         return false;
+    if (flags[i] & STEEP_AT && !sideways)
+    {
+        // A lejtő húzza: legfeljebb 60 fokkal térhet el tőle, mint a trail.c-ben (seek).
+        int dx = (int)(j % width) - (int)(i % width), dz = (int)(j / width) - (int)(i / width);
+        double down_x = height[i - 1] - height[i + 1], down_z = height[i - width] - height[i + width];
+        if (2 * (dx * down_x + dz * down_z) < sqrt((dx * dx + dz * dz) * (down_x * down_x + down_z * down_z)))
+            return false;
+    }
     if ((flags[i] | flags[j]) & STEEP_AT)
         return height[j] <= height[i];
-    return abs(height[i] - height[j]) <= FX(0.6);
+    return true; // Ami nem meredek, az járható. A partra a legmagasabb peremen is ki lehet mászni.
 }
 
 void walk_drops(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, uint32_t drops[DROP_MAX][2], int x, int z)
@@ -575,6 +586,7 @@ void walk_drops(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, uint32_t
     for (int round = 0; round < 4; round++)
     {
         lost = 0;
+        sideways = round == 3;
         memset(pocket, 0, sizeof(pocket));
         for (int i = 0; i < CELLS; i++)
         {
@@ -651,6 +663,140 @@ void walk_drops(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, uint32_t
         }
     }
     printf("Lecsúszó kijárat: %d, kijárat nélkül %d mező\n", found, lost);
+}
+
+enum { TOUR = 45 }; // Ennyi nagytérképi lépésnél (kb. 200 mező) hosszabb kerülőt már érdemes levágni
+
+// A környékbeli rácson hány lépés innen az összes célpont. A near-be a 9x9-es környék olyan
+// mezőit gyűjti, amik ennyiből nem érhetők el. A drops is járható, egy irányba.
+static int unreached(uint8_t globe[GLOBE_D][GLOBE_W], int at, const uint32_t drops[DROP_MAX][2], int found, int near[81])
+{
+    enum { R = TOUR, BOX = 2 * R + 1 };
+    static uint8_t steps[BOX * BOX];
+    static int line[BOX * BOX];
+    int f0 = at % GLOBE_W - R, g0 = at / GLOBE_W - R, head = 0, tail = 0, want = 0;
+    if (f0 < 0 || g0 < 0 || f0 + BOX > GLOBE_W || g0 + BOX > GLOBE_D)
+        return 0;
+    for (int k = 0; k < 81; k++)
+    {
+        int i = at + (k / 9 - 4) * GLOBE_W + k % 9 - 4;
+        want += !(globe[0][i] & GLOBE_BLOCKED) && hearts[i];
+    }
+    memset(steps, 0, sizeof(steps));
+    #define TRY(i) do { int i_ = (i), a_ = i_ % GLOBE_W - f0, b_ = i_ / GLOBE_W - g0; \
+        if ((unsigned)a_ < BOX && (unsigned)b_ < BOX && !steps[b_ * BOX + a_] && !(globe[0][i_] & GLOBE_BLOCKED)) { \
+            steps[b_ * BOX + a_] = deep + 1; line[tail++] = i_; \
+            want -= abs(a_ - R) <= 4 && abs(b_ - R) <= 4 && hearts[i_]; } } while (0)
+    int deep = 0;
+    TRY(at);
+    while (head < tail && want > 0)
+    {
+        int i = line[head++];
+        deep = steps[(i / GLOBE_W - g0) * BOX + i % GLOBE_W - f0];
+        if (deep > TOUR)
+            break;
+        if (!(cut[i - 1] & 1)) TRY(i - 1);
+        if (!(cut[i] & 1)) TRY(i + 1);
+        if (i >= GLOBE_W && !(cut[i - GLOBE_W] & 2)) TRY(i - GLOBE_W);
+        if (i + GLOBE_W < CELLS && !(cut[i] & 2)) TRY(i + GLOBE_W);
+        for (int k = 0; k < found; k++)
+            if (drops[k][0] == (uint32_t)i)
+                TRY(drops[k][1]);
+    }
+    #undef TRY
+    int n = 0;
+    for (int k = 0; k < 81 && want > 0; k++)
+    {
+        int i = at + (k / 9 - 4) * GLOBE_W + k % 9 - 4;
+        if (!(globe[0][i] & GLOBE_BLOCKED) && hearts[i] && !steps[(i / GLOBE_W - g0) * BOX + i % GLOBE_W - f0])
+            near[n++] = i;
+    }
+    return n;
+}
+
+// Az igazi mozgással, csúszva is, innen melyik elérhetetlennek hitt mező a legközelebbi.
+static int slide_to(int at, const int *near, int count)
+{
+    enum { AROUND = 22, SIDE = 2 * AROUND + 1 }; // Ekkora darabot a nyom (trail.c, descend) is végig tud rajzolni
+    static uint16_t queue[SIDE * SIDE];
+    static uint8_t known[SIDE * SIDE]; // Hány lépés + 1
+    int cx = hearts[at] % width - AROUND, cz = hearts[at] / width - AROUND, head = 0, tail = 0;
+    memset(known, 0, sizeof(known));
+    queue[tail++] = AROUND * SIDE + AROUND;
+    known[queue[0]] = 1;
+    while (head < tail)
+    {
+        int p = queue[head++], a = cx + p % SIDE, b = cz + p / SIDE;
+        size_t here = index_of(a, b);
+        for (int k = 0; k < count; k++)
+            if (hearts[near[k]] == here)
+                return near[k];
+        if (known[p] > AROUND)
+            continue;
+        for (int w = 0; w < 9; w++)
+        {
+            int c = a + w % 3 - 1, d = b + w / 3 - 1, next = (d - cz) * SIDE + c - cx;
+            if (c < cx || d < cz || c >= cx + SIDE || d >= cz + SIDE || c < 0 || d < 0 || c >= width || d >= depth || known[next])
+                continue;
+            if (c != a && d != b && (!(flags[index_of(c, b)] & OPEN) || !(flags[index_of(a, d)] & OPEN)))
+                continue;
+            // Két meredek sarok közt nem fér át (lásd trail.c, seek)
+            if (c != a && d != b && !((flags[here] | flags[index_of(c, d)]) & STEEP_AT) && (flags[index_of(c, b)] | flags[index_of(a, d)]) & STEEP_AT)
+                continue;
+            if (!descends(here, index_of(c, d)))
+                continue;
+            known[next] = known[p] + 1;
+            queue[tail++] = next;
+        }
+    }
+    return 0;
+}
+
+// Ahonnan van közeli kiút, csak nem oda-vissza járható: a tengerből egy meredek parton át, vagy
+// egy sziklapárkányról lefelé. Enélkül a nyom több száz mezőt kerülne.
+int walk_shortcuts(uint8_t globe[GLOBE_D][GLOBE_W], uint32_t drops[DROP_MAX][2])
+{
+    sideways = false;
+    int found = 0, before, *hits = shared(CELLS * sizeof(int));
+    while (drops[found][1])
+        found++;
+    before = found;
+    fflush(NULL);
+    for (int w = 0; w < WORKERS; w++)
+        if (!fork())
+        {
+            int near[81];
+            for (int i = w; i < CELLS; i += WORKERS)
+                if (hearts[i] && !(globe[0][i] & GLOBE_BLOCKED) && !indoor(globe_middle(i / GLOBE_W)))
+                {
+                    int n = unreached(globe, i, (const uint32_t (*)[2])drops, found, near);
+                    hits[i] = n ? slide_to(i, near, n) : 0;
+                }
+            _exit(0);
+        }
+    for (int w = 0, status; w < WORKERS; w++)
+        if (wait(&status) < 0 || status)
+            exit(1);
+    int all = 0;
+    for (int i = 0; i < CELLS; i++)
+    {
+        int near[81], n;
+        if (!hits[i])
+            continue;
+        all++;
+        if (!(n = unreached(globe, i, (const uint32_t (*)[2])drops, found, near)) || !(n = slide_to(i, near, n)))
+            continue;
+        if (found == DROP_MAX - 1)
+        {
+            fprintf(stderr, "Betelt a lecsúszók tömbje\n");
+            exit(1);
+        }
+        drops[found][0] = i;
+        drops[found++][1] = n;
+    }
+    printf("Levágott kerülő: %d (%d mezőről)\n", found - before, all);
+    munmap(hits, CELLS * sizeof(int));
+    return found;
 }
 
 int walk_linked(uint8_t globe[GLOBE_D][GLOBE_W], const uint32_t *tears, int x, int z, int tx, int tz)

@@ -796,6 +796,7 @@ int main(int argc, char **argv)
         }
     }
     walk_drops(out.globe, out.tears, out.drops, rests[0].x, rests[0].z);
+    walk_shortcuts(out.globe, out.drops);
     find_routes();
     qsort(nodes, node_total, sizeof(Node), by_node);
     qsort(camps, camp_total, sizeof(Camp), by_camp);
