@@ -11,7 +11,8 @@
 // A world_init után kell. Pár másodperc.
 // Ha marad gödör, ahonnan nincs kiút, a pits végéhez írja, és újra bejárja a világot,
 // amíg van ilyen. Visszaadja, hányat talált. pits: PIT_MAX elem, a végén üresek.
-int walk_init(Pit *pits);
+// real: a rács után az igazi mozgással is keres csapdát, lásd escape.h. Ez fél perc.
+int walk_init(Pit *pits, bool real);
 bool walk_reach(int x, int z); // Mezőben: oda is és onnan vissza is van út, repülés nélkül
 
 #endif

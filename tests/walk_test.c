@@ -27,7 +27,7 @@ int main(void)
     nodes_init();
     static Pit pits[PIT_MAX];
     memcpy(pits, baked()->pits, sizeof(pits));
-    int traps = walk_init(pits);
+    int traps = walk_init(pits, false); // Az igazi mozgással a make bake keres, azt a test-baked nézi
     if (traps)
         printf("%d gödörből nincs kiút: make bake\n", traps);
     failures += traps;

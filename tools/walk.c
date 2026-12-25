@@ -9,6 +9,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "escape.h"
 #include "fx.h"
 #include "regions.h"
 #include "world.h"
@@ -204,8 +205,36 @@ static int find_pits(Pit *pits, int total)
     return total - from;
 }
 
-int walk_init(Pit *pits)
+static bool visited(int x, int z)
 {
+    // Minden csapdát fal vagy tárgy határol: elég az ilyenek mellől indulni.
+    bool there = false, edge = false;
+    if (indoor(z) || x < 2 || z < 2 || x * 2 + 4 > width)
+        return false;
+    for (int k = 0; k < 36; k++)
+    {
+        int a = k % 6 - 2, b = k / 6 - 2;
+        uint8_t f = flags[index_of(x * 2 + a, z * 2 + b)];
+        edge |= !(f & OPEN) || f & STEEP_AT;
+        there |= (a | b) >> 1 == 0 && f & THERE;
+    }
+    return there && edge;
+}
+
+// A két mező fél mezős pontjai mind szabadok és laposak: ott az igazi mozgás sem akadhat el.
+static bool easy(int x, int z, int from_x, int from_z)
+{
+    int low_x = x < from_x ? x : from_x, low_z = z < from_z ? z : from_z, high_x = x + from_x - low_x, high_z = z + from_z - low_z;
+    for (int b = low_z * 2; b < high_z * 2 + 2; b++)
+        for (int a = low_x * 2; a < high_x * 2 + 2; a++)
+            if ((flags[index_of(a, b)] & (OPEN | STEEP_AT)) != OPEN || abs(height[index_of(a, b)] - height[index_of(low_x * 2, low_z * 2)]) > FX(0.6))
+                return false;
+    return true;
+}
+
+int walk_init(Pit *pits, bool real)
+{
+    baked_pits_use(pits); // A bejárás közben talált gödör már számít
     width = world_width() * 2;
     depth = world_depth() * 2;
     size_t count = (size_t)width * depth;
@@ -236,6 +265,7 @@ int walk_init(Pit *pits)
     world_start(&x, &z);
     size_t start = beside(x >> 12, z >> 12, OPEN, 3);
     int total = 0, found = 0;
+    bool checked = !real;
     for (; total < PIT_MAX && pits[total].w; total++)
         dig(&pits[total]);
     for (int fresh = 1; fresh; found += fresh)
@@ -245,6 +275,13 @@ int walk_init(Pit *pits)
         flood(start, THERE);
         flood(start, BACK);
         fresh = find_pits(pits, total + found);
+        if (!fresh && !checked) // A rács szerint mindenhonnan van kiút. Az igazi mozgással is?
+        {
+            checked = true;
+            fresh = escape_find(pits, total + found, visited, easy);
+            for (int i = total + found; i < total + found + fresh; i++)
+                dig(&pits[i]);
+        }
     }
     return found;
 }

@@ -30,9 +30,12 @@ const Node *baked_nodes(void) { return (const Node *)(baked() + 1); }
 const Camp *baked_camps(void) { return (const Camp *)(baked_nodes() + ((baked()->node_count + 1) & ~1)); }
 const Rest *baked_rests(void) { return (const Rest *)(baked_camps() + baked()->camp_count); }
 
+static const Pit *pits;
+void baked_pits_use(const Pit *all) { pits = all; }
+
 bool baked_pit(int x, int z)
 {
-    const Pit *p = baked()->pits;
+    const Pit *p = pits ? pits : baked()->pits;
     for (int i = 0; i < PIT_MAX && p[i].w; i++)
         if (x >= p[i].x && x < p[i].x + p[i].w && z >= p[i].z && z < p[i].z + p[i].h)
             return true;
