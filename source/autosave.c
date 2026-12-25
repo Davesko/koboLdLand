@@ -21,6 +21,7 @@
 #include "stable.h"
 #include "town.h"
 #include "world.h"
+#include "fates.h"
 #include "lore.h"
 
 #define CHECK      30         // Ennyi képkockánként nézi meg, változott-e valami
@@ -64,6 +65,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     book_mine = last.book;
     memcpy(book_more, last.book_more, sizeof(book_more));
     lore_mine = last.lore;
+    fates_mine = last.fates;
     vow_mine = last.vow;
     vow_level = last.vow_level;
     ties_mine = last.ties;
@@ -142,6 +144,7 @@ static void snapshot(const Hero *h)
     now.book = book_mine;
     memcpy(now.book_more, book_more, sizeof(now.book_more));
     now.lore = lore_mine;
+    now.fates = fates_mine;
     now.vow = vow_mine;
     now.vow_level = vow_level;
     now.ties = ties_mine;

@@ -29,6 +29,7 @@
 #include "flock.h"
 #include "doors.h"
 #include "happen_ui.h"
+#include "fates_ui.h"
 #include "jobs_ui.h"
 #include "errands.h"
 #include "mafia_ui.h"
@@ -88,7 +89,7 @@ enum { TAB_BAG, TAB_SKILLS, TAB_QUESTS, TAB_PARTY, TAB_MENU, TAB_COUNT };
 #define BOOK_ROW   14
 #define WAY_X      209 // A Napló sorainak végén a távolság gombja
 #define BOOK_LINES 8 // Ennyi sor egy lapon, alatta a lapozó
-enum { ROW_CALLING = LOG_ROOM, ROW_LANDS, ROW_JOBS, ROW_DUTY, BOOK_ROWS };
+enum { ROW_CALLING = LOG_ROOM, ROW_LANDS, ROW_JOBS, ROW_FATES, ROW_DUTY, BOOK_ROWS };
 static int book_page, land_page;
 #define LAND_LINES 6
 #define LAND_PAGES ((REALMS + LAND_LINES - 1) / LAND_LINES)
@@ -236,7 +237,7 @@ static int book_row(int row)
     return -1;
 }
 
-static int book_pages(void) { return (journal_used(&journal_mine) + 3 + (craft_mine.prof > 0) + BOOK_LINES - 1) / BOOK_LINES; }
+static int book_pages(void) { return (journal_used(&journal_mine) + 4 + (craft_mine.prof > 0) + BOOK_LINES - 1) / BOOK_LINES; }
 bool panel_chest(void) { return chest_shown; }
 
 bool panel_talk(const Npc *npc)
@@ -628,6 +629,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
                 }
                 sure=false;
                 if(detail==ROW_JOBS) { detail=-1; jobs_ui_open(); }
+                if(detail==ROW_FATES) { detail=-1; fates_ui_open(); }
             }
             else if(detail==ROW_LANDS) { if(land_touch(x,y)) panel_close(); }
             else if(detail>=ROW_CALLING && y>=115)
@@ -1661,6 +1663,15 @@ static void draw_jobs_row(int y)
     label(68,y+3,j->type?PAPER:MUTE,j->type?buf:"Kérj a fogadóban vagy a maffiától");
 }
 
+static void draw_fates_row(int y)
+{
+    char buf[64];
+    fates_ui_row(buf,sizeof(buf));
+    card(5,y,246,BOOK_ROW-1,INK);
+    label(12,y+3,MUTE,"Döntéseim");
+    label(68,y+3,PAPER,buf);
+}
+
 static void draw_duty_row(int y)
 {
     const DutyDef *d=duty_def(craft_mine.prof,duty_mine.step);
@@ -1828,6 +1839,7 @@ static void book(const Hero *hero,int local)
                 if(row==ROW_CALLING) draw_calling_row(y);
                 else if(row==ROW_LANDS) draw_lands_row(y);
                 else if(row==ROW_JOBS) draw_jobs_row(y);
+                else if(row==ROW_FATES) draw_fates_row(y);
                 else if(row==ROW_DUTY) draw_duty_row(y);
                 else if(row>=0) draw_quest_row(row,y);
             }

@@ -1,4 +1,6 @@
 // A nagy térkép: szűrő, nagyítás, húzás, jelek és társak. Futtatás: make test
+#include "fates.h"
+#include "fates_ui.h"
 #include "chart.c"
 
 #include "baked.h"
@@ -20,6 +22,7 @@ bool panel_free(const char *text) { (void)text; return true; }
 static int followed;
 void panel_track(int slot) { followed = slot; }
 void jobs_ui_board(void) { }
+void fates_ui_claimed(int quest) { (void)quest; }
 void effects_rise(int32_t x, int32_t y, int32_t z, rgb c) { (void)x; (void)y; (void)z; (void)c; }
 
 static int failures;

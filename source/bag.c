@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "boons.h"
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "gear.h"
@@ -555,7 +556,7 @@ static void draw_info(const Hero *hero)
     static const char *const effects[] = { "Gyorsabb italozás", "Hosszabb kitérés", "Mana kitéréskor" };
     const char *line = notice ? notice : !hero_can_wear(hero, item) ? why_not(hero, item)
                      : item->base_id >= ITEM_ROOT && item->base_id <= ITEM_STAR ? effects[item->base_id - ITEM_ROOT]
-                     : item_power_text(item) ? item_power_text(item) : weapon_perk(item->base_id)->text;
+                     : item_power_text(item) ? item_power_text(item) : boon_text(item->base_id) ? boon_text(item->base_id) : weapon_perk(item->base_id)->text;
     if (line)
         ui_text(9, 124, line, UI_LIFE_DARK, false);
     int set = set_of(item->base_id);
@@ -566,6 +567,8 @@ static void draw_info(const Hero *hero)
         snprintf(text, sizeof(text), "%d/4 %s", worn, set_text(set, worn >= 2));
         ui_text(9, 142, text, UI_LIFE_DARK, false);
     }
+    else if (!notice && item->affixes[EXTRA_RUNE].extra >= RUNE_SOUL)
+        ui_text(9, 142, soul_rune_text(item->affixes[EXTRA_RUNE].extra - RUNE_SOUL), UI_LIFE_DARK, false);
     else if (!notice && selected < BAG_MAX)
     {
         snprintf(text, sizeof(text), "Boltban %d garast ér.", stash_price(hero, selected));

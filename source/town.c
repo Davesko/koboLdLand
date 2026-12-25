@@ -7,6 +7,8 @@
 #include "daily.h"
 #include "content.h"
 #include "craft_work.h"
+#include "fates.h"
+#include "fates_ui.h"
 #include "folk.h"
 #include "gfx.h"
 #include "jobs_ui.h"
@@ -350,6 +352,9 @@ static const char *const *greeting(const Npc *npc)
         },
     };
     int at = npc - npcs, seen = visits[at], mine = reward(net_local_slot())->breed;
+    const char *const *grudge = fate_greet(npc->name);
+    if (grudge && seen % 2) // Akit a döntésünk érintett, az minden másodszor felemlegeti
+        return grudge;
     if (seen < 2 || (seen + at) % 4 || mine >= BREED_COUNT)
         return town_talk(npc)[(seen + 2) % 3];
     return jokes[mine][(npc->breed == mine ? 3 : 0) + (seen / 4 + at) % 3];
@@ -686,8 +691,13 @@ int town_confirm(void)
     int id = shown_quest(), slot = shown_slot();
     if (id && journal_ready(&journal_mine, slot))
     {
+        bool daily = journal_daily(&journal_mine, id);
         if (quests_claim(slot, pick))
+        {
             next_task();
+            if (!daily)
+                fates_ui_claimed(id);
+        }
         return -1;
     }
     if (id && slot < 0)

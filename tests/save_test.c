@@ -8,6 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "fates.h"
 #include "names.h"
 #include "save.h"
 #include "vows.h"
@@ -273,6 +274,12 @@ static void test_round(void)
     h.vow_level = LEVEL_MAX + 1;
     assert(save_write(2, &h) && save_open(folder) && !save_hero(2)->vow && !save_hero(2)->vow_level);
     h.vow = h.vow_level = 0;
+    // A döntések megmaradnak, a nem létező választás elvész.
+    h.fates = 5 | 2 << 3;
+    assert(save_write(2, &h) && save_open(folder) && save_hero(2)->fates == (5 | 2 << 3));
+    h.fates = 3 | 1 << 3 | 1ull << 60;
+    assert(save_write(2, &h) && save_open(folder) && save_hero(2)->fates == 1 << 3);
+    h.fates = 0;
     assert(save_write(2, &h));
     assert(size_of("kobold3a.sav") == size_of("kobold3b.sav") && size_of("kobold3a.sav") > 1000);
 }

@@ -1,6 +1,7 @@
 #ifndef NET_PARTY_H
 #define NET_PARTY_H
 
+#include "boons.h"
 #include "casino.h"
 #include "net.h"
 #include "stack.h"
@@ -232,6 +233,7 @@ typedef struct NetParty {
     uint8_t hitter[MOB_COUNT]; // Ki ütötte utoljára
     uint8_t venom[MOB_COUNT];  // A mérge ereje: a halál a hatásokat törli
     PowerBrain powers;
+    BoonBrain boons;
     ElementBrain elements;
     uint8_t vengeful[MOB_COUNT]; // Ennyi győzelemmel ébredt, lásd grudge.h
     EventLine lines[NET_MAX_PLAYERS];

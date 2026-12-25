@@ -885,6 +885,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         bond = bond * AMBUSH_PCT / 100;
         party_event(p, i, EVENT_AMBUSH);
     }
+    bond = bond * boons_before(p, i, j, third, ambush) / 100;
     Hit hit;
     p->hitter[j] = i;
     bond = bond * talents_before(p, i, j, s, power) / 100;
@@ -910,6 +911,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         }
         if (mighty) powers_perfect(p, i, j);
     }
+    boons_after(p, i, j, hit.crit, mighty && !s);
     talents_after(p, i, j, s, power, third, hit.crit, party_blast);
     if (steady(m->kind)) enemy->statuses[STATUS_STUN] = (StatusEffect){0};
     if (s && boss_kind(m->kind)) trial_struck(p, i);
@@ -1350,6 +1352,7 @@ static void act(NetParty *p, int i)
             if(a->ring==ITEM_STAR) restore_mana(hero,8);
             p->dodge[i] = 65;
             powers_evade(p,i);
+            boons_evade(p,i);
             set_rolled(p, i, a->work >> 4);
         }
     }
@@ -1568,6 +1571,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             m->warning = 0;
             powers_kill(p,j);
+            boons_kill(p,j);
             trait_death(p,j);
             grudge_killed(p,j);
             grades_kill(p,j);
@@ -1579,6 +1583,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     }
     if (p->area>=0) hall_settle(p);
     powers_tick(p);
+    boons_tick(p);
     grades_tick(p);
     craft_tick(p);
     corpse_tick(p);

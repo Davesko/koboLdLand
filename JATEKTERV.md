@@ -756,6 +756,19 @@ csak egyszer lehet esküdni (a legfelső szinten bármikor), hogy ne lehessen na
 (`source/vows.h`). Mérve a 12. szintről, 40% ügyességgel: az első kettő négyszer-ötször annyi halállal és
 nagyjából másfél szinttel több haladással jár.
 
+**Döntések [KIPRÓBÁLÁS ALATT]:** tíz küldetés leadása után választani kell két-három út közül. A
+választás azonnal ad valamit (garas, anyag, családi bizalom, vagy semmi), és egy későbbi küldetés után
+visszatér: az érintett emlékszik rá, és ékszert, anyagot vagy garast ad érte. Minden másodszor azóta a
+köszönésében is felemlegeti. Van út, ami csak egy korábbi döntés után nyílik ki. A B gombbal elnapolható,
+a Napló **Döntéseim** sorából később is megválaszolható, a régi mentésekben is.
+- **Tíz ékszer** csak így szerezhető meg, döntésenként a kettőből az egyik. Mindegyik más játékra jó:
+  ép vagy félholt ellenfélre, falkára, rajtaütésre, gurulás utáni ütésre (`source/boons.c`).
+- **Jellem:** minden választás Szív, Zseb vagy Csel. Három egyforma után jár a jellem **rúnája**, amit a
+  Döntéseim lapon lehet a kézben lévő fegyverre vésni. A régi rúna helyére kerül, és gyengébb
+  számot ad nála, viszont hatása van. Mindhárom rúnát csak az éri el, aki tudatosan osztja el a döntéseit.
+- A választás előtt nem látszik, melyik jellemhez tartozik, és mi lesz a vége. A szövegek és a jutalmak:
+  `source/fate_table.c`, a szabály: `source/fates.c`, az ablakok: `source/fates_ui.c`.
+
 **Sötét tájak [KIPRÓBÁLÁS ALATT]:** Az Éjerdőben
 nincs nappal, a Lángtorok vulkán, a Feketejégen befagyott flotta áll. Saját
 lényeik, településük és fényük van.

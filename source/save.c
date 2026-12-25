@@ -1,5 +1,6 @@
 #include "save.h"
 #include "vows.h"
+#include "fates.h"
 #include "lore.h"
 
 #include <errno.h>
@@ -115,7 +116,7 @@ static void convert_story(SaveHero *h, int old_size)
     h->carry.grade = grade;
     h->tracked = 0;
     h->spare3 = 0;
-    memset(&h->daily, 0, sizeof(h->daily) + sizeof(h->lore) + sizeof(h->spare4));
+    memset(&h->daily, 0, sizeof(h->daily) + sizeof(h->lore) + sizeof(h->fates) + sizeof(h->spare4));
     if (h->style == LOOK_CHOSEN)
         h->style = LOOK_OLD; // Fajtát egyszer ingyen választhat
 }
@@ -254,6 +255,7 @@ static bool clean_hero(SaveHero *h)
     duty_clean(&h->duty, c);
     book_clean(&h->book, h->book_more);
     h->lore = lore_clean(h->lore);
+    h->fates = fates_clean(h->fates);
     h->vow = vow_clean(h->vow);
     h->vow_level = h->vow_level > LEVEL_MAX ? 0 : h->vow_level;
     ties_clean(&h->ties);

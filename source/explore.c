@@ -84,6 +84,7 @@
 
 #include "tips.h"
 #include "title.h"
+#include "fates_ui.h"
 #include "lore.h"
 #include "vows.h"
 #include "agenda.h"
@@ -1026,6 +1027,7 @@ static void update(Input input)
     relics_update(h);
     quest_work_update();
     quests_update(h);
+    fates_ui_update(h);
     agenda_tick(panel_tracked());
     show_paint();
     autosave_tick(h);

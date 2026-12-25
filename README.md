@@ -239,6 +239,9 @@ vadonban laknak, a nyúl, a szarvas és a többi békés állat pedig elfut elő
 - **Fogadalom:** a fogadósnál megesküdhetsz egy nehezítésre (nincs ital, kevesebb élet, éjjeli műszak).
   Amíg tartod, minden ölés többet ér. Letenni is a fogadóban tudod,
   újat viszont csak a következő szinten vállalhatsz.
+- **Döntések:** néhány küldetés leadása után választanod kell. Az érintettek nem felejtenek: egy későbbi
+  küldetésnél visszakapod, amit adtál. Van ékszer és fegyverrúna, amit csak így szerezhetsz meg. Az eddigi
+  döntéseid, a jellemed és a rúnáid a Napló **Döntéseim** sorában vannak.
 - **Szintlépéskor** minden sebed begyógyul. Magától nem jön vissza az élet: ital, képesség vagy fogadó kell.
 - **Ha egyedül esel el**, a legközelebbi településen vagy fogadóban térsz magadhoz.
 

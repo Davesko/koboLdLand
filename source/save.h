@@ -69,7 +69,8 @@ typedef struct
     Errand errand;           // A fogadóban vállalt megbízás
     Daily daily;             // Mely dungeonökben nyertem ma
     uint32_t lore;           // Kipróbált reakciók, lásd lore.h
-    uint64_t spare4[2];
+    uint64_t fates;          // Döntések, lásd fates.h
+    uint64_t spare4;
     uint32_t chips;          // Kaszinózseton
     uint16_t gift_day;       // Melyik napon kapott ingyenzsetont
     uint8_t vow, vow_level;  // VOW_ és az utolsó eskü szintje, lásd vows.h
