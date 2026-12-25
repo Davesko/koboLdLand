@@ -17,9 +17,10 @@
 #include "skills.h"
 #include "talents.h"
 #include "waves.h"
+#include "air.h"
+#include "elements.h"
+#include "traits.h"
 
-#define BOSS       CAMP_SLOTS // A Bányarém helye a mobs tömbben
-#define MOB_COUNT  (BOSS + 1)
 
 // LEARN + hely: pont a képességfára.
 // EQUIP + gomb * SKILL_NODES + képesség (skill_node): képesség a gombra.
@@ -67,7 +68,9 @@ _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
 // NetReward.event: mi történt utoljára. Az events számláló jelzi az újat.
 enum { EVENT_NONE, EVENT_COMBO, EVENT_TEAM, EVENT_BREAK, EVENT_DODGE, EVENT_FREE,
        EVENT_ROB, EVENT_SHELL, EVENT_BEHIND,
-       EVENT_FUSE, EVENT_HELP }; // A liba lopott, a páncél fogott, hátba találta. HELP: segített egy küldetésben
+       EVENT_FUSE, EVENT_HELP,
+       EVENT_AMBUSH, EVENT_GRUDGE, EVENT_REVENGE,
+       EVENT_REACT = 32 }; // + REACT_.  // A liba lopott, a páncél fogott, hátba találta. HELP: segített egy küldetésben
 
 // NetReward.cast: képesség azonosítója, vagy alaptámadás.
 enum { CAST_GOOD = 128, // + G_ azonosító: bomba
@@ -138,7 +141,7 @@ typedef struct {
     uint8_t grade; // Legjobb csarnokfokozat
 } NetReward;
 
-typedef struct {
+typedef struct ArenaMob {
     uint16_t hp, max_hp;
     uint16_t x, y;
     uint8_t kind, warning, level;
@@ -221,6 +224,8 @@ typedef struct NetParty {
     uint8_t hitter[MOB_COUNT]; // Ki ütötte utoljára
     uint8_t venom[MOB_COUNT];  // A mérge ereje: a halál a hatásokat törli
     PowerBrain powers;
+    ElementBrain elements;
+    TraitBrain traits;
     StackBrain stacks; // Egymásra rakott varázslatok
     bool fused;        // A most becsapódó összeolvadt: a csapatkombó helyett az jár
     TrickBrain tricks;

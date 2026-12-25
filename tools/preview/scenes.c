@@ -568,6 +568,7 @@ static void hud(void)
     memset(packet.mobs, 0, sizeof(packet.mobs));
     packet.mobs[2] = (ArenaMob){ .hp = 137, .max_hp = 480, .x = hero.x >> 8, .y = (hero.z >> 8) - 30, .kind = MOB_WOLF, .level = 12 | MOB_ELITE,
                                  .state = MOB_ANGRY | MOB_POISONED | MOB_SLOWED | MOB_MARKED };
+    packet.live.aura[1] = EL_WATER;
     target_update(&hero, &packet, 2);
     banner_show("Alsókorty", "A Nagyfüst fővárosa");
     feed_init();
@@ -582,6 +583,7 @@ static void hud(void)
     town_draw(hero.x, hero.z, 20);
     preview_overlay();
     save("felso_kiiras");
+    packet.live.aura[1] = 0;
     memset(packet.mobs, 0, sizeof(packet.mobs));
     target_update(&hero, &packet, -1);
     overlay_show(false);

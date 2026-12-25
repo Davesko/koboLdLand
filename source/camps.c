@@ -171,10 +171,12 @@ static void wake_up(NetParty *p, int first, int camp)
             slot++;
         if (slot >= CAMP_SLOTS)
             return;
-        party_place_mob(p, slot, rare ? rare : c->kind, c->level + (rare || (c->chief && !k) ? 2 : k & 1),
+        party_place_mob(p, slot, rare ? rare : c->kind, c->level + (rare || (c->chief && !k) ? 2 : k & 1)
+                        + (rare ? 0 : grudge_level(p, camp, k)),
                         x, y);
         p->camps.camp[slot] = camp;
         p->camps.member[slot] = k;
+        grudge_wake(p, slot);
         if (!rare && elite)
             party_elite(p, slot);
         p->minds[slot].leashed = true;
@@ -657,8 +659,12 @@ static void land(NetParty *p, int j)
             fighter_add_status(&p->enemy[j], STATUS_STUN, 0, 40);
             continue;
         }
-        fighter_hit(&p->rng, &p->enemy[j], hero, breed_frost(v->rewards[i].breed, mob_cold(m->kind), feat_lit(p, j) ? 170 : 100));
+        fighter_hit(&p->rng, &p->enemy[j], hero, breed_frost(v->rewards[i].breed, mob_cold(m->kind), (feat_lit(p, j) ? 170 : 100)
+                    * trait_fierce(p, j) / 100 * (air_night(p, m->y) ? NIGHT_FIERCE : 100) / 100));
         feat_hit(p, j, i);
+        trait_struck(p, j);
+        if (!fighter_alive(hero))
+            grudge_fell(p, i, j);
         if (grade_rule(p, RULE_VAMPIRE) && j < WAVE_COUNT && !feat_lit(p, j))
             fighter_heal(&p->enemy[j], p->enemy[j].stats.value[STAT_HP] / 12);
     }
@@ -835,6 +841,7 @@ void mob_tick(NetParty *p, int j)
         int d = nearest_player(p, m->x, m->y, &who);
         if (who >= 0 && d <= range * range && p->camps.camp[j] >= 0)
         {
+            range = air_notice(p, j, who, range);
             // Aki már harcol, abba más tábor nem köt bele.
             if (hunters(p, who) && !mob_peaceful(m->kind))
                 range = -1;

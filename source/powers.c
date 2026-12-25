@@ -202,9 +202,15 @@ static void zones_tick(NetParty *p)
         if ((p->powers.clock + k * 7) % 30 || !p->view.players[z->owner].id)
             continue;
         if (z->kind == ZONE_FIRE)
+        {
             party_blast(p, z->owner, z->x, z->y, z->radius, 35, STATUS_NONE, 0, 0);
+            element_area(p, z->owner, z->x, z->y, z->radius, EL_FIRE);
+        }
         else if (z->kind == ZONE_ICE)
+        {
             party_blast(p, z->owner, z->x, z->y, z->radius, 15, STATUS_SLOW, 55, 45);
+            element_area(p, z->owner, z->x, z->y, z->radius, EL_ICE);
+        }
     }
 }
 

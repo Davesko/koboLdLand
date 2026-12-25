@@ -772,11 +772,17 @@ static void draw_tabs(void)
     }
 }
 
+// Ráépül a szörnyön lévő hatásra, vagy reagál az elemével.
+static bool builds_on(const HostPacket *v, int mob, const SkillDef *s)
+{
+    return mob_has(&v->mobs[mob], s->combo) || element_pair(element_on(v, mob), skill_element(s->id));
+}
+
 // Van-e hatótávon belül olyan célpont, amire most rá tud épülni.
 static bool combo_ready(const Hero *hero, int slot)
 {
     const SkillDef *s = content_skill(hero->skills.id[slot]);
-    if (!s || s->combo == STATUS_NONE || hero->skills.cooldown[slot]
+    if (!s || (s->combo == STATUS_NONE && !skill_element(s->id)) || hero->skills.cooldown[slot]
         || hero->fighter.mana < skill_mana_cost(s, &hero->fighter))
         return false;
     const HostPacket *v = net_party();
@@ -791,12 +797,12 @@ static bool combo_ready(const Hero *hero, int slot)
         int d = fx_length(m->x - (hero->x >> 8), m->y - (hero->z >> 8));
         if (d > best)
             continue;
-        if (!single && mob_has(m, s->combo))
+        if (!single && builds_on(v, i, s))
             return true;
         near = i;
         best = single ? d : best;
     }
-    return single && near >= 0 && mob_has(&v->mobs[near], s->combo);
+    return single && near >= 0 && builds_on(v, near, s);
 }
 
 static void draw_skill(const Hero *hero, int slot, int x, int y, int height)

@@ -146,6 +146,10 @@ void party_remove_mob(NetParty *p, int slot)
     p->view.mobs[slot] = (ArenaMob){0};
     p->enemy[slot] = (Fighter){0};
     p->minds[slot] = (MobBrain){0};
+    element_forget(p, slot);
+    p->elements.rest[slot] = 0;
+    p->traits.open[slot] = 0;
+    p->traits.wait[slot] = STORMY_WAIT / 2;
     p->hitter[slot] = 0;
     p->combo[slot] = p->swing[slot] = p->target[slot] = 0;
     memset(p->owner[slot], 0, sizeof(p->owner[slot]));
@@ -584,7 +588,7 @@ static void reward_party(NetParty *p, int j)
         }
         bool elite=mob_elite(&p->view.mobs[j]);
         // Közös harcért több XP jár, a kötelékkel még több.
-        int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0);
+        int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0)+(air_night(p,z)?NIGHT_XP:0);
         party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
              pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)));
         if (boss_kind(kind)) grades_reward(p,i,j);
@@ -822,6 +826,13 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     bool stuns = s && s->status == STATUS_STUN, mighty = power >= PERFECT_POWER;
     bool third = !v->rewards[i].charge; // Minden harmadik ütés
     bond = bond * feat_guard(p, i, j) / 100; // A páncélos elölről alig sebződik
+    bond = bond * trait_guard(p, i, j, s != NULL, mighty) / 100;
+    bool ambush = air_ambush(p, i, j); // Még nem vett észre
+    if (ambush)
+    {
+        bond = bond * AMBUSH_PCT / 100;
+        party_event(p, i, EVENT_AMBUSH);
+    }
     Hit hit;
     p->hitter[j] = i;
     bond = bond * talents_before(p, i, j, s, power) / 100;
@@ -856,7 +867,11 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         boss_struck(p, i, s != NULL);
         return;
     }
-    camps_alert(p, j, i);
+    // Akit egy csapásra leterítesz, az nem riasztja a többit.
+    if (!ambush || fighter_alive(enemy))
+        camps_alert(p, j, i);
+    if (s)
+        element_hit(p, i, j, skill_element(s->id));
     // Kábítás vagy jól időzített nagy ütés megszakítja a támadását.
     if (m->warning && fighter_alive(enemy) && (stuns || mighty) && !steady(m->kind) && !feat_lit(p, j))
     {
@@ -928,6 +943,8 @@ static void land(NetParty *p, int i, const Shot *shot)
         int value = bomb->effect == STATUS_MARK ? 25 : bomb->value;
         int power = bomb->effect == STATUS_NONE || bomb->effect == STATUS_MARK ? shot->power : 50;
         party_blast(p, i, x, y, shot->splash, power, bomb->effect, value, frames);
+        element_area(p, i, x, y, shot->splash, bomb->effect == STATUS_POISON ? EL_VENOM : bomb->effect == STATUS_SLOW ? EL_ICE
+                     : bomb->effect == STATUS_NONE ? EL_FIRE : EL_NONE);
         return;
     }
     p->fused = s && stack_land(p, i, s, x, y);
@@ -1478,6 +1495,8 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         shots_tick(p,i);
     }
     tame_guard(p);
+    elements_tick(p);
+    traits_tick(p);
     bool chanting = trial_tick(p);
     for (int j = 0; j < MOB_COUNT; ++j)
     {
@@ -1495,6 +1514,8 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
         {
             m->warning = 0;
             powers_kill(p,j);
+            trait_death(p,j);
+            grudge_killed(p,j);
             grades_kill(p,j);
             tame_killed(p,j);
             reward_party(p,j);

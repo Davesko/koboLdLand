@@ -1,0 +1,248 @@
+// Az egymásra ható rendszerek: elemek, rajtaütés, napszak, elitek jellemvonásai, bosszú.
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "net_party.h"
+#include "packs.h"
+#include "regions.h"
+#include "world.h"
+
+static NetParty party;
+static HostPacket *const v = &party.view;
+static PlayerPacket in[NET_MAX_PLAYERS];
+
+static void tick(int frames)
+{
+    while (frames-- > 0)
+    {
+        for (int i = 0; i < 32; i++)
+            party.camps.rare_rest[i] = 60000;
+        v->live.tame.slot = v->live.tame.tired = 0;
+        party_tick(&party, in);
+    }
+}
+
+static void begin(int cls, int weapon, int level)
+{
+    memset(in, 0, sizeof(in));
+    party_init(&party, 5);
+    party.happen.wait = 60000;
+    party_welcome(&party, 0, &(Carry){ .level = level, .potions = 5, .garas = 30 });
+    in[0] = (PlayerPacket){ .id = 1, .class_id = cls, .zone = 2, .weapon = weapon };
+}
+
+// Egy magányos lakójú, száraz tábor.
+static int lonely(int from)
+{
+    for (int c = from; c < camp_count(); c++)
+    {
+        const Camp *a = camp_at(c);
+        bool dry = a->count == 1 && !a->chief && !mob_peaceful(a->kind) && !giant_kind(a->kind) && a->level >= 9
+                   && mob_notice(a->kind) >= 60 && a->level < 20;
+        int m = mood(a->x, a->z);
+        dry &= m == MOOD_CLEAR || m == MOOD_NIGHT;
+        for (int x = -6; x <= 6 && dry; x++)
+            for (int z = -6; z <= 6 && dry; z++)
+                dry = world_ground(a->x + x, a->z + z) != GROUND_WATER && world_ground(a->x + x, a->z + z) != GROUND_PATH;
+        if (dry)
+            return c;
+    }
+    assert(!"nincs ilyen tábor");
+    return 0;
+}
+
+static int meet(int camp, int dx)
+{
+    in[0].x = camp_at(camp)->x * 16 + dx;
+    in[0].y = camp_at(camp)->z * 16;
+    for (int f = 0; f < 200 && camp_slot(&party, camp, 0) < 0; f++)
+        tick(1);
+    int m = camp_slot(&party, camp, 0);
+    assert(m >= 0);
+    return m;
+}
+
+static void calm_down(int m)
+{
+    party.minds[m].state = MOB_PATROL;
+    party.minds[m].wait = 60000;
+    party.minds[m].goal_x = v->mobs[m].x;
+    party.minds[m].goal_y = v->mobs[m].y;
+}
+
+static void sturdy(int m)
+{
+    party.enemy[m].stats.value[STAT_HP] = party.enemy[m].hp = 60000;
+    v->mobs[m].hp = v->mobs[m].max_hp = 60000;
+    fighter_add_status(&party.enemy[m], STATUS_STUN, 0, 30000);
+}
+
+static void test_pairs(void)
+{
+    // Minden elempár mást tesz, és a sorrend nem számít.
+    uint32_t seen = 0;
+    for (int a = EL_FIRE; a < ELEMENTS; a++)
+    {
+        assert(!element_pair(a, a) && !element_pair(a, EL_NONE));
+        for (int b = EL_FIRE; b < ELEMENTS; b++)
+            if (a != b)
+            {
+                assert(element_pair(a, b) && element_pair(a, b) == element_pair(b, a));
+                assert(*reaction_name(element_pair(a, b)) && *reaction_text(element_pair(a, b)));
+                seen |= 1u << element_pair(a, b);
+            }
+    }
+    assert(__builtin_popcount(seen) == REACTIONS - 1);
+    // Minden kaszt egymaga is tud reagáltatni: legalább két eleme van.
+    for (int c = CLASS_WARRIOR; c <= CLASS_WARDEN; c++)
+    {
+        int kinds = 0;
+        for (int id = 1; id < 60; id++)
+        {
+            const SkillDef *s = content_skill(id);
+            if (s && s->class_id == c && skill_element(id))
+            {
+                assert(s->damage_pct); // Csak ami üt, az hagy nyomot
+                kinds |= 1 << skill_element(id);
+            }
+        }
+        assert(__builtin_popcount(kinds) >= 2);
+    }
+}
+
+static void test_reactions(void)
+{
+    begin(CLASS_MAGE, ITEM_STAFF, 15);
+    int m = meet(lonely(0), 40);
+    sturdy(m);
+    party.elements.pause[0] = 0;
+    element_hit(&party, 0, m, EL_FIRE);
+    tick(8);
+    assert(element_on(v, m) == EL_FIRE);
+    int hp = party.enemy[m].hp, events = v->rewards[0].events;
+    element_hit(&party, 0, m, EL_FIRE); // Ugyanaz az elem csak megújítja
+    assert(party.enemy[m].hp == hp);
+    element_hit(&party, 0, m, EL_ICE);
+    assert(party.enemy[m].hp < hp && v->rewards[0].event == EVENT_REACT + REACT_STEAM && v->rewards[0].events != events);
+    tick(8);
+    assert(element_on(v, m) == EL_NONE);
+    // Pihenő alatt nem reagál, de a nyom megmarad.
+    hp = party.enemy[m].hp;
+    element_hit(&party, 0, m, EL_FIRE);
+    element_hit(&party, 0, m, EL_ICE);
+    assert(party.enemy[m].hp == hp && party.elements.kind[m] == EL_FIRE);
+    tick(REACT_REST);
+    element_hit(&party, 0, m, EL_VENOM);
+    assert(party.enemy[m].hp < hp);
+    // Esőben vizes, és a villám ráz.
+    tick(REACT_REST);
+    v->live.air = 1 | AIR_FOUL;
+    tick(8);
+    assert(element_on(v, m) == EL_WATER);
+    element_hit(&party, 0, m, EL_STORM);
+    assert(v->rewards[0].event == EVENT_REACT + REACT_SHOCK);
+    tick(AURA_FRAMES);
+    v->live.air = 1;
+    tick(8);
+    assert(element_on(v, m) == EL_NONE);
+}
+
+static void test_ambush(void)
+{
+    begin(CLASS_WARRIOR, ITEM_SWORD, 15);
+    int camp = lonely(0), m = meet(camp, 300), range = mob_notice(v->mobs[m].kind);
+    calm_down(m);
+    in[0].x = v->mobs[m].x + 40;
+    in[0].y = v->mobs[m].y;
+    v->players[0] = in[0];
+    v->live.air = 1;
+    assert(air_notice(&party, m, 0, range) == range);
+    v->live.air = 3;
+    int night = air_notice(&party, m, 0, range);
+    v->live.air = 3 | AIR_FOUL;
+    int storm = air_notice(&party, m, 0, range);
+    party.minds[m].goal_x = v->mobs[m].x - 50; // Háttal áll
+    int behind = air_notice(&party, m, 0, range);
+    assert(night < range && storm < night && behind < storm && behind >= 22);
+    assert(air_ambush(&party, 0, m));
+    party.minds[m].state = MOB_HUNT;
+    assert(!air_ambush(&party, 0, m));
+}
+
+static void test_traits(void)
+{
+    begin(CLASS_WARRIOR, ITEM_SWORD, 15);
+    int m = meet(lonely(0), 40), kinds = 0;
+    ArenaMob *a = &v->mobs[m];
+    a->level = 5 | MOB_ELITE;
+    assert(!trait_of(a));
+    a->level = 12;
+    assert(!trait_of(a));
+    for (int level = TRAIT_LEVEL; level < 50; level++)
+    {
+        a->level = level | MOB_ELITE;
+        assert(trait_of(a) && *trait_name(trait_of(a)) && *trait_hint(trait_of(a)));
+        kinds |= 1 << trait_of(a);
+        if (trait_of(a) == TRAIT_SHELL)
+        {
+            party.traits.open[m] = 0;
+            assert(trait_guard(&party, 0, m, true, false) < 50);
+            trait_crack(&party, 0, m);
+            assert(trait_guard(&party, 0, m, true, false) == 100);
+        }
+        if (trait_of(a) == TRAIT_THORNS)
+        {
+            in[0].x = v->players[0].x = a->x + 10;
+            in[0].y = v->players[0].y = a->y;
+            int hp = party.heroes[0].hp;
+            trait_guard(&party, 0, m, true, false);
+            assert(party.heroes[0].hp == hp);
+            trait_guard(&party, 0, m, false, false);
+            assert(party.heroes[0].hp < hp);
+            party.heroes[0].hp = 1;
+            trait_guard(&party, 0, m, false, false);
+            assert(party.heroes[0].hp == 1); // A tüske nem öl
+            party.heroes[0].hp = hp;
+        }
+    }
+    assert(__builtin_popcount(kinds) == TRAITS - 1);
+}
+
+static void test_grudge(void)
+{
+    begin(CLASS_WARRIOR, ITEM_SWORD, 15);
+    int camp = lonely(0), m = meet(camp, 30), level = mob_level(&v->mobs[m]);
+    camps_alert(&party, m, 0);
+    party.heroes[0].hp = 1;
+    for (int f = 0; f < 2000 && fighter_alive(&party.heroes[0]); f++)
+    {
+        party.heroes[0].hp = party.heroes[0].hp > 1 ? 1 : party.heroes[0].hp;
+        tick(1);
+    }
+    assert(!fighter_alive(&party.heroes[0]));
+    assert(v->live.grudges[0].camp == camp + 1 && v->live.grudges[0].wins == 1 && v->rewards[0].event == EVENT_GRUDGE);
+    // Messze ébredek, a tábor elalszik. Mire visszaérek, erősebb, és neve van.
+    in[0].x += 200 * 16;
+    tick(400);
+    assert(camp_slot(&party, camp, 0) < 0);
+    m = meet(camp, 200);
+    assert(mob_level(&v->mobs[m]) == level + 1 && mob_elite(&v->mobs[m]) && grudge_on(v, m) && *grudge_name(grudge_on(v, m)));
+    int garas = v->rewards[0].garas;
+    party.enemy[m].hp = 0;
+    tick(1);
+    assert(!v->live.grudges[0].camp && v->rewards[0].garas > garas);
+}
+
+int main(void)
+{
+    world_init();
+    test_pairs();
+    test_reactions();
+    test_ambush();
+    test_traits();
+    test_grudge();
+    puts("Mélység: rendben");
+    return 0;
+}

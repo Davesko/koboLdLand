@@ -544,6 +544,18 @@ static void own_cast(Hero *h,const NetReward *r)
 
 static void tell_event(const NetReward *r)
 {
+    if(r->event>EVENT_REACT)
+    {
+        // Az első alkalommal azt is kiírja, mit tesz.
+        static char line[64];
+        static uint32_t seen;
+        int react=r->event-EVENT_REACT;
+        if(seen>>react&1) snprintf(line,sizeof(line),"%s",reaction_name(react));
+        else snprintf(line,sizeof(line),"%s (%s)",reaction_name(react),reaction_text(react));
+        seen|=1u<<react;
+        panel_notice(line);
+        return;
+    }
     switch(r->event)
     {
         case EVENT_COMBO: panel_notice("Kombó!"); break;
@@ -555,6 +567,9 @@ static void tell_event(const NetReward *r)
         case EVENT_SHELL: panel_notice("Kong a páncélja. Kerülj mögé!"); break;
         case EVENT_BEHIND: panel_notice("Hátba találtad!"); break;
         case EVENT_FREE:  panel_notice("Kiszabadítottak!"); break;
+        case EVENT_AMBUSH: panel_notice("Rajtaütés!"); break;
+        case EVENT_GRUDGE: panel_notice("Megjegyzett magának! Vár a táborában"); break;
+        case EVENT_REVENGE: panel_notice("Megbosszultad! Értékes zsákmány"); break;
         case EVENT_HELP:  panel_notice("Segítettél! Kaptál érte"); break;
     }
 }
@@ -637,6 +652,21 @@ static void wake_up(Hero *h,const HostPacket *v)
 }
 
 static bool trial_held_here(const HostPacket *v) { return v->trial.captive==local+1; }
+
+// Egy új elitnél megmondja, mi a gyengéje.
+static void warn_trait(const HostPacket *v)
+{
+    static int told_kind,told_level;
+    int who=locked>=0?locked:-1;
+    for(int i=0;i<BOSS && who<0;i++)
+        if(v->mobs[i].hp && v->mobs[i].state&MOB_ANGRY && trait_of(&v->mobs[i])
+           && fx_length(v->mobs[i].x*256-heroes[local].x,v->mobs[i].y*256-heroes[local].z)<FX(6)) who=i;
+    const ArenaMob *m=who>=0?&v->mobs[who]:NULL;
+    if(!m || !m->hp || !trait_of(m) || (m->kind==told_kind && m->level==told_level)) return;
+    told_kind=m->kind;
+    told_level=m->level;
+    panel_notice(trait_hint(trait_of(m)));
+}
 
 // A kezdőnek a helyzetéhez illő tanács.
 static void advise(const Hero *h,const HostPacket *v,int action)
@@ -884,6 +914,7 @@ static void update(Input input)
     net_pets(h->mount,stable_mine.pet);
     panel_battle(action>=BASIC && action<EVADE);
     net_controls(action,false);
+    warn_trait(v);
     advise(h,v,action);
     mask=net_exchange(positions);
     const char *signal=creature_events(v,local);
@@ -1261,7 +1292,17 @@ static void scenery(void)
 {
     const Hero *h=&heroes[local];
     bool inside=indoor(h->z>>12);
+    // Az idő és a napszak közös: a szörnyek is ahhoz igazodnak, amit mindenki lát.
+    static int astray;
+    if(net_state()==NET_CONNECTED)
+    {
+        int air=net_party()->live.air;
+        weather_follow(air&AIR_FOUL);
+        astray=sky_phase()==(air&3)?0:astray+1;
+        if(astray>120) sky_set(air&3);
+    }
     weather_update(mood(h->x>>12,h->z>>12),inside);
+    air_set(sky_phase(),weather_foul());
     if(!inside) horizon_update(h->x,h->y,h->z);
 }
 

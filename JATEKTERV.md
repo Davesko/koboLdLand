@@ -193,6 +193,37 @@ fokozatot fejlődik.
 
 Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harmadik szakaszban.
 
+### Elemek, rajtaütés, jellemvonások, bosszú [KIPRÓBÁLÁS ALATT]
+
+Négy rendszer, ami egymásra is hat. Mindet a gazda gépe számolja.
+
+- **Elemek** (`elements.c`): a legtöbb támadó képességnek eleme van (tűz, jég, villám, méreg, kő,
+  víz), és 8 mp-ig nyomot hagy a célponton. Ha egy másik elem éri, a kettő **reagál**. Mind a 15 pár
+  mást tesz: a kő szilánkokra töri a dermedtet, a villám átugrik a vizesről a többire, a tűz
+  kirobbantja a mérget. Minden kasztnak legalább két eleme van, így egyedül is megy, csapatban több
+  a pár. Ugyanazon a szörnyön 2,5 mp-enként lehet reakció. Ha egy képességed most reagálna, aranyos
+  a gombja.
+- **A természet is elem**: esőben és vízparton minden szörny vizes. Bomba, lángoló és jeges föld is
+  hagy nyomot.
+- **Rajtaütés** (`air.c`): amelyik tábori szörny még nem vett észre, azt közelről az első ütés 175%-kal
+  éri. Akit egy csapásra leterítesz, az nem riasztja a falkáját. Hátulról, éjjel és esőben később
+  vesznek észre. Éjjel viszont 12%-kal nagyobbat ütnek, és 15%-kal több tapasztalatot adnak.
+- **Az elitek jellemvonásai** (`traits.c`), a 6. szinttől, a nevük előtt áll:
+
+| Jellemvonás | Mit tesz | Mit kér tőled |
+| --- | --- | --- |
+| Tüskés | A gyors közeli ütés visszaszúr | Képesség vagy nagy ütés |
+| Vérszívó | Az ütése gyógyítja | Gurulj el előle |
+| Puskaporos | Halálakor robban | Fuss el időben |
+| Falkavezér | A társai keményebbek, nagyobbat ütnek | Őt öld meg előbb |
+| Burkos | Alig sebződik, amíg ép a burka | Reakció vagy villanó ütés |
+| Viharos | Időnként a lábad alá csap | Ne állj meg |
+
+- **Bosszú** (`grudge.c`): a tábori szörny, amelyik leterít, nevet kap, szintet lép, a 8. szinttől elit
+  lesz, és ott vár a táborában. A térkép mutatja. Ha újra nyer, tovább erősödik, legfeljebb három
+  szintet. Aki legyőzi, ritka tárgyat, garast és sok tapasztalatot kap, három győzelem után hősit.
+  Játékosonként egy ilyen ellenség él, és csak addig, amíg a gazda játéka fut.
+
 ### Kasztok [JAVASLAT]
 
 | Kaszt | Szerep | Fegyver | Páncél |

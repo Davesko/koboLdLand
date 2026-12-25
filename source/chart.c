@@ -809,6 +809,13 @@ static void collect(const Hero *hero)
             about(add_mark(rest_at(i)->x, rest_at(i)->z, MARK_BED, GOLD, "Fogadó", NULL, false), "Pihenés, bolt és munka az út mellett.");
     if (!chart_sees(SEE_EVENT))
         return;
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+    {
+        const Grudge *g = &v->live.grudges[i];
+        const Camp *lair = g->camp ? camp_at(g->camp - 1) : NULL;
+        if (lair && v->players[i].id && within(full, lair->x, lair->z))
+            about(add_mark(lair->x, lair->z, MARK_STAR, ROSE, grudge_name(g), NULL, false), "Leterített valakit. Állj bosszút, értékes zsákmány jár érte.");
+    }
     const HappenView *happen = &v->live.happen;
     if (happen->kind && happen->state < HAPPEN_WON && within(full, happen->x / 16, happen->y / 16))
         about(add_mark(happen->x / 16, happen->y / 16, MARK_STAR, ROSE, "Világesemény", NULL, false), "Most történik. Siess oda, jutalom jár érte.");

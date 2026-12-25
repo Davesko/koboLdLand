@@ -830,6 +830,7 @@ static void host_tick(void)
         party.purse[local_slot] = chips;
     }
     party.view.live.pace = prefs_pace();
+    party.view.live.air = air_now();
     party.foes = prefs_foes() == 100 ? 0 : prefs_foes();
     if (party_beat(&party, known))
         party_tick(&party, known);
