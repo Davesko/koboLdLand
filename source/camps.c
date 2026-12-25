@@ -135,6 +135,9 @@ bool camps_free(const NetParty *p, int m)
 static int rare_guest(NetParty *p, const Camp *c)
 {
     int kind = region_rare(c->area);
+    for (int k = 0; k < c->count; k++)
+        if (grudge_level(p, c - camps, k))
+            return 0; // Itt a gyilkosod vár
     if (!kind || c->level < 4 || p->camps.rare_rest[c->area] || p->camps.dead[c - camps]
         || !rng_chance(&p->rng, 1, RARE_CHANCE))
         return 0;
@@ -176,9 +179,9 @@ static void wake_up(NetParty *p, int first, int camp)
                         x, y);
         p->camps.camp[slot] = camp;
         p->camps.member[slot] = k;
-        grudge_wake(p, slot);
         if (!rare && elite)
             party_elite(p, slot);
+        grudge_wake(p, slot);
         p->minds[slot].leashed = true;
         p->minds[slot].wait = rng_range(&p->rng, 20, 200);
     }

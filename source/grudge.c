@@ -46,7 +46,9 @@ int grudge_level(const NetParty *p, int camp, int member)
 
 void grudge_wake(NetParty *p, int m)
 {
-    if (find(p, p->camps.camp[m], p->camps.member[m]) && mob_level(&p->view.mobs[m]) >= GRUDGE_ELITE)
+    int wins = grudge_level(p, p->camps.camp[m], p->camps.member[m]);
+    p->vengeful[m] = wins;
+    if (wins && mob_level(&p->view.mobs[m]) >= GRUDGE_ELITE)
         party_elite(p, m);
 }
 
@@ -71,8 +73,10 @@ void grudge_killed(NetParty *p, int m)
     if (!g)
         return;
     const ArenaMob *mob = &p->view.mobs[m];
-    int level = mob_level(mob), wins = g->wins < GRUDGE_MAX ? g->wins : GRUDGE_MAX;
+    int level = mob_level(mob), wins = p->vengeful[m];
     *g = (Grudge){ 0 };
+    if (!wins)
+        return; // Rögtön leütötték, még nem erősödött meg: ezért nem jár jutalom
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         const PlayerPacket *a = &p->view.players[i];

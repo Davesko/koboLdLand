@@ -225,6 +225,8 @@ typedef struct NetParty {
     uint8_t venom[MOB_COUNT];  // A mérge ereje: a halál a hatásokat törli
     PowerBrain powers;
     ElementBrain elements;
+    uint8_t vengeful[MOB_COUNT]; // Ennyi győzelemmel ébredt, lásd grudge.h
+    uint16_t told[NET_MAX_PLAYERS]; // Mikor volt fontos eseménye
     TraitBrain traits;
     StackBrain stacks; // Egymásra rakott varázslatok
     bool fused;        // A most becsapódó összeolvadt: a csapatkombó helyett az jár

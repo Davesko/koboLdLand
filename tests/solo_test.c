@@ -32,6 +32,7 @@ static SaveHero body;
 static Rng luck;
 
 static int skill;               // Ennyi százalék sikerül
+static int air = 1; // Napszak és eső, lásd air.h
 static int extra = -1;          // Ennyi tábor két feladat közt, -1: a szinttel nő
 static double px, pz;           // A helye, 1/16 mező
 static int hold, rolling, drops;
@@ -106,6 +107,7 @@ static void tick(void)
 {
     me->x = px;
     me->y = pz;
+    party.view.live.air = air;
     party_tick(&party, in);
     frames++;
     if (r->drops != drops)
@@ -634,6 +636,7 @@ int main(int argc, char **argv)
     if (argc > 5)
     {
         extra = argc > 6 ? atoi(argv[6]) : -1;
+        air = argc > 7 ? atoi(argv[7]) : 1;
         campaign(atoi(argv[1]), atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]), true);
         return 0;
     }

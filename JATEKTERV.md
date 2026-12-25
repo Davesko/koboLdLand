@@ -201,7 +201,8 @@ Négy rendszer, ami egymásra is hat. Mindet a gazda gépe számolja.
   víz), és 8 mp-ig nyomot hagy a célponton. Ha egy másik elem éri, a kettő **reagál**. Mind a 15 pár
   mást tesz: a kő szilánkokra töri a dermedtet, a villám átugrik a vizesről a többire, a tűz
   kirobbantja a mérget. Minden kasztnak legalább két eleme van, így egyedül is megy, csapatban több
-  a pár. Ugyanazon a szörnyön 2,5 mp-enként lehet reakció. Ha egy képességed most reagálna, aranyos
+  a pár. Ugyanazon a szörnyön 2,5 mp-enként lehet
+  reakció, a természet vizével csak 5,5 mp-enként. Ha egy képességed most reagálna, aranyos
   a gombja.
 - **A természet is elem**: esőben és vízparton minden szörny vizes. Bomba, lángoló és jeges föld is
   hagy nyomot.
@@ -222,7 +223,7 @@ Négy rendszer, ami egymásra is hat. Mindet a gazda gépe számolja.
 - **Bosszú** (`grudge.c`): a tábori szörny, amelyik leterít, nevet kap, szintet lép, a 8. szinttől elit
   lesz, és ott vár a táborában. A térkép mutatja. Ha újra nyer, tovább erősödik, legfeljebb három
   szintet. Aki legyőzi, ritka tárgyat, garast és sok tapasztalatot kap, három győzelem után hősit.
-  Játékosonként egy ilyen ellenség él, és csak addig, amíg a gazda játéka fut.
+  Ha rögtön leütik, mielőtt megerősödne, nem jár érte jutalom. Játékosonként egy ilyen ellenség él, és csak addig, amíg a gazda játéka fut.
 
 ### Kasztok [JAVASLAT]
 

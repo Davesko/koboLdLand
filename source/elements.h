@@ -40,12 +40,14 @@ typedef enum
 
 #define AURA_FRAMES 480 // Ennyi ideig marad rajta az elem
 #define REACT_REST  150 // Ugyanazon a szörnyön két reakció közt
+#define NATURE_REST 330 // Ha a vizet az eső vagy a part adta: az ingyen van, ezért ritkább
 #define REACT_PAUSE 30  // Egy játékos két reakciója közt: egy körbe csapás ne robbanjon ötször
 
 typedef struct
 {
     uint16_t left[MOB_COUNT];
-    uint8_t kind[MOB_COUNT], rest[MOB_COUNT];
+    uint16_t rest[MOB_COUNT];
+    uint8_t kind[MOB_COUNT];
     uint8_t pause[NET_MAX_PLAYERS];
 } ElementBrain;
 

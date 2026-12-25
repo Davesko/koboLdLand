@@ -110,7 +110,7 @@ static void react(NetParty *p, int i, int j, ReactionId r)
     int x = m->x, y = m->y, value = reactions[r].value;
     if (reactions[r].status == STATUS_POISON) // Pont másodpercenként
         value = fighter_attack(&p->heroes[i]) * (r == REACT_SPILL ? 30 : 22) / 100 + 1;
-    p->elements.rest[j] = REACT_REST;
+    p->elements.rest[j] = p->elements.kind[j] ? REACT_REST : NATURE_REST;
     p->elements.pause[i] = REACT_PAUSE;
     element_forget(p, j);
     party_event(p, i, EVENT_REACT + r);
@@ -175,7 +175,7 @@ void elements_tick(NetParty *p)
         if ((p->view.sequence + j) % 8)
             continue;
         const ArenaMob *m = &p->view.mobs[j];
-        int on = !m->hp || mob_peaceful(m->kind) ? 0 : b->kind[j] ? b->kind[j] : wet(p, j) ? EL_WATER : 0;
+        int on = !m->hp || mob_peaceful(m->kind) ? 0 : b->kind[j] ? b->kind[j] : !b->rest[j] && wet(p, j) ? EL_WATER : 0;
         uint8_t *aura = &p->view.live.aura[j / 2];
         *aura = (*aura & (j % 2 ? 15 : 240)) | on << j % 2 * 4;
     }

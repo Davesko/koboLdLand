@@ -229,10 +229,57 @@ static void test_grudge(void)
     assert(camp_slot(&party, camp, 0) < 0);
     m = meet(camp, 200);
     assert(mob_level(&v->mobs[m]) == level + 1 && mob_elite(&v->mobs[m]) && grudge_on(v, m) && *grudge_name(grudge_on(v, m)));
+    // Ez a szörny lehet Burkos is, de a bosszúja a táborában számít.
+    assert(party.vengeful[m] == 1);
     int garas = v->rewards[0].garas;
     party.enemy[m].hp = 0;
     tick(1);
     assert(!v->live.grudges[0].camp && v->rewards[0].garas > garas);
+}
+
+// Akit rögtön leütnek, mielőtt megerősödne, azért nem jár jutalom. A vezér sem lesz kétszer elit.
+static void test_grudge_edges(void)
+{
+    begin(CLASS_WARRIOR, ITEM_SWORD, 15);
+    int camp = lonely(0), m = meet(camp, 30);
+    grudge_fell(&party, 0, m);
+    assert(v->live.grudges[0].camp && !party.vengeful[m]);
+    int events = v->rewards[0].events;
+    grudge_killed(&party, m);
+    assert(!v->live.grudges[0].camp && v->rewards[0].events == events);
+    for (int c = 0; c < camp_count(); c++)
+    {
+        int x, y;
+        bool elite;
+        camp_member(c, 0, &x, &y, &elite);
+        if (!elite || camp_at(c)->level < 10 || camp_at(c)->level > 16 || mob_peaceful(camp_at(c)->kind))
+            continue;
+        begin(CLASS_WARRIOR, ITEM_SWORD, 15);
+        m = meet(c, 200);
+        int hp = v->mobs[m].max_hp;
+        grudge_fell(&party, 0, m);
+        in[0].x += 200 * 16;
+        tick(400);
+        m = meet(c, 200);
+        assert(party.vengeful[m] == 1 && mob_elite(&v->mobs[m]) && v->mobs[m].max_hp < hp * 3 / 2);
+        return;
+    }
+    assert(!"nincs elit vezér");
+}
+
+// A kombó nem veszhet el, ha ugyanaz a csapás reakciót is kivált.
+static void test_events(void)
+{
+    begin(CLASS_WARRIOR, ITEM_SWORD, 15);
+    tick(2);
+    party_event(&party, 0, EVENT_COMBO);
+    party_event(&party, 0, EVENT_REACT + REACT_LAVA);
+    assert(v->rewards[0].event == EVENT_COMBO);
+    tick(1);
+    party_event(&party, 0, EVENT_REACT + REACT_LAVA);
+    assert(v->rewards[0].event == EVENT_REACT + REACT_LAVA);
+    party_event(&party, 0, EVENT_DODGE);
+    assert(v->rewards[0].event == EVENT_DODGE);
 }
 
 int main(void)
@@ -243,6 +290,8 @@ int main(void)
     test_ambush();
     test_traits();
     test_grudge();
+    test_grudge_edges();
+    test_events();
     puts("Mélység: rendben");
     return 0;
 }

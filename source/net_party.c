@@ -149,6 +149,7 @@ void party_remove_mob(NetParty *p, int slot)
     element_forget(p, slot);
     p->elements.rest[slot] = 0;
     p->traits.open[slot] = 0;
+    p->vengeful[slot] = 0;
     p->traits.wait[slot] = STORMY_WAIT / 2;
     p->hitter[slot] = 0;
     p->combo[slot] = p->swing[slot] = p->target[slot] = 0;
@@ -462,6 +463,12 @@ void party_event(NetParty *p, int i, int event)
 {
     if (event == EVENT_DODGE)
         talents_dodge(p, i);
+    // Egy képkockában csak egy fér ki: a kombót és a kitérést a küldetések is számolják.
+    bool counts = event == EVENT_COMBO || event == EVENT_TEAM || event == EVENT_FUSE || event == EVENT_DODGE || event == EVENT_BREAK;
+    if (counts)
+        p->told[i] = p->view.sequence + 1;
+    else if ((event > EVENT_REACT || event == EVENT_AMBUSH) && p->told[i] == (uint16_t)(p->view.sequence + 1))
+        return;
     p->view.rewards[i].event = event;
     ++p->view.rewards[i].events;
 }
@@ -892,6 +899,7 @@ static void harm(NetParty *p, int i, int j, int power, StatusId status, int valu
     Fighter *enemy = &p->enemy[j];
     ArenaMob *m = &v->mobs[j];
     p->hitter[j] = i;
+    power = power * trait_guard(p, i, j, true, false) / 100;
     Hit hit = fighter_hit(&p->rng, &p->heroes[i], enemy, power);
     if (status != STATUS_NONE)
     {
