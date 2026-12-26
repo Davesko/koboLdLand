@@ -37,7 +37,7 @@ enum {
     REALM_WIDTH=160, ABYSS_X=496, ABYSS_WIDTH=144, ABYSS_DEPTH=176,
     ROOM_TOP=OUTDOOR_DEPTH+8, ROOMS_ACROSS=15,
     HALL_TOP=ROOM_TOP+(ROOM_COUNT+ROOMS_ACROSS-1)/ROOMS_ACROSS*32,
-    HALL_Z=HALL_TOP+12, HALL_DOOR=HALL_TOP+21, WORLD_END=HALL_TOP+24,
+    HALL_PITCH=128, HALL_SIZE=96, HALL_DOOR=HALL_TOP+93, WORLD_END=HALL_TOP+HALL_SIZE, // A termeik: delve_plan.c
     HALL_COUNT=12, HALL_GATE=12 // Az első csarnok kapuja a gates[] tömbben
 };
 #define ROOM_LEFT(k) (32*((k)%ROOMS_ACROSS))
@@ -76,7 +76,6 @@ extern const int gate_count;
 const Passage *near_gate(int x,int z);
 bool indoor(int z);
 bool in_hall(int z);
-int inner_x(int x);          // A csarnok közepe
 int inner_gate(int x,int z); // A szoba vagy a csarnok külső kapuja
 #define SOUTH 176          // Otthon innen délre kezdődnek a sötét tájak
 #define FAR_SOUTH 320      // Innen délre pedig az Aranyerdő, a sivatag és a dzsungel

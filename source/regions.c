@@ -16,7 +16,7 @@
 #define ROOM(...) ROOM_AT(__VA_ARGS__)
 #define CAVE(x,z,dx,dz,name) {x,z,DEEP(dx,dz),name,PASS_CAVE},{DEEP(dx,dz),x,z,"Fel a napra",PASS_CAVE}
 #define ROOM_AT(x,z,name,label) {x,z,name##_X,name##_Z,label,PASS_DOOR},{name##_X,name##_Z,x,z,"Kijárat",PASS_DOOR}
-#define HALL(x,z,k,name) {x,z,32*(k)+12,HALL_DOOR,name,PASS_HALL},{32*(k)+12,HALL_DOOR,x,z,"Kijárat",PASS_DOOR}
+#define HALL(x,z,k,door,name) {x,z,HALL_PITCH*(k)+(door),HALL_DOOR,name,PASS_HALL},{HALL_PITCH*(k)+(door),HALL_DOOR,x,z,"Kijárat",PASS_DOOR}
 // Hajó két tetszőleges part közt. Visszafelé ez is mindig jár.
 #define SHIP(x,z,u,w,a,b) {x,z,u,w,b,PASS_FERRY},{u,w,x,z,a,PASS_FERRY}
 #define BOAT(x,u,a,b) {x,44,u,44,b,PASS_FERRY},{u,44,x,44,a,PASS_FERRY}
@@ -31,18 +31,18 @@ static const Passage drawn_gates[]={
     BOAT(94,134,"Zöldhon","Hamuföld"),
     BOAT(198,230,"Hamuföld","Fagyperem"),
     // A csarnokok
-    HALL(284,396,0,"Spórakert"),
-    HALL(172,44,1,"Salakverem"),
-    HALL(276,44,2,"Dérkripta"),
-    HALL(28,196,3,"Mélyharang"),
-    HALL(140,196,4,"Tűzkereszt"),
-    HALL(44,348,5,"Holdtorony"),
-    HALL(68,108,6,"Vámház"),
-    HALL(44,140,7,"Behajtóiroda"),
-    HALL(252,278,8,"Záróra"),
-    HALL(132,364,9,"Visszhangakna"),
-    HALL(164,428,10,"Sókatlan"),
-    HALL(244,393,11,"Törött Égbolt"),
+    HALL(284,396,0,48,"Spórakert"),
+    HALL(172,44,1,16,"Salakverem"),
+    HALL(276,44,2,48,"Dérkripta"),
+    HALL(28,196,3,14,"Mélyharang"),
+    HALL(140,196,4,48,"Tűzkereszt"),
+    HALL(44,348,5,80,"Holdtorony"),
+    HALL(68,108,6,14,"Vámház"),
+    HALL(44,140,7,82,"Behajtóiroda"),
+    HALL(252,278,8,48,"Záróra"),
+    HALL(132,364,9,14,"Visszhangakna"),
+    HALL(164,428,10,82,"Sókatlan"),
+    HALL(244,393,11,48,"Törött Égbolt"),
     ROOM(62,39,OFFICE,"Elöljáróság"),
     ROOM(82,37,VELVET,"Bársony Vakondtúrás"),
     ROOM(60,49,TOBACCO,"Trafik"),
@@ -213,7 +213,6 @@ const Passage *near_gate(int x,int z)
 }
 bool indoor(int z) { return z>=OUTDOOR_DEPTH; }
 bool in_hall(int z) { return z>=HALL_TOP-8; }
-int inner_x(int x) { return x/32*32+12; }
 
 int room_index(int x,int z)
 {
@@ -252,10 +251,10 @@ Area area_at(int x,int z)
     #define SIZE(name,w,h) {w,h},
     static const uint8_t rooms[][2]={ROOM_LIST(SIZE)};
     #undef SIZE
-    int k=x<0?0:x/32;
+    int k=x<0?0:x/HALL_PITCH;
     if(in_hall(z)) {
         if(k>=HALL_COUNT) k=HALL_COUNT-1;
-        return (Area){32*k,HALL_TOP,24,24};
+        return (Area){HALL_PITCH*k,HALL_TOP,HALL_SIZE,HALL_SIZE};
     }
     if(indoor(z)) {
         k=room_index(x,z);
@@ -284,15 +283,16 @@ Area plan_area_at(int x,int z)
 
 static int find_inner_gate(int x,int room)
 {
+    int wide=room>=0?32:HALL_PITCH;
     for(int i=0;i<gate_count;i+=2)
-        if(gates[i].tx/32==x/32 && indoor(gates[i].tz) && room_index(gates[i].tx,gates[i].tz)==room) return i;
+        if(gates[i].tx/wide==x/wide && indoor(gates[i].tz) && room_index(gates[i].tx,gates[i].tz)==room) return i;
     return 0;
 }
 
 int inner_gate(int x,int z)
 {
-    const int room=room_index(x,z),k=room>=0?room:ROOM_COUNT+x/32;
-    if(x<0 || (room>=0?room%ROOMS_ACROSS!=x/32:x/32>=HALL_COUNT)) return find_inner_gate(x,room);
+    const int room=room_index(x,z),k=room>=0?room:ROOM_COUNT+x/HALL_PITCH;
+    if(x<0 || (room>=0?room%ROOMS_ACROSS!=x/32:x/HALL_PITCH>=HALL_COUNT)) return find_inner_gate(x,room);
     if(!gate_memo[k]) gate_memo[k]=find_inner_gate(x,room)+1;
     return gate_memo[k]-1;
 }
@@ -308,7 +308,7 @@ static int island_at(int x,int z)
 int habitat(int x,int z)
 {
     if(in_hall(z)) {
-        int k=x/32;
+        int k=x/HALL_PITCH;
         return FIRST_HALL+(k<HALL_COUNT?k:HALL_COUNT-1);
     }
     if(indoor(z)) return room_index(x,z)==ROOM_MINE?CAVERN:TOWN;

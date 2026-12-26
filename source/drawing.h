@@ -1,6 +1,6 @@
 // A content/ kézzel rajzolt térképe a saját, eredeti rácsán: 8x8 mezős darabok és
 // több darabos helyek. A plan rakja szét belőlük az új földrészeket. A 64. darabsortól
-// a szobák és a csarnokok jönnek.
+// a szobák jönnek. A dungeonök rajza a delve_plan.c-ben van.
 
 #ifndef DRAWING_H
 #define DRAWING_H
@@ -9,7 +9,7 @@
 #include "world.h"
 
 enum { DRAWING_W = 80, DRAWING_D = 64 };
-#define DRAWING_ROWS ((WORLD_END - OUTDOOR_DEPTH + DRAWING_D * 8) / 8)
+#define DRAWING_ROWS ((HALL_TOP - OUTDOOR_DEPTH + DRAWING_D * 8) / 8)
 
 typedef struct
 {
