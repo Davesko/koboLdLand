@@ -49,6 +49,7 @@ void delve_open(int hall, unsigned open);
 void delve_know(unsigned seen, unsigned done);
 bool delve_dark(int x, int z);                     // A térképen még sötét mező
 int delve_next(int hall);                          // A következő elintéznivaló terme, vagy -1
+bool delve_fairy(int hall, int *x, int *z);        // Hol vár a kivezető tündér. Igaz, ha a főboss már halott
 bool delve_shut(int x, int z);                     // Zárt kapu mezője
 bool delve_clear(int x, int z, int to_x, int to_z); // Egyenes vonalban nincs köztük fal. 1/16 mező
 

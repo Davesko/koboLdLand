@@ -57,6 +57,45 @@ static void chest(bool locked, int frame)
     gfx_glow(false);
 }
 
+// A kivezető tündér: gömbölyű, füstös szemű, csillagos pálcával.
+static void fairy(int frame)
+{
+    int bob = 26 + sinLerp(frame * 260 & 32767) * 5 / FX_ONE;
+    rgb skin = RGB15(13, 25, 12), dress = RGB15(27, 10, 24), gold = RGB15(31, 27, 9);
+    glPolyFmt(FLOOR_FLAT(12, 52));
+    floor_ring(0, 0, 0, 20 + (sinLerp(frame * 200 & 32767) >> 11), 40, RGB15(12, 31, 20));
+    glPolyFmt(FLOOR_FLAT(26, 53));
+    floor_ring(0, 0, 21, 24, 60, gold);
+    glPolyFmt(FLOOR_SOLID);
+    for (int s = -1; s <= 1; s += 2)
+    {
+        box(s * 4, bob, 0, 3, 7, 3, 32, TILE_PLAIN, skin);
+        box(s * 11, bob + 13, 1, 3, 9, 3, 32, TILE_PLAIN, skin);
+        box(s * 11, bob + 34, 0, 5, 4, 3, 18, TILE_PLAIN, skin); // Fülek
+        box(s * 4, bob + 32, 9, 2, 3, 1, 32, TILE_PLAIN, RGB15(31, 13, 11));
+        box(s * 4, bob + 34, 10, 3, 2, 1, 32, TILE_PLAIN, gfx_mix(skin, 0, 8)); // Nehéz szemhéj
+    }
+    box(0, bob + 5, 0, 12, 5, 9, 24, TILE_PLAIN, gfx_mix(dress, WHITE, 8));
+    box(0, bob + 10, 0, 9, 15, 7, 24, TILE_PLAIN, dress);
+    box(0, bob + 25, 0, 10, 16, 9, 26, TILE_PLAIN, skin);
+    box(0, bob + 30, 10, 2, 3, 2, 26, TILE_PLAIN, gfx_mix(skin, 0, 5));
+    box(0, bob + 40, -1, 11, 5, 10, 22, TILE_PLAIN, RGB15(31, 18, 8)); // Haj
+    box(0, bob + 45, 0, 7, 3, 7, 34, TILE_PLATE, gold);
+    box(14, bob + 14, 6, 1, 22, 1, 32, TILE_PLAIN, RGB15(20, 13, 7));
+    gfx_glow(true);
+    box(14, bob + 35, 6, 4, 9, 4, 0, TILE_GEM, gold);
+    for (int s = -1; s <= 1; s += 2)
+    {
+        glPushMatrix();
+        glTranslatef32(s * 6 * UNIT, (bob + 14) * UNIT, -8 * UNIT);
+        glRotateYi(s * (2600 + sinLerp(frame * 2400 & 32767) * 2200 / FX_ONE));
+        box(s * 13, 4, 0, 12, 20, 1, 12, TILE_PLAIN, RGB15(20, 30, 31));
+        box(s * 9, -10, 0, 8, 13, 1, 14, TILE_PLAIN, RGB15(29, 22, 31));
+        glPopMatrix(1);
+    }
+    gfx_glow(false);
+}
+
 static bool start(int32_t x, int32_t z, int32_t from_x, int32_t from_z)
 {
     if (fx_beyond(x - from_x, z - from_z, gfx_sight) || !gfx_visible(x, z, FX(3)))
@@ -156,6 +195,13 @@ void delve_draw(const HostPacket *v, int32_t x, int32_t z, int frame)
     const DelveRoom *r;
     if (hall < 0 || d->hall != hall + 1)
         return;
+    int at_x, at_z;
+    if (delve_fairy(hall, &at_x, &at_z) && start(at_x * FX_ONE + FX_ONE / 2, at_z * FX_ONE + FX_ONE / 2, x, z))
+    {
+        glRotateYi(fx_heading(x - at_x * FX_ONE - FX_ONE / 2, z - at_z * FX_ONE - FX_ONE / 2)); // A közeledő felé fordul
+        fairy(frame);
+        glPopMatrix(1);
+    }
     for (int i = 0; (r = delve_room(hall, i)); i++)
     {
         int cx, cz;

@@ -296,6 +296,8 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
   a játék fut: kimehetsz eladni, és a Folytatás visszavisz. Az **Új menet** (Y) mindent újra benépesít.
   A piros és narancs lap csapda: akkor lépj rá, amikor kialszik. A repedt falat és a ládát az A nyitja,
   a zárt láda kulcsa a kisbossnál van. A főboss kapuja a kisbossok halálára nyílik ki.
+  Zárt rácshoz érve mindkét képernyő kiírja, mi nyitja. A főboss után a termében
+  Füstike, a tündér az A gombra kivisz.
 - **Csarnokfokozat:** az 50. szinttől a csarnokok kapujában választható.
 - **Maffiák:** három család bandái járják az utakat, a világtérképen is látszanak. Menj oda
   és nyomj A-t: munka, védelem, feketepiac, vagy sértés. A főnökök Zsebvárosban laknak, náluk

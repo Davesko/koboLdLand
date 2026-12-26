@@ -866,6 +866,9 @@ static void collect(const Hero *hero)
         if (mini >= 0 || room->kind == DELVE_MAIN)
             about(add_mark(x, z, MARK_SKULL, over ? MUTE : ROSE, content_mob(mini >= 0 ? mini_boss(hall, mini) : hall_boss(hall))->name, NULL, false),
                   over ? "Legyőztétek." : mini >= 0 ? "Kisboss. Egy trükkje van, azt tanuld meg." : "A dungeon ura.");
+        int fx, fz;
+        if (room->kind == DELVE_MAIN && delve_fairy(hall, &fx, &fz))
+            about(add_mark(fx, fz, MARK_DOOR, MINT, "Füstike, a tündér", NULL, false), "Az A gombra kivisz a dungeonből.");
         delve_chest(hall, i, &x, &z);
         if (delve_has_chest(room) && !(d->looted >> i & 1))
             about(add_mark(x, z, MARK_CHEST, GOLD, "Láda", NULL, false), room->kind == DELVE_SECRET ? "Titkos kincs." : "Zárva. A kulcs egy kisbossnál van.");

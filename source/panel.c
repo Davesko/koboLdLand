@@ -1083,6 +1083,8 @@ static void find_signs(int at_x,int at_z)
         int x,z;
         if(!(v->live.delve.seen>>i&1)) continue;
         delve_center(hall,i,&x,&z);
+        int fx,fz;
+        if(room->kind==DELVE_MAIN && delve_fairy(hall,&fx,&fz)) add_sign(fx,fz,MARK_DOOR,MINT);
         if(room->kind==DELVE_MINI || room->kind==DELVE_MAIN) add_sign(x,z,MARK_SKULL,v->live.delve.done>>i&1?MUTE:ROSE);
         delve_chest(hall,i,&x,&z);
         if(delve_has_chest(room) && !(v->live.delve.looted>>i&1)) add_sign(x,z,MARK_CHEST,GOLD);
@@ -1486,7 +1488,6 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
                      ui_name(content_mob(near->kind)->name),mob_level(near));
             text=line;
         }
-        else if(inside && party->wave==3) text="Kitakarítva! Új menet a kapunál";
         else if(inside && delve_ui_status(party)) text=delve_ui_status(party);
     }
     static char xp_line[48];

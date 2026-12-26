@@ -781,7 +781,8 @@ static void update(Input input)
     }
     if(input.pressed&KEY_A && !h->mount && !town_talking() && !enemy_near(h) && delve_offer(h,v))
     {
-        delve_use(h,v);
+        if(delve_fairy_near(h,v)) enter(h,&gates[inner_gate(h->x>>12,h->z>>12)+1]);
+        else delve_use(h,v);
         input.held&=~KEY_A;
         input.pressed&=~KEY_A;
     }

@@ -115,6 +115,27 @@ int main(int count, char **args)
                 }
             }
         }
+        int fx, fz;
+        assert(!delve_fairy(hall, &fx, &fz)); // Amíg a főboss él, nincs ott, de a helye szabad
+        for (int k = 0; k < 9; k++)
+            assert(!world_prop(fx + k % 3 - 1, fz + k / 3 - 1));
+        for (int i = 0; i < rooms; i++)
+        {
+            const DelveRoom *r = delve_room(hall, i);
+            if (r->key && r->key < DELVE_ALL) // A kapu felirata az előtte lévő teremről beszél
+                assert(r->key == r->from && delve_room(hall, r->key)->kind == DELVE_GOAL);
+            if (r->kind != DELVE_MAIN)
+                continue;
+            delve_know(0, 1 << i);
+            assert(delve_fairy(hall, &fx, &fz) && delve_room_at(fx, fz) == i && !delve_fairy((hall + 1) % HALL_COUNT, &bad, &bad));
+            bad = 0;
+            int ox, oz;
+            way_out(fx - 5, fz, &ox, &oz);
+            assert(ox == fx && oz == fz);
+            way_out(door->tx, door->tz, &ox, &oz);
+            assert(oz > door->tz - 3);
+            delve_know(0, 0);
+        }
         assert(mains == 1 && packs >= 3 && chests >= 1);
         // Sorban nyílnak a kapuk, ahogy a kulcsos termek elérhetők.
         unsigned open = 0;

@@ -379,6 +379,20 @@ int delve_next(int hall)
     return -1;
 }
 
+bool delve_fairy(int hall, int *x, int *z)
+{
+    const DelveRoom *r;
+    for (int i = 0; (r = delve_room(hall, i)); i++)
+        if (r->kind == DELVE_MAIN)
+        {
+            delve_center(hall, i, x, z);
+            *x += 4; // A boss teteme mellett
+            *z -= 3;
+            return hall == open_hall && known_done >> i & 1;
+        }
+    return false;
+}
+
 bool delve_shut(int x, int z)
 {
     int hall, lx, lz;
