@@ -336,6 +336,11 @@ static bool step_to(const Hero *h, int tx, int tz, int *nx, int *nz)
 static bool delve_go(Hero *h)
 {
     const DelveView *d = &net_party()->live.delve;
+    if (choice_shown() || town_talking() || quest_game_shown()) // Ami nyitva maradt, azt előbb becsukja
+    {
+        press(clock_now % 10 ? 0 : KEY_B);
+        return true;
+    }
     int hall = delve_hall(h->x >> 12, h->z >> 12);
     if (hall < 0 || d->hall != hall + 1)
         return true; // A gazda még nem látta, hogy beléptem
@@ -434,7 +439,7 @@ static bool fight(bool any)
         h->z = m->y * 256 + cosLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
         world_stream(h->x, h->z, WORLD_ALL);
         world_push_out(&h->x, &h->z, FX(0.25));
-        if (delved && (!in_hall(h->z >> 12) || !delve_clear(from_x >> 8, from_z >> 8, h->x >> 8, h->z >> 8))) // Falon át nem
+        if (delved && (!in_hall(h->z >> 12) || solid(h->x >> 12, h->z >> 12) || !delve_clear(from_x >> 8, from_z >> 8, h->x >> 8, h->z >> 8))) // Falon át nem
             h->x = from_x, h->z = from_z;
         h->y = world_floor(h->x, h->z, h->y + FX_ONE);
     }
@@ -855,6 +860,7 @@ static void quester_think(void)
     {
         const HostPacket *v = net_party();
         const DelveView *d = &v->live.delve;
+        printf("  nyitva: választás %d beszéd %d játék %d, élet %d, úszik %d, töltés %d\n", choice_shown(), town_talking(), quest_game_shown(), v->rewards[local].hp, heroes[local].pose.swimming, heroes[local].pose.charge);
         printf("  bent %d: itt %d %d, cél terem %d vár %d próbált %x | terem %d boss %d nyitva %x kész %x állás %x feladat %d %d/%d |", job.clock, heroes[local].x >> 8, heroes[local].z >> 8,
                way.room, way.wait, way.tried, d->room, d->boss, d->open, d->done, d->hall ? d->state[d->hall - 1] : 0, v->hall.goal, v->hall.done, v->hall.need);
         for (int i = 0; i < MOB_COUNT; i++)
