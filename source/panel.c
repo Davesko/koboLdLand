@@ -33,7 +33,7 @@
 #include "jobs_ui.h"
 #include "errands.h"
 #include "mafia_ui.h"
-#include "rovers_ui.h"
+#include "rovers_door.h"
 #include "guide.h"
 #include "delve_ui.h"
 #include "hall_gate.h"
@@ -1305,7 +1305,7 @@ static void draw_map(const Hero heroes[], int count, int local, bool all)
     {
         int32_t rx,rz;
         bool down;
-        if(!rovers_ui_spot(i,&rx,&rz,&down) || fx_beyond(rx-at_x*FX_ONE,rz-at_z*FX_ONE,FX(30))) continue;
+        if(!rovers_door_spot(i,&rx,&rz,&down) || fx_beyond(rx-at_x*FX_ONE,rz-at_z*FX_ONE,FX(30))) continue;
         if(down && net_party()->sequence>>5&1) continue; // Aki elterült, annak villog a pontja
         minimap_point(rx,rz,&x,&z);
         map_pin(PIN_DOT,BLUE,x,z);
@@ -1498,7 +1498,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
                      ui_name(content_mob(near->kind)->name),mob_level(near));
             text=line;
         }
-        else if(rovers_ui_hint(hero)) text=rovers_ui_hint(hero);
+        else if(rovers_door_hint(hero)) text=rovers_door_hint(hero);
         else if(inside && delve_ui_status(party)) text=delve_ui_status(party);
     }
     static char xp_line[48];

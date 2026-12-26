@@ -310,6 +310,8 @@ const uint8_t *net_paint(int slot, int place); // Egy társ festése, PAINT_BYTE
 void net_art(int place, const uint8_t *art);   // A sajátom, NULL: festetlen
 void net_gear(const Item *items, bool swapped);
 void net_pose(int16_t yaw, int16_t height, uint8_t pose);
+// DS módban a kalandorok kódja nincs a memóriában: ott a pace mindig 0, és így senki sem jön.
+static inline bool rovers_live(const NetParty *p) { return p->rovers.pace || p->view.live.rovers[0].who || p->view.live.rovers[1].who; }
 void net_controls(int action, bool change_zone);
 void net_pets(int mount, int pet); // Amin ül, és aki kíséri
 void net_den(int host, const DenLook *look); // Kinek az odújában vagyok (hely + 1), és a sajátom

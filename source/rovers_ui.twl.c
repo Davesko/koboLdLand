@@ -54,8 +54,6 @@ static const char *said[2]; // Az ablak első két sora
 static int held;            // Amit a gazda foglaltsága alatt választottak
 static char title[48], line[96];
 
-static bool rich(void) { return isDSiMode(); } // A szövegek többletmemóriában vannak
-
 static RoverTie *tie(const Crew *c) { return &rovers_mine.tie[c->who - 1]; }
 static const RoverDef *def(const Crew *c) { return rover_def(c->who - 1); }
 static void pick(Hero *hero, int id);
@@ -278,7 +276,7 @@ static void plate(const Crew *c, int32_t d, int frame, bool close)
     char job[32];
     int beat = frame + c->serial * 97, part = beat % 420;
     // Időnként motyog valamit, különben a kasztja látszik. Akit nem ismerek, annak a neve sem.
-    if (rich() && d < BARKS && (part < 150 || c->act == ROVE_DOWN))
+    if (d < BARKS && (part < 150 || c->act == ROVE_DOWN))
         snprintf(job, sizeof(job), "%s", rover_busy(c->act, beat / 420));
     else
         snprintf(job, sizeof(job), c->act == ROVE_DOWN ? "Segítség!" : "%s %d.", class_name(r->class_id), c->level);
@@ -375,9 +373,7 @@ static void greet(void)
     const Crew *c = &crew[with];
     const RoverTie *t = tie(c);
     int mood = rover_mood(&rovers_mine, c->who - 1, fates_soul());
-    if (!rich())
-        say("Van tüzed?", "Volt, bazmeg.");
-    else if (c->act == ROVE_DOWN)
+    if (c->act == ROVE_DOWN)
         say(mood <= BOND_FOE ? "Pont te? Mindegy, húzz fel," : "Húzz fel, kérlek! A fűben", mood <= BOND_FOE ? "aztán haragszom tovább." : "valami a fülembe dudorászik.");
     else if (c->hot)
         say("Láttad? Láttad, hogy vertük őket?", "Mondjuk, te is ott voltál. Köszönöm.");
@@ -420,8 +416,7 @@ static void pick(Hero *hero, int id)
             c->helped = true;
             remember(c, DEED_LIFTED);
             sfx_play(SFX_BLESS, 0);
-            if (rich())
-                say("Kösz! Két perc múlva már úgy mesélem,", "hogy én szedtelek össze téged.");
+            say("Kösz! Két perc múlva már úgy mesélem,", "hogy én szedtelek össze téged.");
             fill();
             return;
         case ROW_LOOT:
@@ -452,53 +447,45 @@ static void pick(Hero *hero, int id)
                 send(ROVER_SHOO);
                 return;
             }
-            if (rich())
-                say("...", "Miről is beszéltünk? Voltunk már itt?");
+            say("...", "Miről is beszéltünk? Voltunk már itt?");
             break;
         }
         case ROW_NEWS:
-            if (rich())
-            {
-                int other = (c->who - 1 + 1 + (c->serial * 5 + t->met) % (ROVERS - 1)) % ROVERS;
-                const RoverSaid *n = rover_news(c->serial + t->met);
-                static char first[64];
+        {
+            int other = (c->who + (c->serial * 5 + t->met) % (ROVERS - 1)) % ROVERS; // Bárki, csak nem saját maga
+            const RoverSaid *n = rover_news(c->serial + t->met);
+            static char first[64];
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wformat-nonliteral"
-                snprintf(first, sizeof(first), n->line[0], rover_def(other)->name);
+            snprintf(first, sizeof(first), n->line[0], rover_def(other)->name);
 #pragma GCC diagnostic pop
-                say(first, n->line[1]);
-            }
-            else
-                say("Semmi.", "Ez is hír.");
+            say(first, n->line[1]);
             break;
+        }
         case ROW_LEND:
             if (garas < rover_loan(c->level))
                 return;
             pay(rover_loan(c->level));
             c->lent = true;
             remember(c, DEED_LENT);
-            if (rich())
-                say("Megadom! Becsszó. A te becsszavad,", "mert az enyém zálogban van.");
+            say("Megadom! Becsszó. A te becsszavad,", "mert az enyém zálogban van.");
             break;
         case ROW_BACK:
             receive(rover_loan(c->level) * 3 / 2);
             c->lent = true;
             remember(c, DEED_REPAID);
-            if (rich())
-                say("Itt a pénzed, kamatostul.", "Most fáj, hogy ismerlek.");
+            say("Itt a pénzed, kamatostul.", "Most fáj, hogy ismerlek.");
             break;
         case ROW_CLAIM:
             receive(rover_theft(c->level) * 3 / 2);
             remember(c, DEED_SETTLED);
-            if (rich())
-                say("Jól van, na! Itt a tiéd, meg egy kicsi", "másé is. Ne kérdezd, kié.");
+            say("Jól van, na! Itt a tiéd, meg egy kicsi", "másé is. Ne kérdezd, kié.");
             break;
         case ROW_GIFT:
             receive(rover_present(c->level));
             c->gave = true;
             remember(c, DEED_GIFT);
-            if (rich())
-                say("Tessék. Találtam. Volt mellette egy", "alvó gazdája, de őt otthagytam.");
+            say("Tessék. Találtam. Volt mellette egy", "alvó gazdája, de őt otthagytam.");
             break;
         case ROW_INSULT:
             remember(c, DEED_INSULTED);

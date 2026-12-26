@@ -1499,6 +1499,7 @@ static void families(void)
 static void rovers(void)
 {
     RoverView *r = packet.live.rovers;
+    packet.rewards[0].hp = packet.rewards[0].max_hp = 100;
     char name[32];
     // Minden sor kifér-e.
     for (int who = 0; who < ROVERS; who++)

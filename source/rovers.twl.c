@@ -616,6 +616,8 @@ static void live(NetParty *p, int slot)
 void rovers_tick(NetParty *p)
 {
     RoverBrain *b = &p->rovers;
+    if (!b->rng.state)
+        rovers_reset(p);
     bool off = b->pace == ROVERS_OFF;
     b->clock = (b->clock + 1) % 60;
     for (int s = 0; s < ROVER_SLOTS; s++)

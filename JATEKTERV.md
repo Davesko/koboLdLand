@@ -440,7 +440,7 @@ Szörnykönyv ki is írja. A 96. fajtól a rajzuk a `source/critters.c`-ben van.
 
 ### Vándorló kalandorok [KIPRÓBÁLÁS ALATT]
 
-Tizenhat állandó kobold járja a vadont (`source/rovers.c`), és nagyjából úgy játszik, mint mi.
+Tizenhat állandó kobold járja a vadont (`source/rovers.twl.c`), és nagyjából úgy játszik, mint mi.
 Mindegyiknek saját neve, faja, kasztja, jelleme és külseje van (`source/rover_ties.c`).
 
 - **Mikor és hol:** véletlen. Óránként nagyjából nyolcszor fut beléjük az ember, egyszerre
@@ -458,6 +458,7 @@ Mindegyiknek saját neve, faja, kasztja, jelleme és külseje van (`source/rover
 - **Fejlődés:** a szintjük a játékoséval nő, a felszerelésük vele együtt cserélődik.
 - **Ismerőseim:** a jellem ablakából nyílik. Itt állítható be a gyakoriság is: Néha,
   Gyakran, Soha. Csapatban a gazdáé számít.
+- A kódjuk a DSi többletmemóriájában van (`source/rovers_door.c`), ezért sima DS módban nincsenek.
 - Társnak nem szegődnek, és dungeonbe nem jönnek. Ezt külön kell eldönteni.
 
 ### Megbízások [KIPRÓBÁLÁS ALATT]

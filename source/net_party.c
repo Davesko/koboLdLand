@@ -259,7 +259,6 @@ void party_init(NetParty *p, uint32_t seed)
     camps_reset(p);
     events_reset(p);
     mafia_reset(p, true);
-    rovers_reset(p);
 }
 
 void party_welcome(NetParty *p, int i, const Carry *carry)
@@ -1406,7 +1405,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     if(change || area!=p->area) {
         if(p->area>=0) delve_leave(p);
         if(change) for(int m=0;m<BOSS;m++) party_remove_mob(p,m);
-        if(change) { camps_reset(p); events_reset(p); waves_reset(p); mafia_reset(p, false); rovers_reset(p); }
+        if(change) { camps_reset(p); events_reset(p); waves_reset(p); mafia_reset(p, false); if (rovers_live(p)) rovers_reset(p); }
         p->area=area;
         p->calm=0;
         v->wave=v->respawn=0;
@@ -1419,7 +1418,7 @@ void party_tick(NetParty *p, const PlayerPacket in[NET_MAX_PLAYERS])
     events_tick(p);
     waves_tick(p);
     mafia_tick(p);
-    rovers_tick(p);
+    if (rovers_live(p)) rovers_tick(p);
     stack_tick(p);
     tavern_tick(p);
     casino_tick(p);

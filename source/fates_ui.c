@@ -17,7 +17,7 @@
 #include "prizes.h"
 #include "renown.h"
 #include "repute.h"
-#include "rovers_ui.h"
+#include "rovers_door.h"
 #include "sfx.h"
 #include "town.h"
 #include "wire.h"
@@ -227,7 +227,7 @@ static void picked(Hero *hero, int id)
     }
     if (id == ROW_PEERS)
     {
-        rovers_ui_book();
+        rovers_door_book();
         return;
     }
     if (id >= ROW_RUNE)
@@ -261,8 +261,8 @@ void fates_ui_open(void)
     snprintf(side, sizeof(side), "Szív %d  Zseb %d  Csel %d", fate_soul(SOUL_HEART), fate_soul(SOUL_PURSE), fate_soul(SOUL_TRICK));
     choice_row(ROW_TEXT, fates_title(), side, "Három egyforma döntés után jár a jellemed rúnája.", false);
     choice_row(ROW_FAME, "Kinek tetszik ez?", "a híred", "A három család és a tizenhét vidék véleménye.", true);
-    rovers_ui_row(side, sizeof(side));
-    choice_row(ROW_PEERS, "Ismerőseim", side, "A kalandorok, akikkel összefutottál.", true);
+    if (rovers_door_row(side, sizeof(side)))
+        choice_row(ROW_PEERS, "Ismerőseim", side, "A kalandorok, akikkel összefutottál.", true);
     for (int f = 0; f < FATES; f++)
     {
         const FateOption *o = fate_choice(f);

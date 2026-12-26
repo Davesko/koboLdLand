@@ -735,14 +735,14 @@ static bool peer_think(void)
     }
     if (fee % 300 == 0)
         opened = talks;
-    if (rovers_ui_offer(h) && !dice(2))
+    if (rovers_door_offer(h) && !dice(2))
     {
         talks++;
         ended = 1;
         press(KEY_A);
         return true;
     }
-    if (rovers_ui_spot(who, &x, &z, &down) && ++waited > 40)
+    if (rovers_door_spot(who, &x, &z, &down) && ++waited > 40)
     {
         waited = 0;
         if (land_ground(x >> 12, (z >> 12) + 1) != GROUND_WATER)
@@ -761,7 +761,7 @@ static bool peer_think(void)
         due = 0;
     }
     // A városban nincs kalandor: egy véletlen tábor közelében várja őket.
-    if (fee % 4000 == 100 && !rovers_ui_spot(0, &x, &z, &down) && !rovers_ui_spot(1, &x, &z, &down))
+    if (fee % 4000 == 100 && !rovers_door_spot(0, &x, &z, &down) && !rovers_door_spot(1, &x, &z, &down))
     {
         const Camp *c = camp_at(dice(1200));
         jump(h, c->x + 14, c->z);
