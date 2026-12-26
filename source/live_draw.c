@@ -134,11 +134,11 @@ static void goose_run(int x, int z, int frame)
     glPopMatrix(1);
 }
 
-void live_trick_draw(const HostPacket *v, int cx, int frame)
+void live_trick_draw(const HostPacket *v, int cx, int cz, int frame)
 {
     const TrickView *t = &v->live.trick;
     const ArenaMob *boss = &v->mobs[0];
-    int bx = boss->x - cx * 16, bz = boss->y - HALL_Z * 16, edge = 189, age = t->span - left;
+    int bx = boss->x - cx, bz = boss->y - cz, edge = 189, age = t->span - left;
     if (!t->kind || !left)
         return;
     int pulse = 14 + sinLerp(frame * 500 & 32767) * 6 / FX_ONE;
@@ -212,7 +212,7 @@ void live_trick_draw(const HostPacket *v, int cx, int frame)
         case TRICK_BOMB:
             if (t->who < NET_MAX_PLAYERS)
             {
-                int x = v->players[t->who].x - cx * 16, z = v->players[t->who].y - HALL_Z * 16;
+                int x = v->players[t->who].x - cx, z = v->players[t->who].y - cz;
                 glPolyFmt(FLOOR_FLAT(left < 90 && frame & 4 ? 26 : 12, 48));
                 floor_ring(x, z, 0, BOMB_R, 60, DANGER);
                 glPolyFmt(FLOOR_SOLID);

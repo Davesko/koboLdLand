@@ -122,7 +122,7 @@ static const Theme themes[HALL_COUNT] = {
 };
 
 static int open_hall = -1;
-static unsigned open_gates;
+static unsigned open_gates, known_seen, known_done;
 
 int delve_hall(int x, int z)
 {
@@ -349,6 +349,34 @@ void delve_open(int hall, unsigned open)
 {
     open_hall = hall;
     open_gates = open;
+}
+
+void delve_know(unsigned seen, unsigned done)
+{
+    known_seen = seen;
+    known_done = done;
+}
+
+bool delve_dark(int x, int z)
+{
+    int hall = delve_hall(x, z);
+    return hall >= 0 && !delve_seen(x, z, hall == open_hall ? known_seen : 1);
+}
+
+int delve_next(int hall)
+{
+    const DelveRoom *r;
+    if (hall != open_hall)
+        return -1;
+    for (int i = 1; (r = delve_room(hall, i)); i++)
+    {
+        bool reach = true;
+        for (int k = i; k; k = rooms[hall][k].from)
+            reach &= !rooms[hall][k].key || open_gates >> k & 1;
+        if (reach && !(known_done >> i & 1) && (r->kind == DELVE_GOAL || r->kind == DELVE_MINI || r->kind == DELVE_MAIN))
+            return i;
+    }
+    return -1;
 }
 
 bool delve_shut(int x, int z)

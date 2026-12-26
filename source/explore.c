@@ -38,6 +38,8 @@
 #include "jobs_ui.h"
 #include "mafia_ui.h"
 #include "guide.h"
+#include "delve_draw.h"
+#include "delve_ui.h"
 #include "hall_gate.h"
 #include "sets.h"
 #include "market.h"
@@ -408,6 +410,7 @@ static bool enter(Hero *h,const Passage *gate)
     // Előbb Történet vagy Csapat, utána a fokozat: a kérése csak pár másodpercig él.
     if(gate->kind!=PASS_HALL || !hall_gate_shown()) return pass(h,gate);
     int hall=(int)(gate-gates-HALL_GATE)/2,here=0;
+    if(net_party()->live.delve.state[hall]&DELVE_BEGUN) return pass(h,gate); // A megkezdett menet folytatódik
     for(int k=0;k<maps_count();k++) here+=map_hall(maps_mine.list[k].seed)==hall;
     if(r->progress.level<GRADE_LEVEL && !here) return pass(h,gate);
     static const char *const names[]={"Rendes csarnok","I. fokozat","II. fokozat","III. fokozat","IV. fokozat","V. fokozat",
@@ -646,9 +649,18 @@ static void wake_up(Hero *h,const HostPacket *v)
     if(!r->hp) { was_down=true; return; }
     if(!was_down) return;
     was_down=false;
-    if(r->hp<r->max_hp || indoor(h->z>>12)) return; // Felsegítették, vagy bent van
+    bool delved=in_hall(h->z>>12);
+    if(r->hp<r->max_hp || (indoor(h->z>>12) && !delved)) return; // Felsegítették, vagy bent van
     for(int i=0;i<NET_MAX_PLAYERS;i++)
         if(i!=local && mask&BIT(i) && fx_length(heroes[i].x-h->x,heroes[i].z-h->z)<FX(30)) return;
+    int wake_x,wake_z;
+    if(delved)
+    {
+        if(!delve_wake(v,h->x>>12,h->z>>12,&wake_x,&wake_z)) return;
+        jump(h,wake_x,wake_z);
+        panel_notice(v->live.delve.check?"Az utoljára legyőzött bossnál ébredtél":"A bejáratnál tértél magadhoz");
+        return;
+    }
     int at=rest_for(h->x>>12,h->z>>12);
     if(at<0) return;
     const Rest *rest=rest_at(at);
@@ -697,7 +709,7 @@ static bool offered(const Hero *h,const HostPacket *v)
     if(enemy_near(h)) return false;
     const char *hint=craft_work_hint(h);
     return town_near(h->x>>12,h->z>>12) || doors_here(h->x,h->z) || (hint && !strncmp(hint,"A:",2))
-        || tavern_offer(h) || casino_offer(h) || wayhouse_offer(h) || den_offer(h) || happen_offer(h,v) || flock_offer(h,v)
+        || tavern_offer(h) || casino_offer(h) || wayhouse_offer(h) || den_offer(h) || happen_offer(h,v) || delve_offer(h,v) || flock_offer(h,v)
         || lug_reach(v,local)>=0 || (mafia_ui_offer(h,v) && !mafia_peace(&v->live.mafia,locked));
 }
 
@@ -767,6 +779,12 @@ static void update(Input input)
         input.held&=~KEY_A;
         input.pressed&=~KEY_A;
     }
+    if(input.pressed&KEY_A && !h->mount && !town_talking() && !enemy_near(h) && delve_offer(h,v))
+    {
+        delve_use(h,v);
+        input.held&=~KEY_A;
+        input.pressed&=~KEY_A;
+    }
     work(h,&input,&action);
     panel_drag(&input);
     if(input.pressed&KEY_TOUCH)
@@ -821,6 +839,7 @@ static void update(Input input)
         shamed=bad?shamed|BIT(i):shamed&~BIT(i);
     }
     live_update(v);
+    delve_ui_update(h,v);
     happen_update(v);
     mafia_ui_update(v,local);
     jobs_ui_update(h);
@@ -1131,6 +1150,7 @@ static void draw(void)
         craft_draw_corpses(h->x,h->z,v->corpses,frame);
         creature_ground(&v->boss,frame);
         hall_draw(v,frame);
+        delve_draw(v,h->x,h->z,frame);
         live_draw(v,heroes,frame);
         happen_draw(v,h,frame);
         den_draw(heroes,local,frame);

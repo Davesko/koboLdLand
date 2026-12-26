@@ -28,6 +28,31 @@ void banner_show(const char *title, const char *under)
     left = STAY;
 }
 
+void banner_bark(const char *who, const char *text)
+{
+    char first[80];
+    int cut = 0;
+    overlay_clear(STRIP_PLACE, 0, overlay_height(STRIP_PLACE));
+    line(who, 1, 1, OVER_RED);
+    // Ha nem fér ki, a legutolsó szóköznél törik, ahol az eleje még belefér.
+    for (int i = 0; text[i] && i < (int)sizeof(first) - 1; i++)
+    {
+        first[i] = text[i];
+        first[i + 1] = 0;
+        if (text[i + 1] == ' ' && ui_text_width(first) <= WIDTH - 8)
+            cut = i + 1;
+    }
+    if (ui_text_width(text) <= WIDTH - 8 || !cut)
+        line(text, 15, 1, OVER_PAPER);
+    else
+    {
+        first[cut] = 0;
+        line(first, 14, 1, OVER_PAPER);
+        line(text + cut + 1, 26, 1, OVER_PAPER);
+    }
+    left = STAY;
+}
+
 void banner_place(int32_t x, int32_t z)
 {
     static const char *shown, *seen;

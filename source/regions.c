@@ -1,5 +1,7 @@
 #include "regions.h"
 
+#include "delve_plan.h"
+
 #include <string.h>
 
 #include "fx.h"
@@ -364,6 +366,9 @@ const char *waypoint(int x,int z,int *tx,int *tz)
     if(indoor(z)) {
         if(indoor(*tz) && inner_gate(*tx,*tz)==inner_gate(x,z)) return "Helyben";
         const Passage *door=&gates[inner_gate(x,z)+1];
+        // Aki ennek a dungeonnek a dolgában jár, azt a következő terembe vezeti.
+        int next=in_hall(z) && *tx==door[-1].x && *tz==door[-1].z?delve_next(delve_hall(x,z)):-1;
+        if(next>=0) { delve_center(delve_hall(x,z),next,tx,tz); return "Tovább"; }
         *tx=door->x;
         *tz=door->z;
         return "Kijárat";

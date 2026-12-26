@@ -34,6 +34,7 @@
 #include "errands.h"
 #include "mafia_ui.h"
 #include "guide.h"
+#include "delve_ui.h"
 #include "hall_gate.h"
 #include "ink.h"
 #include "market.h"
@@ -1074,6 +1075,18 @@ static void find_signs(int at_x,int at_z)
         if(chart_sees(kind)) add_sign(gates[i].x,gates[i].z,icon,color);
     }
     sign_gates=sign_count;
+    // A dungeonben a bejárt termek bossai és ládái.
+    int hall=delve_hall(at_x,at_z);
+    const DelveRoom *room;
+    for(int i=0;hall>=0 && v->live.delve.hall==hall+1 && (room=delve_room(hall,i));i++)
+    {
+        int x,z;
+        if(!(v->live.delve.seen>>i&1)) continue;
+        delve_center(hall,i,&x,&z);
+        if(room->kind==DELVE_MINI || room->kind==DELVE_MAIN) add_sign(x,z,MARK_SKULL,v->live.delve.done>>i&1?MUTE:ROSE);
+        delve_chest(hall,i,&x,&z);
+        if(delve_has_chest(room) && !(v->live.delve.looted>>i&1)) add_sign(x,z,MARK_CHEST,GOLD);
+    }
     for(int i=0;i<rest_count() && chart_sees(SEE_GATE);i++)
     {
         const Rest *r=rest_at(i);
@@ -1467,12 +1480,14 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
         else if(flock_hint(hero,party)) text=flock_hint(hero,party);
         else if(mafia_ui_hint(hero,party)) text=mafia_ui_hint(hero,party);
         else if(happen_hint(hero,party)) text=happen_hint(hero,party);
+        else if(delve_hint(hero,party)) text=delve_hint(hero,party);
         else if(near && !ready) {
-            snprintf(line,sizeof(line),"%s%s%s %d",inside?(party->wave==0?"1/3 ":party->wave==1?"2/3 ":"3/3 "):"",mob_elite(near)?"Vén ":"",
+            snprintf(line,sizeof(line),"%s%s%s %d",lord_kind(near->kind)?"Boss: ":"",mob_elite(near)?"Vén ":"",
                      ui_name(content_mob(near->kind)->name),mob_level(near));
             text=line;
         }
-        else if(inside && party->wave==3) text="Megtisztítva";
+        else if(inside && party->wave==3) text="Kitakarítva! Új menet a kapunál";
+        else if(inside && delve_ui_status(party)) text=delve_ui_status(party);
     }
     static char xp_line[48];
     if(gain_left && !notice_left && !inside && !ready)

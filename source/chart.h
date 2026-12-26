@@ -27,6 +27,7 @@ int chart_icon_ink(int icon, int x, int y, int color);
 int chart_arrow_ink(int x, int y, int32_t sin, int32_t cos);
 
 bool chart_open(void);
+void chart_forget(void);            // Új alaprajz kell: más látszik a dungeonből
 void chart_show(const Hero *hero);  // A helyi alaprajz, a vadonban a világ
 bool chart_world(void);             // A világtérkép. Hamis, ha már az volt nyitva
 bool chart_close(void);             // Hamis, ha nem volt nyitva
