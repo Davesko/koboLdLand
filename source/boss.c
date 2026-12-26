@@ -27,6 +27,8 @@
 #define CART_PCT      300
 #define SOLO_HP       520
 #define SOLO_PCT      75   // Egyedül nincs, aki gyógyít vagy elvonja a figyelmét
+#define PAIR_PCT      80   // Ketten sincs tartalék: egy elesett társ már a fél csapat
+#define PAIR_SHARE    1200 // Kettőnek ennyi oszlik meg, hogy egy elrontott lila ne döntse el a harcot
 
 static int distance2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
 
@@ -174,11 +176,11 @@ static bool hurt(NetParty *p, int i, int pct, bool dodgeable)
         p->view.boss.dodged[i]++;
         return false;
     }
-    if (p->brain.players < 2)
+    if (p->brain.players < 3)
     {
         // A kevés életű kasztnak is ugyanannyi hibája legyen, mint a többinek.
         int hp = p->heroes[i].stats.value[STAT_HP];
-        pct = pct * SOLO_PCT / 100 * (hp < SOLO_HP ? hp : SOLO_HP) / SOLO_HP;
+        pct = pct * (p->brain.players < 2 ? SOLO_PCT : PAIR_PCT) / 100 * (hp < SOLO_HP ? hp : SOLO_HP) / SOLO_HP;
     }
     fighter_hit(&p->rng, &p->enemy[BOSS], &p->heroes[i], pct);
     return true;
@@ -190,7 +192,7 @@ static void land(NetParty *p)
     BossView *b = &v->boss;
     int radius = b->attack == ATTACK_YELLOW ? BOSS_HIT_R
                  : b->attack == ATTACK_PURPLE ? BOSS_SHARE_R : LEASH * 2;
-    int inside = 0, mask = 0;
+    int inside = 0, mask = 0, share = p->brain.players < 3 ? PAIR_SHARE : PURPLE_PCT;
     bool dodged = false;
 
     b->landed++;
@@ -208,7 +210,7 @@ static void land(NetParty *p)
         if (b->attack == ATTACK_YELLOW)
             dodged |= !hurt(p, i, YELLOW_PCT, true);
         else
-            hurt(p, i, b->attack == ATTACK_RED ? RED_PCT : PURPLE_PCT / inside, false);
+            hurt(p, i, b->attack == ATTACK_RED ? RED_PCT : share / inside, false);
     }
 
     if (b->attack == ATTACK_YELLOW && p->brain.chain)
