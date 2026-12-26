@@ -40,7 +40,7 @@ typedef enum
 {
     MOB_PATROL,
     MOB_HUNT,
-    MOB_RETURN, // Hazafelé gyógyul, és nem támad
+    MOB_RETURN, // Feladta: hazamegy, és egy idő után gyógyul. Ha megütik vagy utolérik, visszafordul
 } MobState;
 
 // Egy ellenfél döntései, nem megy át a hálózaton.
@@ -50,6 +50,8 @@ typedef struct
     bool leashed;          // A kazamaták őrei nem mennek haza
     uint8_t blocked;       // Ennyi próbálkozás óta áll az útjában valami
     uint16_t wait;
+    uint16_t calm;         // Ennyi képkockája nem volt ütésváltás vele, vagy ennyi ideje megy haza
+    bool balked;           // Nem érte el a célját: azonnal gyógyul, különben a túlpartról le lehetne lőni
     uint16_t home_x, home_y, goal_x, goal_y; // 16 egység egy mező
     // A saját fogásai, lásd feats.c.
     bool tricked;          // Amit egy életben egyszer tehet, azt már megtette

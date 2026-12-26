@@ -15,11 +15,17 @@
 
 #define WAKE      (21 * 16)
 #define SLEEP     (26 * 16)
+#define SLEEP_LONG (46 * 16) // A még harcoló vagy hazafelé tartó tábor
 #define UNSEEN    (17 * 16) // Ezen túl elaltatható: onnantól a herds.c rajzolja tovább
 #define GONE      (34 * 16) // Ezen túl már a ködben van, ott támadhat fel
 #define HELP      (7 * 16)
 #define LEASH     (13 * 16)
 #define LOSE      (11 * 16)
+// Amíg folyik az ütésváltás, sokkal tovább kitart.
+#define FRESH      300       // Az utolsó ütéstől ennyi képkockáig tart a harc
+#define LEASH_LONG (26 * 16)
+#define LOSE_LONG  (18 * 16)
+#define HEAL_AFTER 240       // Hazafelé ennyi után kezd gyógyulni
 #define ROAD_WALK 3  // Járőrözni sem mennek közelebb hozzá
 #define ROAD_SEEN 20 // Az úton járót csak ennyiről veszik észre
 
@@ -81,6 +87,8 @@ static int nearest_player(const NetParty *p, int x, int y, int *who)
     }
     return best;
 }
+
+static bool calm(const NetParty *p, int camp);
 
 static int camp_distance(const NetParty *p, int camp, int *who)
 {
@@ -401,8 +409,12 @@ static void run(NetParty *p, bool dungeon)
     if (s->clock % 6)
         return;
     for (int m = first; m < CAMP_SLOTS; m++)
-        if (s->camp[m] >= 0 && camp_distance(p, s->camp[m], NULL) > SLEEP * SLEEP)
+    {
+        // Akit messzire elcsaltak, az nem tűnhet el harc közben.
+        int far = s->camp[m] >= 0 ? camp_distance(p, s->camp[m], NULL) : 0;
+        if (far > SLEEP_LONG * SLEEP_LONG || (far > SLEEP * SLEEP && calm(p, s->camp[m])))
             put_to_sleep(p, s->camp[m]);
+    }
     int16_t close[CLOSE_MAX];
     int found = find_close(p, close);
     for (int i = 0; i < 4; i++)
@@ -491,6 +503,7 @@ void camps_alert(NetParty *p, int mob, int player)
     if (mob >= BOSS)
         return;
     const ArenaMob *hit = &p->view.mobs[mob];
+    p->view.mobs[mob].state &= ~MOB_LEAVING; // Akit hazafelé ütnek le, az is zsákmány
     p->craft.hidden[player] = 0; // Aki üt, azt már látják
     bool wild = p->camps.camp[mob] >= 0, social = !wild || mob_social(hit->kind);
     int helpers = 0, room = CAMP_SLOTS;
@@ -515,6 +528,8 @@ void camps_alert(NetParty *p, int mob, int player)
             continue;
         room -= m != mob;
         mind->state = MOB_HUNT;
+        mind->calm = p->minds[mob].calm;
+        mind->balked = false;
         mind->blocked = mind->tries = mind->detour = mind->paces = 0;
         p->target[m] = player;
         if (p->swing[m] < 25)
@@ -672,6 +687,7 @@ static void land(NetParty *p, int j)
             fighter_add_status(&p->enemy[j], STATUS_STUN, 0, 40);
             continue;
         }
+        p->minds[j].calm = 0;
         fighter_hit(&p->rng, &p->enemy[j], hero, breed_frost(v->rewards[i].breed, mob_cold(m->kind), (feat_lit(p, j) ? 170 : 100)
                     * trait_fierce(p, j) / 100 * (air_night(p, m->y) ? NIGHT_FIERCE : 100) / 100));
         feat_hit(p, j, i);
@@ -715,12 +731,16 @@ static bool chase(NetParty *p, int j, int x, int y)
 // Feladja-e az üldözést. A dungeonben tovább kitart, a boss pedig csak a termét nézi.
 static bool strayed(const NetParty *p, int j, int home, int best)
 {
-    int blocked = p->minds[j].blocked;
+    const MobBrain *mind = &p->minds[j];
+    bool fresh = mind->calm < FRESH;
     if (delve_boss(p, j))
         return false;
+    if (mind->blocked > 200)
+        return true;
     if (delve_mob(p, j))
-        return home > (24 * 16) * (24 * 16) || best > (18 * 16) * (18 * 16) || blocked > 150;
-    return home > LEASH * LEASH || best > LOSE * LOSE || blocked > 90;
+        return !fresh && (home > (24 * 16) * (24 * 16) || best > (18 * 16) * (18 * 16));
+    int leash = fresh ? LEASH_LONG : LEASH, lose = fresh ? LOSE_LONG : LOSE;
+    return home > leash * leash || best > lose * lose;
 }
 
 static void hunt(NetParty *p, int j)
@@ -739,6 +759,8 @@ static void hunt(NetParty *p, int j)
         }
         return;
     }
+    if (mind->calm < FRESH)
+        mind->calm++;
     if (p->swing[j])
         p->swing[j]--;
     if (p->swing[j] && delve_mob(p, j) && m->hp * 3 < m->max_hp && grade_rule(p, RULE_RAGE))
@@ -764,6 +786,8 @@ static void hunt(NetParty *p, int j)
                        && strayed(p, j, home, best)))
     {
         mind->state = mind->leashed ? MOB_RETURN : MOB_PATROL;
+        mind->balked = mind->blocked > 200;
+        mind->calm = 0;
         mind->blocked = 0;
         return;
     }
@@ -827,8 +851,20 @@ static void go_home(NetParty *p, int j)
     ArenaMob *m = &p->view.mobs[j];
     MobBrain *mind = &p->minds[j];
     Fighter *enemy = &p->enemy[j];
-    int max = enemy->stats.value[STAT_HP];
-    fighter_heal(enemy, max / 90 + 1);
+    int max = enemy->stats.value[STAT_HP], who = -1;
+    if (mind->calm < HEAL_AFTER)
+        mind->calm++;
+    if (mind->balked || mind->calm >= HEAL_AFTER)
+        fighter_heal(enemy, max / 180 + 1);
+    // Aki utánamegy, azzal ott folytatja, ahol abbahagyták.
+    else if (enemy->hp < max && mind->calm > 30 && nearest_player(p, m->x, m->y, &who) < 90 * 90 && who >= 0
+             && fighter_alive(&p->heroes[who]) && !p->craft.hidden[who] && distance2(m->x, m->y, mind->home_x, mind->home_y) < LEASH * LEASH
+             && (!delve_mob(p, j) || delve_clear(m->x, m->y, p->view.players[who].x, p->view.players[who].y)))
+    {
+        mind->calm = FRESH;
+        camps_alert(p, j, who);
+        return;
+    }
     // Ha valami útban van, átlép rajta: haza mindig hazaér.
     if (distance2(m->x, m->y, mind->home_x, mind->home_y) > 4)
     {
@@ -896,7 +932,10 @@ void mob_tick(NetParty *p, int j)
                 range = ROAD_SEEN;
         }
         if (who >= 0 && range >= 0 && d <= range * range && fighter_alive(&p->heroes[who]) && !p->craft.hidden[who])
+        {
+            mind->calm = FRESH; // Még senki nem ütött
             camps_alert(p, j, who);
+        }
         else if (mind->leashed)
             patrol(p, j);
     }
