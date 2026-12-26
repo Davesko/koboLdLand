@@ -51,6 +51,7 @@ static Crew crew[ROVER_SLOTS];
 static int with = -1;       // Akivel az ablakban beszélünk, a serial őrzi, hogy még ő az
 static uint8_t with_serial;
 static const char *said[2]; // Az ablak első két sora
+static int flees = -1;     // Aki lopott, és mindjárt elfut. Egy képkockában csak egy művelet mehet: előbb a pénz
 static int held;            // Amit a gazda foglaltsága alatt választottak
 static char title[48], line[96];
 
@@ -184,7 +185,7 @@ static void animate(Crew *c, const RoverView *v, const HostPacket *view, const H
 void rovers_ui_reset(void)
 {
     memset(crew, 0, sizeof(crew));
-    with = -1;
+    with = flees = -1;
     held = 0;
 }
 
@@ -240,6 +241,12 @@ void rovers_ui_update(const HostPacket *view, const Hero *hero, int local)
     }
     if (with < 0)
         held = 0;
+    if (flees >= 0 && !net_craft_busy())
+    {
+        if (crew[flees].who)
+            net_craft_action(ROVER, flees | ROVER_SHOO << 2, crew[flees].serial);
+        flees = -1;
+    }
     if (held && !net_craft_busy())
     {
         int id = held;
@@ -444,7 +451,7 @@ static void pick(Hero *hero, int id)
                 snprintf(line, sizeof(line), "%s kizsebelt: -%d garas", def(c)->name, price);
                 choice_close();
                 panel_notice(line);
-                send(ROVER_SHOO);
+                flees = with;
                 return;
             }
             say("...", "Miről is beszéltünk? Voltunk már itt?");
