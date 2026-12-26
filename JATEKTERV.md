@@ -949,7 +949,8 @@ játékosok tömbje.
   ha belefér (`load_room`), különben a pótlás okozna akadozást. A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
   Makefile-ban), a legforróbb függvények a gyors memóriában vannak (`ITCM_CODE`).
   A `source/load.c` méri a képkockát, és ha betelik, egyszerűbbek
-  a távoli alakok, aztán lassan közelebb jön a köd. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
+  a távoli alakok, aztán lassan közelebb jön a köd. Ha a kép túl is csordul (tele város,
+  négy kobold), pár képkocka alatt lép vissza, és a közeli alakok apró díszei is elmaradnak (`gfx_crush`). Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
 - **Kész listák:** a talaj, a mozdulatlan tárgyak és a távoli lakók rajza egyszer
   készül el parancslistának (`source/list.c`), utána a DMA viszi ki. Ami képkockánként
   változik, azt a `world_draw.c` `lively` függvényébe kell felvenni, különben megáll.

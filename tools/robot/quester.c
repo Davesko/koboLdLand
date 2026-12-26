@@ -503,8 +503,11 @@ static bool fairy_out(Hero *h)
         }
         return false;
     }
-    if (fx_beyond(h->x - x * FX_ONE - FX_ONE / 2, h->z - (z + 1) * FX_ONE - FX_ONE / 2, FX(2)))
+    if (!delve_fairy_near(h, net_party())) // Ugyanonnan szólítja meg, ahonnan a játékos is tudja
+    {
+        printf("  tündér: %d %d, innen: %d %d\n", x, z, h->x >> 12, h->z >> 12);
         jump(h, x, z + 1);
+    }
     press(tries % 10 ? 0 : choice_shown() || town_talking() ? KEY_B : KEY_A);
     return true;
 }

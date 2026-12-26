@@ -194,7 +194,7 @@ static void measure_room(void)
 {
     int next = ROOM_MOST, others = gfx_count - world_count;
     if (fullness >= 99) // Túlcsordult: a valódi szám már nem látszik
-        next = room - 60;
+        next = room - 200;
     else if (fullness > 50)
         next = gfx_count * 95 / fullness - others;
     if (next > room + 10) // Lassan enged vissza, hogy ne villogjon
@@ -335,12 +335,22 @@ static void box_list(const Box *box, rgb tint)
 }
 
 static int smallest; // Fél szélesség, Box-egységben
+static int crush;    // Zsúfolt képen a közeli alakok apró díszei is elmaradnak, nyolcanként egy egységnyi
+#define CRUSH_MOST 24
 
 void gfx_detail(int32_t x, int32_t z, int32_t size)
 {
     // Egy egység 180 / 32 / távolság képpont. Közelről minden látszik.
     int32_t away = gfx_depth(x, z);
     smallest = away < FX(5) ? 0 : (int)(away * 3 / 16 / (size >> 4)) >> 4;
+    if (crush && away > FX(2.5) && fx_beyond(x - gfx_origin[0], z - gfx_origin[2], FX(0.1)))
+        smallest += (crush + 7) / 8; // A saját kobold és az épp készülő lista a középpontban van
+}
+
+void gfx_crush(int step)
+{
+    crush += step;
+    crush = crush < 0 ? 0 : crush > CRUSH_MOST ? CRUSH_MOST : crush;
 }
 
 void gfx_detail_all(void) { smallest = 0; }
