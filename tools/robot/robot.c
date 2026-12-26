@@ -17,6 +17,7 @@
 //   robot mag képkockák mappa kép kalandor            A vándorló kalandorokat keresi, és mindent kipróbál velük
 //   robot mag képkockák mappa kép menu                A menükben marad: új kobold, név, törlés, csapat
 
+#include "trades.h"
 #include "craft_game.h"
 #include "../../source/explore.c"
 #include "overlay.h"
@@ -294,6 +295,10 @@ static void grow(int slot)
         hero.craft.skill = 1 + dice(300);
         hero.craft.rank = (hero.craft.skill - 1) / RANK_STEP;
         hero.craft.known = 0xffff;
+        hero.trades.lords = dice(1 << 12);
+        trades_side(&hero.trades, &hero.craft, 1 + dice(PROF_COUNT - 1));
+        if (hero.trades.side_prof)
+            hero.trades.side_skill = 1 + dice(75);
         for (int i = 1; i < MAT_END; i++)
             hero.craft.mats[i] = dice(40);
         for (int i = 1; i < GOOD_END; i++)
@@ -477,6 +482,7 @@ static bool trade_think(void)
             craft_mine.skill = 1 + dice(SKILL_CAP);
             craft_mine.rank = (craft_mine.skill - 1) / RANK_STEP;
             craft_mine.known = 0xffff;
+            trades_mine.lords = dice(1 << 12);
             for (int i = 1; i < MAT_END; i++)
                 craft_mine.mats[i] = 10 + dice(60);
             bool gems = dice(2); // Csak a felrakhatók: az első lapon legyenek

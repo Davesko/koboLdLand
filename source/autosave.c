@@ -59,6 +59,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     craft_work_init();
     craft_panel_reset();
     craft_mine = last.craft;
+    trades_mine = last.trades;
     memcpy(pocket_mine, last.junk, sizeof(pocket_mine));
     duty_mine = last.duty;
     orders_mine = last.orders;
@@ -140,6 +141,7 @@ static void snapshot(const Hero *h)
     now.renown = renown_mine;
     now.rovers = rovers_mine;
     now.craft = craft_mine;
+    now.trades = trades_mine;
     memcpy(now.junk, pocket_mine, sizeof(now.junk));
     now.duty = duty_mine;
     now.orders = orders_mine;

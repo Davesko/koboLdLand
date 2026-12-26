@@ -1,5 +1,6 @@
 #include "corpses.h"
 
+#include "knacks.h"
 #include "drop_table.h"
 #include "fx.h"
 #include "net_party.h"
@@ -63,14 +64,16 @@ void corpse_skin(NetParty *p, int i, int index, int serial, int hits)
     }
     if (fx_span2(a->x, a->y, c->x, c->y) > 48 * 48)
         return;
-    int n, got = 0, prof = a->craft & 15;
+    int n, got = 0, prof = badge_prof(a->craft);
     const Drop *d = drop_rows(c->kind, &n);
     for (int k = 0; k < n; k++)
     {
+        int group = d[k].type == DROP_SKIN ? craft_material(d[k].what)->group : 0;
+        prof = craft_master_of(badge_side(a->craft), group) ? badge_side(a->craft) : badge_prof(a->craft);
         if (d[k].type != DROP_SKIN || !rng_chance(&p->rng, drop_pct(&d[k], a->class_id, prof), 100))
             continue;
-        bool mine = craft_master_of(prof, craft_material(d[k].what)->group);
-        craft_haul(p, i, d[k].what, mine ? 1 + (hits > 2 ? 2 : hits > 0) : 1);
+        bool mine = craft_master_of(prof, group);
+        craft_haul(p, i, d[k].what, knacks_haul(p, i, mine ? 1 + (hits > 2 ? 2 : hits > 0) : 1));
         got++;
     }
     if (!got)

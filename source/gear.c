@@ -1,5 +1,6 @@
 #include "gear.h"
 
+#include "craft.h"
 #include "tiles.h"
 
 #define RGB(r, g, b) ((r) | (g) << 5 | (b) << 10)
@@ -44,6 +45,32 @@ static const struct {
     { RGB(23,19,29), RGB(10,26,28), RGB(31,13,22), TILE_QUILT, HAT_MITRE, PADS_GLASS, EMBLEM_GEM, 2, 1 }, // Opál
 };
 _Static_assert(4 * sizeof(suits)/sizeof(suits[0]) == ITEM_OPAL_LEGS-ITEM_BRASS_HEAD+1, "Szettek");
+
+// Készített tárgy: a színe a fő anyagáé, a köve a díszéé, a szegélye a kötéséé.
+static void built(const Item *item, const ItemDef *def, Gear *g)
+{
+    static const uint16_t ores[MAIN_COUNT] = { RGB(29, 17, 9), RGB(20, 22, 25), RGB(28, 10, 5), RGB(14, 23, 31), RGB(31, 25, 7) };
+    static const uint16_t fibers[MAIN_COUNT] = { RGB(25, 22, 14), RGB(27, 27, 31), RGB(30, 11, 6), RGB(15, 24, 31), RGB(31, 27, 15) };
+    static const uint16_t dusts[MAIN_COUNT] = { RGB(18, 18, 24), RGB(10, 25, 13), RGB(31, 14, 5), RGB(22, 13, 31), RGB(31, 27, 9) };
+    static const uint16_t gems[DECO_ALL] = { RGB(18, 18, 18), RGB(30, 17, 9), RGB(30, 6, 7), RGB(9, 30, 8), RGB(30, 28, 22),
+                                               RGB(31, 31, 31), RGB(23, 26, 30), RGB(10, 30, 20), RGB(9, 24, 10),
+                                               RGB(31, 13, 2), RGB(12, 29, 31),
+                                               // A bossok színei, a csarnokok sorrendjében
+                                               RGB(22, 30, 6), RGB(31, 22, 8), RGB(18, 27, 31), RGB(4, 18, 31), RGB(31, 9, 3),
+                                               RGB(27, 27, 20), RGB(31, 28, 6), RGB(31, 20, 12), RGB(27, 4, 22),
+                                               RGB(20, 15, 27), RGB(29, 31, 29), RGB(16, 31, 31) };
+    static const uint16_t trims[2] = { RGB(29, 24, 9), RGB(27, 28, 30) };
+    Parts p;
+    parts_from_seed(item_seed(item), &p);
+    bool soft = def->kind == KIND_CLOTH || def->kind == KIND_LEATHER, rune = def->kind == KIND_STAFF || def->kind == KIND_WAND;
+    g->main = (soft ? fibers : rune ? dusts : ores)[p.main];
+    if (def->kind == KIND_LEATHER)
+        g->main = gear_mix(g->main, RGB(16, 9, 4), 9);
+    g->gem = gems[p.deco];
+    g->trim = p.deco ? gear_mix(trims[p.bind], g->gem, 8) : trims[p.bind];
+    g->size = p.main > 2 ? 3 : 1 + p.main / 2;
+    g->glow = item->rarity >= RARITY_LEGENDARY || parts_lord(&p) || item_knacks(item) & KNACK_ELEMENTS;
+}
 
 Gear gear_of(const Item *item)
 {
@@ -171,5 +198,7 @@ Gear gear_of(const Item *item)
         g.trim=gear_mix(g.gem,g.trim,8);
         if(item_unique(id) || item_calling(id)) { g.glow=true; g.size=3; }
     }
+    if (item_crafted(item))
+        built(item, def, &g);
     return g;
 }

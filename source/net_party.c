@@ -1,4 +1,5 @@
 #include "net_party.h"
+#include "knacks.h"
 #include "vows.h"
 #include "breeds.h"
 #include "drop_table.h"
@@ -71,7 +72,7 @@ static void equip(NetParty *p, int i, bool reset)
     stats_for_player(progress, &gear, &stats);
     breed_stats(p->view.rewards[i].breed, &stats);
     talents_stats(&p->books[i], progress->class_id, &stats);
-    craft_boost(&p->view.craft.seats[i], &stats);
+    craft_boost(&p->view.craft.seats[i], p->craft.strong[i], &stats);
     vow_stats(vow_of(p, i), &stats);
     if (!reset)
     {
@@ -463,7 +464,7 @@ static void loot(NetParty *p, int i, int kind, int level)
 {
     NetReward *r = &p->view.rewards[i];
     bool boss = lord_kind(kind), easy = boss && p->view.trial.mode != TRIAL_GROUP;
-    int count, prof = p->view.players[i].craft & 15;
+    int count, prof = badge_prof(p->view.players[i].craft);
     const Drop *d = drop_rows(kind, &count);
     for (int k = 0; k < count; k++)
     {
@@ -521,7 +522,7 @@ static void reward_party(NetParty *p, int j)
         // Közös harcért több XP jár, a kötelékkel még több.
         int pct=100+friends*10+(friends?5*bond_level(p->view.bond):0)+(elite?120:0)+(air_night(p,z)?NIGHT_XP:0)+vow_pct(p,i,z);
         party_gain(p,i,xp_for_kill(mob,level,r->progress.level)*pct/100,
-             vow_garas(p,i,z,pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1))));
+             knacks_coins(p,i,vow_garas(p,i,z,pets_coins(pal_up(p,i)?p->view.players[i].pet&15:0,boss_kind(kind)?12*hall_level(hall_index(kind))+20:(mob->xp_pct/40+rng_range(&p->rng,0,level/4))*(elite?4:1)))));
         if (boss_kind(kind)) grades_reward(p,i,j);
         maps_loot(p,i,j);
         search_leave_body(p,i,&p->view.mobs[j]);
@@ -766,6 +767,8 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
         bond = bond * AMBUSH_PCT / 100;
         party_event(p, i, EVENT_AMBUSH);
     }
+    if (!s)
+        bond = bond * knacks_before(p, i) / 100;
     bond = bond * boons_before(p, i, j, third, ambush) / 100;
     Hit hit;
     p->hitter[j] = i;
@@ -785,6 +788,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     {
         hit = fighter_hit(&p->rng, hero, enemy, perk_power(p,i,j,power,third) * bond / 100);
         perk_hit(p, i, j, third);
+        knacks_after(p, i, j, third);
         const GoodDef *oil = craft_good(v->craft.seats[i].oil);
         if (oil)
         {
@@ -1226,6 +1230,7 @@ static void act(NetParty *p, int i)
         {
             --r->potions;
             powers_drink(p,i);
+            knacks_drink(p,i);
             r->potion_wait=a->ring==ITEM_ROOT?360:600;
         }
         return;
@@ -1241,6 +1246,7 @@ static void act(NetParty *p, int i)
             p->dodge[i] = 65;
             powers_evade(p,i);
             boons_evade(p,i);
+            knacks_evade(p,i);
             set_rolled(p, i, a->work >> 4);
         }
     }

@@ -116,6 +116,7 @@ typedef struct {
     uint8_t lock;         // A befogott ellenfél a mobs tömbben + 1, 0: nincs
     uint16_t aim_x, aim_y; // A térképen kijelölt hely
     int16_t gear[STAT_COUNT];
+    uint16_t knacks;      // A viselt készített holmik fogásai, KNACK_BIT
     Bid bid; // Kaszinó, lásd casino.h
 } PlayerPacket;
 
@@ -176,7 +177,7 @@ typedef struct HostPacket {
     CasinoView casino; // Az utolsó két rész
 } HostPacket;
 
-_Static_assert(sizeof(PlayerPacket) == 100, "PlayerPacket");
+_Static_assert(sizeof(PlayerPacket) == 104, "PlayerPacket");
 
 // Kilőtt, de még be nem csapódott támadás.
 typedef struct {
@@ -319,7 +320,7 @@ void net_quests(const uint16_t *list); // A naplóm, OUTFIT_QUESTS
 void net_mate(int species, int hue, int level); // A szelíd társam
 void net_aim(int x, int y); // A nagy varázslat helye
 void net_lock(int mob);     // -1: nincs befogva
-void net_craft(int prof, int rank, int work);
+void net_craft(int badge, int work); // Lásd craft_badge
 void net_craft_action(int action, int arg, int arg2);
 bool net_craft_busy(void); // Még úton van az előző művelet
 bool net_give(const Item *item, int to); // Hamis, ha az előző ajándék még úton van

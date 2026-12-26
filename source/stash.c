@@ -48,7 +48,7 @@ int stash_worth(int kind)
     if (mat)
     {
         static const uint8_t tiers[TIERS + 1] = { 6, 3, 6, 11, 18 };
-        return kind == MAT_BOSSHEART ? 120 : kind == MAT_SCROLL ? 60 : kind == MAT_NOTE ? 30
+        return kind == MAT_BOSSHEART ? 120 : kind == MAT_SCROLL ? 35 : kind == MAT_NOTE ? 30
                : kind >= MAT_GOLDNUGGET && kind <= MAT_ANGELHAIR ? 70 : tiers[mat->tier];
     }
     if (!good)

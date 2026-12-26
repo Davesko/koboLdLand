@@ -1,6 +1,7 @@
 #include "nameplate.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "marks.h"
@@ -32,7 +33,7 @@ typedef struct
 } Plate;
 
 static Label labels[PLATES];
-static uint8_t canvas[PLATES][TEX_W * TEX_H / 2] ALIGN(4);
+static uint8_t (*canvas)[TEX_W * TEX_H / 2]; // 60 KB: a DSi 16 MB-jában, a program saját 3,5 MB-jába nem fér
 static int textures[PLATES];
 static bool made;
 static Plate plates[PLATES];
@@ -68,6 +69,8 @@ void nameplate_init(void)
 {
     static const uint16_t colors[16] = { 0, RGB15(2, 1, 3), RGB15(31, 31, 31) };
     made = true;
+    if (!canvas && !(canvas = calloc(PLATES, sizeof(*canvas))))
+        return; // Kevés a memória (DS mód): névtábla nélkül megy tovább
     glGenTextures(PLATES, textures);
     for (int i = 0; i < PLATES; i++)
     {
@@ -98,6 +101,8 @@ static int find(const char *name, const char *job, int mark)
         return -1;
     if (!made)
         nameplate_init();
+    if (!canvas)
+        return -1;
     written = clock_now;
     l->stale = l->ready = false; // Amíg íródik, nem mehet ki
     __asm__ volatile("" ::: "memory");

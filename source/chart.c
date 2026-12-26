@@ -1,6 +1,7 @@
 #include "chart.h"
 
 #include "delve_plan.h"
+#include "parts.h"
 #include "agenda.h"
 
 #include <nds.h>
@@ -30,6 +31,7 @@
 #include "trail.h"
 #include "ui.h"
 #include "world.h"
+#include "trades.h"
 
 #define CHART_X 4   // A rajz helye a képernyőn
 #define CHART_Y 21
@@ -888,9 +890,9 @@ static void collect(const Hero *hero)
         if (within(full, n->x, n->z) && on_chart(point_x(n->x), point_y(n->z))
             && !craft_node_taken(&v->craft, i))
         {
-            if (n->group == GROUP_CHEST && kin == BREED_EARED)
+            if (n->group == GROUP_CHEST && (kin == BREED_EARED || knack_mine & KNACK_BIT(KNACK_NOSE)))
                 about(add_mark(n->x, n->z, MARK_GEM, ROSE, "Láda", NULL, false), "Hallod, ahogy nyikorog a zárja.");
-            else if (n->group < GATHER_GROUPS && (craft_master_of(craft_mine.prof, n->group) || (kin == BREED_HORNED && n->group == GROUP_HERB)))
+            else if (n->group < GATHER_GROUPS && (badge_master(trades_badge(&trades_mine, &craft_mine), n->group) || (kin == BREED_HORNED && n->group == GROUP_HERB)))
                 about(add_mark(n->x, n->z, MARK_GEM, BLUE, craft_kind_name(craft_gathered(n->group, n->tier)), NULL, false), "Lelőhely, itt gyűjthetsz.");
         }
     }

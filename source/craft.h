@@ -6,6 +6,7 @@
 #define CRAFT_H
 
 #include "loot.h"
+#include "parts.h"
 
 typedef enum
 {
@@ -82,6 +83,13 @@ typedef struct
 #define SKILL_CAP    300
 #define RANK_STEP    75 // Rangonként ennyi szint: Inas, Segéd, Mester, Nagymester
 #define RECIPES_EACH 16
+#define SIDE_CAP     (2 * RANK_STEP) // A mellék mesterség teteje
+
+// PlayerPacket.craft: a fő mesterség, a rangja és a mellék egy bájtban.
+static inline int craft_badge(int prof, int rank, int side) { return prof | rank << 4 | (side & 3) << 6 | (side >> 2) << 3; }
+static inline int badge_prof(int badge) { return badge & 7; }
+static inline int badge_rank(int badge) { return badge >> 4 & 3; }
+static inline int badge_side(int badge) { return badge >> 6 | (badge >> 3 & 1) << 2; }
 
 typedef struct
 {
@@ -91,7 +99,8 @@ typedef struct
     uint8_t mats[MAT_END];
     uint8_t goods[GOOD_OLD];
     uint8_t quick;      // Az italgombon lévő készlet, 0: a sima ital
-    uint8_t spare[7];   // A GOOD_OLD feletti készletek, és egy tartalék
+    uint8_t spare[6];   // A GOOD_OLD feletti készletek
+    uint8_t side;       // 1: most éppen a mellék mesterség van elöl, lásd trades.h
 } Craft;
 
 typedef enum { HUE_LOCKED, HUE_GREY, HUE_GREEN, HUE_YELLOW, HUE_ORANGE } RecipeHue;
@@ -103,6 +112,7 @@ int craft_bomb_wait(int good); // Képkocka a következő készletig
 const char *craft_prof_name(int prof);
 const char *craft_rank_name(int rank);
 const char *craft_kind_name(int kind);     // Közös számozás
+bool badge_master(int badge, int group); // Bármelyik mesterségével
 bool craft_master_of(int prof, int group);  // Dupla jár neki, és találhat ritkát
 int craft_gathered(int group, int tier);    // A lelőhely anyaga
 int craft_rare(int group);
@@ -111,7 +121,8 @@ int craft_recipe_count(int prof);
 const RecipeDef *craft_recipe(int prof, int index);
 const char *craft_recipe_name(const RecipeDef *recipe); // A képernyőre ui_name() kell köré
 bool craft_knows(const Craft *craft, int index);
-RecipeHue craft_hue(const Craft *craft, const RecipeDef *recipe);
+int craft_skill(const RecipeDef *recipe, const Parts *parts); // A recept és az anyagai közül a nehezebb
+RecipeHue craft_hue(const Craft *craft, const RecipeDef *recipe, const Parts *parts);
 int craft_chance(RecipeHue hue); // Hány % eséllyel nő a szint
 
 void craft_choose(Craft *craft, int prof); // Új mesterség: nulláról, az anyagok maradnak
@@ -121,12 +132,14 @@ bool craft_rank_up(Craft *craft);
 int craft_price(const RecipeDef *recipe);
 bool craft_teachable(const Craft *craft, int index);
 void craft_learn(Craft *craft, int index);
-int craft_read(Rng *rng, Craft *craft, int material); // Tekercs vagy jegyzet. A recept, vagy -1.
+// Tekercs vagy jegyzet. A recept, vagy READ_: ha már nincs új recept, a szakmai fogás szintet ad.
+enum { READ_NOTHING = -1, READ_TRICK = -2 };
+int craft_read(Rng *rng, Craft *craft, int material);
 
 int craft_have(const Craft *craft, int kind);
 int craft_add(Craft *craft, int kind, int count); // Közös számozás. Ennyi fért el.
 bool craft_take(Craft *craft, int kind, int count);
-bool craft_affordable(const Craft *craft, const RecipeDef *recipe);
+bool craft_affordable(const Craft *craft, const RecipeDef *recipe, const Parts *parts);
 
 typedef struct
 {
@@ -137,19 +150,21 @@ typedef struct
     bool skill_up;
 } CraftResult;
 
+// Tárgynál a parts mondja meg, miből legyen, másnál és NULL-nál nem számít: a recept anyaga kell.
 // score: 0-100, a kis játék eredménye. Hamis, ha nincs meg minden hozzá.
-bool craft_make(Rng *rng, Craft *craft, int index, int score, int level, CraftResult *out);
+bool craft_make(Rng *rng, Craft *craft, int index, const Parts *parts, int score, int level, CraftResult *out);
 #define SCORE_GOOD    45
 #define SCORE_PERFECT 85
 
-int craft_item_level(const RecipeDef *recipe, int level); // A készülő tárgy szintje
+int craft_item_level(const Parts *parts, int level); // A készülő tárgy szintje
+int craft_rarity(const RecipeDef *recipe, const Parts *parts, int score);
+Parts craft_plain(int prof); // A legegyszerűbb: csak a fő anyag, első fokból
 
 // Kísérlet: három anyag egy-egy darabja vész el, ha nem jött össze.
 typedef enum { TRY_NOTHING, TRY_WARM, TRY_FOUND, TRY_EARLY } TryResult;
 TryResult craft_try(Craft *craft, const uint8_t mats[NEEDS], int *index);
 
 // Rúnavéső: egy fölösleges tárgyból por lesz.
-int craft_crush(Rng *rng, Craft *craft, const Item *item, int *count);
 
 // Rúna vagy kő a tárgyra. Hamis, ha nem oda való.
 bool craft_enchant(Item *item, int good);

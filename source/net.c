@@ -1,6 +1,7 @@
 #include "net_party.h"
 #include "vows.h"
 #include "ink.h"
+#include "parts.h"
 #include "sets.h"
 #include "paint.h"
 #include "pets.h"
@@ -242,6 +243,7 @@ void net_gear(const Item *items, bool swapped)
     for (int i=1;i<SLOT_COUNT;i++) item_add_stats(&items[i], &gear);
     sets_add(items,&gear);
     full_set=set_full(items);
+    me.knacks=knack_mine=parts_worn(items);
     for (int i=0;i<STAT_COUNT;i++) me.gear[i]=gear.value[i];
     if(swapped)
     {
@@ -260,9 +262,9 @@ void net_pose(int16_t yaw, int16_t height, uint8_t pose)
     me.pose=pose;
 }
 
-void net_craft(int prof, int rank, int work)
+void net_craft(int badge, int work)
 {
-    me.craft = prof | rank << 4;
+    me.craft = badge;
     me.vow = vow_mine;
     me.work = work | full_set << 4;
 }

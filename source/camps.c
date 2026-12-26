@@ -1,5 +1,6 @@
 #include "camps.h"
 #include "breeds.h"
+#include "knacks.h"
 #include "fx.h"
 
 #include <stdlib.h>
@@ -692,6 +693,7 @@ static void land(NetParty *p, int j)
                     * trait_fierce(p, j) / 100 * (air_night(p, m->y) ? NIGHT_FIERCE : 100) / 100));
         feat_hit(p, j, i);
         trait_struck(p, j);
+        knacks_struck(p, i, j);
         if (!fighter_alive(hero))
             grudge_fell(p, i, j);
         if (grade_rule(p, RULE_VAMPIRE) && delve_mob(p, j) && !feat_lit(p, j))

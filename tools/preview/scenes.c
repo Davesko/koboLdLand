@@ -1,4 +1,5 @@
 #include <assert.h>
+#include "trades.h"
 #include "prefs.h"
 #include "packs.h"
 #include "skill_text.h"
@@ -29,6 +30,8 @@
 #include "chest.h"
 #include "choice.h"
 #include "craft_work.h"
+#include "craft_panel.h"
+#include "parts.h"
 #include "creature.h"
 #include "den_ui.h"
 #include "flock.h"
@@ -954,6 +957,7 @@ static void quests_shown(void)
     packet.rewards[0].hp = packet.rewards[0].max_hp = 200;
     journal_mine = (Journal){ 0 };
     at(68, 48);
+    hero.bag_size = 20;
     heroes[0] = hero;
     bool board = false, folk = false;
     for (int i = 0; i < town_count && !(board && folk); i++)
@@ -981,6 +985,7 @@ static void turning_map(void)
     static Hero heroes[NET_MAX_PLAYERS];
     static uint8_t seen[104][104];
     at(68, 60);
+    hero.bag_size = 20;
     heroes[0] = hero;
     panel_changed();
     int32_t from_x = hero.x, from_z = hero.z;
@@ -1024,6 +1029,7 @@ static void panels(void)
     packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 26, 0 };
     packet.rewards[0].hp = packet.rewards[0].max_hp = 500;
     craft_mine.prof = PROF_SMITH;
+    hero.bag_size = 20;
     heroes[0] = hero;
     panel_changed();
     panel_draw(heroes, 1, 0, 0);
@@ -1678,6 +1684,90 @@ static void delves(void)
     *(&packet.live.delve) = (DelveView){ 0 };
 }
 
+// A műhely: az építés lapja más-más tárggyal és anyaggal, meg ahogy a kész darab kézben mutat.
+static void workshop(void)
+{
+    static Hero heroes[NET_MAX_PLAYERS];
+    static const struct { uint8_t prof, recipe; } works[] = {
+        { PROF_SMITH, 0 }, { PROF_SMITH, 11 }, { PROF_TAILOR, 7 }, { PROF_RUNECARVER, 6 }, { PROF_JEWELER, 1 }, { PROF_TINKER, 9 } };
+    char name[32];
+    at(68, 48);
+    packet.rewards[0].progress = hero.progress = (Progress){ CLASS_WARRIOR, 40, 0 };
+    packet.rewards[0].hp = packet.rewards[0].max_hp = 500;
+    for (unsigned w = 0; w < sizeof(works) / sizeof(works[0]); w++)
+    {
+        craft_mine = (Craft){ .prof = works[w].prof, .rank = 3, .skill = w ? 260 : 70, .known = 0xffff };
+        for (int id = 1; id < MAT_END; id++)
+            craft_mine.mats[id] = w ? 12 : id % 5;
+        heroes[0] = hero;
+        panel_craft(PAGE_RECIPES);
+        #define PAGE_SHOT(...) (snprintf(name, sizeof(name), __VA_ARGS__), panel_changed(), panel_draw(heroes, 1, 0, 0), sub(name))
+        PAGE_SHOT("muhely_lista_%d", w);
+        for (int k = 0; k < works[w].recipe / 6; k++)
+            craft_panel_touch(&hero, 240, 120);
+        craft_panel_touch(&hero, 60, 45 + works[w].recipe % 6 * 19);
+        PAGE_SHOT("muhely_nyers_%d", w);
+        craft_panel_touch(&hero, 50 + 18 * 3 + 5, 90);
+        craft_panel_touch(&hero, 50 + 18 * (9 - w) + 5, 108);
+        if (w)
+            craft_panel_touch(&hero, 238, 50);
+        PAGE_SHOT("muhely_epites_%d", w);
+        craft_panel_touch(&hero, 50 + 18 * (9 - w) + 5, 108);
+        PAGE_SHOT("muhely_disz_%d", w);
+        trades_mine.lords = 0x5ff;
+        craft_panel_touch(&hero, 20, 104);
+        craft_panel_touch(&hero, 50 + 16 * w + 5, 104);
+        PAGE_SHOT("muhely_boss_%d", w);
+    }
+    static const struct { uint8_t prof, recipe, spice; } brews[] = { { PROF_ALCHEMIST, 0, 5 }, { PROF_COOK, 1, 8 }, { PROF_TINKER, 0, 2 }, { PROF_ALCHEMIST, 5, 4 } };
+    for (unsigned w = 0; w < sizeof(brews) / sizeof(brews[0]); w++)
+    {
+        craft_mine.prof = brews[w].prof;
+        panel_craft(PAGE_RECIPES);
+        craft_panel_touch(&hero, 60, 45 + brews[w].recipe * 19);
+        craft_panel_touch(&hero, 58 + 20 * brews[w].spice + 5, 115);
+        PAGE_SHOT("muhely_adalek_%d", w);
+    }
+    craft_mine = (Craft){ .prof = PROF_SMITH, .rank = 3, .skill = 260, .known = 0xffff };
+    trades_side(&trades_mine, &craft_mine, PROF_RUNECARVER);
+    trades_mine.side_skill = 74;
+    panel_craft(PAGE_ARTS);
+    PAGE_SHOT("muhely_szak_%d", 0);
+    for (int k = 0; k < 7; k++)
+        craft_panel_touch(&hero, 235, 80 + k / 4 * 22);
+    PAGE_SHOT("muhely_szak_%d", 1);
+    craft_panel_touch(&hero, 180, 50);
+    PAGE_SHOT("muhely_szak_%d", 2);
+    Rng luck;
+    rng_init(&luck, 5);
+    for (int k = 0; k < 12; k++)
+        item_make(&luck, content_items[k * 7].id, k % 5, 20, &hero.bag[k]);
+    hero.bag_size = 20;
+    heroes[0] = hero;
+    panel_craft(PAGE_CRUSH);
+    PAGE_SHOT("muhely_bontas_%d", 0);
+    craft_panel_touch(&hero, 60, 50);
+    PAGE_SHOT("muhely_bontas_%d", 1);
+    // Öt fő anyag és öt dísz karddal, bottal, páncélban.
+    static const uint8_t weapons[] = { ITEM_SWORD, ITEM_STAFF, ITEM_AXE };
+    Rng dice;
+    rng_init(&dice, 3);
+    for (unsigned w = 0; w < sizeof(weapons); w++)
+        for (int m = 0; m < MAIN_COUNT; m++)
+        {
+            Item worn[SLOT_COUNT] = { 0 };
+            Parts p = { .group = GROUP_ORE, .main = m, .bind = m + 1, .deco = 2 * m + 2 > 10 ? 10 : (uint8_t[]){ 9, 10, 3, 7, 1 }[m] };
+            parts_make(&dice, weapons[w], RARITY_RARE, 20, &p, &worn[SLOT_WEAPON]);
+            parts_make(&dice, w == 1 ? ITEM_CLOTH_BODY : ITEM_PLATE_BODY, RARITY_RARE, 20, &p, &worn[SLOT_BODY]);
+            parts_make(&dice, w == 1 ? ITEM_CLOTH_HEAD : ITEM_PLATE_HEAD, RARITY_RARE, 20, &p, &worn[SLOT_HEAD]);
+            parts_make(&dice, w == 1 ? ITEM_CLOTH_LEGS : ITEM_PLATE_LEGS, RARITY_RARE, 20, &p, &worn[SLOT_LEGS]);
+            look_at(hero.x, hero.z, FX(1.05), FX(2.6));
+            kobold_draw(&hero.look, worn, &(KoboldPose){ 0 }, hero.x, world_height(hero.x, hero.z), hero.z, 2500, 40);
+            snprintf(name, sizeof(name), "keszitett_%d_%d", w, m);
+            save(name);
+        }
+}
+
 void scenes(void)
 {
     world_init();
@@ -1688,6 +1778,11 @@ void scenes(void)
     if (getenv("CSAK_DUNGEON"))
     {
         delves();
+        return;
+    }
+    if (getenv("CSAK_MUHELY"))
+    {
+        workshop();
         return;
     }
     if (getenv("CSAK_FA"))

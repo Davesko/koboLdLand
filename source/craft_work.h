@@ -36,6 +36,7 @@ void craft_work_init(void);
 bool craft_work_input(const Hero *hero, Input *input);
 void craft_work_update(Hero *hero, int local); // A gazda csomagja után
 const char *craft_work_hint(const Hero *hero); // Mit lehet itt az A gombbal, vagy NULL
+void craft_bench_pick(const Hero *hero); // Amelyik mesterség műhelyénél áll, az kerül elő
 bool craft_bench_near(const Hero *hero);
 bool craft_place_ok(const Hero *hero, const RecipeDef *recipe);
 const char *craft_place_name(const RecipeDef *recipe);

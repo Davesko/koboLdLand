@@ -357,6 +357,25 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
   szürke. Végigvinni a becslés szerint 6–8 óra.
 - A jó kis játék jobb tárgyat ad. A készített holmi kicsit jobb a szokásos
   zsákmánynál, de a legjobb tárgyak a főellenségektől jönnek.
+- **[ELDÖNTVE]** A tárgyakat **alkatrészekből** építed (`source/parts.c`): a fő anyag adja a
+  legnagyobb szintet és a színt, a kötés egy tulajdonságot, a dísz egy **fogást**, amit
+  zsákmány sosem tud. Egy képernyőn választod ki mindhármat, közben látod, mit fog tudni.
+  Főnökszívvel (225. szinttől) mestermunkából legendás lesz, annyit ér, mint a bosszsákmány.
+- Fogások (`source/knacks.c`): Tüzes, Fagyos, Mérges, Dupla, Rugós, Tüskés, Héjas, Fürge, Kapzsi,
+  Bőkezű, Szimatoló, és a bolondosak: Beszélő, Füstölgő, Böfögő. Ugyanaz a dísz mást tud
+  fegyveren, ruhán és ékszeren. Egy fogás egyszer számít, akárhány tárgyon van rajta.
+- **[ELDÖNTVE]** Minden dungeonboss saját **rajzot** ad (`source/trades.c`): az első győzelem fele
+  eséllyel, a harmadik biztosan. A dísz helyére kerül, egy szívbe kerül, és két fogást tud.
+- **[ELDÖNTVE]** Bármelyik tárgy **szétszedhető** a Bontás lapon: anyag jár érte, és néha rájössz
+  egy ugyanoda való darab receptjére. A készített tárgyból a saját részeinek a fele jön vissza.
+- Tekercs gyakrabban esik, a bossoktól mindig. Amiből már nincs új recept, az két szintet tanít.
+- **[ELDÖNTVE]** Italba, ételbe, olajba, bombába és szerkezetbe egy **adalék** tehető: tovább hat,
+  erősebb, több lesz belőle, vagy bolondos mellékhatása van (lebegés, szivárvány, böfögés).
+- **[ELDÖNTVE]** Egy **fő** (300) és egy **mellék** mesterséged (150) lehet. A melléket bármelyik
+  mester megtanítja, küldetései nincsenek. A kitanult mellékből lehet fő, a régi ekkor 150-re esik.
+- **[ELDÖNTVE]** **Szakosodás**: minden 25. szint egy pont, mesterségenként három ágra (a kovácsnál
+  Fegyver, Páncél, Gyors kéz). A jobb felső sarokra koppintva nyílik, 60 garasért újrakezdhető.
+  A kis játék minden készítésnél megmarad.
 - Egyszerű dolog bárhol készülhet, komolyabb csak műhelynél. A hét mester
   műhelye Alsókortyban van. Közös műhely: Üstváros, Dértorony, Lidércfalva,
   Vulkánszáj, Utolsó Slukk, Csikkperem.
