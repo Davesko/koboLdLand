@@ -38,6 +38,7 @@ static int last_x, last_y;
 static uint8_t before[PAINT_BYTES], now[PAINT_BYTES], past[UNDO][PAINT_BYTES];
 static int steps, newest;
 static const char *notice;
+static const char full[] = "Betelt: 12 festett holmid lehet.";
 static int16_t view;
 
 static int paint_ink(int c) { return UI_RAMP(RAMP_FREE, c); }
@@ -62,6 +63,8 @@ static void take_up(const Hero *hero, int p)
     else
         memset(before, 0, PAINT_BYTES);
     memcpy(now, before, PAINT_BYTES);
+    // Ne a kész rajznál derüljön ki, hogy nincs hova tenni.
+    notice = !art && !paint_free(hero->equipment, hero->bag, hero->bag_size) ? full : NULL;
     all = true;
 }
 
@@ -76,7 +79,6 @@ bool paint_ui_open(const Hero *hero)
             tool = BRUSH;
             size = idle = 0;
             view = hero->yaw + 16384;
-            notice = NULL;
             // Az első szín, amiből van is.
             for (color = 1; color < PAINT_COLORS - 1 && !paint_mine.stock[color]; color++) {}
             return true;
@@ -94,7 +96,8 @@ static bool commit(Hero *hero)
         return true;
     if (!paint_commit(item_at(hero, place), now, hero->equipment, hero->bag, hero->bag_size))
     {
-        notice = "Betelt: 12 festett holmid lehet.";
+        notice = paint_art(item_at(hero, place)) || paint_free(hero->equipment, hero->bag, hero->bag_size)
+                 ? "Nincs rá elég festéked." : full;
         all = true;
         return false;
     }
@@ -109,8 +112,19 @@ void paint_ui_close(Hero *hero, bool keep)
     shown = false;
 }
 
+// Ami semmit sem változtatott, az nem lépés: a Vissza ne tűnjön hatástalannak.
+static void forget(void)
+{
+    while (steps && !memcmp(past[newest], now, PAINT_BYTES))
+    {
+        newest = (newest + UNDO - 1) % UNDO;
+        steps--;
+    }
+}
+
 static void remember(void)
 {
+    forget();
     newest = (newest + 1) % UNDO;
     memcpy(past[newest], now, PAINT_BYTES);
     if (steps < UNDO)
@@ -119,6 +133,7 @@ static void remember(void)
 
 static void undo(void)
 {
+    forget();
     if (!steps)
         return;
     memcpy(now, past[newest], PAINT_BYTES);
@@ -136,6 +151,7 @@ static void dot(int x, int y)
     if (paint_get(before, face, x, y) != c && !paint_enough(before, now, c))
     {
         notice = "Elfogyott ez a festék.";
+        touched = true; // A felirat húzás közben is kikerüljön
         return;
     }
     paint_put(now, face, x, y, c);
@@ -168,8 +184,9 @@ static void stroke(int x, int y)
 
 static void draw_on_canvas(int x, int y, bool first)
 {
-    x = fx_clamp((x - CANVAS_X) / ZOOM, 0, PAINT_SIDE - 1);
-    y = fx_clamp((y - CANVAS_Y) / ZOOM, 0, PAINT_SIDE - 1);
+    // A vászonról kihúzott toll nem fest a szélére: a kinti pontokat a dot() elengedi.
+    x = (x - CANVAS_X + ZOOM * PAINT_SIDE) / ZOOM - PAINT_SIDE;
+    y = (y - CANVAS_Y + ZOOM * PAINT_SIDE) / ZOOM - PAINT_SIDE;
     idle = 0;
     if (first)
     {
@@ -233,7 +250,7 @@ static void touch(Hero *hero, int x, int y)
             paint_ui_close(hero, false);
         else if (x >= 158)
             paint_ui_close(hero, true);
-        else if (x < PAINT_PLACES * 22 + 2 && paintable(hero, (x - 2) / 22) && commit(hero))
+        else if (x < PAINT_PLACES * 22 + 2 && (x - 2) / 22 != place && paintable(hero, (x - 2) / 22) && commit(hero))
             take_up(hero, (x - 2) / 22);
     }
     else if (y >= TOOL_Y)
@@ -251,16 +268,17 @@ static void touch(Hero *hero, int x, int y)
 }
 
 // Erről az oldalról látszik jól, amit fest.
+// A szögeket a CSAK_NEZET=1 előnézet mérte ki: onnan látszik a legtöbb a rajzból.
 static int side_view(void)
 {
-    static const int16_t views[PAINT_FACES] = { 0, 16384, -8192, 8192, -5000 };
-    if (place == PAINT_SHIELD)
-        return 8192 - (face ? 11000 : 0);
-    if (face == 3 && (place == PAINT_HANDS || place == PAINT_LEGS))
-        return -3000; // A belső fele elölről látszik
-    if (place == PAINT_HANDS || place == PAINT_LEGS)
-        return face == 2 ? 8192 : views[face]; // A bal kar és láb külseje
-    return views[face];
+    static const int16_t views[PAINT_PLACES][PAINT_FACES] = {
+        [PAINT_HEAD] = { 0, 16384, -8192, 8192, -5000 },
+        [PAINT_BODY] = { 0, 16384, -9000, 9000, -5000 },
+        [PAINT_HANDS] = { 0, 16384, 8192, 0, -5000 },   // A bal kar külseje
+        [PAINT_LEGS] = { 0, 16384, 10240, -2048, 2048 }, // A bal láb külseje, a kar mögül
+        [PAINT_SHIELD] = { 6144, 16384 },
+    };
+    return views[place][face];
 }
 
 void paint_ui_update(Hero *hero, const Input *input)

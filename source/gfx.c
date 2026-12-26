@@ -485,14 +485,21 @@ bool gfx_face_painted(int place, int face)
 
 void gfx_paint_box(const Box *box, int place, const int8_t faces[5])
 {
+    gfx_paint_part(box, place, faces, 0, box->h, 0, 16);
+}
+
+void gfx_paint_part(const Box *box, int place, const int8_t faces[5], int from, int to, int v0, int v1)
+{
     if (painter < 0 || !(painted[painter] >> place * PAINT_FACES & ((1 << PAINT_FACES) - 1)))
         return;
     // Hajszállal a tárgy lapjai előtt, különben összevillannának.
     const int lift = 10;
-    int x = box->x * UNIT, z = box->z * UNIT;
-    int w = box->w * UNIT + lift, d = box->d * UNIT + lift;
-    int y0 = box->y * UNIT, y1 = y0 + box->h * UNIT + (box->top ? lift : 0);
-    int tw = box->w * UNIT * box->top / 32 + lift, td = box->d * UNIT * box->top / 32 + lift;
+    bool cap = box->top && to == box->h;
+    int x = box->x * UNIT, z = box->z * UNIT, y0 = (box->y + from) * UNIT, y1 = (box->y + to) * UNIT + (cap ? lift : 0);
+    // A doboz felfelé keskenyedik: a sáv alja és teteje is ezt követi.
+    int low = 32 * box->h - (32 - box->top) * from, high = 32 * box->h - (32 - box->top) * to, full = 32 * box->h;
+    int w = box->w * UNIT * low / full + lift, d = box->d * UNIT * low / full + lift;
+    int tw = box->w * UNIT * high / full + lift, td = box->d * UNIT * high / full + lift;
     v16 bx[4] = { x - w, x + w, x + w, x - w };
     v16 bz[4] = { z + d, z + d, z - d, z - d };
     v16 cx[4] = { x - tw, x + tw, x + tw, x - tw };
@@ -504,7 +511,7 @@ void gfx_paint_box(const Box *box, int place, const int8_t faces[5])
     for (int i = 0; i < 5; i++)
     {
         int tile = place * PAINT_FACES + faces[i];
-        if (faces[i] < 0 || !(painted[painter] >> tile & 1) || (i == 4 && !box->top))
+        if (faces[i] < 0 || !(painted[painter] >> tile & 1) || (i == 4 && !cap))
             continue;
         gfx_count++;
         gfx_color(WHITE, i < 4 ? shades[i] : 31);
@@ -518,13 +525,13 @@ void gfx_paint_box(const Box *box, int place, const int8_t faces[5])
             continue;
         }
         int j = (i + 1) & 3;
-        gfx_uv(tile, 0, 16);
+        gfx_uv(tile, 0, v1);
         glVertex3v16(bx[i], y0, bz[i]);
-        gfx_uv(tile, 16, 16);
+        gfx_uv(tile, 16, v1);
         glVertex3v16(bx[j], y0, bz[j]);
-        gfx_uv(tile, 16, 0);
+        gfx_uv(tile, 16, v0);
         glVertex3v16(cx[j], y1, cz[j]);
-        gfx_uv(tile, 0, 0);
+        gfx_uv(tile, 0, v0);
         glVertex3v16(cx[i], y1, cz[i]);
     }
     glEnd();

@@ -12,14 +12,30 @@ static void box(int x, int y, int z, int w, int h, int d, int top, int tile, rgb
     gfx_box(&(Box){ x, y, z, w, h, d, top, tile, tile, tile }, tint);
 }
 
-// A fejfedő festhető doboza.
-static void shell(int x, int y, int z, int w, int h, int d, int top, int tile, rgb tint)
+// A fejfedő festhető doboza. A rajz v0-v1 sora kerül rá, a teteje csak a legfelsőnek van.
+static void shell_part(int x, int y, int z, int w, int h, int d, int top, int tile, rgb tint, int v0, int v1, bool cap)
 {
-    static const int8_t faces[5] = { FACE_FRONT, FACE_LEFT, FACE_BACK, FACE_RIGHT, FACE_EXTRA };
+    const int8_t faces[5] = { FACE_FRONT, FACE_LEFT, FACE_BACK, FACE_RIGHT, cap ? FACE_EXTRA : -1 };
     Box b = { x, y, z, w, h, d, top, tile, tile, tile };
     gfx_box(&b, tint);
-    gfx_paint_box(&b, PAINT_HEAD, faces);
+    gfx_paint_part(&b, PAINT_HEAD, faces, 0, h, v0, v1);
 }
+
+static void shell(int x, int y, int z, int w, int h, int d, int top, int tile, rgb tint)
+{
+    shell_part(x, y, z, w, h, d, top, tile, tint, 0, 16, true);
+}
+
+// Csak festék egy már kirajzolt dobozra.
+static void skin_part(int x, int y, int z, int w, int h, int d, int top, const int8_t faces[5], int from, int to, int v0, int v1)
+{
+    gfx_paint_part(&(Box){ x, y, z, w, h, d, top, 0, 0, 0 }, PAINT_HEAD, faces, from, to, v0, v1);
+}
+static const int8_t around[5] = { FACE_FRONT, FACE_LEFT, FACE_BACK, FACE_RIGHT, -1 };
+static const int8_t only_top[5] = { -1, -1, -1, -1, FACE_EXTRA };
+static const int8_t all_top[5] = { FACE_EXTRA, FACE_EXTRA, FACE_EXTRA, FACE_EXTRA, FACE_EXTRA };
+
+static bool head_painted(int face) { return gfx_face_painted(PAINT_HEAD, face); }
 
 static void turned(int x, int y, int z, int rx, int rz)
 {
@@ -652,7 +668,7 @@ static void draw_beard(const KoboldLook *look)
 
 static void jewel(const Gear *g, int y, int z)
 {
-    if (g->emblem != EMBLEM_GEM)
+    if (g->emblem != EMBLEM_GEM || head_painted(FACE_FRONT)) // A rajzot ne takarja
         return;
     box(0, y - 1, z, 2, 5, 1, 28, TILE_PLATE, g->trim); // Foglalat
     gfx_glow(g->glow);
@@ -669,8 +685,8 @@ static void spikes(const Gear *g, int y)
 // Sisakharang: alul egyenes, felül lekerekített, perem nélkül.
 static void bowl(int tile, rgb tint, rgb top)
 {
-    shell(0, 10, 0, 9, 4, 8, 30, tile, tint);
-    box(0, 14, 0, 8, 3, 7, 20, tile, top);
+    shell_part(0, 10, 0, 9, 4, 8, 30, tile, tint, 7, 16, false);
+    shell_part(0, 14, 0, 8, 3, 7, 20, tile, top, 0, 7, true);
 }
 
 static void rim(int tile, rgb tint) { box(0, 10, 0, 10, 1, 9, 32, tile, tint); }
@@ -737,6 +753,7 @@ static void plate_helm(const Gear *g)
         case HELM_CROWN:
             shell(0, 10, 0, 10, 3, 9, 32, TILE_ENGRAVED, gfx_mix(g->main, g->trim, 16));
             box(0, 11, 0, 8, 4 + g->size, 7, 18, TILE_QUILT, g->gem); // Bársony bélés
+            skin_part(0, 11, 0, 8, 4 + g->size, 7, 18, only_top, 0, 4 + g->size, 0, 16);
             for (int i = 0; i < 5; i++)
                 box(-8 + i * 4, 13, 8, 2, i == 2 ? 6 : i & 1 ? 3 : 4, 1, 4, TILE_PLATE, g->trim);
             for (int side = -1; side <= 1; side += 2)
@@ -745,15 +762,21 @@ static void plate_helm(const Gear *g)
                 box(side * 8, 13, -8, 2, 4, 1, 4, TILE_PLATE, g->trim);
                 box(side * 5, 11, 9, 1, 1, 1, 24, TILE_PLAIN, g->gem);
             }
-            gfx_glow(g->glow);
-            box(0, 11, 9, 1, 2, 1, 20, TILE_PLAIN, g->gem);
-            gfx_glow(false);
+            if (!head_painted(FACE_FRONT))
+            {
+                gfx_glow(g->glow);
+                box(0, 11, 9, 1, 2, 1, 20, TILE_PLAIN, g->gem);
+                gfx_glow(false);
+            }
             return;
         case HELM_VISOR:
             guards(g->tile, shade, 1, 0);
-            turned(0, 11, 0, -900, 0); // Felhajtott rostély
-            box(0, 0, 8, 8, 5, 2, 26, TILE_RIBS, g->trim);
-            done();
+            if (!head_painted(FACE_FRONT))
+            {
+                turned(0, 11, 0, -900, 0); // Felhajtott rostély
+                box(0, 0, 8, 8, 5, 2, 26, TILE_RIBS, g->trim);
+                done();
+            }
             for (int side = -1; side <= 1; side += 2)
                 box(side * 10, 10, 2, 1, 3, 2, 24, TILE_RIVET, g->trim); // Csukló
             if (g->crest)
@@ -803,6 +826,8 @@ static void mail_helm(const Gear *g)
             break;
         default:
             bowl(g->tile, g->main, gfx_mix(g->main, WHITE, 4));
+            if (head_painted(FACE_FRONT))
+                break;
             box(0, 10, 8, 9, 2, 1, 32, TILE_LEATHER, g->trim); // Homlokszíj, elöl csattal
             box(0, 9, 9, 2, 4, 1, 32, TILE_RINGS, light);
             break;
@@ -822,7 +847,9 @@ static void leather_helm(const Gear *g)
     switch (g->shape)
     {
         case HOOD_FEATHER:
-            shell(0, 11, -1, 8, 6, 8, 22, g->tile, g->main);
+            box(0, 11, -1, 8, 6, 8, 22, g->tile, g->main);
+            skin_part(0, 11, -1, 8, 6, 8, 22, around, 2, 6, 0, 16); // A szalag fölött
+            skin_part(0, 11, -1, 8, 6, 8, 22, only_top, 0, 6, 0, 16);
             box(0, 10, 0, 11, 1, 12, 28, g->tile, light); // Karima, a két széle felhajtva
             for (int side = -1; side <= 1; side += 2)
                 box(side * 10, 11, -2, 1, 3, 8, 22, g->tile, shade);
@@ -834,9 +861,9 @@ static void leather_helm(const Gear *g)
             done();
             break;
         case HOOD_BANDIT:
-            shell(0, 10, 0, 9, 4, 8, 29, g->tile, g->main);
-            box(0, 14, 0, 8, 2, 7, 20, g->tile, light);
-            box(0, 10, 0, 10, 2, 9, 31, TILE_STITCH, shade);
+            shell_part(0, 10, 0, 9, 4, 8, 29, g->tile, g->main, 5, 16, false);
+            shell_part(0, 14, 0, 8, 2, 7, 20, g->tile, light, 0, 5, true);
+            box(0, 10, 0, 10, 1, 9, 31, TILE_STITCH, shade);
             box(0, 0, 0, 9, 4, 8, 32, TILE_CLOTH, g->trim); // Kendő az arcán
             box(0, 0, 9, 5, 5, 4, 26, TILE_CLOTH, g->trim);
             lock(0, 1, 11, -400, 0, 5, 7, 1, 2, TILE_CLOTH, gfx_mix(g->trim, 0, 5));
@@ -848,6 +875,8 @@ static void leather_helm(const Gear *g)
             bowl(g->tile, g->main, light);
             box(0, 10, 0, 1, 8, 8, 26, TILE_STITCH, shade); // Középvarrás
             guards(g->tile, g->main, 2, 1);
+            if (head_painted(FACE_FRONT))
+                break;
             box(0, 11, 0, 10, 2, 9, 32, TILE_LEATHER, shade); // Szíj
             for (int side = -1; side <= 1; side += 2)
             {
@@ -869,7 +898,8 @@ static void leather_helm(const Gear *g)
                 box(side * 9, -1, 0, 1, 12, 5, 31, TILE_STRANDS, shade);
                 lock(side * 7, 12, 8, 200, side * -200, 1, 3, 1, 0, TILE_PLAIN, RGB15(30, 29, 24)); // Agyarak a homlokán
             }
-            box(0, 11, 8, 9, 3, 1, 24, TILE_STRANDS, light);
+            if (!head_painted(FACE_FRONT))
+                box(0, 11, 8, 9, 3, 1, 24, TILE_STRANDS, light);
             box(0, -3, -8, 8, 13, 2, 30, TILE_STRANDS, g->main);
             lock(0, -2, -9, -900, 0, 3, 12, 2, 4, TILE_STRANDS, light);
             break;
@@ -879,7 +909,8 @@ static void leather_helm(const Gear *g)
             box(0, -2, -7, 9, 12, 2, 32, g->tile, g->main);
             for (int side = -1; side <= 1; side += 2)
                 box(side * 9, -2, 0, 1, 12, 6, 32, g->tile, shade);
-            box(0, 10, 8, 10, 2, 1, 32, TILE_STITCH, g->trim); // Varrott szegély
+            if (!head_painted(FACE_FRONT))
+                box(0, 10, 8, 10, 2, 1, 32, TILE_STITCH, g->trim); // Varrott szegély
             box(0, -4, 0, 10, 3, 8, 28, g->tile, g->main);
             lock(0, 15, -6, -3500, 0, 4, 7, 3, 4, g->tile, shade); // Hátracsüngő csúcsa
             break;
@@ -895,10 +926,12 @@ static void cloth_helm(const Gear *g)
     {
         case HAT_WIZARD:
             box(0, 10, 0, 14, 1, 13, 29, g->tile, g->main); // Széles karima
-            shell(0, 11, 0, 9, 6, 8, 24, g->tile, g->main);
+            box(0, 11, 0, 9, 6, 8, 24, g->tile, g->main);
+            skin_part(0, 11, 0, 9, 6, 8, 24, around, 2, 6, 0, 16); // A szalag fölött
             box(0, 11, 0, 10, 2, 9, 31, TILE_LEATHER, g->trim);
             turned(0, 16, 0, -900, 700); // Félrebillent, gyűrött csúcs
             box(0, 0, 0, 7, 6, 6, 20, g->tile, light);
+            skin_part(0, 0, 0, 7, 6, 6, 20, all_top, 0, 6, 0, 16); // A teteje a süveg csúcsa
             glTranslatef32(0, 5 * UNIT, 0);
             glRotateXi(-1900);
             glRotateZi(-2300);
@@ -907,47 +940,58 @@ static void cloth_helm(const Gear *g)
             glRotateZi(-3400);
             box(0, 0, 0, 2, 7, 2, 0, g->tile, shade);
             done();
-            if (g->emblem != EMBLEM_GEM)
+            if (g->emblem != EMBLEM_GEM && !head_painted(FACE_FRONT))
             {
                 box(0, 10, 9, 3, 4, 1, 32, TILE_PLATE, RGB15(30, 25, 9)); // Csat
                 box(0, 11, 10, 1, 2, 1, 32, TILE_LEATHER, shade);
             }
             break;
         case HAT_TURBAN:
-            shell(0, 10, 0, 10, 4, 9, 31, TILE_STRIPES, g->main);
+            shell_part(0, 10, 0, 10, 4, 9, 31, TILE_STRIPES, g->main, 9, 16, false);
             turned(0, 13, 0, 0, 700); // Egymásra tekert sávok
-            box(0, 0, 0, 10, 3, 9, 26, TILE_CLOTH, light);
+            shell_part(0, 0, 0, 10, 3, 9, 26, TILE_CLOTH, light, 4, 9, false);
             done();
             turned(0, 15, 0, 0, -600);
-            box(0, 0, 0, 7, 3, 7, 20, TILE_STRIPES, g->main);
+            shell_part(0, 0, 0, 7, 3, 7, 20, TILE_STRIPES, g->main, 0, 4, true);
             done();
             box(0, 17, 0, 2, 2, 2, 18, TILE_CLOTH, g->trim);
             lock(6, 11, -8, -500, 700, 2, 13, 1, 26, TILE_CLOTH, g->trim); // Lelógó vége
-            box(0, 11, 9, 2, 4, 1, 24, TILE_PLATE, g->trim);
-            box(0, 12, 10, 1, 2, 1, 24, TILE_PLAIN, g->gem);
+            if (!head_painted(FACE_FRONT))
+            {
+                box(0, 11, 9, 2, 4, 1, 24, TILE_PLATE, g->trim);
+                box(0, 12, 10, 1, 2, 1, 24, TILE_PLAIN, g->gem);
+            }
             spike(0, 15, 8, -500, 0, 1, 7 + g->size, 1, 8, WHITE);
             return;
         case HAT_MITRE:
-            shell(0, 10, 0, 9, 3, 8, 32, g->tile, g->main);
+            box(0, 10, 0, 9, 3, 8, 32, g->tile, g->main);
             box(0, 10, 0, 10, 2, 9, 32, TILE_ENGRAVED, g->trim);
+            skin_part(0, 10, 0, 10, 2, 9, 32, (const int8_t[5]){ -1, FACE_LEFT, -1, FACE_RIGHT, -1 }, 0, 2, 0, 16);
             for (int side = -1; side <= 1; side += 2) // Két csúcsos lap
             {
                 box(0, 13, side * 5, 9, 5, 2, 33, g->tile, side > 0 ? light : shade);
                 box(0, 18, side * 5, 9, 7 + g->size, 2, 2, g->tile, side > 0 ? light : shade);
+                const int8_t flap[5] = { side > 0 ? FACE_FRONT : -1, -1, side < 0 ? FACE_BACK : -1, -1, -1 };
+                skin_part(0, 13, side * 5, 9, 5, 2, 33, flap, 0, 5, 9, 16);
+                skin_part(0, 18, side * 5, 9, 7 + g->size, 2, 2, flap, 0, 7 + g->size, 0, 9);
                 lock(side * 4, 10, -9, -400, side * 200, 2, 14, 1, 34, TILE_CLOTH, g->trim); // Szalagok
             }
             box(0, 12, 0, 8, 4, 4, 26, TILE_CLOTH, g->gem);
+            skin_part(0, 12, 0, 8, 4, 4, 26, only_top, 0, 4, 0, 16);
+            if (head_painted(FACE_FRONT))
+                break;
             box(0, 12, 7, 1, 9 + g->size, 1, 30, TILE_PLAIN, g->trim);
             box(0, 16, 7, 4, 2, 1, 30, TILE_PLAIN, g->trim);
             break;
         case HAT_JESTER:
             shell(0, 10, 0, 9, 4, 8, 28, TILE_CHECKS, g->main);
-            box(0, 10, 0, 10, 2, 9, 31, TILE_PLAIN, g->trim);
+            box(0, 10, 0, 10, 1, 9, 31, TILE_PLAIN, g->trim);
             for (int i = -1; i <= 1; i++)
             {
                 rgb tint = i ? (i < 0 ? g->main : g->trim) : g->gem;
                 turned(i * 5, 13, i ? 0 : -3, i ? 0 : -3500, i * -4300);
                 box(0, 0, 0, 4, 6, 4, 24, TILE_CLOTH, tint);
+                skin_part(0, 0, 0, 4, 6, 4, 24, all_top, 0, 6, 0, 16); // A teteje a három szarva
                 glTranslatef32(0, 5 * UNIT, 0);
                 if (i)
                     glRotateZi(i * -5200);
@@ -967,15 +1011,16 @@ static void cloth_helm(const Gear *g)
                 return;
             break;
         default: // Mély csuklya
-            shell(0, 10, 0, 10, 5, 9, 29, g->tile, g->main);
-            box(0, 15, -1, 8, 3, 7, 20, g->tile, light);
+            shell_part(0, 10, 0, 10, 5, 9, 29, g->tile, g->main, 6, 16, false);
+            shell_part(0, 15, -1, 8, 3, 7, 20, g->tile, light, 0, 6, true);
             box(0, -3, -7, 9, 14, 2, 33, g->tile, g->main);
             for (int side = -1; side <= 1; side += 2)
             {
                 box(side * 9, -3, 0, 1, 14, 8, 33, g->tile, shade);
                 box(side * 9, -2, 8, 1, 13, 1, 32, TILE_STITCH, g->trim); // Hímzett szél
             }
-            box(0, 10, 9, 10, 2, 1, 32, TILE_STITCH, g->trim);
+            if (!head_painted(FACE_FRONT))
+                box(0, 10, 9, 10, 2, 1, 32, TILE_STITCH, g->trim);
             box(0, -5, 0, 10, 3, 8, 28, g->tile, g->main);
             lock(0, 16, -6, -4200, 0, 5, 9, 3, 2, g->tile, shade);
             return;

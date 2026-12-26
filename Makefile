@@ -401,6 +401,15 @@ test-folk:
 		-o build/folk_test tests/folk_test.c source/folk.c source/fx.c -lm
 	$(V)./build/folk_test
 
+test: test-paint-ui
+.PHONY: test-paint-ui
+test-paint-ui:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g \
+		-fsanitize=address,undefined -Itests/stub -Isource -Icontent \
+		-o build/paint_ui_test tests/paint_ui_test.c source/paint_ui.c source/gear.c source/fx.c $(RULES_C)
+	$(V)./build/paint_ui_test
+
 test: test-chart
 .PHONY: test-chart
 test-chart:

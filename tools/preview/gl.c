@@ -359,6 +359,7 @@ static void save(const char *path, const uint8_t *data, int w, int h)
     fclose(f);
 }
 
+const uint8_t *preview_pixels(void) { return pixels; }
 void preview_save(const char *path) { save(path, pixels, width, height); }
 
 uint16_t SPRITE_PALETTE_SUB[256], preview_sheet[256 * 256 / 2], SPRITE_GFX_SUB[16 * 1024 / 2];
