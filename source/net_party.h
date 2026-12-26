@@ -54,6 +54,7 @@ enum
     TIES, // arg: ties_bits(), arg2: TIES_. Lásd mafia.h
     ERRAND, // arg: egy munka bére, lásd errand_pay
     DELVE, // arg: DELVE_, arg2: a dungeon vagy a terem. Lásd delve.h
+    ROVER, // arg: hely + ROVER_ * 4, arg2: a serial. Lásd rovers.h
     ACTION_END,
 };
 _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
@@ -255,6 +256,7 @@ typedef struct NetParty {
     HappenBrain happen;
     WaveBrain waves;
     MafiaBrain mafia;
+    RoverBrain rovers;
     TavernBrain table;
     CasinoBrain casino;
     uint32_t purse[NET_MAX_PLAYERS]; // Ennyi zsetonnal érkezik

@@ -243,9 +243,9 @@ HOSTCC		?= cc
 WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/bridges.c source/baked.c source/delve_plan.c
 
 # A gazda szabályai: minden, amire a net_party.c épít.
-PARTY_C		= source/net_party.c source/boons.c source/vows.c source/air.c source/elements.c source/traits.c source/grudge.c source/prizes.c source/waves.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/delve.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+PARTY_C		= source/net_party.c source/boons.c source/vows.c source/air.c source/elements.c source/traits.c source/grudge.c source/prizes.c source/waves.c source/mafia.c source/rovers.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/delve.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 
-RULES_C		:= source/breeds.c source/boon_data.c source/fates.c source/fate_table.c source/repute.c source/bestiary.c source/lore.c source/ink.c source/maps.c source/orders.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/hall_id.c source/look.c source/loot.c source/paint.c source/rng.c \
+RULES_C		:= source/breeds.c source/boon_data.c source/fates.c source/fate_table.c source/repute.c source/rover_ties.c source/bestiary.c source/lore.c source/ink.c source/maps.c source/orders.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/hall_id.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
 
 # A táborok, a lelőhelyek és a nagytérkép kiszámolása. A tájat, a fajokat vagy a
@@ -463,6 +463,15 @@ test-mafia:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/mafia_test tests/mafia_test.c $(PARTY_C)
 	$(V)./build/mafia_test
+
+test: test-rovers
+.PHONY: test-rovers
+test-rovers:
+	@$(MKDIR) -p build
+	$(V)$(HOSTCC) -std=gnu11 -Wall -Wextra -Werror -g -O1 \
+		-fsanitize=address,undefined -Isource -Icontent \
+		-o build/rovers_test tests/rovers_test.c source/rover_text.twl.c source/save.c source/names.c source/wire.c $(PARTY_C)
+	$(V)./build/rovers_test
 
 # A repóban lévő data/world.bin a mostani tájhoz és fajokhoz készült-e.
 test: test-baked

@@ -259,6 +259,7 @@ static bool clean_hero(SaveHero *h)
     h->vow = vow_clean(h->vow);
     h->vow_level = h->vow_level > LEVEL_MAX ? 0 : h->vow_level;
     ties_clean(&h->ties);
+    rover_ties_clean(&h->rovers);
     errand_clean(&h->errand);
     maps_clean(&h->maps);
     if (!h->world)

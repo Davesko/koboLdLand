@@ -350,6 +350,9 @@ bool craft_act(NetParty *p, int i)
         case TIES:
             mafia_ties(p, i, a->arg, a->arg2);
             return true;
+        case ROVER:
+            rovers_act(p, i, a->arg, a->arg2);
+            return true;
         case ERRAND:
             errand_pay(p, i, a->arg);
             return true;
