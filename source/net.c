@@ -6,7 +6,6 @@
 #include "paint.h"
 #include "pets.h"
 #include "prefs.h"
-#include "rovers_door.h"
 #include "wire.h"
 #include <stddef.h>
 #include <stdio.h>
@@ -836,7 +835,7 @@ static void host_tick(void)
     }
     party.view.live.pace = prefs_pace();
     party.view.live.air = air_now();
-    party.rovers.pace = rovers_door_pace();
+    party.rovers.pace = isDSiMode() ? prefs_rovers() : ROVERS_OFF; // Lásd rovers_door.h
     party.foes = prefs_foes() == 100 ? 0 : prefs_foes();
     if (party_beat(&party, known))
         party_tick(&party, known);

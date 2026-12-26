@@ -2,7 +2,6 @@
 
 #include <nds.h>
 
-#include "prefs.h"
 #include "rovers_ui.h"
 
 void rovers_door_reset(void)
@@ -46,5 +45,3 @@ void rovers_door_book(void)
     if (isDSiMode())
         rovers_ui_book();
 }
-
-int rovers_door_pace(void) { return isDSiMode() ? prefs_rovers() : ROVERS_OFF; }

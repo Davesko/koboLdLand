@@ -18,6 +18,5 @@ void rovers_door_talk(const Hero *hero);
 bool rovers_door_spot(int slot, int32_t *x, int32_t *z, bool *down);
 bool rovers_door_row(char *out, int size); // Hamis: ezen a gépen nincsenek
 void rovers_door_book(void);
-int rovers_door_pace(void); // A gazda gyakorisága, ROVERS_
 
 #endif
