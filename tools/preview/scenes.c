@@ -1,4 +1,7 @@
 #include <assert.h>
+#include "gear.h"
+#include "paint.h"
+#include "paint_ui.h"
 #include "trades.h"
 #include "prefs.h"
 #include "packs.h"
@@ -1768,6 +1771,128 @@ static void workshop(void)
         }
 }
 
+// Festés: minden festhető tárgy minden oldalából mennyi látszik a festőasztal kamerájából.
+static int spin = -1; // Kipróbált nézet a festőasztalé helyett
+static void painted(const Item *worn, int place, const uint8_t *art, int face)
+{
+    Camera camera;
+    for (int p = 0; p < PAINT_PLACES; p++)
+        gfx_paint_set(0, p, p == place ? art : NULL);
+    gfx_paint_upload();
+    preview_clear(256, 192, 0x3c4a5c);
+    gfx_begin_frame();
+    gfx_set_light(31, 31, 31);
+    gfx_set_origin(hero.x, hero.y, hero.z);
+    paint_ui_open(&hero);
+    for (int k = 0; k < face; k++)
+        paint_ui_update(&hero, &(Input){ .pressed = KEY_DOWN });
+    for (int k = 0; k < 120; k++)
+        paint_ui_update(&hero, &(Input){ 0 });
+    paint_ui_camera(&hero, &camera);
+    if (spin >= 0)
+    {
+        camera.yaw = hero.yaw + 16384 + spin * 2048 - 16384;
+        camera.x = hero.x - fx_mul(sinLerp(camera.yaw), FX(2.1));
+        camera.z = hero.z - fx_mul(cosLerp(camera.yaw), FX(2.1));
+    }
+    camera_apply(&camera, hero.x, hero.y, hero.z);
+    glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK);
+    gfx_paint_use(0);
+    kobold_draw(&hero.look, worn, &(KoboldPose){ 0 }, hero.x, hero.y, hero.z, hero.yaw, 0);
+    gfx_paint_use(-1);
+}
+
+// Melyik irányból látszik legjobban egy oldal: csak a rajz képpontjait számolja.
+static void best_view(void)
+{
+    static const int items[] = { ITEM_LEATHER_BODY, 12, 13, 21, 8, 23 };
+    static uint8_t art[2][PAINT_BYTES], plain[256 * 192 * 3];
+    at(68, 48);
+    hero.y = world_height(hero.x, hero.z);
+    for (int i = 0; i < 6; i++)
+    {
+        Item item = { .base_id = items[i], .level = 20, .rarity = 2 };
+        int place = paint_place(&item);
+        for (int face = 0; face < (place == PAINT_SHIELD ? 2 : PAINT_FACES); face++)
+        {
+            memset(art, 0, sizeof(art));
+            for (int k = 0; k < PAINT_SIDE * PAINT_SIDE; k++)
+                for (int a = 0; a < 2; a++)
+                    paint_put(art[a], face, k % 16, k / 16, a ? 14 : 2);
+            printf("NEZET %d;%d;%d", items[i], place, face);
+            for (spin = 0; spin < 16; spin++)
+            {
+                int seen = 0;
+                for (int seed = 3; seed < 9; seed += 2)
+                {
+                    item_set_seed(&item, seed);
+                    memset(hero.equipment, 0, sizeof(hero.equipment));
+                    hero.equipment[paint_slot(place)] = item;
+                    painted(hero.equipment, place, art[0], face);
+                    memcpy(plain, preview_pixels(), sizeof(plain));
+                    painted(hero.equipment, place, art[1], face);
+                    for (int k = 0; k < 256 * 192; k++)
+                        seen += memcmp(plain + k * 3, preview_pixels() + k * 3, 3) != 0;
+                }
+                printf(";%d", seen / 3);
+            }
+            printf("\n");
+        }
+    }
+    spin = -1;
+}
+
+static void painting(void)
+{
+    static uint8_t art[PAINT_BYTES], plain[256 * 192 * 3];
+    const char *shot = getenv("CSAK_FESTES");
+    at(68, 48);
+    hero.y = world_height(hero.x, hero.z);
+    for (int i = 0; i < content_item_count; i++)
+    {
+        Item item = { .base_id = content_items[i].id, .level = 20, .rarity = 2 };
+        int place = paint_place(&item);
+        if (place < 0)
+            continue;
+        for (int face = 0; face < (place == PAINT_SHIELD ? 2 : PAINT_FACES); face++)
+        {
+            int least = 99999, worst = 0;
+            for (int seed = 2; seed < 26; seed++)
+            {
+                item_set_seed(&item, seed);
+                look_set_breed(&hero.look, seed % BREED_COUNT);
+                memset(hero.equipment, 0, sizeof(hero.equipment));
+                hero.equipment[paint_slot(place)] = item;
+                painted(hero.equipment, place, NULL, face);
+                memcpy(plain, preview_pixels(), sizeof(plain));
+                memset(art, 0, sizeof(art));
+                for (int k = 0; k < PAINT_SIDE * PAINT_SIDE; k++) // Egy nagy F: a tükrözés is látszik
+                {
+                    int x = k % 16, y = k / 16;
+                    bool f = x >= 3 && y >= 2 && y < 14 && (x < 6 || (y < 5 && x < 13) || (y >= 7 && y < 10 && x < 11));
+                    paint_put(art, face, x, y, f ? 2 : 14);
+                }
+                painted(hero.equipment, place, art, face);
+                int seen = 0;
+                for (int k = 0; k < 256 * 192; k++)
+                    seen += memcmp(plain + k * 3, preview_pixels() + k * 3, 3) != 0;
+                if (seen < least)
+                    least = seen, worst = seed;
+                char pick[16];
+                snprintf(pick, sizeof(pick), ",%d,", item.base_id);
+                if (strstr(shot, pick) && seed < 8)
+                {
+                    char name[48];
+                    snprintf(name, sizeof(name), "festes_%d_%d_%d", item.base_id, seed, face);
+                    save(name);
+                }
+                printf("RESZ %d;%d;%d;%d;%d\n", place, face, seen, item.base_id, gear_of(&item).shape);
+            }
+            printf("LATSZIK %d;%d;%d;%d;%d;%s\n", place, face, least, worst, item.base_id, content_items[i].name);
+        }
+    }
+}
+
 void scenes(void)
 {
     world_init();
@@ -1778,6 +1903,16 @@ void scenes(void)
     if (getenv("CSAK_DUNGEON"))
     {
         delves();
+        return;
+    }
+    if (getenv("CSAK_NEZET"))
+    {
+        best_view();
+        return;
+    }
+    if (getenv("CSAK_FESTES"))
+    {
+        painting();
         return;
     }
     if (getenv("CSAK_MUHELY"))

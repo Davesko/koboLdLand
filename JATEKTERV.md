@@ -46,6 +46,9 @@ csinálsz, és egyre jobb felszerelést gyűjtesz.
 - **[ELDÖNTVE]** A páncél az alsó képernyőn festhető, oldalanként, képpontonként.
   A festék **elfogy**: a közönséges tégely garasért kapható, a ritka szín csak
   szörnyből esik. Bárhol lehet festeni, csak harcban nem.
+  A rajz mindig a tárgy látszó részére kerül: ami dísz eltakarná (homlokpánt,
+  mellvért, köpenyredő, térdvédő), az a festett oldalról lekerül. A hátra festett
+  rajz köpenynél a köpenyen látszik, szoknyánál a ruha és a szoknya közösen viszi.
 
 ### Harc és felfedezés [ELDÖNTVE]
 
