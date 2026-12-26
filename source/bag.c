@@ -7,6 +7,7 @@
 #include "craft_panel.h"
 #include "craft_work.h"
 #include "gear.h"
+#include "parts.h"
 #include "sets.h"
 #include "stash.h"
 #include "ui.h"
@@ -223,6 +224,9 @@ BagAction bag_touch(Hero *hero, int x, int y)
 static int item_ramp(const Item *item)
 {
     const ItemDef *def = content_item(item->base_id);
+    Parts parts;
+    if (parts_of(item, &parts)) // A készített a fő anyaga színét viseli
+        return craft_material(parts_material(&parts, PART_MAIN))->ramp;
     if (item->rarity >= RARITY_RARE || def->slot == SLOT_RING || def->slot == SLOT_AMULET)
         return RAMP_RARITY + item->rarity;
     switch (def->kind)
@@ -556,7 +560,7 @@ static void draw_info(const Hero *hero)
     static const char *const effects[] = { "Gyorsabb italozás", "Hosszabb kitérés", "Mana kitéréskor" };
     const char *line = notice ? notice : !hero_can_wear(hero, item) ? why_not(hero, item)
                      : item->base_id >= ITEM_ROOT && item->base_id <= ITEM_STAR ? effects[item->base_id - ITEM_ROOT]
-                     : item_power_text(item) ? item_power_text(item) : boon_text(item->base_id) ? boon_text(item->base_id) : weapon_perk(item->base_id)->text;
+                     : item_power_text(item) ? item_power_text(item) : item_knack(item) ? knack_text(item_knack(item)) : boon_text(item->base_id) ? boon_text(item->base_id) : weapon_perk(item->base_id)->text;
     if (line)
         ui_text(9, 124, line, UI_LIFE_DARK, false);
     int set = set_of(item->base_id);
@@ -565,6 +569,15 @@ static void draw_info(const Hero *hero)
         // Két darabig a kisebb, utána a nagyobb hatást hirdeti.
         int worn = set_worn(hero->equipment, set);
         snprintf(text, sizeof(text), "%d/4 %s", worn, set_text(set, worn >= 2));
+        ui_text(9, 142, text, UI_LIFE_DARK, false);
+    }
+    else if (!notice && item_crafted(item))
+    {
+        Parts parts;
+        parts_of(item, &parts);
+        int bind = parts_material(&parts, PART_BIND), deco = parts_material(&parts, PART_DECO);
+        snprintf(text, sizeof(text), "%s%s%s%s%s", craft_kind_name(parts_material(&parts, PART_MAIN)), bind ? ", " : "",
+                 bind ? craft_kind_name(bind) : "", deco ? ", " : "", deco ? craft_kind_name(deco) : "");
         ui_text(9, 142, text, UI_LIFE_DARK, false);
     }
     else if (!notice && item->affixes[EXTRA_RUNE].extra >= RUNE_SOUL)

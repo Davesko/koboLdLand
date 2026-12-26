@@ -7,6 +7,7 @@
 #include "bestiary.h"
 #include "effects.h"
 #include "feed.h"
+#include "knack_show.h"
 #include "maps.h"
 #include "net_party.h"
 #include "packs.h"
@@ -189,6 +190,7 @@ bool craft_work_input(const Hero *h, Input *input)
             sfx_play(SFX_READY, 0);
             tell("Kincs! Nézd meg a táskád");
             feed_from("Láda");
+            knack_say(SAY_CHEST);
             input->held &= ~KEY_A;
             input->pressed &= ~KEY_A;
             return true;
@@ -272,6 +274,7 @@ static void receive(const CraftSeat *seat)
             write_book(haul.n);
             jobs_ui_kill(haul.n);
             quests_kill(haul.n);
+            knack_say(SAY_KILL);
             panel_changed();
             continue;
         }

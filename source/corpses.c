@@ -1,5 +1,6 @@
 #include "corpses.h"
 
+#include "knacks.h"
 #include "drop_table.h"
 #include "fx.h"
 #include "net_party.h"
@@ -70,7 +71,7 @@ void corpse_skin(NetParty *p, int i, int index, int serial, int hits)
         if (d[k].type != DROP_SKIN || !rng_chance(&p->rng, drop_pct(&d[k], a->class_id, prof), 100))
             continue;
         bool mine = craft_master_of(prof, craft_material(d[k].what)->group);
-        craft_haul(p, i, d[k].what, mine ? 1 + (hits > 2 ? 2 : hits > 0) : 1);
+        craft_haul(p, i, d[k].what, knacks_haul(p, i, mine ? 1 + (hits > 2 ? 2 : hits > 0) : 1));
         got++;
     }
     if (!got)

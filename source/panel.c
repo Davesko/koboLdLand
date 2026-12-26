@@ -1,5 +1,6 @@
 #include "panel.h"
 #include "baked.h"
+#include "parts.h"
 #include "breeds.h"
 #include "emote.h"
 #include "land.h"
@@ -1102,7 +1103,7 @@ static void find_signs(int at_x,int at_z)
         if(!chart_sees(SEE_EVENT) || abs(n->x-at_x)>NEAR || abs(n->z-at_z)>NEAR || craft_node_taken(&v->craft,i)) continue;
         int kin=v->rewards[net_local_slot()].breed;
         // A vakond kiszagolja, a Nagyfülű hallja a zárját.
-        bool chest=n->group==GROUP_CHEST && (kin==BREED_EARED || (stable_mine.pet==PET_MOLE && !pal_rest(v->live.pals[net_local_slot()])));
+        bool chest=n->group==GROUP_CHEST && (kin==BREED_EARED || knack_mine&KNACK_BIT(KNACK_NOSE) || (stable_mine.pet==PET_MOLE && !pal_rest(v->live.pals[net_local_slot()])));
         if(!chest && !craft_master_of(craft_mine.prof,n->group) && !(kin==BREED_HORNED && n->group==GROUP_HERB)) continue;
         add_sign(n->x,n->z,PIN_NODE,chest?UI_RED:BLUE);
     }

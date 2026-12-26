@@ -22,7 +22,7 @@ static const struct
 
 PowerId item_power(const Item *item)
 {
-    if (item->rarity == RARITY_LEGENDARY)
+    if (item->rarity == RARITY_LEGENDARY && !item_crafted(item)) // A készítettnek fogása van helyette
         for (unsigned k = 0; k < sizeof(powers) / sizeof(powers[0]); k++)
             if (powers[k].item == item->base_id)
                 return powers[k].power;

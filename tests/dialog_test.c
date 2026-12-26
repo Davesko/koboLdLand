@@ -36,6 +36,8 @@ int net_local_slot(void) { return 0; }
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 bool net_craft_busy(void) { return false; }
 void feed_from(const char *source) { (void)source; }
+void knack_say(int when) { (void)when; }
+int knacks_haul(struct NetParty *p, int i, int n) { (void)p; (void)i; return n; }
 void feed_full(const char *text) { (void)text; }
 void feed_add(const char *text, int count, int color) { (void)text; (void)count; (void)color; }
 void craft_haul(NetParty *p, int i, int kind, int n) { (void)p; (void)i; (void)kind; (void)n; }

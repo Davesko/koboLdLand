@@ -1,4 +1,5 @@
 #include "carry.h"
+#include "parts.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -72,6 +73,8 @@ void carry_clean(Carry *c, int class_id)
 _Static_assert(sizeof(((Carry *)0)->spare) >= 4, "A zseton helye");
 #define WORN_AT (PIECE * PIECE_WORN)
 _Static_assert(STATE_SIZE + 2 <= WORN_AT, "A külső a PIECE_WORN. darabnál kezdődik");
+#define WEAPON_MARK 0x800 // Az első nem fegyver helyén: a fegyvere készített. A tárgyak azonosítója 11 bites
+_Static_assert(ITEM_OPAL_LEGS < WEAPON_MARK, "Az azonosító helye");
 #define OUTFIT_SIZE (sizeof(KoboldLook) + 3 * (SLOT_COUNT - 1) + 1 + 4 + sizeof(DenLook))
 _Static_assert(WORN_AT + OUTFIT_SIZE + 2 <= PIECE * PIECES, "A külső helye");
 
@@ -102,7 +105,9 @@ void carry_pack(const Carry *carry, uint32_t chips, const Outfit *outfit, uint8_
     *at++ = item_seed(&outfit->worn[SLOT_WEAPON]);
     for (int slot = 1; slot < SLOT_COUNT; slot++)
     {
-        uint16_t packed = outfit->worn[slot].base_id | outfit->worn[slot].rarity << 12;
+        uint16_t packed = outfit->worn[slot].base_id | outfit->worn[slot].rarity << 12 | item_crafted(&outfit->worn[slot]) << 15;
+        if (slot == 1 && item_crafted(&outfit->worn[SLOT_WEAPON]))
+            packed |= WEAPON_MARK;
         *at++ = packed;
         *at++ = packed >> 8;
         *at++ = item_seed(&outfit->worn[slot]);
@@ -157,14 +162,18 @@ bool piece_outfit(PieceBox *box, Outfit *outfit)
     look_clean(&outfit->look);
     at += sizeof(outfit->look);
     outfit->worn[SLOT_WEAPON].affixes[EXTRA_SEED].extra = *at++;
+    if (at[1] << 8 & WEAPON_MARK) // A fegyver fajtája külön jön, akkor lesz teljes: parts_show
+        outfit->worn[SLOT_WEAPON].affixes[ITEM_AFFIX_MAX - 1].id = ITEM_CRAFTED;
     for (int slot = 1; slot < SLOT_COUNT; slot++, at += 3)
     {
-        int packed = at[0] | at[1] << 8, base = packed & 0xfff, rarity = packed >> 12;
+        int packed = at[0] | at[1] << 8, base = packed & (WEAPON_MARK - 1), rarity = packed >> 12 & 7;
         const ItemDef *def = content_item(base);
         if (!def || (int)def->slot != slot || !content_rarity(rarity))
             continue;
         outfit->worn[slot] = (Item){ .base_id = base, .rarity = rarity, .level = 1 };
         outfit->worn[slot].affixes[EXTRA_SEED].extra = at[2];
+        if (packed >> 15)
+            parts_show(&outfit->worn[slot]);
     }
     for (int i = 0; i < 4; i++)
         outfit->faces |= (uint32_t)at[i] << i * 8;

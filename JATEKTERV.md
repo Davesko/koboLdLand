@@ -357,6 +357,16 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
   szürke. Végigvinni a becslés szerint 6–8 óra.
 - A jó kis játék jobb tárgyat ad. A készített holmi kicsit jobb a szokásos
   zsákmánynál, de a legjobb tárgyak a főellenségektől jönnek.
+- **[ELDÖNTVE]** A tárgyakat **alkatrészekből** építed (`source/parts.c`): a fő anyag adja a
+  legnagyobb szintet és a színt, a kötés egy tulajdonságot, a dísz egy **fogást**, amit
+  zsákmány sosem tud. Egy képernyőn választod ki mindhármat, közben látod, mit fog tudni.
+  Főnökszívvel (225. szinttől) mestermunkából legendás lesz, annyit ér, mint a bosszsákmány.
+- Fogások (`source/knacks.c`): Tüzes, Fagyos, Mérges, Dupla, Rugós, Tüskés, Héjas, Fürge, Kapzsi,
+  Bőkezű, Szimatoló, és a bolondosak: Beszélő, Füstölgő, Böfögő. Ugyanaz a dísz mást tud
+  fegyveren, ruhán és ékszeren. Egy fogás egyszer számít, akárhány tárgyon van rajta.
+- **[ELDÖNTVE]** Még hátravan: bossonként saját recept, bármely tárgy szétszedése, adalék az
+  italokba, ételekbe és bombákba, egy fő (300) és egy mellék mesterség (150), szakosodás.
+  A kis játék minden készítésnél megmarad.
 - Egyszerű dolog bárhol készülhet, komolyabb csak műhelynél. A hét mester
   műhelye Alsókortyban van. Közös műhely: Üstváros, Dértorony, Lidércfalva,
   Vulkánszáj, Utolsó Slukk, Csikkperem.

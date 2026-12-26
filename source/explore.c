@@ -1,5 +1,7 @@
 #include "explore.h"
 #include "emote.h"
+#include "parts.h"
+#include "knack_show.h"
 #include "lug.h"
 #include "maps.h"
 #include "sing.h"
@@ -113,6 +115,7 @@ static void outfit(Hero *h,const PlayerPacket *a,int rarity,int slot)
     w->base_id=a->weapon;
     w->rarity=rarity;
     w->level=1;
+    if(item_crafted(w)) parts_show(w);
 }
 
 // Menüháttér: a készülő kobold a kezdő felszerelésében.
@@ -875,6 +878,7 @@ static void update(Input input)
     }
     lock_target(h,&input);
     h->pace=v->live.pace;
+    if(knack_mine&KNACK_BIT(KNACK_SWIFT)) h->pace=(h->pace?h->pace:100)*108/100;
     int32_t before_x=h->x,before_z=h->z;
     bool flight=wayhouse_flying();
     const bool rode=h->mount;
@@ -1043,6 +1047,8 @@ static void update(Input input)
     }
     for(int i=0;i<NET_MAX_PLAYERS;i++)
         if(mask&BIT(i)) lay(i);
+    for(int i=0;i<NET_MAX_PLAYERS;i++)
+        if(mask&BIT(i)) knack_show(&heroes[i],i==local,frame+i*11);
     craft_work_update(h,local);
     relics_update(h);
     quest_work_update();

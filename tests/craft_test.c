@@ -158,15 +158,15 @@ static void test_levelling(void)
                     craft_learn(&c, i);
                     price += craft_price(r);
                 }
-                if (craft_knows(&c, i) && (int)craft_hue(&c, r) >= hue)
+                if (craft_knows(&c, i) && (int)craft_hue(&c, r, NULL) >= hue)
                 {
                     best = i;
-                    hue = craft_hue(&c, r);
+                    hue = craft_hue(&c, r, NULL);
                 }
             }
             assert(best >= 0 && hue > HUE_GREY);
             CraftResult out;
-            assert(craft_make(&rng, &c, best, 60, 10, &out));
+            assert(craft_make(&rng, &c, best, NULL, 60, 10, &out));
             for (int k = 0; k < NEEDS; k++)
                 mats += craft_recipe(p, best)->need[k].n;
             assert(++crafts < 2000);
@@ -244,14 +244,14 @@ static void test_making(void)
     Craft c = { 0 };
     CraftResult out;
     int index = -1;
-    assert(!craft_make(&rng, &c, 0, 50, 10, &out));
+    assert(!craft_make(&rng, &c, 0, NULL, 50, 10, &out));
     craft_choose(&c, PROF_SMITH);
-    assert(!craft_make(&rng, &c, 0, 50, 10, &out)); // Nincs anyag
+    assert(!craft_make(&rng, &c, 0, NULL, 50, 10, &out)); // Nincs anyag
     c.mats[MAT_COPPER] = 9;
-    assert(craft_make(&rng, &c, 0, 95, 10, &out) && c.mats[MAT_COPPER] == 5);
+    assert(craft_make(&rng, &c, 0, NULL, 95, 10, &out) && c.mats[MAT_COPPER] == 5);
     assert(out.item.base_id == ITEM_PLATE_HANDS && out.item.rarity == RARITY_RARE && item_valid(&out.item));
-    assert(craft_make(&rng, &c, 0, 10, 10, &out) && out.item.rarity == RARITY_COMMON);
-    assert(!craft_make(&rng, &c, 0, 50, 10, &out));
+    assert(craft_make(&rng, &c, 0, NULL, 10, 10, &out) && out.item.rarity == RARITY_COMMON);
+    assert(!craft_make(&rng, &c, 0, NULL, 50, 10, &out));
 
     // Kísérlet: közel, túl korai, eltalálta
     uint8_t wrong[NEEDS] = { MAT_COPPER, MAT_FLAX, 0 }, right[NEEDS] = { MAT_BONE, MAT_COPPER, 0 };
@@ -272,7 +272,7 @@ static void test_making(void)
     c.skill = 75;
     stock(&c);
     for (int i = 0; i < 20; i++)
-        craft_make(&rng, &c, 0, 95, 10, &out);
+        craft_make(&rng, &c, 0, NULL, 95, 10, &out);
     assert(c.skill == 75 && craft_rank_price(&c) && craft_rank_up(&c) && !craft_rank_price(&c));
 
     // Váltás: nulláról, de az anyag marad.
@@ -304,6 +304,85 @@ static void test_making(void)
     assert(craft_take(&c, GOOD_BASE + G_STEW, 1) && !c.quick);
 }
 
+// Alkatrészek: minden anyag másmilyen tárgyat ad, a jele végigkíséri mindenhová.
+static void test_parts(void)
+{
+    static const uint8_t items[] = { ITEM_SWORD, ITEM_SHIELD, ITEM_PLATE_BODY, ITEM_CLOTH_HEAD, ITEM_LEATHER_LEGS, ITEM_RING, ITEM_AMULET };
+    unsigned seen = 0;
+    int looks[256] = { 0 };
+    for (unsigned t = 0; t < sizeof(items); t++)
+        for (int m = 0; m < MAIN_COUNT; m++)
+            for (int b = 0; b < BIND_COUNT; b++)
+                for (int d = 0; d < DECO_COUNT; d++)
+                    for (int rarity = RARITY_COMMON; rarity <= RARITY_LEGENDARY; rarity++)
+                    {
+                        Parts p = { GROUP_ORE + b % GATHER_GROUPS, m, b, d, rarity == RARITY_LEGENDARY }, back;
+                        Item item, again;
+                        parts_make(&rng, items[t], rarity, 20, &p, &item);
+                        assert(item_valid(&item) && item_crafted(&item) && parts_of(&item, &back));
+                        assert(back.main == m && back.bind == b && back.deco == d && back.group == p.group && back.heart == p.heart);
+                        assert(item_knack(&item) == parts_knack(&p, items[t]) && (d > 0) == (item_knack(&item) != KNACK_NONE));
+                        assert(strlen(knack_name(item_knack(&item))) < 12 && item_seed(&item) >= SEED_FIRST);
+                        int own = rarity < 3 ? rarity : 3;
+                        for (int i = 0; i < own; i++)
+                            for (int k = 0; k < i; k++)
+                                assert(item.affixes[i].id && item.affixes[i].id != item.affixes[k].id);
+                        seen |= KNACK_BIT(item_knack(&item));
+                        looks[item_seed(&item)]++;
+                        // A kovács fokozata megtartja, a társ gépe a magból ugyanazt látja.
+                        item_make(&rng, items[t], RARITY_LEGENDARY, 30, &again);
+                        item_keep_extras(&again, &item);
+                        assert(item_valid(&again) && item_knack(&again) == item_knack(&item) && item_seed(&again) == item_seed(&item));
+                        Item far = { .base_id = items[t], .rarity = rarity, .level = 1 };
+                        far.affixes[EXTRA_SEED].extra = item_seed(&item);
+                        parts_show(&far);
+                        assert(item_knack(&far) == item_knack(&item));
+                    }
+    assert(seen == (1u << KNACK_COUNT) - 1);
+    int kinds = 0;
+    for (int i = 0; i < 256; i++)
+        kinds += looks[i] > 0;
+    assert(kinds == MAIN_COUNT * DECO_COUNT * 4);
+
+    Item bad;
+    item_make(&rng, ITEM_SWORD, RARITY_LEGENDARY, 20, &bad);
+    assert(!item_crafted(&bad) && item_valid(&bad));
+    bad.affixes[3].id = ITEM_CRAFTED + KNACK_TALK; // Hamis jel
+    assert(!item_valid(&bad));
+
+    // Az anyag megfogy, ugyanabból kettő összeadódik, a szív egy fokot emel.
+    Craft c = { 0 };
+    CraftResult out;
+    craft_choose(&c, PROF_SMITH);
+    c.skill = 300; c.rank = 3; c.known = 0xffff;
+    Parts p = { .group = GROUP_ORE, .main = 0, .bind = 1, .deco = 1 };
+    c.mats[MAT_COPPER] = 5; c.mats[MAT_HIDE] = 2;
+    assert(!craft_affordable(&c, craft_recipe(PROF_SMITH, 0), &p)); // 4 + 2 réz kell
+    c.mats[MAT_COPPER] = 6;
+    assert(craft_make(&rng, &c, 0, &p, 60, 40, &out) && !c.mats[MAT_COPPER] && !c.mats[MAT_HIDE]);
+    assert(out.item.level == 15 && item_knack(&out.item) == KNACK_GREED);
+    stock(&c);
+    p = (Parts){ .group = GROUP_ORE, .main = 3, .bind = 9, .deco = 9, .heart = true };
+    assert(craft_make(&rng, &c, 11, &p, 95, 40, &out) && out.item.rarity == RARITY_LEGENDARY && out.item.level == 40);
+    assert(c.mats[MAT_BOSSHEART] == 89 && item_knack(&out.item) == KNACK_FIRE);
+    // Annyit ér, mint egy átlagos legendás zsákmány: se sokkal kevesebbet, se sokkal többet.
+    int64_t loot = 0;
+    Stats mine = { 0 };
+    item_add_stats(&out.item, &mine);
+    for (int k = 0; k < 400; k++)
+    {
+        Item drop;
+        Stats s = { 0 };
+        item_make(&rng, ITEM_SWORD, RARITY_LEGENDARY, 40, &drop);
+        item_add_stats(&drop, &s);
+        loot += s.value[STAT_ATTACK];
+    }
+    printf("Legendás kard támadása: zsákmány %d, készített %d\n", (int)(loot / 400), mine.value[STAT_ATTACK]);
+    assert(mine.value[STAT_ATTACK] * 100 > loot / 400 * 90 && mine.value[STAT_ATTACK] * 100 < loot / 400 * 130);
+    c.skill = 200;
+    assert(!craft_make(&rng, &c, 0, &p, 95, 40, &out)); // A szívhez kevés
+}
+
 int main(void)
 {
     rng_init(&rng, 5);
@@ -312,5 +391,6 @@ int main(void)
     test_duties();
     test_games();
     test_levelling();
+    test_parts();
     puts("A mesterségek próbája sikerült.");
 }

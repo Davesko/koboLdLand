@@ -63,6 +63,7 @@ int route_trace(int x, int z, RoutePoint *out, int max) { (void)x; (void)z; (voi
 void net_craft_action(int a, int b, int c) { (void)a; (void)b; (void)c; }
 bool net_craft_busy(void) { return false; }
 void feed_from(const char *source) { (void)source; }
+void knack_say(int when) { (void)when; }
 void feed_full(const char *text) { (void)text; }
 void feed_add(const char *text, int count, int color) { (void)text; (void)count; (void)color; }
 static char noticed[96];
