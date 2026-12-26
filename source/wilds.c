@@ -1,6 +1,8 @@
 #define GFX_LISTS
 #include "wilds.h"
 
+#include "delve_plan.h"
+
 #include <nds.h>
 
 #include "gfx.h"
@@ -367,13 +369,13 @@ bool wilds_draw(PropId prop, int x, int z, int seed, int frame, bool simple)
 }
 
 // A falak sarkai el vannak tolva és nem egyforma magasak, ezért nem látszik a rács.
-static void corner(int x, int z, int lx, int lz, int *out_x, int *out_z, int *tall)
+static void corner(int x, int z, int extra, int lx, int lz, int *out_x, int *out_z, int *tall)
 {
     uint32_t h = (uint32_t)(x + lx) * 2654435761u ^ (uint32_t)(z + lz) * 2246822519u;
     h ^= h >> 15;
     *out_x = lx * 2048 + (int)(h % 900) - 450;
     *out_z = lz * 2048 + (int)(h / 1024 % 900) - 450;
-    *tall = 5600 + (int)(h / 7 % 2600);
+    *tall = 5600 + extra + (int)(h / 7 % 2600);
 }
 
 void wilds_walls(const Chunk *chunk, int32_t eye_x, int32_t eye_z)
@@ -382,7 +384,12 @@ void wilds_walls(const Chunk *chunk, int32_t eye_x, int32_t eye_z)
     // É, K, D, Ny oldal: a fal bal és jobb sarka szemből nézve.
     static const uint8_t ends[4][4] = { { 1, 0, 0, 0 }, { 1, 1, 1, 0 }, { 0, 1, 1, 1 }, { 0, 0, 0, 1 } };
     int at = mood(x0 + 4, z0 + 4);
-    rgb tint = at == MOOD_ABYSS ? RGB15(10, 21, 25) : RGB15(25, 21, 22);
+    static const rgb hall_tints[HALL_COUNT] = { // A dungeonök kövének színe
+        RGB15(18, 28, 16), RGB15(31, 18, 10), RGB15(19, 26, 31), RGB15(11, 26, 27), RGB15(31, 13, 8), RGB15(21, 18, 31),
+        RGB15(22, 28, 12), RGB15(28, 26, 21), RGB15(27, 12, 15), RGB15(31, 21, 9), RGB15(14, 30, 27), RGB15(25, 15, 31),
+    };
+    int hall = delve_hall(x0 + 4, z0 + 4), extra = hall >= 0 ? 2600 : 0;
+    rgb tint = hall >= 0 ? hall_tints[hall] : at == MOOD_ABYSS ? RGB15(10, 21, 25) : RGB15(25, 21, 22);
     glBegin(GL_QUADS);
     for (int z = 0; z < CHUNK_CELLS; z++)
         for (int x = 0; x < CHUNK_CELLS; x++)
@@ -399,8 +406,8 @@ void wilds_walls(const Chunk *chunk, int32_t eye_x, int32_t eye_z)
                 if (!(bare >> k & 1) || facing[k] < 0)
                     continue;
                 int ax, az, atall, bx, bz, btall;
-                corner(x0, z0, x + ends[k][0], z + ends[k][1], &ax, &az, &atall);
-                corner(x0, z0, x + ends[k][2], z + ends[k][3], &bx, &bz, &btall);
+                corner(x0, z0, extra, x + ends[k][0], z + ends[k][1], &ax, &az, &atall);
+                corner(x0, z0, extra, x + ends[k][2], z + ends[k][3], &bx, &bz, &btall);
                 int shade = (k & 1 ? 20 : k ? 26 : 16);
                 // Két sáv magasan, hogy a minta ne nyúljon szét. Lent sötétebb.
                 for (int half = 0; half < 2; half++)

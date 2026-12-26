@@ -16,10 +16,12 @@
 #define CAMP_SLOTS   12 // Ennyi ellenfél fér el egyszerre a nyílt világban
 #define BOSS       CAMP_SLOTS // A Bányarém helye a mobs tömbben
 #define MOB_COUNT  (BOSS + 1)
-#define WAVE_COUNT   3  // Ebből a kazamata hullámáé az első három hely
+#define WAVE_COUNT   3  // A boss és a segítői: ezt a három helyet senki nem kérheti kölcsön
+#define DELVE_SLOTS  9  // Ennyi hely a dungeoné, amíg valaki bent van
 #define CAMP_MAX     14000
 #define CAMP_CALLED  7  // A member helyén: vonyításra jött, nem lakik ott
 #define CAMP_LENT    (-2) // Egy esemény szörnyéé: lásd events.h
+#define CAMP_HALL    (-3) // A dungeoné: lásd delve.h
 #define CAMP_RESPAWN 150 // Másodperc
 // Többen gyorsabban ürítik ki a környéket, ezért hamarabb is népesül be: 150, 100, 75, 60.
 static inline int camps_respawn(int players) { return CAMP_RESPAWN * 2 / ((players > 0 ? players : 1) + 1); }

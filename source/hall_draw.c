@@ -1,7 +1,9 @@
 #include "hall_draw.h"
 
+#include "delve.h"
 #include "floor_draw.h"
 #include "live_draw.h"
+#include "mini_draw.h"
 #include "regions.h"
 
 #define DANGER RGB15(31, 6, 3)
@@ -57,11 +59,10 @@ static void draw_goal(const HallView *h, int frame)
     }
 }
 
-static void draw_blow(const HallView *h, int boss_x, int boss_z, int left)
+static void draw_blow(const HallView *h, int boss_x, int boss_z, int left, int edge)
 {
     // Ahogy közeledik a csapás, úgy telik meg színnel.
     int alpha = 6 + 16 * (h->span - left) / (h->span ? h->span : 1);
-    int edge = 12 * 16 - 3;
     glPolyFmt(FLOOR_FLAT(alpha, 44));
     switch (h->blow)
     {
@@ -104,15 +105,15 @@ static void draw_blow(const HallView *h, int boss_x, int boss_z, int left)
 }
 
 // A fogoly rácsai, a készülő nagy varázslat, és a bőszült főellenség izzása.
-static void draw_trial(const HostPacket *v, int cx, int frame)
+static void draw_trial(const HostPacket *v, int cx, int cz, int frame)
 {
     const TrialView *t = &v->trial;
     const ArenaMob *boss = &v->mobs[0];
-    int bx = boss->x - cx * 16, bz = boss->y - HALL_Z * 16;
+    int bx = boss->x - cx, bz = boss->y - cz;
     if (t->captive && t->captive <= NET_MAX_PLAYERS)
     {
         const PlayerPacket *a = &v->players[t->captive - 1];
-        int x = a->x - cx * 16, z = a->y - HALL_Z * 16;
+        int x = a->x - cx, z = a->y - cz;
         glPolyFmt(FLOOR_SOLID);
         for (int i = 0; i < 6; i++)
         {
@@ -153,20 +154,23 @@ void hall_draw(const HostPacket *v, int frame)
     if (!in_hall(z))
         return;
     const ArenaMob *boss = &v->mobs[0];
-    int cx = inner_x(x);
-    // A feladat ahhoz a csarnokhoz tartozik, ahol a szörnyek vannak.
-    if (boss->hp && (boss->x / 16 < cx - 12 || boss->x / 16 >= cx + 12))
+    // A feladat ahhoz a teremhez tartozik, ahol épp harcolnak.
+    const DelveView *d = &v->live.delve;
+    if (!d->room || delve_hall(x, z) + 1 != d->hall)
         return;
+    int cx, cz;
+    const DelveRoom *room = delve_room(d->hall - 1, d->room - 1);
+    delve_focus(v, &cx, &cz);
     glPushMatrix();
-    gfx_translate(cx * FX_ONE, 0, HALL_Z * FX_ONE);
+    gfx_translate(cx * 256, 0, cz * 256);
     gfx_glow(true);
     if (v->hall.done < v->hall.need)
         draw_goal(&v->hall, frame);
     if (v->hall.blow && boss->warning)
-        draw_blow(&v->hall, boss->x - cx * 16, boss->y - HALL_Z * 16, boss->warning);
-    live_trick_draw(v, cx, frame);
+        draw_blow(&v->hall, boss->x - cx, boss->y - cz, boss->warning, room->w * 8 - 3);
+    live_trick_draw(v, cx, cz, frame);
     if (v->trial.fight)
-        draw_trial(v, cx, frame);
+        draw_trial(v, cx, cz, frame);
     gfx_glow(false);
     glPopMatrix(1);
 }
@@ -321,6 +325,8 @@ static void scale(int kind)
 
 int hall_boss_height(int kind)
 {
+    if (mini_kind(kind))
+        return mini_height(kind);
     static const uint8_t tops[HALL_COUNT] = { 56, 50, 70, 52, 58, 58, 46, 76, 84, 65, 53, 76 };
     return tops[hall_index(kind)] * looks[hall_index(kind)].size / 100;
 }

@@ -240,10 +240,10 @@ dump: $(DUMP)
 # A játékszabályok tesztje a saját gépen fut, BlocksDS nem kell hozzá.
 HOSTCC		?= cc
 # A világ rajza: a tervrajztól a mezőkig.
-WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/bridges.c source/baked.c
+WORLD_C		:= source/world.c source/load.c source/drawing.c source/shape.c source/plan.c source/land.c source/ways.c source/roads.c source/bridges.c source/baked.c source/delve_plan.c
 
 # A gazda szabályai: minden, amire a net_party.c épít.
-PARTY_C		= source/net_party.c source/boons.c source/vows.c source/air.c source/elements.c source/traits.c source/grudge.c source/prizes.c source/waves.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+PARTY_C		= source/net_party.c source/boons.c source/vows.c source/air.c source/elements.c source/traits.c source/grudge.c source/prizes.c source/waves.c source/mafia.c source/mafia_ties.c source/jobs.c source/errands.c source/wages.c source/rests.c source/stack.c source/lug.c source/maps_host.c source/carry.c source/den.c source/craft_net.c source/pets.c source/pals.c source/shops.c source/nodes.c source/camps.c source/packs.c source/hall.c source/delve.c source/trial.c source/corpses.c source/sets.c source/events.c source/feats.c source/search.c source/grades.c source/powers.c source/tame.c source/tame_data.c source/tavern.c source/casino.c source/roulette.c source/blackjack.c source/poker.c source/slots.c source/tricks.c source/boss.c source/journal.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
 
 RULES_C		:= source/breeds.c source/boon_data.c source/fates.c source/fate_table.c source/repute.c source/bestiary.c source/lore.c source/ink.c source/maps.c source/orders.c source/combat.c source/content.c source/craft.c source/drop_table.c source/duties.c source/hall_id.c source/look.c source/loot.c source/paint.c source/rng.c \
 		   source/skills.c source/stats.c
@@ -281,6 +281,9 @@ test:
 		-fsanitize=address,undefined -Isource -Icontent \
 		-o build/depth_test tests/depth_test.c $(PARTY_C)
 	$(V)./build/depth_test
+	$(V)$(HOSTCC) -std=gnu11 -O1 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Isource -Icontent \
+		-o build/delve_test tests/delve_test.c source/journal.c source/packs.c source/regions.c $(WORLD_C) source/fx.c $(RULES_C)
+	$(V)./build/delve_test
 	$(V)$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Werror -g -Itests/stub -Isource -Icontent \
 		-o build/solo_test tests/solo_test.c source/prefs.c source/save.c source/names.c source/wire.c $(PARTY_C)
 	$(V)./build/solo_test

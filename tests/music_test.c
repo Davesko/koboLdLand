@@ -38,7 +38,7 @@ static void places(void)
     assert(song_at(BAKERY_X, BAKERY_Z - 4) == SONG_VAROS); // Bolt: ami az utcán szól
     assert(song_at(ICE_SMITH_X, ICE_SMITH_Z - 4) == SONG_FAGYPEREM);
     assert(song_at(MINE_X, MINE_Z - 4) == SONG_CSARNOK);
-    assert(song_at(inner_x(5), HALL_Z) == SONG_CSARNOK);
+    assert(song_at(5 * HALL_PITCH + 40, HALL_TOP + 40) == SONG_CSARNOK);
 
     // Minden ajtó mindkét oldalán van zene, a menüé és a csatáé sehol
     for (int i = 0; i < gate_count; i++)
@@ -90,7 +90,7 @@ static void bosses(void)
     assert(song_boss(&v, x, z));
     assert(!song_boss(&v, x, z + 30)); // Aki messze van, annak marad a táj zenéje
     v.mobs[BOSS].hp = 0;
-    v.mobs[0] = (ArenaMob){ .hp = 50, .x = 500, .y = 500, .kind = MOB_CLOSING };
+    v.mobs[0] = (ArenaMob){ .hp = 50, .x = 500, .y = 500, .kind = MOB_CLOSING, .state = MOB_ANGRY };
     assert(song_boss(&v, 31, 31));
     v.mobs[0].kind = 0;
     assert(!boss_kind(0) && !song_boss(&v, 31, 31));

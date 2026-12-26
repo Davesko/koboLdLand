@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "bridges.h"
+#include "delve_plan.h"
 #include "fx.h"
 #include "land.h"
 #include "look.h"
@@ -31,6 +32,8 @@ static LandCell cell_at(int x, int z)
         return (LandCell){ chunk->ground[z & 7][x & 7], chunk->prop[z & 7][x & 7] };
     if (z < OUTDOOR_DEPTH)
         return land_cell(x, z);
+    if (in_hall(z))
+        return delve_cell(x, z);
     int inner = z - OUTDOOR_DEPTH + PLAN_DEPTH;
     if ((unsigned)x >= PLAN_WIDTH || inner >= PLAN_END)
         return (LandCell){ GROUND_WATER, PROP_NONE };
@@ -57,6 +60,8 @@ void world_both(int x, int z, GroundId *ground, PropId *prop)
 const char *world_place_name(int x, int z)
 {
     int px, pz;
+    if (delve_hall(x, z) >= 0)
+        return gates[HALL_GATE + 2 * delve_hall(x, z)].label;
     if (z < OUTDOOR_DEPTH)
         land_to_layout(x, z, &px, &pz);
     else
@@ -351,7 +356,7 @@ int world_stream(int32_t x, int32_t z, int budget)
         return 0;
     int started = load_line();
     int cx = (x >> 12) >> 3, cz = (z >> 12) >> 3;
-    int missing = 0, reach = indoor(z >> 12) ? 2 : LOAD_RANGE; // Szobából nem látni tovább
+    int missing = 0, reach = in_hall(z >> 12) ? 4 : indoor(z >> 12) ? 2 : LOAD_RANGE; // Szobából nem látni tovább
     if (budget == 1)
         return stream_ahead(x, z, reach, started);
 
@@ -687,6 +692,8 @@ void world_push_out(int32_t *x, int32_t *z, int32_t radius)
         for (int cx = cell_x - far; cx <= cell_x + far; cx++)
         {
             PropId prop = world_prop(cx, cz);
+            if (prop == PROP_NONE && delve_shut(cx, cz)) // Zárt kapu: fal
+                prop = PROP_CAVE_WALL;
             if (!radii[prop] || count >= MOST)
                 continue;
             int parts = add_solid(&near[count], prop, cx, cz), kept = 0;

@@ -162,7 +162,7 @@ static void magic(NetParty *p, int i, int good)
         for (int j = 0; j < MOB_COUNT; j++)
         {
             ArenaMob *m = &p->view.mobs[j];
-            if (j == BOSS || boss_kind(m->kind) || !fighter_alive(&p->enemy[j]) || mafia_peace(&p->view.live.mafia, j)
+            if (j == BOSS || lord_kind(m->kind) || !fighter_alive(&p->enemy[j]) || mafia_peace(&p->view.live.mafia, j)
                 || near2(a->x, a->y, m->x, m->y) > PULL * PULL)
                 continue;
             m->x = a->x + (m->x - a->x) / 4;

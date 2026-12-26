@@ -81,6 +81,13 @@ void doors_draw(int32_t x, int32_t z, int frame)
         }
         else
         {
+            if (in_hall(g->z)) // A dungeonből a bejárati teremben lehet kijönni
+            {
+                glPushMatrix();
+                glRotateYi(16384);
+                dungeon_mouth(frame);
+                glPopMatrix(1);
+            }
             rgb color = indoor(g->z) ? RGB15(14, 31, 17) : gold;
             // Lábtörlő a küszöb előtt, fölötte a nyíl.
             int step = indoor(g->z) ? 12 : g->kind == PASS_DOOR ? -8 : -14;

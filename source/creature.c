@@ -1,12 +1,15 @@
 #define GFX_LISTS
 #include "creature.h"
 
+#include <stdlib.h>
+
 #include "effects.h"
 #include "fauna.h"
 #include "gfx.h"
 #include "glide.h"
 #include "ground.h"
 #include "hall_draw.h"
+#include "mini_draw.h"
 #include "packs.h"
 #include "regions.h"
 #include "spells.h"
@@ -440,6 +443,8 @@ static void treasure_mole(int frame)
 // Az életcsíkja magassága.
 static int bar_height(int kind)
 {
+    if (lord_kind(kind))
+        return hall_boss_height(kind);
     if (fauna_kind(kind))
         return fauna_height(kind);
     switch (mob_base(kind))
@@ -464,13 +469,21 @@ static int bar_height(int kind)
         case MOB_STUMP: return 40;
         case MOB_SCORPION: case MOB_PUFFER: return 34;
         case MOB_BAT: case MOB_ANGLER: return 52;
-        default: return boss_kind(kind) ? hall_boss_height(kind) : 24;
+        default: return 24;
     }
 }
 
 static void resident_draw(int kind, bool warning, int frame)
 {
     rgb alert = RGB15(31, 20, 4);
+    if (mini_kind(kind))
+    {
+        mini_scale(kind);
+        if (!mini_own(kind)) // Felnagyított faj, a feje fölött koronával
+            resident_draw(mob_base(kind), warning, frame);
+        mini_draw(kind, warning, frame);
+        return;
+    }
     if (fauna_kind(kind))
     {
         fauna_draw(kind, warning, frame);
@@ -656,7 +669,7 @@ void creature_push_out(const HostPacket *view, int32_t *x, int32_t *z)
         const ArenaMob *m = &view->mobs[i];
         if (!m->hp || spots[i].kind != m->kind)
             continue;
-        int32_t limit = boss_kind(m->kind) || giant_kind(m->kind) || i == BOSS ? FX(0.95) : FX(0.55);
+        int32_t limit = lord_kind(m->kind) || giant_kind(m->kind) || i == BOSS ? FX(0.95) : FX(0.55);
         int32_t dx = *x - spots[i].x, dz = *z - spots[i].z;
         if (fx_beyond(dx, dz, limit))
             continue;
@@ -835,9 +848,9 @@ static bool floating(int kind)
 static bool ready_shape(int kind, int32_t x, int32_t z, int frame)
 {
     static const uint8_t least[3] = { 2, 4, 7 };
-    static GfxList looks[256][3][POSES];
+    static GfxList (*looks)[3][POSES]; // Csak ott foglal helyet, ahol van rá memória
     int32_t away = fx_length(x - gfx_origin[0], z - gfx_origin[2]);
-    if (away < READY || !list_works())
+    if (away < READY || !list_works() || (!looks && !(looks = calloc(256, sizeof(*looks)))))
         return false;
     int step = away < FX(14) ? 0 : away < FX(20) ? 1 : 2, pose = step < 2 ? frame >> 4 & (POSES - 1) : 0;
     GfxList *list = &looks[kind & 255][step][pose];
@@ -880,7 +893,7 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
     int flash = spells_flash(index);
 
     // Az előjel: mekkora körben üt, és mikor.
-    bool lord = boss_kind(m->kind); // Az ő csapásait a hall_draw jelzi
+    bool lord = lord_kind(m->kind); // Az ő csapásait a hall_draw jelzi
     if (m->warning && !boss && !lord && !fx_beyond(x - gfx_origin[0], z - gfx_origin[2], FX(12)))
         warn(m, x, z);
     if (target)
@@ -947,8 +960,10 @@ void creature_draw(const HostPacket *view, int index, const Camera *camera, bool
         gfx_detail(x, z, elite ? ELITE_SIZE : FX_ONE);
     if (boss)
         brute(b, frame);
-    else if (lord)
+    else if (lord && !mini_kind(m->kind))
         hall_boss_shape(m, frame);
+    else if (lord)
+        resident_draw(m->kind, m->warning, frame);
     else if (tinted || m->warning || m->state & MOB_STUNNED || !ready_shape(m->kind, x, z, frame + index * 19))
         resident_draw(m->kind, m->warning, m->state & MOB_STUNNED ? index * 19 : frame + index * 19);
     glPopMatrix(1);

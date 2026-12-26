@@ -21,6 +21,7 @@ static void trouble(const char *what)
 }
 
 #include "bag.h"
+#include "craft_work.h"
 
 // KARRIER=<kaszt>: egyetlen kobold első szintről, csalás nélkül: igazi életerő és ütések, a
 // legalacsonyabb szintű elérhető küldetéssel. A jobb tárgyat felveszi, a pontjait elkölti.
@@ -132,6 +133,9 @@ static void career_care(Hero *h, Fighter *f)
         for (int i = 0; i < BAG_MAX; i++)
             if (h->bag[i].base_id && !worth(h, &h->bag[i]))
                 h->bag[i] = (Item){ 0 };
+        // Csupa olyan holmi maradt, amit nem vehet fel: a játékos is kidobna egyet, hogy a jutalom beférjen.
+        if (craft_free_slot(h) < 0)
+            h->bag[0] = (Item){ 0 };
         net_gear(h->equipment, true);
         panel_changed();
     }
@@ -260,6 +264,146 @@ static bool skilled(const ArenaMob *m, int far)
 
 // Aki a feladathoz kell, vagy aki ránk támad. Igaz, ha van kit ütni.
 static bool tough; // Rendes életerővel: így a főellenségek trükkjei is sorra kerülnek
+// A dungeonben a következő be nem járt terem felé visz, a rajzolt úton. Hamis, ha nincs hova.
+#define SPAN DELVE_SIZE
+static struct { int hall, room, wait, renew; uint16_t tried; } way;
+
+static bool open_way(int hall, int room)
+{
+    for (int k = room; k; k = delve_room(hall, k)->from)
+        if (delve_room(hall, k)->key && !(net_party()->live.delve.open >> k & 1))
+            return false;
+    return true;
+}
+
+// Szélességi keresés a cél felől: a játékos mezőjéről a harmadik lépés iránya.
+static bool solid(int x, int z)
+{
+    return delve_cell(x, z).prop != PROP_NONE || delve_shut(x, z);
+}
+
+// room: ennyi mezőre marad a falaktól és a tárgyaktól
+static bool step_by(const Hero *h, int tx, int tz, int *nx, int *nz, int room)
+{
+    static uint16_t far[SPAN * SPAN], queue[SPAN * SPAN];
+    int hall = delve_hall(h->x >> 12, h->z >> 12), x0 = hall * HALL_PITCH, z0 = HALL_TOP, head = 0, tail = 0;
+    memset(far, 0xff, sizeof(far));
+    if ((unsigned)(tx - x0) >= SPAN || (unsigned)(tz - z0) >= SPAN)
+        return false;
+    queue[tail++] = (tz - z0) * SPAN + tx - x0;
+    far[queue[0]] = 0;
+    while (head < tail)
+    {
+        int at = queue[head++];
+        for (int k = 0; k < 4; k++)
+        {
+            int x = at % SPAN + (k == 0) - (k == 1), z = at / SPAN + (k == 2) - (k == 3), to = z * SPAN + x;
+            if ((unsigned)x >= SPAN || (unsigned)z >= SPAN || far[to] != 0xffff)
+                continue;
+            bool shut = false, near = abs(x + x0 - (h->x >> 12)) + abs(z + z0 - (h->z >> 12)) < 3;
+            for (int a = near ? 0 : -room; a <= (near ? 0 : room) && !shut; a++)
+                for (int b = near ? 0 : -room; b <= (near ? 0 : room); b++)
+                    shut |= solid(x + x0 + a, z + z0 + b);
+            if (shut && !(near && x + x0 == h->x >> 12 && z + z0 == h->z >> 12))
+                continue;
+            far[to] = far[at] + 1 ;
+            queue[tail++] = to;
+        }
+    }
+    int x = (h->x >> 12) - x0, z = (h->z >> 12) - z0;
+    if ((unsigned)x >= SPAN || (unsigned)z >= SPAN || far[z * SPAN + x] == 0xffff)
+        return false;
+    for (int n = 0; n < 3 && far[z * SPAN + x]; n++)
+        for (int k = 0; k < 4; k++)
+        {
+            int a = x + (k == 0) - (k == 1), b = z + (k == 2) - (k == 3);
+            if ((unsigned)a < SPAN && (unsigned)b < SPAN && far[b * SPAN + a] < far[z * SPAN + x])
+            {
+                x = a, z = b;
+                break;
+            }
+        }
+    *nx = x + x0;
+    *nz = z + z0;
+    return true;
+}
+
+static bool step_to(const Hero *h, int tx, int tz, int *nx, int *nz)
+{
+    return step_by(h, tx, tz, nx, nz, 1) || step_by(h, tx, tz, nx, nz, 0);
+}
+
+static bool delve_go(Hero *h)
+{
+    const DelveView *d = &net_party()->live.delve;
+    if (choice_shown() || town_talking() || quest_game_shown()) // Ami nyitva maradt, azt előbb becsukja
+    {
+        press(clock_now % 10 ? 0 : KEY_B);
+        return true;
+    }
+    int hall = delve_hall(h->x >> 12, h->z >> 12);
+    if (hall < 0 || d->hall != hall + 1)
+        return true; // A gazda még nem látta, hogy beléptem
+    if (way.hall != hall + 1 || (way.room && !open_way(hall, way.room)))
+        way.hall = hall + 1, way.room = 0, way.tried = 1, way.wait = 0;
+    if (!way.room)
+    {
+        const DelveRoom *r;
+        for (int i = 1; (r = delve_room(hall, i)); i++)
+        {
+            if (r->key == DELVE_CRACK && !(d->open >> i & 1) && open_way(hall, r->from) && !(d->looted >> i & 1) && !(way.tried >> i & 1))
+            {
+                // Titkos terem: a fal elé áll, és áttöri.
+                int x, z;
+                bool across;
+                delve_gate(hall, i, &x, &z, &across);
+                way.tried |= 1 << i;
+                net_craft_action(DELVE, DELVE_BREAK, i);
+                printf("  repedt fal: %d/%d itt %d %d\n", hall, i, x, z);
+            }
+            if (!(way.tried >> i & 1) && open_way(hall, i))
+            {
+                way.room = i;
+                way.wait = 0;
+                break;
+            }
+        }
+        if (!way.room)
+        {
+            int next = delve_next(hall);
+            if (next < 0)
+                return !(d->state[hall] & DELVE_WON);
+            way.room = next; // Valami még él ott
+        }
+    }
+    int tx, tz, nx, nz;
+    delve_center(hall, way.room, &tx, &tz);
+    if (!fx_beyond(h->x - tx * FX_ONE, h->z - tz * FX_ONE, FX(1.6)))
+    {
+        const DelveRoom *r = delve_room(hall, way.room);
+        if (delve_has_chest(r) && !(d->looted >> way.room & 1) && way.wait == 30)
+            net_craft_action(DELVE, DELVE_CHEST, way.room);
+        if (++way.wait > 90)
+            way.tried |= 1 << way.room, way.room = 0;
+        press(0);
+        return true;
+    }
+    if (!career.on)
+    {
+        jump(h, tx, tz);
+        return true;
+    }
+    if (!step_to(h, tx, tz, &nx, &nz))
+    {
+        way.tried |= 1 << way.room, way.room = 0;
+        press(0);
+        return true;
+    }
+    h->yaw = camera.yaw = fx_heading(nx * FX_ONE + FX_ONE / 2 - h->x, nz * FX_ONE + FX_ONE / 2 - h->z);
+    press(KEY_UP);
+    return true;
+}
+
 static bool fight(bool any)
 {
     Hero *h = &heroes[local];
@@ -269,6 +413,8 @@ static bool fight(bool any)
     {
         ArenaMob *m = &p->view.mobs[i];
         if (!m->hp || mafia_peace(&p->view.live.mafia, i)) // A békés bandát nem fogja az ütés
+            continue;
+        if (in_hall(h->z >> 12) && !delve_clear(h->x >> 8, h->z >> 8, m->x, m->y)) // Falon és kapun át nem
             continue;
         bool wanted = any || m->state & MOB_ANGRY || (job.q && mob_base(m->kind) == job.q->mob);
         int far = fx_length(m->x * 256 - h->x, m->y * 256 - h->z);
@@ -288,12 +434,12 @@ static bool fight(bool any)
         // Mindig más oldalról: fa vagy víz ne legyen köztük
         side++;
         int32_t from_x = h->x, from_z = h->z;
-        int32_t room = in_hall(h->z >> 12) ? inner_x(h->x >> 12) : -1;
+        bool delved = in_hall(h->z >> 12);
         h->x = m->x * 256 + sinLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
         h->z = m->y * 256 + cosLerp(side * 4096 & 32767) * (shooter ? 50 : 11) / 10;
         world_stream(h->x, h->z, WORLD_ALL);
         world_push_out(&h->x, &h->z, FX(0.25));
-        if (room >= 0 && (!in_hall(h->z >> 12) || inner_x(h->x >> 12) != room)) // Falon át a szomszéd csarnokba nem
+        if (delved && (!in_hall(h->z >> 12) || solid(h->x >> 12, h->z >> 12) || !delve_clear(from_x >> 8, from_z >> 8, h->x >> 8, h->z >> 8))) // Falon át nem
             h->x = from_x, h->z = from_z;
         h->y = world_floor(h->x, h->z, h->y + FX_ONE);
     }
@@ -310,7 +456,9 @@ static bool fight(bool any)
     const TrickView *trick = &p->view.live.trick;
     if (career.on && trick->kind == TRICK_SHRINK && in_hall(h->z >> 12))
     {
-        int32_t cx = inner_x(h->x >> 12) * FX_ONE, cz = HALL_Z * FX_ONE;
+        int mid_x, mid_z;
+        delve_focus(&p->view, &mid_x, &mid_z);
+        int32_t cx = mid_x * 256, cz = mid_z * 256;
         if (fx_beyond(h->x - cx, h->z - cz, FX(1.5)))
         {
             h->yaw = camera.yaw = fx_heading(cx - h->x, cz - h->z);
@@ -471,19 +619,22 @@ static void quester_do(int slot)
         const Passage *g = &gates[HALL_GATE + 2 * (q->hall - 1)];
         HallView *puzzle = &host()->view.hall;
         puzzle->done = puzzle->need; // A csarnokok fejtörőit a rules_test játssza végig
-        if (!in_hall(h->z >> 12))
-            jump(h, g->tx, g->tz);
-        else if (!fight(true))
+        if (!in_hall(h->z >> 12) && way.renew) // A kapuban vár, amíg a gazda látja, és a társai kijönnek
         {
-            // Beljebb megy, ott a többi.
-            static int stuck;
-            int32_t was = h->z;
-            h->z -= FX(0.1);
-            world_push_out(&h->x, &h->z, FX(0.25));
-            stuck = was - h->z < FX(0.05) ? stuck + 1 : 0;
-            if (stuck > 120) // A végére ért, és elment valaki mellett: elölről
-                stuck = 0, jump(h, g->tx, g->tz);
+            if (fx_beyond(h->x - g->x * FX_ONE, h->z - (g->z + 1) * FX_ONE, FX(2)))
+                jump(h, g->x, g->z + 1);
+            if (--way.renew == 30)
+                net_craft_action(DELVE, DELVE_NEW, q->hall - 1);
             press(0);
+        }
+        else if (!in_hall(h->z >> 12))
+            jump(h, g->tx, g->tz);
+        else if (!fight(true) && !delve_go(h))
+        {
+            // Kitakarítva, és még kell valami: új menet a kapunál.
+            printf("  új menet: %d. dungeon\n", q->hall - 1);
+            way.renew = 90;
+            jump(h, g->x, g->z + 1);
         }
         return;
     }
@@ -587,7 +738,7 @@ static void trace(void)
            slot < 0 ? 0 : journal_mine.log[slot].state, town_talking(), quests_threat(h), panel_fighting(), near, angry, wanted,
            h->pose.attack, a ? a : "-", b ? b : "-");
     const Npc *near_npc = town_near(h->x >> 12, h->z >> 12);
-    printf("  lakó: %s, foglalt %d, kapcsolat %d, hátas %d, repül %d, célpont %d, ablak %d, A-ra: %s\n", near_npc ? near_npc->name : "-", net_craft_busy(), net_state(),
+    printf("  lakó: %s, foglalt %d, táskahely %d, kapcsolat %d, hátas %d, repül %d, célpont %d, ablak %d, A-ra: %s\n", near_npc ? near_npc->name : "-", net_craft_busy(), craft_bag_room, net_state(),
            h->mount, h->aloft, locked, panel_chest(), offered(h, v) ? "felirat" : doors_here(h->x, h->z) ? "ajtó" : enemy_near(h) ? "ellenfél" : "-");
     int gx, gz;
     if (slot >= 0 && quests_goal(slot, &gx, &gz))
@@ -711,6 +862,19 @@ static void quester_think(void)
             trouble(wide);
         }
     }
+    if (in_hall(heroes[local].z >> 12) && job.clock % (career.on ? 5000 : 1000) == (career.on ? 4999 : 999)) // Sokáig bent: hol tart
+    {
+        const HostPacket *v = net_party();
+        const DelveView *d = &v->live.delve;
+        printf("  nyitva: választás %d beszéd %d játék %d, élet %d, úszik %d, töltés %d\n", choice_shown(), town_talking(), quest_game_shown(), v->rewards[local].hp, heroes[local].pose.swimming, heroes[local].pose.charge);
+        printf("  bent %d: itt %d %d, cél terem %d vár %d próbált %x | terem %d boss %d nyitva %x kész %x állás %x feladat %d %d/%d |", job.clock, heroes[local].x >> 8, heroes[local].z >> 8,
+               way.room, way.wait, way.tried, d->room, d->boss, d->open, d->done, d->hall ? d->state[d->hall - 1] : 0, v->hall.goal, v->hall.done, v->hall.need);
+        for (int i = 0; i < MOB_COUNT; i++)
+            if (v->mobs[i].hp)
+                printf(" %d:%d %d/%d a%d (%d,%d)%s", i, v->mobs[i].kind, v->mobs[i].hp, v->mobs[i].max_hp, v->mobs[i].state, v->mobs[i].x, v->mobs[i].y,
+                       delve_clear(heroes[local].x >> 8, heroes[local].z >> 8, v->mobs[i].x, v->mobs[i].y) ? "" : " fal");
+        puts("");
+    }
     if (job.clock > (career.on ? 40000 : getenv("GYALOG") ? 9000 : 5000))
     {
         if (career.on && journal_used(&journal_mine) >= LOG_ROOM)
@@ -723,6 +887,15 @@ static void quester_think(void)
     }
     if (job.phase != DOING && quest_game_shown()) // Harc közben egy tetembe kutatott bele
     {
+        press(clock_now % 10 ? 0 : KEY_B);
+        return;
+    }
+    static int ajar; // Mióta van nyitva egy választó ablak
+    ajar = choice_shown() ? ajar + 1 : 0;
+    if (job.phase != DOING && ajar > 120) // Olyan sornál áll, amit nem választhat
+    {
+        if (ajar == 121)
+            printf("ABLAK %d. sor, itt: %d %d, %s\n", choice_current(), h->x >> 12, h->z >> 12, q->title);
         press(clock_now % 10 ? 0 : KEY_B);
         return;
     }
@@ -827,6 +1000,8 @@ static bool hall_think(void)
                 tour = first_turn * 5;
             const Passage *g = &gates[HALL_GATE + 2 * (tour++ % HALL_COUNT)];
             jump(h, g->x, g->z + 1);
+            if (dice(2)) // Hol a régi menetet folytatja, hol újat kér
+                net_craft_action(DELVE, DELVE_NEW, (tour - 1) % HALL_COUNT);
         }
         if (dice(3))
             tick(9);
@@ -862,7 +1037,7 @@ static bool hall_think(void)
     }
     if (inside > 60 && dice(60) == 0)
         p->view.hall.done = p->view.hall.need;
-    return dice(6) && fight(true); // Néha csak kapkod
+    return dice(6) && (fight(true) || (dice(3) && delve_go(h))); // Néha csak kapkod
 }
 
 static void quester_start(int from, int step)

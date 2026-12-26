@@ -11,6 +11,7 @@
 #include "craft_net.h"
 #include "events.h"
 #include "hall.h"
+#include "delve.h"
 #include "trial.h"
 #include "live.h"
 #include "pals.h"
@@ -52,6 +53,7 @@ enum
     REST, // arg: REST_, arg2: a járat célja. Lásd rests.h
     TIES, // arg: ties_bits(), arg2: TIES_. Lásd mafia.h
     ERRAND, // arg: egy munka bére, lásd errand_pay
+    DELVE, // arg: DELVE_, arg2: a dungeon vagy a terem. Lásd delve.h
     ACTION_END,
 };
 _Static_assert(ACTION_END <= 256, "A művelet egy bájtban utazik");
@@ -197,14 +199,13 @@ typedef struct
 typedef struct NetParty {
     HostPacket view;
     int area; // A kazamata, ahol valaki harcol, különben -1
-    int spawn_x; // Ebből tudni, melyik csarnok az
+    DelveHost delve;
     TrialHost trial;
     uint16_t corpse_left[CORPSE_MAX]; // Képkocka
     uint8_t fury[NET_MAX_PLAYERS];    // Készlet: eddig üthet nagyobbat
     uint16_t hold; // A feladat számlálója másodpercen belül
     uint8_t blow;  // Hányadik csapásnál tart a főellenség
     uint8_t calls; // Hányszor hívott már segítséget
-    bool open, wiped;
     uint8_t cleared; // Aki már végzett a dungeonjével, és még ott áll. Játékosonként egy bit
     uint16_t calm;   // Ennyi képkocka óta nem mozdul és nem harcol senki a dungeonben
     uint16_t steps;  // Az ott lévők helyének összege: ebből látszik, hogy mozdult-e valaki

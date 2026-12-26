@@ -1064,11 +1064,9 @@ static void water_chunk(const Chunk *chunk)
     glPopMatrix(1);
 }
 
-// Csarnokonként és szobánként más falak. A szobák sorrendje a ROOM_LIST-é.
-static void draw_walls(const Camera *camera,bool hall)
+// Szobánként más falak. A sorrendjük a ROOM_LIST-é.
+static void draw_walls(const Camera *camera)
 {
-    static const rgb hall_tints[HALL_COUNT]={RGB15(16,26,14),RGB15(30,16,8),RGB15(16,24,31),
-        RGB15(8,24,25),RGB15(30,10,5),RGB15(19,15,31),RGB15(20,27,9),RGB15(27,25,20),RGB15(25,8,12),RGB15(31,19,6),RGB15(10,30,26),RGB15(23,12,31)};
     static const struct { rgb tint; uint8_t wall,beam,h; } looks[ROOM_COUNT]={
         [ROOM_BELLS]={RGB15(29,18,8),TILE_ROCK,TILE_PLATE,152},
         [ROOM_SALTS]={RGB15(15,28,29),TILE_WALL,TILE_LOG,114},
@@ -1127,9 +1125,9 @@ static void draw_walls(const Camera *camera,bool hall)
         [ROOM_SMOKE_SHOP]={RGB15(21,16,27),TILE_CLOTH,TILE_LOG,112},
         [ROOM_EMBER_SHOP]={RGB15(24,13,11),TILE_ROCK,TILE_LOG,112},
     };
-    int k=hall?room.x/32:room_index(room.x,room.z);
-    rgb tint=hall?hall_tints[k]:looks[k].tint;
-    int tile=hall?TILE_ROCK:looks[k].wall,beam=hall?TILE_ORE:looks[k].beam,high=hall?130:looks[k].h;
+    int k=room_index(room.x,room.z);
+    rgb tint=looks[k].tint;
+    int tile=looks[k].wall,beam=looks[k].beam,high=looks[k].h;
     int32_t cx=room.x*FX_ONE+room.w*FX_ONE/2,cz=room.z*FX_ONE+room.h*FX_ONE/2;
     for(int i=0;i<4;i++)
     {
@@ -1146,9 +1144,9 @@ static void draw_walls(const Camera *camera,bool hall)
             glPushMatrix();
             glTranslatef32(j*wide*UNIT,0,-(away*32-2)*UNIT);
             gfx_box(&(Box){0,-4,0,wide,high,2,32,tile,tile,TILE_PLANKS},tint);
-            gfx_box(&(Box){2-wide,0,3,hall?7:4,high-5,hall?7:4,hall?26:32,beam,beam,TILE_LOG},hall?tint:WHITE);
-            bool church=!hall && (k==ROOM_CATHEDRAL || k==ROOM_FIRE_TEMPLE || k==ROOM_ICE_TEMPLE || k==ROOM_SAND_TEMPLE || k==ROOM_LOST_TEMPLE || k==ROOM_PALACE);
-            if(!hall && !(i==2 && (j==1 || j==-1)))
+            gfx_box(&(Box){2-wide,0,3,4,high-5,4,32,beam,beam,TILE_LOG},WHITE);
+            bool church=(k==ROOM_CATHEDRAL || k==ROOM_FIRE_TEMPLE || k==ROOM_ICE_TEMPLE || k==ROOM_SAND_TEMPLE || k==ROOM_LOST_TEMPLE || k==ROOM_PALACE);
+            if(!(i==2 && (j==1 || j==-1)))
             {
                 plain_box(0,16,3,wide,4,2,32,beam,WHITE);
                 if(!church && ((i+j+k)&1))
@@ -1159,11 +1157,10 @@ static void draw_walls(const Camera *camera,bool hall)
                     plain_box(0,64,9,14,2,1,32,beam,WHITE);
                 }
             }
-            if(hall || church)
+            if(church)
             {
                 gfx_glow(true);
-                if(hall) gfx_box(&(Box){2-wide,58,11,4,13,3,8,TILE_GEM,TILE_GEM,TILE_GEM},gfx_mix(tint,WHITE,10));
-                else gfx_box(&(Box){0,64,3,15,96,1,14,TILE_GEM,TILE_GEM,TILE_GEM},
+                gfx_box(&(Box){0,64,3,15,96,1,14,TILE_GEM,TILE_GEM,TILE_GEM},
                              k==ROOM_FIRE_TEMPLE?RGB15(31,12,3):k==ROOM_ICE_TEMPLE?RGB15(12,27,31):k==ROOM_LOST_TEMPLE?RGB15(12,30,14):
                              k==ROOM_SAND_TEMPLE || k==ROOM_PALACE?RGB15(31,24,8):j&2?RGB15(31,14,6):RGB15(10,21,31));
                 gfx_glow(false);
@@ -1243,7 +1240,7 @@ void world_draw(const Camera *camera)
         }
         return;
     }
-    draw_walls(camera,in_hall(at_z));
+    if(!in_hall(at_z)) draw_walls(camera); // A dungeonöket a sziklájuk határolja
 }
 
 // Hol vár a rév hajója: a kapujához legközelebbi nyílt vízen. Ha nincs víz a közelben,

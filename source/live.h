@@ -5,6 +5,7 @@
 #define LIVE_H
 
 #include "camps.h"
+#include "delve.h"
 #include "events.h"
 #include "grades.h"
 #include "grudge.h"
@@ -29,6 +30,7 @@ typedef struct
     uint8_t air;  // Napszak és eső, lásd air.h
     uint8_t aura[(MOB_COUNT + 1) / 2]; // Melyik szörnyön milyen elem van, négy-négy biten
     Grudge grudges[NET_MAX_PLAYERS];
+    DelveView delve;
 } LiveView;
 
 #endif

@@ -10,7 +10,7 @@
 #define GRADE_HP     18 // Fokozatonként ennyi százalékkal több
 #define GRADE_ATTACK 9
 #define GRADE_GARAS  30
-#define GRADE_CAP    60000 // Ennél több élet nem fér a csomagba, lásd spawn_wave
+#define GRADE_CAP    60000 // Ennél több élet nem fér a csomagba, lásd delve.c
 #define RAIN_WAIT    420
 
 void grades_week(NetParty *p, uint32_t week)
@@ -42,7 +42,7 @@ static void ask(NetParty *p, int grade, int seed)
         p->wish_seed = seed;
         p->fresh = 240; // Ha addig nem lép be, elfelejti
     }
-    else if (p->view.wave == 0 && p->fresh && (g->grade != grade || (map_live(g) && g->rules[1] != seed)))
+    else if (p->view.wave != 2 && p->fresh && (g->grade != grade || (map_live(g) && g->rules[1] != seed)))
     {
         p->wish = grade;
         p->wish_seed = seed;
@@ -119,7 +119,7 @@ void grades_mob(NetParty *p, int slot)
 void grades_kill(NetParty *p, int j)
 {
     const ArenaMob *m = &p->view.mobs[j];
-    if (j < WAVE_COUNT && grade_rule(p, RULE_BURST) && !boss_kind(m->kind))
+    if (delve_mob(p, j) && grade_rule(p, RULE_BURST) && !lord_kind(m->kind))
         zone_add(p, ZONE_FUSE, m->x, m->y, 36, 56, 0);
 }
 

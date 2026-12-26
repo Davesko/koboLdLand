@@ -255,10 +255,10 @@ static int reach(void)
     }
 }
 
-static bool safe(double x, double z, int cx)
+static bool safe(double x, double z, int cx, int cz)
 {
     const ArenaMob *m = &v->mobs[0];
-    bool hit = blow_hits(&v->hall, m->x - cx, m->y - HALL_Z * 16, x - cx, z - HALL_Z * 16);
+    bool hit = blow_hits(&v->hall, m->x - cx, m->y - cz, x - cx, z - cz);
     return v->hall.blow == BLOW_SOAK ? hit : !hit;
 }
 
@@ -266,7 +266,8 @@ static bool safe(double x, double z, int cx)
 static void fight(int want, bool goal, double goal_x, double goal_z)
 {
     double speed = 340 / 256.0, slow = 190 / 256.0;
-    int cx = inner_x((int)px / 16) * 16;
+    int cx, cz;
+    delve_focus(v, &cx, &cz);
     if (rolling)
     {
         rolling--;
@@ -302,16 +303,16 @@ static void fight(int want, bool goal, double goal_x, double goal_z)
             judged[j] = true, good[j] = chance(skill);
         if (!good[j])
             continue;
-        if (boss_kind(m->kind))
+        if (lord_kind(m->kind))
         {
-            if (safe(px, pz, cx))
+            if (safe(px, pz, cx, cz))
                 continue;
             double to_x = px, to_z = pz, least = 1e9;
             for (int a = -10; a <= 10; a++)
                 for (int b = -10; b <= 10; b++)
                 {
-                    double x = cx + a * 14, z = HALL_Z * 16 + b * 14;
-                    if (far(x, z) < least && safe(x, z, cx) && world_free((int)x * 256, (int)z * 256, FX(0.25)))
+                    double x = cx + a * 14, z = cz + b * 14;
+                    if (far(x, z) < least && safe(x, z, cx, cz) && world_free((int)x * 256, (int)z * 256, FX(0.25)))
                         least = far(x, z), to_x = x, to_z = z;
                 }
             hold = 0;

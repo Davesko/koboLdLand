@@ -1,5 +1,7 @@
 #include "minimap.h"
 
+#include "delve_plan.h"
+
 #include <nds.h>
 #include <string.h>
 
@@ -123,7 +125,7 @@ static bool make_cells(void)
         for (int i = 0; i < CELLS; i++)
         {
             int x = left + i, z = top + row;
-            cells[row][i] = outside(&area, x, z) || world_prop(x, z) == PROP_CAVE_WALL
+            cells[row][i] = outside(&area, x, z) || world_prop(x, z) == PROP_CAVE_WALL || delve_dark(x, z)
                                 ? NIGHT : minimap_ground_color(world_ground(x, z));
         }
     return row == CELLS;
@@ -138,7 +140,7 @@ static bool make_plans(void)
     for (int end = row + 10; row < end && row < CELLS + 2 * WIDE; row++)
         for (int j = row - WIDE, i = -WIDE; i < CELLS + WIDE; i++)
         {
-            if (outside(&area, left + i, top + j))
+            if (outside(&area, left + i, top + j) || delve_dark(left + i, top + j))
                 continue;
             PropId prop = world_prop(left + i, top + j);
             int color = prop ? minimap_prop_color(prop) : -1;
@@ -209,6 +211,8 @@ static bool send(void)
     return row == BASE;
 }
 
+static bool old; // Változott, ami rajta van
+
 bool minimap_look(int32_t x, int32_t z, int16_t heading, bool built)
 {
     int px = x >> 10, pz = z >> 10;
@@ -221,7 +225,7 @@ bool minimap_look(int32_t x, int32_t z, int16_t heading, bool built)
     // Ugrás után a régi alap már nem ér el idáig: azonnal kell az új.
     int dx = px - shown.x, dz = pz - shown.z, slack = BASE_R - MAP_RADIUS - 2;
     bool lost = !known || dx > slack || dx < -slack || dz > slack || dz < -slack;
-    bool off = built != shown.built || dx > SLACK || dx < -SLACK || dz > SLACK || dz < -SLACK;
+    bool off = old || built != shown.built || dx > SLACK || dx < -SLACK || dz > SLACK || dz < -SLACK;
     if (lost || (off && state == STEP_DONE))
     {
         // Menet közben előre készül: mire kész, a játékos már ott jár. Állva nem kell.
@@ -230,6 +234,7 @@ bool minimap_look(int32_t x, int32_t z, int16_t heading, bool built)
         base_z = pz + fx_clamp(dz, -lead, lead);
         base_built = built;
         state = STEP_CELLS;
+        old = false;
         row = 0;
         known = true;
     }
@@ -259,6 +264,7 @@ bool minimap_step(void)
     return true;
 }
 
+void minimap_forget(void) { old = true; }
 void minimap_show(void) { wanted = true; }
 
 void minimap_commit(void)

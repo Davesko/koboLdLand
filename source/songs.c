@@ -74,7 +74,7 @@ bool song_boss(const HostPacket *view, int x, int z)
     for (int i = 0; i < BOSS; i++)
     {
         const ArenaMob *m = &view->mobs[i];
-        if (m->hp && boss_kind(m->kind) && close_to(x, z, m->x, m->y))
+        if (m->hp && lord_kind(m->kind) && m->state & MOB_ANGRY && close_to(x, z, m->x, m->y))
             return true;
     }
     return false;

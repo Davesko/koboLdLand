@@ -81,7 +81,7 @@ int boons_before(NetParty *p, int i, int j, bool third, bool ambush)
         pct += AMBUSHES;
     if (wears(p, i, ITEM_FATE_BELL) && hero->hp * 100 < hero->stats.value[STAT_HP] * 40)
         pct += HURT_PCT;
-    if (wears(p, i, ITEM_FATE_FACE) && (j == BOSS || boss_kind(m->kind) || mob_elite(m)))
+    if (wears(p, i, ITEM_FATE_FACE) && (j == BOSS || lord_kind(m->kind) || mob_elite(m)))
         pct += BIG_PCT;
     if (wears(p, i, ITEM_FATE_SMUDGE) && sick(enemy))
         pct += SICK_PCT;

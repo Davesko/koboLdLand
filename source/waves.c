@@ -52,7 +52,7 @@ void waves_call(NetParty *p, int i, int kind, int arg2)
     WaveBrain *w = &p->waves;
     int count = arg2 & 7;
     const PlayerPacket *a = &p->view.players[i];
-    if (w->count || !there(p, i) || !count || count > WAVE_MAX || !content_mob(kind) || boss_kind(kind) || indoor(a->y / 16))
+    if (w->count || !there(p, i) || !count || count > WAVE_MAX || !content_mob(kind) || lord_kind(kind) || indoor(a->y / 16))
         return;
     // Ha egy esemény, egy banda és a társak dungeonje mindent lefoglal, kevesebben jönnek,
     // de jönnek: aki védekezik, az nem várhat hiába.

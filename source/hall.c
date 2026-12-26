@@ -24,7 +24,7 @@ static const uint8_t goals[HALL_COUNT][2] = {
     { GOAL_HOLD, GOAL_PLATES },
 };
 
-// Az első kettő az elején jön, fél élet alatt mind a négy.
+// Az első kettő az elején jön, a második szakasztól mind a négy.
 static const uint8_t blows[HALL_COUNT][4] = {
     { BLOW_NEAR, BLOW_MARKS, BLOW_NEAR, BLOW_HALF },
     { BLOW_NEAR, BLOW_CROSS, BLOW_NEAR, BLOW_MARKS },
@@ -68,16 +68,11 @@ static bool inside(const NetParty *p, int i)
 const char *hall_elsewhere(const HostPacket *v, int x, int z)
 {
     static char text[64];
-    int here = dungeon(habitat(x, z));
-    for (int m = 0; m < WAVE_COUNT && here; m++)
-    {
-        int there = v->mobs[m].hp ? dungeon(habitat(v->mobs[m].x / 16, v->mobs[m].y / 16)) : 0;
-        if (!there || there == here)
-            continue;
-        snprintf(text, sizeof(text), "Előbb a társaid: %s", gates[HALL_GATE + 2 * (there - 1)].label);
-        return text;
-    }
-    return NULL;
+    int here = dungeon(habitat(x, z)), there = v->live.delve.hall;
+    if (!here || !there || there == here)
+        return NULL;
+    snprintf(text, sizeof(text), "Előbb a társaid: %s", gates[HALL_GATE + 2 * (there - 1)].label);
+    return text;
 }
 
 int hall_present(const NetParty *p)
@@ -88,30 +83,21 @@ int hall_present(const NetParty *p)
     return n;
 }
 
-static int center_x(const NetParty *p)
-{
-    return inner_x(p->spawn_x / 16) * 16;
-}
-
 static bool standing(const NetParty *p, int i, int x, int z, int radius)
 {
     const PlayerPacket *a = &p->view.players[i];
-    int dx = a->x - center_x(p) - x, dz = a->y - HALL_Z * 16 - z;
+    int cx, cz;
+    delve_focus(&p->view, &cx, &cz);
+    int dx = a->x - cx - x, dz = a->y - cz - z;
     return inside(p, i) && fighter_alive(&p->heroes[i]) && fx_span2(dx, dz, 0, 0) <= radius * radius;
 }
 
-void hall_begin(NetParty *p)
+void hall_begin(NetParty *p, int goal)
 {
     HallView *h = &p->view.hall;
-    int hall = dungeon(p->area) - 1;
     memset(h, 0, sizeof(*h));
     p->hold = 0;
-    if (hall < 0)
-        return;
-    if (!hall_present(p))
-        return;
-    const GradeView *g = &p->view.live.grade;
-    h->goal = map_live(g) ? map_goal(g->rules[1], p->view.wave) : hall_goal(hall, p->view.wave);
+    h->goal = goal;
     static const uint8_t need[] = { 0, 4, 12, HALL_POINTS, 5, 0 };
     h->need = need[h->goal];
     // Véletlen sorrend: a négy szám keverése.
@@ -215,7 +201,7 @@ static int living(const NetParty *p)
 {
     int n = 0;
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
-        n += inside(p, i) && fighter_alive(&p->heroes[i]);
+        n += delve_with(p, i) && fighter_alive(&p->heroes[i]);
     return n;
 }
 
@@ -223,10 +209,12 @@ int hall_windup(NetParty *p)
 {
     HallView *h = &p->view.hall;
     const ArenaMob *m = &p->view.mobs[0];
-    int hall = hall_index(m->kind);
-    bool angry = m->hp * 2 < m->max_hp;
+    bool mini = mini_kind(m->kind), angry = !mini && p->view.live.delve.phase;
+    int cx, cz;
+    delve_focus(&p->view, &cx, &cz);
     static const uint8_t time[] = { 0, 48, 66, 60, 72, 52, 110, 64 };
-    h->blow = blows[hall][p->blow++ % (angry ? 4 : 2)];
+    // A kisbossnak egyetlen trükkje van.
+    h->blow = mini ? mini_blow(m->kind) : blows[hall_index(m->kind)][p->blow++ % (angry ? 4 : 2)];
     h->span = time[h->blow];
     if (angry && h->blow != BLOW_SOAK)
         h->span -= 8;
@@ -249,9 +237,9 @@ int hall_windup(NetParty *p)
         for (int i = 0; i < NET_MAX_PLAYERS; i++)
         {
             // Az üres helyek az elsőre kerülnek, így nincs kör senki nélkül.
-            const PlayerPacket *a = &p->view.players[inside(p, i) ? i : p->target[0]];
-            h->spots[i][0] = fx_clamp((a->x - center_x(p)) / 2, -100, 100);
-            h->spots[i][1] = fx_clamp((a->y - HALL_Z * 16) / 2, -100, 100);
+            const PlayerPacket *a = &p->view.players[delve_with(p, i) ? i : p->target[0]];
+            h->spots[i][0] = fx_clamp((a->x - cx) / 2, -100, 100);
+            h->spots[i][1] = fx_clamp((a->y - cz) / 2, -100, 100);
         }
     return h->span;
 }
@@ -288,12 +276,13 @@ void hall_strike(NetParty *p)
     HostPacket *v = &p->view;
     HallView *h = &v->hall;
     ArenaMob *m = &v->mobs[0];
-    int cx = center_x(p), cz = HALL_Z * 16, hit = 0;
+    int cx, cz, hit = 0;
+    delve_focus(v, &cx, &cz);
     bool in_blow[NET_MAX_PLAYERS];
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         const PlayerPacket *a = &v->players[i];
-        in_blow[i] = inside(p, i) && fighter_alive(&p->heroes[i])
+        in_blow[i] = delve_with(p, i) && fighter_alive(&p->heroes[i])
                      && blow_hits(h, m->x - cx, m->y - cz, a->x - cx, a->y - cz);
         hit += in_blow[i];
     }
@@ -301,7 +290,7 @@ void hall_strike(NetParty *p)
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         Fighter *hero = &p->heroes[i];
-        if (!inside(p, i) || !fighter_alive(hero))
+        if (!delve_with(p, i) || !fighter_alive(hero))
             continue;
         if (h->blow == BLOW_SOAK)
         {

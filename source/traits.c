@@ -6,7 +6,7 @@
 TraitId trait_of(const ArenaMob *m)
 {
     int level = mob_level(m);
-    if (!mob_elite(m) || level < TRAIT_LEVEL || boss_kind(m->kind))
+    if (!mob_elite(m) || level < TRAIT_LEVEL || lord_kind(m->kind))
         return TRAIT_NONE;
     return 1 + (m->kind * 7 + level * 5) % (TRAITS - 1);
 }

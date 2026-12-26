@@ -69,19 +69,25 @@ bool trick_push(const TrickView *t, int32_t *x, int32_t *z)
 
 bool trick_quiet(const TrickView *t) { return t->kind == TRICK_HUSH; }
 
-static int center(const NetParty *p) { return inner_x(p->spawn_x / 16) * 16; }
-
 static bool inside(const NetParty *p, int i)
 {
-    const PlayerPacket *a = &p->view.players[i];
-    return a->id && a->zone == p->view.zone && habitat(a->x / 16, a->y / 16) == p->area
-           && fighter_alive(&p->heroes[i]);
+    return delve_with(p, i) && fighter_alive(&p->heroes[i]);
 }
 
 static void place(const NetParty *p, int i, int *x, int *z)
 {
-    *x = p->view.players[i].x - center(p);
-    *z = p->view.players[i].y - HALL_Z * 16;
+    int cx, cz;
+    delve_focus(&p->view, &cx, &cz);
+    *x = p->view.players[i].x - cx;
+    *z = p->view.players[i].y - cz;
+}
+
+static void boss_place(const NetParty *p, int *x, int *z)
+{
+    int cx, cz;
+    delve_focus(&p->view, &cx, &cz);
+    *x = p->view.mobs[0].x - cx;
+    *z = p->view.mobs[0].y - cz;
 }
 
 static bool near(int x, int z, int a, int b, int r)
@@ -172,7 +178,8 @@ static void finish(NetParty *p)
     HostPacket *v = &p->view;
     TrickView *t = &v->live.trick;
     ArenaMob *m = &v->mobs[0];
-    int bx = m->x - center(p), bz = m->y - HALL_Z * 16;
+    int bx, bz;
+    boss_place(p, &bx, &bz);
     if (t->kind == TRICK_EGGS)
     {
         for (int k = 0; k < TRICK_SPOTS; k++)
@@ -218,7 +225,6 @@ static void finish(NetParty *p)
 static void step(NetParty *p, int i)
 {
     TrickView *t = &p->view.live.trick;
-    const ArenaMob *m = &p->view.mobs[0];
     int x, z, age = t->span - t->left;
     place(p, i, &x, &z);
     bool beat = (t->left + i * 5) % 30 == 0;
@@ -289,7 +295,8 @@ static void step(NetParty *p, int i)
             break;
         case TRICK_RINGS:
         {
-            int r = trick_ring(t, t->left), bx = m->x - center(p), bz = m->y - HALL_Z * 16;
+            int r = trick_ring(t, t->left), bx, bz;
+            boss_place(p, &bx, &bz);
             if (r < 0)
                 p->tricks.hit &= ~(1 << i);
             else if (!(p->tricks.hit & 1 << i) && near(x, z, bx, bz, r + 5) && !near(x, z, bx, bz, r - 5))
@@ -347,7 +354,7 @@ void tricks_tick(NetParty *p)
     if (!done)
         finish(p);
     *t = (TrickView){ 0 };
-    p->tricks.wait = p->view.mobs[0].hp * 2 < p->view.mobs[0].max_hp ? WAIT * 3 / 4 : WAIT;
+    p->tricks.wait = p->view.live.delve.phase ? WAIT * 3 / 4 : WAIT;
     if (grade_rule(p, RULE_TRICKS))
         p->tricks.wait /= 3;
 }

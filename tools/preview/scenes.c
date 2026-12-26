@@ -41,6 +41,11 @@
 #include "talk.h"
 #include "folk.h"
 #include "nameplate.h"
+#include "chart.h"
+#include "delve.h"
+#include "delve_draw.h"
+#include "doors.h"
+#include "hall_draw.h"
 #include "hall_gate.h"
 #include "journal.h"
 #include "land.h"
@@ -95,7 +100,6 @@ void net_den(int host, const DenLook *look) { (void)host; (void)look; }
 void net_quests(const uint16_t *list) { (void)list; }
 void net_mate(int species, int hue, int level) { (void)species; (void)hue; (void)level; }
 
-const Passage *doors_here(int32_t x, int32_t z) { (void)x; (void)z; return NULL; }
 const char *drops_hint(void) { return NULL; }
 const char *quest_work_hint(const Hero *hero) { (void)hero; return NULL; }
 const char *quest_work_name(int game) { (void)game; return "Munka"; }
@@ -1498,6 +1502,81 @@ static void pillar(void)
     save("langoszlop");
 }
 
+// A dungeonök: bejárat, csapdák, kapuk, repedt falak, ládák, bossok, és a térképük.
+static void delves(void)
+{
+    int first = atoi(getenv("CSAK_DUNGEON")), last = first < 0 ? HALL_COUNT : first + 1;
+    char name[48];
+    for (int hall = first < 0 ? 0 : first; hall < last; hall++)
+    {
+        const DelveRoom *r;
+        DelveView *d = &packet.live.delve;
+        packet.players[0].id = 1;
+        for (int i = 0; (r = delve_room(hall, i)); i++)
+        {
+            int x, z, mini = delve_mini(hall, i);
+            *d = (DelveView){ .hall = hall + 1, .seen = (2 << i) - 1 };
+            delve_open(hall, 0);
+            delve_know(d->seen, 0);
+            delve_center(hall, i, &x, &z);
+            bool lord = mini >= 0 || r->kind == DELVE_MAIN;
+            if (lord)
+            {
+                d->room = d->boss = i + 1;
+                packet.mobs[0] = (ArenaMob){ .x = x * 16, .y = z * 16 - 40, .hp = 500, .max_hp = 900, .kind = mini >= 0 ? mini_boss(hall, mini) : hall_boss(hall), .state = MOB_ANGRY };
+                z += 3;
+            }
+            else
+                packet.mobs[0].hp = 0;
+            packet.sequence = 60 + i * 9;
+            stand(x, z);
+            for (int f = 0; f < 6; f++)
+                creature_update(&packet);
+            look_at(hero.x, hero.z, FX(5), FX(9));
+            Camera camera = { .x = hero.x, .y = world_height(hero.x, hero.z) + FX(5), .z = hero.z + FX(9), .yaw = 16384 };
+            glPolyFmt(POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(1) | POLY_FOG);
+            if (lord)
+                creature_draw(&packet, 0, &camera, false, 40);
+            doors_draw(hero.x, hero.z, 40);
+            hall_draw(&packet, 40);
+            delve_draw(&packet, hero.x, hero.z, 40);
+            snprintf(name, sizeof(name), "dungeon_%02d_%02d_%d", hall, i, r->kind);
+            save(name);
+            if (r->key) // A kapuja, a terem felől nézve
+            {
+                bool across;
+                delve_gate(hall, i, &x, &z, &across);
+                stand(x, z);
+                look_from(across ? FX(1) : FX(8), across ? FX(8) : FX(1), FX(4));
+                delve_draw(&packet, hero.x, hero.z, 40);
+                snprintf(name, sizeof(name), "dungeon_%02d_%02d_kapu", hall, i);
+                save(name);
+            }
+        }
+        packet.mobs[0].hp = 0;
+        d->seen = 0x7f;
+        d->done = 6;
+        delve_know(d->seen, d->done);
+        stand(hall * HALL_PITCH + delve_room(hall, 3)->x + 3, HALL_TOP + delve_room(hall, 3)->z + 3);
+        chart_forget();
+        chart_show(&hero);
+        chart_draw(&hero, 1, 0, -1);
+        snprintf(name, sizeof(name), "dungeon_%02d_terkep", hall);
+        sub(name);
+        chart_close();
+        for (int k = 0; k < 3; k++) // A kapuja: új, félbehagyott és kész menettel
+        {
+            d->state[hall] = k == 0 ? 0 : DELVE_BEGUN | (k == 2 ? DELVE_WON | delve_minis(hall) : 1);
+            hall_gate_open(&gates[HALL_GATE + 2 * hall]);
+            hall_gate_draw();
+            snprintf(name, sizeof(name), "dungeon_%02d_ajto_%d", hall, k);
+            sub(name);
+            hall_gate_close();
+        }
+    }
+    *(&packet.live.delve) = (DelveView){ 0 };
+}
+
 void scenes(void)
 {
     world_init();
@@ -1505,6 +1584,11 @@ void scenes(void)
     nodes_init();
     town_init();
     hero.progress = (Progress){ CLASS_WARRIOR, 50, 0 };
+    if (getenv("CSAK_DUNGEON"))
+    {
+        delves();
+        return;
+    }
     if (getenv("CSAK_FA"))
     {
         lessons();

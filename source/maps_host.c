@@ -35,21 +35,16 @@ void maps_guard(NetParty *p, int slot, int x, int z)
     party_place_mob(p, slot, map_guard(seed, 0, 0), fighting_level(p, false), x, z);
 }
 
-void maps_place(NetParty *p, int wave, int x, int z)
+int maps_level(const NetParty *p, bool boss) { return fighting_level(p, boss); }
+
+// Bármelyik úr lehet, ezért a Szilánkúr életéhez igazítjuk mindet.
+void maps_lord(NetParty *p, int x, int z)
 {
-    int seed = p->view.live.grade.rules[1];
-    if (wave == 2)
-    {
-        // Bármelyik úr lehet, ezért a Szilánkúr életéhez igazítjuk mindet.
-        int kind = map_boss(seed), base = p->view.trial.mode == TRIAL_GROUP ? 900 : 670;
-        party_place_mob(p, 0, kind, fighting_level(p, true), x, z - 3 * 16);
-        int hp = fx_clamp(p->enemy[0].hp * base / content_mob(kind)->hp, 1, 60000);
-        p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
-        p->view.mobs[0].hp = p->view.mobs[0].max_hp = hp;
-        return;
-    }
-    for (int m = 0; m < WAVE_COUNT; m++)
-        party_place_mob(p, m, map_guard(seed, wave, m), fighting_level(p, false), x + 64 * (m - 1), z - 4 * 16);
+    int kind = map_boss(p->view.live.grade.rules[1]), base = p->view.trial.mode == TRIAL_GROUP ? 900 : 670;
+    party_place_mob(p, 0, kind, fighting_level(p, true), x, z);
+    int hp = fx_clamp(p->enemy[0].hp * base / content_mob(kind)->hp, 1, 60000);
+    p->enemy[0].stats.value[STAT_HP] = p->enemy[0].hp = hp;
+    p->view.mobs[0].hp = p->view.mobs[0].max_hp = hp;
 }
 
 void maps_loot(NetParty *p, int i, int j)

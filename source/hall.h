@@ -47,7 +47,7 @@ typedef struct
     uint8_t taken;  // Kész pontok bitjei
     uint8_t blow, span; // A készülő csapás és a teljes ideje
     uint8_t shield; // 1: amíg a segítői élnek, a főellenség nem sebezhető
-    int8_t spots[NET_MAX_PLAYERS][2]; // A csapás helyei a csarnok közepétől, 2 egységenként
+    int8_t spots[NET_MAX_PLAYERS][2]; // A csapás helyei a terem közepétől, 2 egységenként
 } HallView;
 
 struct NetParty;
@@ -55,13 +55,12 @@ struct NetParty;
 int hall_boss(int index);
 int hall_index(int kind);
 int hall_level(int index); // Ennyi szintes a főellensége a történetben
-int hall_guard(int hall, int i);                  // MOB_, i: 0-2
-int hall_goal(int hall, int wave);            // hall: 0-tól
+int hall_goal(int hall, int n);               // hall: 0-tól, n: hányadik feladatos terem
 void hall_point(int goal, int i, int *x, int *z); // Eltérés a középtől
 struct HostPacket;
 const char *hall_elsewhere(const struct HostPacket *view, int x, int z); // Ebben a csarnokban állok, de a csata egy másikban folyik. NULL: nem
 int hall_present(const struct NetParty *party);   // Hányan vannak a csarnokban
-void hall_begin(struct NetParty *party);      // Új hullám feladata
+void hall_begin(struct NetParty *party, int goal); // Új terem feladata
 bool hall_tick(struct NetParty *party);       // Igaz, ha a feladat kész
 int hall_windup(struct NetParty *party);      // Kiválasztja a csapást, az idejét adja
 void hall_strike(struct NetParty *party);     // Lecsap

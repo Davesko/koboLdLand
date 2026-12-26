@@ -1,4 +1,6 @@
 #include "chart.h"
+
+#include "delve_plan.h"
 #include "agenda.h"
 
 #include <nds.h>
@@ -374,6 +376,13 @@ static uint8_t plan[PLAN_CELLS][PLAN_CELLS];
 static Area plan_of;
 
 _Static_assert(PLAN_CELLS <= CHART_H + 2 * RIM && PLAN_CELLS <= CHART_W + 2 * RIM, "A felmérés jegyzete elfér a nyers rétegben");
+void chart_forget(void)
+{
+    plan_of.w = 0;
+    if (state == LOCAL)
+        made.step = 0;
+}
+
 static void survey(void)
 {
     if (plan_of.x == full.x && plan_of.z == full.z && plan_of.w == full.w && plan_of.h == full.h)
@@ -386,8 +395,9 @@ static void survey(void)
             GroundId ground;
             PropId prop;
             world_both(full.x + i, full.z + j, &ground, &prop);
-            plan[j][i] = minimap_ground_color(ground);
-            raw[j][i] = prop; // A nyers réteg most úgyis újrarajzolódik, addig jó jegyzetnek
+            bool dark = delve_dark(full.x + i, full.z + j);
+            plan[j][i] = dark ? NIGHT : minimap_ground_color(ground);
+            raw[j][i] = dark ? PROP_NONE : prop; // A nyers réteg most úgyis újrarajzolódik, addig jó jegyzetnek
         }
     for (int j = 0; j < deep; j++)
         for (int i = 0; i < wide; i++)
@@ -843,6 +853,23 @@ static void collect(const Hero *hero)
                      bits & 1 ? "Haragszanak rád" : bits & 8 ? "Barátok" : "Üzletelő banda", false),
                   "Maffia járőr: üzletelni vagy verekedni lehet.");
         }
+    int hall = inside ? delve_hall(hero->x >> 12, hero->z >> 12) : -1;
+    const DelveRoom *room;
+    for (int i = 0; hall >= 0 && (room = delve_room(hall, i)); i++)
+    {
+        const DelveView *d = &v->live.delve;
+        int x, z, mini = delve_mini(hall, i);
+        if (d->hall != hall + 1 || !(d->seen >> i & 1))
+            continue;
+        bool over = d->done >> i & 1;
+        delve_center(hall, i, &x, &z);
+        if (mini >= 0 || room->kind == DELVE_MAIN)
+            about(add_mark(x, z, MARK_SKULL, over ? MUTE : ROSE, content_mob(mini >= 0 ? mini_boss(hall, mini) : hall_boss(hall))->name, NULL, false),
+                  over ? "Legyőztétek." : mini >= 0 ? "Kisboss. Egy trükkje van, azt tanuld meg." : "A dungeon ura.");
+        delve_chest(hall, i, &x, &z);
+        if (delve_has_chest(room) && !(d->looted >> i & 1))
+            about(add_mark(x, z, MARK_CHEST, GOLD, "Láda", NULL, false), room->kind == DELVE_SECRET ? "Titkos kincs." : "Zárva. A kulcs egy kisbossnál van.");
+    }
     int kin = v->rewards[net_local_slot()].breed;
     // A Nagyfülű a ritka szörnyeket is meghallja.
     for (int i = 0; i < MOB_COUNT && kin == BREED_EARED && state == WORLD; i++)
@@ -1522,7 +1549,7 @@ static void draw_marks(const Hero heroes[], int count, int local, int tracked)
     {
         const uint8_t *band = far[realm_shown(h)];
         char levels[32];
-        snprintf(levels, sizeof(levels), "Ajánlott szint: %d-%d", band[0], band[1]);
+        snprintf(levels, sizeof(levels), "Szint: %d-%d", band[0], band[1]);
         chart_note(CHART_X + CHART_W / 2, CHART_Y + 4, levels, level_color(band[0], band[1]));
     }
     if (state == WORLD && step <= 512)

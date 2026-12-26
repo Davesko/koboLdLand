@@ -154,6 +154,11 @@ int mob_base(int kind)
         MOB_BAT, MOB_ANGLER, MOB_HART, MOB_SCARAB, MOB_THUNDERBIRD,
     };
     _Static_assert(sizeof(like) == RARE_LAST - RARE_FIRST + 1, "Minden ritkának kell egy faj");
+    static const uint8_t big[] = { // A felnagyított kisbossok
+        MOB_YAK, MOB_JELLY, MOB_SALAMANDER, MOB_EYE, MOB_MIMIC, MOB_SQUIRREL, MOB_KEG, MOB_BAT, MOB_CACTUS, MOB_DRAGONET,
+    };
+    if (kind >= MOB_BIG_YAK && kind <= MOB_BIG_DRAGONET)
+        return big[kind - MOB_BIG_YAK];
     return mob_rare(kind) ? like[kind - RARE_FIRST] : kind;
 }
 

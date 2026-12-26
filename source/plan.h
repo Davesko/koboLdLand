@@ -10,7 +10,7 @@
 
 enum { PLAN_WIDTH = 896, PLAN_DEPTH = 512 };
 enum { SMOKE_CX = 72, EMBER_CZ = 20, DEEP_CX = 72, DEEP_CZ = 41, ABYSS_CX = 92 }; // Az idegen világok sarkai, darabban
-#define PLAN_END (WORLD_END - OUTDOOR_DEPTH + PLAN_DEPTH)
+#define PLAN_END (HALL_TOP - OUTDOOR_DEPTH + PLAN_DEPTH)
 
 void plan_init(void);
 static inline uint32_t plan_hash(int x, int z)

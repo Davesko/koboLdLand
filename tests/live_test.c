@@ -21,8 +21,10 @@
 static NetParty party;
 static HostPacket *const v = &party.view;
 static PlayerPacket in[NET_MAX_PLAYERS];
-static int cx;
-#define CZ (HALL_Z * 16)
+static int cx, CZ; // A főboss termének közepe
+#include "hall_walk.h"
+
+static void in_hall_of(int hall) { room_place(hall, room_of(hall, DELVE_MAIN), &cx, &CZ); }
 
 static void tick(int frames)
 {
@@ -261,15 +263,11 @@ static void test_powers(void)
 // A csarnok urához viszi a csapatot.
 static void enter_hall(int hall, int players)
 {
-    cx = (32 * hall + 12) * 16;
+    in_hall_of(hall);
     team(players, CLASS_WARRIOR, ITEM_SWORD, 30, cx, CZ + 60);
+    clear_way(hall);
     for (int t = 0; t < 4000 && v->wave < 2; t++)
-    {
-        for (int m = 0; m < WAVE_COUNT; m++)
-            party.enemy[m].hp = 0;
-        v->hall.done = v->hall.need;
         tick(1);
-    }
     assert(v->wave == 2 && v->mobs[0].kind == hall_boss(hall));
 }
 
@@ -344,7 +342,7 @@ static void test_tricks(void)
                     for (int i = 0; i < 4; i++)
                         put(i, i & 1 ? 178 : -178, -174 + i * 116);
                     full();
-                    party.enemy[0].hp = v->mobs[0].max_hp / 2 + 100;
+                    party.enemy[0].hp = v->mobs[0].max_hp * 3 / 4;
                     boss = party.enemy[0].hp;
                     party.enemy[0].statuses[STATUS_GUARD] = (StatusEffect){ 0 };
                 }
@@ -404,7 +402,7 @@ static void test_mixed(void)
         int legends = 0;
         for (int run = 0; run < 12; run++)
         {
-            cx = (32 * 2 + 12) * 16;
+            in_hall_of(2);
             team(4, CLASS_WARRIOR, ITEM_SWORD, 50, 832, 744);
             party.rng.state += run * 977;
             for (int i = 0; i < 4; i++)
@@ -416,11 +414,9 @@ static void test_mixed(void)
             party.wish = 10;
             tick(1);
             assert(v->live.grade.grade == 10 && v->trial.mode == (group ? TRIAL_GROUP : TRIAL_STORY));
+            clear_way(dungeon(party.area) - 1);
             for (int t = 0; t < 4000 && v->wave < 2; t++)
             {
-                for (int m = 0; m < WAVE_COUNT; m++)
-                    party.enemy[m].hp = 0;
-                v->hall.done = v->hall.need;
                 full();
                 tick(1);
             }
@@ -481,7 +477,7 @@ static void test_grades(void)
     int hp[2], garas[2];
     for (int round = 0; round < 2; round++)
     {
-        cx = 12 * 16;
+        in_hall_of(0);
         team(4, CLASS_WARRIOR, ITEM_SWORD, 50, 832, 744);
         in[0].arg = 2;
         press(0, GRADE); // Előbb az elsőt kell teljesíteni
@@ -496,13 +492,16 @@ static void test_grades(void)
         full();
         put(1, -64, -64);
         in[1].action = BASIC;
-        v->mobs[0].kind = MOB_GOOSE; // Pöfeteg nem lehet: az magától is szétpukkan
-        party.enemy[0].hp = 0;
+        clear_way(0);
+        party_place_mob(&party, 5, MOB_GOOSE, 40, cx - 60, CZ - 60); // Pöfeteg nem lehet: az magától is szétpukkan
+        party.camps.camp[5] = CAMP_HALL;
+        party.delve.tag[5] = 16;
+        party.enemy[5].hp = 0;
         tick(1);
         assert(zones(ZONE_FUSE) == round);
         for (int t = 0; t < 70; t++) // Csak a robbanás sebezhessen, az őrség ne
         {
-            for (int m = 1; m < WAVE_COUNT; m++)
+            for (int m = 0; m < DELVE_SLOTS; m++)
             {
                 party.swing[m] = 200;
                 v->mobs[m].warning = 0;
@@ -510,11 +509,9 @@ static void test_grades(void)
             tick(1);
         }
         assert((party.heroes[1].hp < 5000) == round);
+        clear_way(dungeon(party.area) - 1);
         for (int t = 0; t < 4000 && v->wave < 2; t++)
         {
-            for (int m = 0; m < WAVE_COUNT; m++)
-                party.enemy[m].hp = 0;
-            v->hall.done = v->hall.need;
             full();
             tick(1);
         }
@@ -544,6 +541,7 @@ static void test_grades(void)
     }
     assert(hp[1] > hp[0] * 11 / 10 && garas[1] > garas[0]);
     // Elkésett kérésnél a menet az új fokozaton indul újra.
+    team(4, CLASS_WARRIOR, ITEM_SWORD, 50, 832, 744);
     in[0].arg = 1;
     for (int i = 0; i < 4; i++)
         put(i, 0, 120);
@@ -691,7 +689,7 @@ static void test_maps(void)
     for (int round = 0; round < 2; round++)
     {
         int level = round ? 60 : 45;
-        cx = 12 * 16;
+        in_hall_of(0);
         team(4, CLASS_WARRIOR, ITEM_SWORD, 50, 832, 744);
         grades_week(&party, 2900);
         uint8_t week[2] = { v->live.grade.rules[0], v->live.grade.rules[1] };
@@ -706,15 +704,12 @@ static void test_maps(void)
         tick(2);
         assert(map_live(&v->live.grade) && map_level(&v->live.grade) == level);
         assert(v->live.grade.rules[0] == map_rule(seed) && v->live.grade.rules[1] == seed);
-        assert(v->hall.goal == map_goal(seed, 0) && v->mobs[0].kind == map_guard(seed, 0, 0));
-        assert(v->mobs[0].level == (round ? 50 : 45));
+        assert(party.area == FIRST_HALL);
         maps_mine = (Maps){ .list = { { 38, 7 }, { level, seed } } };
         maps_see(&v->live.grade);
+        clear_way(dungeon(party.area) - 1);
         for (int t = 0; t < 4000 && v->wave < 2; t++)
         {
-            for (int m = 0; m < WAVE_COUNT; m++)
-                party.enemy[m].hp = 0;
-            v->hall.done = v->hall.need;
             full();
             tick(1);
         }
@@ -755,7 +750,7 @@ static void test_maps(void)
     press(0, MAP);
     put(0, 0, 120);
     tick(2);
-    assert(party.area >= 0 && !v->live.grade.grade && v->mobs[0].kind == hall_guard(0, 0));
+    assert(party.area >= 0 && !v->live.grade.grade && party.area == FIRST_HALL);
 }
 
 static void test_tame(void)
@@ -1018,17 +1013,17 @@ static void leave_for_hall(void)
         party_remove_mob(&party, m);
     camps_reset(&party);
     assert(events_start(&party, HAPPEN_GEESE, 0) && party.happen.first >= WAVE_COUNT);
-    in[0].x = 12 * 16;
-    in[0].y = HALL_Z * 16 + 60;
+    in[0].x = 48 * 16;
+    in[0].y = (HALL_TOP + 64) * 16;
     int waves = 0;
     for (int t = 0; t < 200 * 60 && v->live.happen.kind; t++)
     {
         full();
-        int before[WAVE_COUNT];
-        for (int m = 0; m < WAVE_COUNT; m++)
-            before[m] = v->mobs[m].hp;
+        int before[DELVE_SLOTS];
+        for (int m = 0; m < DELVE_SLOTS; m++)
+            before[m] = delve_mob(&party, m) ? v->mobs[m].hp : 0;
         tick(1);
-        for (int m = 0; m < WAVE_COUNT; m++)
+        for (int m = 0; m < DELVE_SLOTS; m++)
         {
             waves += before[m] > 0;
             assert(!before[m] || v->mobs[m].hp);
