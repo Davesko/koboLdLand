@@ -35,7 +35,7 @@ bool boon_rune(int extra, int *stat, int *value, bool *scales)
 const char *soul_rune_name(int soul) { return runes[soul].name; }
 const char *soul_rune_text(int soul) { return runes[soul].text; }
 
-bool item_fated(int item) { return item >= ITEM_FATE_NAP && item <= ITEM_FATE_CUP; }
+bool item_fated(int item) { return item >= ITEM_FATE_NAP && item <= ITEM_FATE_SOCK; }
 
 const char *boon_text(int item)
 {
@@ -44,6 +44,7 @@ const char *boon_text(int item)
         "A félholtra +25% sebzés", "Rajtaütés: még +30% sebzés", "40% élet alatt +25% sebzés",
         "Vezérre és főnökre +12% sebzés", "Beteg vagy lassult szörnyre +15%", "Ölés után 3 mp-ig +20% sebzés",
         "Gurulás után az első ütés +25%",
+        "Magányos ellenfélre +18% sebzés", "Ölés után 2 mp-ig pajzs véd", "90% élet felett +15% sebzés",
     };
     return item_fated(item) ? texts[item - ITEM_FATE_NAP] : NULL;
 }

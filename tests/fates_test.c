@@ -10,8 +10,10 @@
 #include "duties.h"
 #include "fates.h"
 #include "journal.h"
+#include "mafia_ties.h"
 #include "net_party.h"
 #include "prizes.h"
+#include "repute.h"
 #include "shops.h"
 
 static NetParty party;
@@ -78,7 +80,7 @@ static void test_choices(void)
     fates_mine = 0;
     assert(fate_decide(7, 2) && fate_decide(8, 3) && fate_soul(SOUL_TRICK) == 2 && !fate_rune_ready(SOUL_TRICK));
     assert(fate_decide(9, 2) && fate_rune_ready(SOUL_TRICK) && !fate_rune_ready(SOUL_HEART));
-    assert(fates_clean(fates_mine) == fates_mine && !fates_clean(4) && !fates_clean(3) && !fates_clean(~0ull << 30));
+    assert(fates_clean(fates_mine) == fates_mine && !fates_clean(4) && !fates_clean(3) && fates_clean(~0ull << 30) == 3ull << 62);
     // Mindenki megkaphat két rúnát, de mind a hármat soha.
     int most = 0, three = 0, found = 0;
     for (int code = 0; code < 59049; code++)
@@ -100,12 +102,63 @@ static void test_choices(void)
     fates_mine = 0;
 }
 
+// A híred: körbe jár, ki kit nem bír, és egy családhoz lehet örökre csatlakozni.
+static void test_repute(void)
+{
+    fates_mine = 0;
+    assert(fates_soul() == FATES_NEW && repute_sworn() < 0 && !repute_gossip(true, 0) && repute_price(200, 0) == 200);
+    for (int f = 0; f < FAMILIES; f++)
+    {
+        assert(!repute_family(f) && !repute_may_swear(f, 100));
+        // Akinek a jellemét nem bírja, az a riválisa.
+        assert(repute_foe(repute_family_soul(ties_rival(f))) == repute_family_soul(f));
+    }
+    int joins = 0, all = 0, open = 0;
+    for (int code = 0; code < 59049; code++)
+    {
+        fates_mine = 0;
+        for (int f = 0, c = code; f < FATES; f++, c /= 3)
+            if (!fate_decide(f, c % 3 + 1))
+                fate_decide(f, 1);
+        int may = 0;
+        for (int f = 0; f < FAMILIES; f++)
+        {
+            may |= repute_may_swear(f, TRUST_FRIEND) << f;
+            assert(!repute_may_swear(f, TRUST_FRIEND - 1) && repute_family(f) >= -REPUTE_MAX && repute_family(f) <= REPUTE_MAX);
+        }
+        assert(may != 7); // Mindenkinek nem lehet tetszeni
+        joins |= may;
+        open += may > 0;
+        all++;
+    }
+    printf("Az utak %d%%-án nyílik valamelyik család\n", open * 100 / all);
+    assert(joins == 7 && open * 100 / all > 40);
+    fates_mine = 0;
+    assert(fate_decide(0, 2) && fate_decide(1, 2) && fates_soul() == SOUL_PURSE && repute_of(SOUL_PURSE) == 2 && repute_of(SOUL_HEART) == -2);
+    assert(repute_price(200, 2) == 180 && repute_price(200, -2) == 220 && repute_gossip(true, 7) && repute_gossip(false, -1));
+    assert(!repute_may_swear(FAMILY_SOCK, 100) && repute_may_swear(FAMILY_SPOON, 100));
+    MafiaTies t = { .trust = { [FAMILY_SPOON] = 60, [FAMILY_SOCK] = 40, [FAMILY_HAND] = 5 } };
+    ties_join(&t, FAMILY_SPOON);
+    assert(t.trust[FAMILY_SPOON] == 100 && t.trust[FAMILY_HAND] == 5 && ties_bits(&t) == (8 << FAMILY_SPOON | 1 << FAMILY_SOCK));
+    uint64_t before = fates_mine;
+    assert(!repute_swear(FAMILIES) && !repute_swear(-1) && repute_swear(FAMILY_SPOON) && !repute_swear(FAMILY_HAND));
+    assert(repute_sworn() == FAMILY_SPOON && !repute_may_swear(FAMILY_SPOON, 100) && fates_clean(fates_mine) == fates_mine);
+    assert((fates_mine & ~(3ull << 62)) == before && fate_pick(0) == 2 && fate_decide(9, 1)); // A döntéseket nem bántja
+    for (int f = 0; f < FAMILIES; f++)
+    {
+        Item seal;
+        repute_seal(f, 30, &seal);
+        assert(seal.base_id == ITEM_FATE_HAND + f && seal.level == 30 && item_valid(&seal) && boon_text(seal.base_id));
+    }
+    fates_mine = 0;
+}
+
 static void test_only_here(void)
 {
     Rng rng;
     Item item;
     rng_init(&rng, 5);
-    for (int id = ITEM_FATE_NAP; id <= ITEM_FATE_CUP; id++)
+    for (int id = ITEM_FATE_NAP; id <= ITEM_FATE_SOCK; id++)
         assert(!item_plain(id) && !item_unique(id) && !item_calling(id) && item_fated(id));
     for (int m = 0; m < content_mob_count; m++)
     {
@@ -198,6 +251,24 @@ static void test_boons(void)
     }
     assert(pct(false, false) == 118); // Négy is csak háromnak számít
 
+    // A családok pecsétjei
+    wear(ITEM_FATE_HAND);
+    assert(pct(false, false) == 100);
+    for (int k = 1; k < 5; k++)
+        party.view.mobs[k].state &= ~MOB_ANGRY;
+    assert(pct(false, false) == 118);
+    wear(ITEM_FATE_SOCK);
+    hero->hp = 90;
+    assert(pct(false, false) == 100);
+    hero->hp = 91;
+    assert(pct(false, false) == 115);
+    memset(hero->statuses, 0, sizeof(hero->statuses));
+    boons_kill(&party, 1);
+    assert(!hero->statuses[STATUS_GUARD].frames_left);
+    wear(ITEM_FATE_SPOON);
+    boons_kill(&party, 1);
+    assert(hero->statuses[STATUS_GUARD].frames_left == 120 && pct(false, false) == 100);
+
     party.view.players[0].id = 1;
     party.view.players[0].zone = party.view.zone;
     // A rúnák: érvényes tárgy marad, és csak a sajátja szerint hat.
@@ -282,6 +353,7 @@ int main(void)
 {
     test_table();
     test_choices();
+    test_repute();
     test_only_here();
     test_boons();
     printf("Döntések rendben\n");

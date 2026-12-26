@@ -2,7 +2,9 @@
 
 #include <stddef.h>
 
+#include "fates.h"
 #include "look.h"
+#include "repute.h"
 
 Renown renown_mine;
 
@@ -56,7 +58,7 @@ static int pick_daily(const Journal *j, int land, int day)
 bool renown_count(const Journal *j, int level, int breed, int day)
 {
     static uint32_t seen;
-    uint32_t sum = 2166136261u ^ (level | breed << 8 | day << 16);
+    uint32_t sum = 2166136261u ^ (level | breed << 8 | day << 16) ^ (uint32_t)fates_mine * 2654435761u;
     for (unsigned i = 0; i < sizeof(*j) / 4; i++)
         sum = (sum ^ ((const uint32_t *)j)[i]) * 16777619u;
     for (unsigned i = 0; i < sizeof(renown_mine) / 4; i++)
@@ -79,8 +81,8 @@ bool renown_count(const Journal *j, int level, int breed, int day)
     }
     for (int land = 0; land < REALMS; land++)
     {
-        int sum = total[land] + renown_mine.extra[land] + (renown_home(breed) == land ? HOME_POINTS : 0);
-        points[land] = sum > 255 ? 255 : sum;
+        int sum = total[land] + renown_mine.extra[land] + (renown_home(breed) == land ? HOME_POINTS : 0) + repute_land(land);
+        points[land] = sum < 0 ? 0 : sum > 255 ? 255 : sum;
         percent[land] = all[land] ? done[land] * 100 / all[land] : 0;
         bool over = renown_mine.day == day && renown_mine.daily >> land & 1;
         today[land] = level < DAILY_LEVEL || over ? 0 : pick_daily(j, land, day);

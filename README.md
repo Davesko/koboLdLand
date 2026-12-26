@@ -99,7 +99,7 @@ mkdir -p build && cc -O2 -o build/xm tools/xm_render.c -lm && build/xm audio/zen
   A Menü fül alján a **Mentés** gomb azonnal ment, a START pedig ment és
   visszavisz a tábortűzhöz. Kikapcsolás előtt használd valamelyiket, különben
   az utolsó mentés óta történtek elvesznek.
-- Ott folytatod, ahol abbahagytad. Csarnokból a kapuja elé kerülsz.
+- Ott folytatod, ahol abbahagytad. Dungeonből a kapuja elé kerülsz.
 - A **Közös láda** Alsókortyban áll: 40 tárgy, a konzol minden karaktere eléri.
 - A mentés az SD-kártya `koboldland` mappájában van, mindenből két példányban.
   Emulátorban kapcsold be az SD-kártya (DS módban a DLDI) kezelését. Kártya
@@ -243,6 +243,9 @@ vadonban laknak, a nyúl, a szarvas és a többi békés állat pedig elfut elő
   küldetésnél visszakapod, amit adtál. Van ékszer és fegyverrúna, amit csak így szerezhetsz meg. Az eddigi
   döntéseid, a jellemed és a rúnáid a Napló **Döntéseim** sorában vannak.
   Hat rúna rejtett: két jellem keveréke vagy egyetlen jellem a végletekig nyitja ki őket.
+- **Híred:** a jellemed mindenhová megelőz. A Szív népe nem bírja a Zsebet, a Zsebé a Cselt, a Cselé a Szívet.
+  Akinek tetszel, annál olcsóbb vagy, akinek nem, annál drágább. Ha egy maffiacsalád bír, és 50 a bizalmatok,
+  a főnökénél egyszer, örökre felesküdhetsz. A **Döntéseim** lap „Kinek tetszik ez?” sora mindenkit felsorol.
 - **Szintlépéskor** minden sebed begyógyul. Magától nem jön vissza az élet: ital, képesség vagy fogadó kell.
 - **Ha egyedül esel el**, a legközelebbi településen vagy fogadóban térsz magadhoz.
 
@@ -289,6 +292,10 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
 - **Kocsmai játékok:** kocsmában egy asztal mellett nyomd meg az A gombot. A többiek
   20 másodpercig ülhetnek be, utána törzsvendégek töltik ki a négy helyet. Kockánál A dob,
   X megáll. Ivásnál a zöld sávban nyomd meg az A gombot. Libánál az A biztat, de fáraszt.
+- **Dungeon:** az ajtajánál A, aztán Egyéni vagy Csapat. A megkezdett menet megmarad, amíg
+  a játék fut: kimehetsz eladni, és a Folytatás visszavisz. Az **Új menet** (Y) mindent újra benépesít.
+  A piros és narancs lap csapda: akkor lépj rá, amikor kialszik. A repedt falat és a ládát az A nyitja,
+  a zárt láda kulcsa a kisbossnál van. A főboss kapuja a kisbossok halálára nyílik ki.
 - **Csarnokfokozat:** az 50. szinttől a csarnokok kapujában választható.
 - **Maffiák:** három család bandái járják az utakat, a világtérképen is látszanak. Menj oda
   és nyomj A-t: munka, védelem, feketepiac, vagy sértés. A főnökök Zsebvárosban laknak, náluk

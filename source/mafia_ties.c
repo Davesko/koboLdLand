@@ -28,6 +28,14 @@ void ties_shift(MafiaTies *t, int family, int by)
         t->trust[rival] = other;
 }
 
+void ties_join(MafiaTies *t, int family)
+{
+    int rival = ties_rival(family);
+    t->trust[family] = 100;
+    if (t->trust[rival] > TRUST_FEUD - 10)
+        t->trust[rival] = TRUST_FEUD - 10;
+}
+
 uint8_t ties_bits(const MafiaTies *t)
 {
     uint8_t bits = 0;
