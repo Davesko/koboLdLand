@@ -331,6 +331,49 @@ static void test_mates(void)
     chart_close();
 }
 
+// Csukott térképnél bejárt terem is látszik nyitáskor: a kép ugyanaz, mint frissen rajzolva.
+static void test_delves(void)
+{
+    static uint8_t kept[CHART_H][CHART_W];
+    for (int hall = 0; hall < HALL_COUNT; hall++)
+        for (int room = 0; delve_room(hall, room); room++)
+        {
+            int x, z;
+            chart_close();
+            delve_center(hall, 0, &x, &z);
+            stand(0, x, z);
+            delve_open(hall, 0);
+            delve_know(1, 0);
+            chart_forget();
+            chart_show(&heroes[0]);
+            draw();
+            chart_close();
+            delve_center(hall, room, &x, &z);
+            stand(0, x, z);
+            delve_know((2 << room) - 1, 0);
+            chart_forget(); // Csukva
+            chart_show(&heroes[0]);
+            draw();
+            CHECK(state == LOCAL && on_chart(point_x(x), point_y(z)));
+            CHECK(chart[point_y(z) - CHART_Y][point_x(x) - CHART_X] != NIGHT);
+            memcpy(kept, chart, sizeof(kept));
+            made.step = plan_of.w = 0;
+            draw();
+            CHECK(!memcmp(kept, chart, sizeof(kept)));
+        }
+    // Az áttört fal mögötti folyosó sem marad sötét.
+    int gx, gz, room = 6;
+    bool across;
+    delve_gate(0, room, &gx, &gz, &across);
+    delve_open(0, 0);
+    delve_know(3, 0);
+    CHECK(delve_room(0, room)->key == DELVE_CRACK && delve_dark(gx, gz));
+    delve_open(0, 1 << room);
+    CHECK(!delve_dark(gx, gz));
+    delve_open(-1, 0);
+    chart_close();
+}
+
 // Minden nagyításnál és minden sarokban elfér a jelek tömbje és a kép.
 static void test_everywhere(void)
 {
@@ -575,6 +618,7 @@ int main(void)
     test_buttons();
     test_overview();
     test_mates();
+    test_delves();
     test_everywhere();
     test_calm_folk();
     test_enough_prey();

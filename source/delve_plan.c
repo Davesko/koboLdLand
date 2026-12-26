@@ -243,7 +243,7 @@ bool delve_seen(int x, int z, unsigned seen)
         return seen >> r & 1;
     // A bejárt teremből nyíló folyosó is látszik, a titkos teremé csak utólag.
     for (int i = 1; i < DELVE_ROOMS && rooms[hall][i].w; i++)
-        if (in_way(hall, i, lx, lz) && (seen >> i & 1 || (seen >> rooms[hall][i].from & 1 && rooms[hall][i].key != DELVE_CRACK)))
+        if (in_way(hall, i, lx, lz) && (seen >> i & 1 || (seen >> rooms[hall][i].from & 1 && (rooms[hall][i].key != DELVE_CRACK || (hall == open_hall && open_gates >> i & 1)))))
             return true;
     return false;
 }
@@ -377,6 +377,20 @@ int delve_next(int hall)
             return i;
     }
     return -1;
+}
+
+bool delve_fairy(int hall, int *x, int *z)
+{
+    const DelveRoom *r;
+    for (int i = 0; (r = delve_room(hall, i)); i++)
+        if (r->kind == DELVE_MAIN)
+        {
+            delve_center(hall, i, x, z);
+            *x += 4; // A boss teteme mellett
+            *z -= 3;
+            return hall == open_hall && known_done >> i & 1;
+        }
+    return false;
 }
 
 bool delve_shut(int x, int z)

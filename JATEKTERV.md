@@ -523,6 +523,9 @@ Az elsők 5–8 percesek, a végjáték dungeonjei kb. 20 percesek: a szinttel n
 - **Csapdák:** tüskék, lángcsövek, beszakadó padló, guruló hordó. Az ütemüket ki lehet lesni,
   gurulással át lehet jutni rajtuk.
 - **Feladatok kapukkal:** a rúnák, a gyűjtés, a kör és a két kő zárt kaput nyit. Nem minden teremben van.
+- **Zárt kapuk [ELDÖNTVE]:** a rács elé érve mindkét képernyő kiírja, mi nyitja: melyik feladat, vagy melyik kisboss él még.
+- **Kijárat [ELDÖNTVE]:** a főboss halála után Füstike, a tündér várja a termében. Az A gombra kivisz a kapu elé,
+  mindenkit külön. Az útmutató és a térkép is őt mutatja, ha közelebb van, mint a bejárat.
 - **Titkok:** repedt fal mögötti terem és zárt láda, amit az első kisboss kulcsa nyit.
 - **Zsákmány:** minden bossnak saját listája van, a Guide is mutatja.
 - **Térkép:** az alsó képernyőn a bejárt termek rajzolódnak ki, a bossokat koponya jelzi.

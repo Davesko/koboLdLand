@@ -530,10 +530,10 @@ static void fight(NetParty *p)
             zone_add(p, ZONE_FUSE, p->view.players[i].x, p->view.players[i].y, 30, 72, 0);
 }
 
-static int goal_of(const NetParty *p, int room)
+int delve_goal(const HostPacket *v, int hall, int room)
 {
-    int hall = alive_hall(p), n = 0;
-    const GradeView *g = &p->view.live.grade;
+    int n = 0;
+    const GradeView *g = &v->live.grade;
     for (int i = 0; i < room; i++)
         n += delve_room(hall, i)->kind == DELVE_GOAL;
     int goal = map_live(g) ? map_goal(g->rules[1], n & 1) : hall_goal(hall, n & 1);
@@ -562,7 +562,7 @@ static void goals(NetParty *p)
         if (busy)
             break;
         d->room = room + 1;
-        hall_begin(p, goal_of(p, room));
+        hall_begin(p, delve_goal(&p->view, alive_hall(p), room));
     }
     if (!d->room)
         return;
