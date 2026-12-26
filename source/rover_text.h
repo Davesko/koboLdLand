@@ -12,6 +12,6 @@ typedef enum { TONE_NEW, TONE_FRIEND, TONE_FOE, TONES } RoverTone;
 const RoverSaid *rover_greets(int who, RoverTone tone);
 const RoverSaid *rover_recalls(int deed, int n); // Amit az utolsó közös emlékről mond. n: változat. NULL, ha semmit
 const char *rover_busy(int act, int n);          // Félmondat a feje fölé
-const char *rover_news(int n);                   // %s: egy másik kalandor neve
+const RoverSaid *rover_news(int n);              // Az első sorban a %s egy másik kalandor neve
 
 #endif

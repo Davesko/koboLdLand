@@ -33,6 +33,7 @@
 #include "jobs_ui.h"
 #include "errands.h"
 #include "mafia_ui.h"
+#include "rovers_ui.h"
 #include "guide.h"
 #include "delve_ui.h"
 #include "hall_gate.h"
@@ -1298,6 +1299,15 @@ static void draw_map(const Hero heroes[], int count, int local, bool all)
         if(rare) map_pin(PIN_SPOT,UI_WHITE,x,z);
         else map_pin(PIN_DOT,mafia_peace(&v->live.mafia,i)?PLUM:v->mobs[i].state&MOB_ANGRY || i==BOSS?ROSE:UI_GOLD,x,z);
     }
+    for(int i=0;i<ROVER_SLOTS;i++)
+    {
+        int32_t rx,rz;
+        bool down;
+        if(!rovers_ui_spot(i,&rx,&rz,&down) || fx_beyond(rx-at_x*FX_ONE,rz-at_z*FX_ONE,FX(30))) continue;
+        if(down && net_party()->sequence>>5&1) continue; // Aki elterült, annak villog a pontja
+        minimap_point(rx,rz,&x,&z);
+        map_pin(PIN_DOT,BLUE,x,z);
+    }
     // Az élő világ eseménye. Ha kilóg, a korong szélén mutatja az irányt.
     const HappenView *happen=&v->live.happen;
     if(happen->kind && happen->state<HAPPEN_WON && chart_sees(SEE_EVENT))
@@ -1486,6 +1496,7 @@ static void draw_play(const Hero heroes[], int count, int local, bool all)
                      ui_name(content_mob(near->kind)->name),mob_level(near));
             text=line;
         }
+        else if(rovers_ui_hint(hero)) text=rovers_ui_hint(hero);
         else if(inside && party->wave==3) text="Kitakarítva! Új menet a kapunál";
         else if(inside && delve_ui_status(party)) text=delve_ui_status(party);
     }

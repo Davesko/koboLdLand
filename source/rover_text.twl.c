@@ -115,27 +115,28 @@ static const RoverSaid recalls[DEEDS][2] = {
                       "Remélem, örültél az ajándéknak.", "Azóta keresi a gazdája."),
 };
 
+// A névtábla keskeny: legfeljebb húsz betű.
 static const char *const busy[ROVE_ACTS][3] = {
-    [ROVE_FIGHT] = { "Ezt már majdnem megöltem!", "Harapni ér?", "Nem segítség kell, csak taps!" },
-    [ROVE_WALK] = { "Erre volt a kocsma...", "Ha rövidítek, hosszabb.", "Balra. Vagy amarra." },
-    [ROVE_REST] = { "Öt perc szünet. Tegnap óta.", "Ez most stratégia.", "Csak a szemem pihen." },
-    [ROVE_SMOKE] = { "Imádkozom. Majdnem.", "Ez az utolsó. Mára. Délelőttre.", "Hosszú ima lesz." },
-    [ROVE_GATHER] = { "Ez biztos ehető.", "Kapard már le!", "Jó lesz ez valamire." },
-    [ROVE_DOWN] = { "Segítség! Vagy egy takarót!", "Nem fekszem. Lesben állok.", "Hívj egy sámánt! Vagy sört!" },
-    [ROVE_FLEE] = { "Ez taktikai rohanás!", "Mindjárt visszajövök! Nem!", "Vigyétek őt! Ő finomabb!" },
+    [ROVE_FIGHT] = { "Harapni ér?", "Mindjárt győzök!", "Csak taps kell!" },
+    [ROVE_WALK] = { "Erre volt a kocsma", "Rövidítek. Megint.", "Balra. Vagy amarra." },
+    [ROVE_REST] = { "Öt perc. Tegnap óta.", "Ez most stratégia.", "Csak a szemem pihen." },
+    [ROVE_SMOKE] = { "Imádkozom. Majdnem.", "Ez az utolsó. Mára.", "Hosszú ima lesz." },
+    [ROVE_GATHER] = { "Ez biztos ehető.", "Gyere már ki!", "Jó lesz valamire." },
+    [ROVE_DOWN] = { "Segítség! Vagy sör!", "Nem fekszem. Lesek.", "Hívj egy sámánt!" },
+    [ROVE_FLEE] = { "Taktikai rohanás!", "Vigyétek őt!", "Mindjárt jövök! Nem!" },
 };
 
-static const char *const news[ROVER_NEWS] = {
-    "%s? Tegnap láttam. Egy bokorral vitatkozott, és vesztésre állt.",
-    "%s azt meséli, egyedül ölt meg egy óriást. Az óriás él, és mást mesél.",
-    "%s megint elterült valahol. Állítólag ez a kedvenc testhelyzete.",
-    "%s tartozik nekem. Ha látod, mondd, hogy meghaltam, és örökölt.",
-    "%s új csizmát vett. Mindkettő balos. Azóta körbe jár.",
-    "%s három napja ül egy tűznél. A tűz tegnap továbbment.",
-    "%s szerint te vagy a legjobb kalandor. Utánad jövök én.",
-    "%s szerelmes lett egy menhirbe. Azt mondja, jól hallgat.",
-    "%s feltalálta az alvást futás közben. A fa már ismeri.",
-    "%s megfogadta, hogy leszokik. Nem mondta meg, miről. A járásról volt szó.",
+static const RoverSaid news[ROVER_NEWS] = {
+    { { "%s egy bokorral vitatkozott.", "Vesztésre állt. A bokornak igaza volt." } },
+    { { "%s egyedül ölt meg egy óriást.", "Az óriás él, és máshogy meséli." } },
+    { { "%s megint elterült valahol.", "Szerintem ez a kedvenc testhelyzete." } },
+    { { "Tartozom neki: %s.", "Ha látod, meghaltam, és ő örökölt." } },
+    { { "%s új csizmát vett.", "Mindkettő balos. Azóta körbe jár." } },
+    { { "%s három napja ül egy tűznél.", "A tűz tegnap továbbment." } },
+    { { "%s szerint te vagy a legjobb.", "Utánad jövök én. Aztán egy szék." } },
+    { { "%s szerelmes egy menhirbe.", "Azt mondja, jól hallgat." } },
+    { { "%s alszik futás közben.", "A fák már ismerik." } },
+    { { "%s megfogadta, hogy leszokik.", "Kiderült: a járásról." } },
 };
 
 const RoverSaid *rover_greets(int who, RoverTone tone) { return &greets[who][tone]; }
@@ -144,4 +145,4 @@ const RoverSaid *rover_recalls(int deed, int n)
     return (unsigned)deed < DEEDS && recalls[deed][n & 1].line[0] ? &recalls[deed][n & 1] : NULL;
 }
 const char *rover_busy(int act, int n) { return busy[act][(unsigned)n % 3]; }
-const char *rover_news(int n) { return news[(unsigned)n % ROVER_NEWS]; }
+const RoverSaid *rover_news(int n) { return &news[(unsigned)n % ROVER_NEWS]; }

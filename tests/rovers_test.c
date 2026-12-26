@@ -365,9 +365,9 @@ static void test_people(void)
     assert(!rover_recalls(DEED_NONE, 0) && !rover_recalls(DEED_MET, 0));
     for (int a = ROVE_FIGHT; a < ROVE_ACTS; a++)
         for (int n = 0; n < 3; n++)
-            assert(rover_busy(a, n) && letters(rover_busy(a, n)) <= 32);
+            assert(rover_busy(a, n) && letters(rover_busy(a, n)) <= 20 && strlen(rover_busy(a, n)) < 32);
     for (int n = 0; n < ROVER_NEWS; n++)
-        assert(strstr(rover_news(n), "%s") && letters(rover_news(n)) <= 76);
+        assert(strstr(rover_news(n)->line[0], "%s") && letters(rover_news(n)->line[0]) <= 32 && letters(rover_news(n)->line[1]) <= 42);
 }
 
 int main(void)
