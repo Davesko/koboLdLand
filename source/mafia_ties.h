@@ -32,6 +32,7 @@ const char *family_name(int family);
 const char *family_rank(int trust); // "Ellenség" ... "Családtag"
 int ties_rival(int family);         // Akikkel a legrosszabbul van
 void ties_shift(MafiaTies *t, int family, int by); // A riválisuk a felét fordítva kapja
+void ties_join(MafiaTies *t, int family); // Az eskü után: ők családnak néznek, a riválisuk ellenségnek
 // A gazdának: alsó három bit, kikkel vagyok haragban, felette, kik segítenek.
 uint8_t ties_bits(const MafiaTies *t);
 

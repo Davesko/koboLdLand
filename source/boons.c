@@ -15,6 +15,8 @@
 #define SICK_PCT    15
 #define RUSH_PCT    20
 #define ROLL_PCT    25
+#define LONE_PCT    18
+#define WHOLE_PCT   15
 #define PACK_RANGE  80
 #define RICH_STEP   500 // Garas
 #define RICH_MAX    15
@@ -87,6 +89,10 @@ int boons_before(NetParty *p, int i, int j, bool third, bool ambush)
         pct += RUSH_PCT;
     if (wears(p, i, ITEM_FATE_CUP) && b->rolled[i])
         pct += ROLL_PCT;
+    if (wears(p, i, ITEM_FATE_HAND) && !pack(p, i, j))
+        pct += LONE_PCT;
+    if (wears(p, i, ITEM_FATE_SOCK) && hero->hp * 10 > hero->stats.value[STAT_HP] * 9)
+        pct += WHOLE_PCT;
     if (carved(p, i, RUNE_PURE_PURSE))
         pct += fx_clamp(p->view.rewards[i].garas / RICH_STEP, 0, RICH_MAX);
     b->rolled[i] = 0;
@@ -125,6 +131,8 @@ void boons_kill(NetParty *p, int j)
     int i = p->hitter[j];
     const ArenaMob *m = &p->view.mobs[j];
     p->boons.rush[i] = 180;
+    if (wears(p, i, ITEM_FATE_SPOON) && fighter_alive(&p->heroes[i]))
+        fighter_add_status(&p->heroes[i], STATUS_GUARD, 20, 120);
     if (carved(p, i, RUNE_KIND))
         for (int k = 0; k < NET_MAX_PLAYERS; k++)
             if (near(p, i, k))

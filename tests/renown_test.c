@@ -5,9 +5,11 @@
 #include <string.h>
 
 #include "content.h"
+#include "fates.h"
 #include "look.h"
 #include "prizes.h"
 #include "renown.h"
+#include "repute.h"
 #include "shops.h"
 
 static Journal j;
@@ -69,6 +71,23 @@ int main(void)
             days++;
     }
     assert(days >= 3 && days <= 20 && kinds >= 4 && !renown_next(REGIO_NIGHT));
+    // A jellemünk minden vidéken számít, de nulla alá nem visz, és elég hozzá egy döntés.
+    memset(&j, 0, sizeof(j));
+    memset(&renown_mine, 0, sizeof(renown_mine));
+    fates_mine = 0;
+    renown_count(&j, 1, BREED_EARED, 100);
+    int home = renown_points(REGIO_GREEN);
+    assert(!renown_count(&j, 1, BREED_EARED, 100) && fate_decide(0, 1) && fate_decide(1, 1));
+    assert(renown_count(&j, 1, BREED_EARED, 100) && renown_points(REGIO_GREEN) == home + 10);
+    int up = 0, down = 0;
+    for (int land = 0; land < REALMS; land++)
+    {
+        assert(renown_points(land) >= 0);
+        up += repute_land(land) > 0;
+        down += repute_land(land) < 0;
+    }
+    assert(renown_rank(REGIO_SMOKE) == RANK_KNOWN && !renown_points(REGIO_POCKET) && up >= 5 && down >= 5);
+    fates_mine = 0;
     printf("%d féle napi küldetés, %d nap a legfelső fokig\n", kinds, days + 1);
 
     // Mindenhol van miből napit adni, és minden vidék kész állapotban jutalmat ad.

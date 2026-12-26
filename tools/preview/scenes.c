@@ -70,6 +70,7 @@
 #include "quests.h"
 #include "regions.h"
 #include "renown.h"
+#include "repute.h"
 #include "ride.h"
 #include "route.h"
 #include "footing.h"
@@ -292,7 +293,61 @@ static void fates(void)
         choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
     choice_draw();
     sub("donteseim_rejtett");
+    choice_key(&hero, &(Input){ .pressed = KEY_B });
     choice_close();
+    fates_ui_open(); // Az első választható sor a híred
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_draw();
+    sub("hired");
+    for (int k = 0; k < 8; k++)
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_draw();
+    sub("hired_videkek");
+    choice_close();
+    for (int s = 0; s < SOULS; s++)
+    {
+        static const uint8_t picks[SOULS][3] = { { 1, 1, 1 }, { 2, 2, 2 }, { 0, 0, 3 } };
+        fates_mine = 0;
+        for (int f = 0; f < 3; f++)
+            fate_decide(f, picks[s][f]);
+        if (s == SOUL_TRICK)
+            fate_decide(3, 2);
+        assert(fates_soul() == s);
+        for (int n = 0; n < 6; n++)
+            for (int i = 0; i < 2; i++)
+                all &= narrow(repute_gossip(n / 3, n)[i], 236);
+    }
+    assert(all);
+    for (int f = 0; f < FAMILIES; f++)
+        assert(narrow(boon_text(ITEM_FATE_HAND + f), 238));
+    MafiaTies ties = ties_mine;
+    ties_mine = (MafiaTies){ .trust = { 60, 10, 0 } };
+    int garas = packet.rewards[0].garas;
+    packet.rewards[0].garas = 900;
+    for (int f = 0; f < 2; f++) // A Csel a Csendes Kéznek tetszik, az Olajos Kanálnak nem
+    {
+        mafia_ui_open(f, true);
+        for (int k = 0; k < 4; k++)
+            choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+        choice_draw();
+        sub(f ? "csalad_nem_bir" : "csalad_befogad");
+    }
+    mafia_ui_open(FAMILY_HAND, true);
+    while (choice_current() != 7) // ROW_OATH
+        choice_key(&hero, &(Input){ .pressed = KEY_DOWN });
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    choice_draw();
+    sub("csalad_esku");
+    hero.bag[0] = (Item){ 0 };
+    choice_key(&hero, &(Input){ .pressed = KEY_A });
+    assert(repute_sworn() == FAMILY_HAND && hero.bag[0].base_id == ITEM_FATE_HAND && !choice_shown());
+    mafia_ui_open(FAMILY_HAND, true);
+    choice_draw();
+    sub("csalad_utana");
+    choice_close();
+    ties_mine = ties;
+    packet.rewards[0].garas = garas;
     hero.bag_size = sack;
     packet = before;
     fates_mine = old;

@@ -11,7 +11,7 @@ static int field(uint64_t all, int fate) { return all >> fate * FATE_BITS & 7; }
 
 uint64_t fates_clean(uint64_t saved)
 {
-    uint64_t good = 0;
+    uint64_t good = saved & 3ull << 62; // Az eskü, lásd repute.c
     for (int f = 0; f < FATES; f++)
     {
         int pick = field(saved, f) & 3;
@@ -86,9 +86,8 @@ const char *soul_name(int soul)
     return names[soul];
 }
 
-const char *fates_title(void)
+int fates_soul(void)
 {
-    static const char *const names[SOULS] = { "Jólelkű marha", "Zsebes szemét", "Sunyi rohadék" };
     int best = 0, sum = 0, ties = 0;
     for (int t = 0; t < SOULS; t++)
     {
@@ -99,7 +98,14 @@ const char *fates_title(void)
     }
     for (int t = 0; t < SOULS; t++)
         ties += fate_soul(t) == fate_soul(best);
-    return sum < 2 ? "Ismeretlen kobold" : ties > 1 ? "Kiismerhetetlen" : names[best];
+    return sum < 2 ? FATES_NEW : ties > 1 ? FATES_MIXED : best;
+}
+
+const char *fates_title(void)
+{
+    static const char *const names[SOULS] = { "Jólelkű marha", "Zsebes szemét", "Sunyi rohadék" };
+    int soul = fates_soul();
+    return soul == FATES_NEW ? "Ismeretlen kobold" : soul == FATES_MIXED ? "Kiismerhetetlen" : names[soul];
 }
 
 const char *const *fate_greet(const char *npc)
@@ -110,14 +116,18 @@ const char *const *fate_greet(const char *npc)
     return NULL;
 }
 
+void fate_jewel(int id, int level, Item *out)
+{
+    Rng rng;
+    rng_init(&rng, id * 7919u + level);
+    item_make(&rng, id, RARITY_HEROIC, fx_clamp(level, content_item(id)->min_level, LEVEL_MAX), out);
+}
+
 bool fate_item(int fate, int level, Item *out)
 {
     const FateOption *o = fate_choice(fate);
     if (!o || !o->item)
         return false;
-    Rng rng;
-    rng_init(&rng, o->item * 7919u + level);
-    int least = content_item(o->item)->min_level;
-    item_make(&rng, o->item, RARITY_HEROIC, fx_clamp(level, least, LEVEL_MAX), out);
+    fate_jewel(o->item, level, out);
     return true;
 }

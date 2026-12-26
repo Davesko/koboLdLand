@@ -15,11 +15,13 @@
 #include "net_party.h"
 #include "panel.h"
 #include "prizes.h"
+#include "renown.h"
+#include "repute.h"
 #include "sfx.h"
 #include "town.h"
 #include "wire.h"
 
-enum { ROW_TEXT = 100, ROW_FATE = 200, ROW_RUNE = 300 };
+enum { ROW_TEXT = 100, ROW_FATE = 200, ROW_RUNE = 300, ROW_FAME = 400 };
 
 static int asked; // Melyik döntést kérdezi az ablak
 static char head[64];
@@ -185,8 +187,43 @@ static void carve(Hero *hero, int soul)
     }
 }
 
+static void back(Hero *hero, int id)
+{
+    (void)hero;
+    if (id == ROW_TEXT)
+        fates_ui_open();
+}
+
+// Ki mit gondol rólam: a családok, aztán a vidékek.
+static void fame(void)
+{
+    char side[48], hint[100];
+    choice_open("A híred", back);
+    choice_row(ROW_TEXT, "Vissza a döntésekhez", "", "Szív nem bírja a Zsebet, Zseb a Cselt, Csel a Szívet.", true);
+    for (int f = 0; f < FAMILIES; f++)
+    {
+        int by = repute_family(f), soul = repute_family_soul(f);
+        snprintf(side, sizeof(side), "%s", repute_sworn() == f ? "a családod" : repute_word(by));
+        snprintf(hint, sizeof(hint), by ? "%s kell nekik, %s nem. Az áraik %+d%%." : "%s kell nekik, %s nem.",
+                 soul_name(soul), soul_name(repute_foe(soul)), -5 * by);
+        choice_row(ROW_TEXT + 1, family_name(f), side, hint, true);
+    }
+    for (int land = 0; land < REALMS; land++)
+    {
+        int by = repute_land(land), soul = repute_land_soul(land);
+        snprintf(side, sizeof(side), by ? "%s %+d" : "%s", repute_word(by / REPUTE_LAND), by);
+        snprintf(hint, sizeof(hint), "%s kell nekik, %s nem. Hírnév: %s.", soul_name(soul), soul_name(repute_foe(soul)), renown_rank_name(renown_rank(land)));
+        choice_row(ROW_TEXT + 1, region_title(land), side, hint, true);
+    }
+}
+
 static void picked(Hero *hero, int id)
 {
+    if (id == ROW_FAME)
+    {
+        fame();
+        return;
+    }
     if (id >= ROW_RUNE)
     {
         choice_close();
@@ -217,6 +254,7 @@ void fates_ui_open(void)
     choice_open("Döntéseim", picked);
     snprintf(side, sizeof(side), "Szív %d  Zseb %d  Csel %d", fate_soul(SOUL_HEART), fate_soul(SOUL_PURSE), fate_soul(SOUL_TRICK));
     choice_row(ROW_TEXT, fates_title(), side, "Három egyforma döntés után jár a jellemed rúnája.", false);
+    choice_row(ROW_FAME, "Kinek tetszik ez?", "a híred", "A három család és a tizenhét vidék véleménye.", true);
     for (int f = 0; f < FATES; f++)
     {
         const FateOption *o = fate_choice(f);
