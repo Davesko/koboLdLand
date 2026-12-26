@@ -55,9 +55,14 @@ void knacks_struck(NetParty *p, int i, int j)
 
 void knacks_drink(NetParty *p, int i)
 {
-    const PlayerPacket *a = &p->view.players[i];
     if (has(p, i, KNACK_BURP))
-        party_blast(p, i, a->x, a->y, BURP_RANGE, 10, STATUS_SLOW, 35, 150);
+        knacks_burp(p, i);
+}
+
+void knacks_burp(NetParty *p, int i)
+{
+    const PlayerPacket *a = &p->view.players[i];
+    party_blast(p, i, a->x, a->y, BURP_RANGE, 10, STATUS_SLOW, 35, 150);
 }
 
 int knacks_coins(const NetParty *p, int i, int garas)

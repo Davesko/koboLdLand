@@ -44,14 +44,14 @@ void knack_show(const Hero *h, bool mine, int turn)
     if (worn & KNACK_BIT(KNACK_FUME) && turn % PUFF == 0 && h->fighter.hp)
     {
         // Ahonnan jön: a sapkából a feje fölött, másból derékmagasságban.
-        bool hat = item_knack(&h->equipment[SLOT_HEAD]) == KNACK_FUME;
+        bool hat = item_knacks(&h->equipment[SLOT_HEAD]) & KNACK_BIT(KNACK_FUME);
         effects_puff(h->x, h->y + (hat ? FX(1.5) : FX(0.7)), h->z);
     }
     if (!mine)
         return;
     since += since < BORED;
     for (int s = 0; s < SLOT_COUNT; s++)
-        if (h->equipment[s].base_id && item_knack(&h->equipment[s]) == KNACK_TALK)
+        if (h->equipment[s].base_id && item_knacks(&h->equipment[s]) & KNACK_BIT(KNACK_TALK))
             speaker = ui_name(content_item(h->equipment[s].base_id)->name);
     if (h->fighter.hp && h->fighter.hp * 4 < h->fighter.stats.value[STAT_HP])
         knack_say(SAY_HURT);

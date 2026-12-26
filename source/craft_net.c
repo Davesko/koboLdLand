@@ -11,6 +11,7 @@
 #include "net_party.h"
 #include "pets.h"
 #include "shops.h"
+#include "trades.h"
 #include "wages.h"
 
 static int near2(int x, int y, int a, int b) { return fx_span2(x, y, a, b); }
@@ -119,7 +120,7 @@ int craft_blast_radius(int good)
     return good == G_PETARD ? 36 : good == G_ROCKET ? 72 : 56;
 }
 
-void craft_boost(const CraftSeat *seat, Stats *stats)
+void craft_boost(const CraftSeat *seat, int strong, Stats *stats)
 {
     const uint8_t active[] = { seat->brew, seat->meal, seat->trip };
     static const uint8_t all[] = { STAT_ATTACK, STAT_ARMOR, STAT_HP, STAT_MANA };
@@ -129,21 +130,48 @@ void craft_boost(const CraftSeat *seat, Stats *stats)
         const GoodDef *g = craft_good(active[k]);
         if (!g)
             continue;
+        int value = g->value * (strong >> k & 1 ? 125 : 100) / 100;
         if (g->effect == STAT_CRIT)
-            stats->value[STAT_CRIT] += g->value;
+            stats->value[STAT_CRIT] += value;
         else if (g->effect != STAT_COUNT)
-            stats->value[g->effect] += base.value[g->effect] * g->value / 100;
+            stats->value[g->effect] += base.value[g->effect] * value / 100;
         else
             for (unsigned s = 0; s < sizeof(all); s++)
-                stats->value[all[s]] += base.value[all[s]] * g->value / 100;
+                stats->value[all[s]] += base.value[all[s]] * value / 100;
     }
 }
 
-static void feed(NetParty *p, int i, int good)
+static bool strong_spice(int spice) { return spice == SPICE_STRONG || spice == SPICE_LORD; }
+
+static uint32_t lasting(const GoodDef *g, int spice)
+{
+    return g->seconds * (spice == SPICE_LONG || spice == SPICE_LORD ? 90 : 60);
+}
+
+static void drunk(NetParty *p, int i, int k, int spice) // k: 0 ital, 1 étel, 2 mellékhatásos
+{
+    p->craft.strong[i] = (p->craft.strong[i] & ~(1 << k)) | strong_spice(spice) << k;
+    party_refresh(p, i);
+}
+
+static void feed(NetParty *p, int i, int good, int spice)
 {
     p->view.craft.seats[i].meal = good;
-    p->craft.meal[i] = craft_good(good)->seconds * 60;
-    party_refresh(p, i);
+    p->craft.meal[i] = lasting(craft_good(good), spice);
+    drunk(p, i, 1, spice);
+}
+
+// A bolondos adalék: egy percig rajta is van, amit különben külön ital ad.
+static void side_effect(NetParty *p, int i, int spice)
+{
+    int trip = spice == SPICE_FLOAT ? G_FLOAT : spice == SPICE_WOBBLE ? G_WOBBLE : spice == SPICE_RAINBOW ? G_RAINBOW : 0;
+    if (spice == SPICE_BURP)
+        knacks_burp(p, i);
+    if (!trip)
+        return;
+    p->view.craft.seats[i].trip = trip;
+    p->craft.trip[i] = 60 * 60;
+    drunk(p, i, 2, spice);
 }
 
 // A varázstárgyak közül azok, amelyek a szörnyekre hatnak. A többit a játékos gépe intézi.
@@ -173,9 +201,12 @@ static void magic(NetParty *p, int i, int good)
     }
 }
 
-static void use(NetParty *p, int i, int good)
+static void use(NetParty *p, int i, int good, int spice)
 {
     const GoodDef *g = craft_good(good);
+    if (!spice_fits(good, spice))
+        spice = SPICE_NONE;
+    int strength = strong_spice(spice) ? 125 : 100;
     NetReward *r = &p->view.rewards[i];
     CraftSeat *seat = &p->view.craft.seats[i];
     const PlayerPacket *a = &p->view.players[i];
@@ -185,21 +216,21 @@ static void use(NetParty *p, int i, int good)
     switch (g->kind)
     {
         case GOOD_HEAL:
-            fighter_heal(hero, hero->stats.value[STAT_HP] * g->value / 100);
+            fighter_heal(hero, hero->stats.value[STAT_HP] * g->value / 100 * strength / 100);
             knacks_drink(p, i);
             break;
         case GOOD_SMOKE:
-            party_mana(p, i, g->value);
+            party_mana(p, i, g->value * strength / 100);
             break;
         case GOOD_BREW:
             seat->brew = good;
-            p->craft.brew[i] = g->seconds * 60;
-            party_refresh(p, i);
+            p->craft.brew[i] = lasting(g, spice);
+            drunk(p, i, 0, spice);
             break;
         case GOOD_TRIP:
             seat->trip = good;
-            p->craft.trip[i] = g->seconds * 60;
-            party_refresh(p, i);
+            p->craft.trip[i] = lasting(g, spice);
+            drunk(p, i, 2, spice);
             break;
         case GOOD_MEAL:
             for (int k = 0; k < NET_MAX_PLAYERS; k++)
@@ -207,26 +238,28 @@ static void use(NetParty *p, int i, int good)
                 const PlayerPacket *b = &p->view.players[k];
                 if (b->id && b->zone == p->view.zone && fighter_alive(&p->heroes[k])
                     && near2(a->x, a->y, b->x, b->y) <= 160 * 160)
-                    feed(p, k, good);
+                    feed(p, k, good, spice);
             }
             break;
         case GOOD_OIL:
             seat->oil = good;
-            p->craft.oil[i] = g->seconds * 60;
+            p->craft.oil[i] = lasting(g, spice);
             break;
         case GOOD_BOMB:
-            party_throw(p, i, CAST_GOOD + good, craft_blast_radius(good), g->value);
+            party_throw(p, i, CAST_GOOD + good, craft_blast_radius(good), g->value * strength / 100);
             break;
         case GOOD_GADGET:
             seat->gadget = good;
             seat->gadget_x = a->x;
             seat->gadget_y = a->y;
-            p->craft.gadget[i] = g->seconds * 60;
+            p->craft.gadget[i] = lasting(g, spice);
             break;
         case GOOD_MAGIC:
             magic(p, i, good);
             break;
     }
+    if (g->kind <= GOOD_TRIP)
+        side_effect(p, i, spice);
     r->potion_wait = craft_bomb_wait(good);
 }
 
@@ -297,7 +330,7 @@ bool craft_act(NetParty *p, int i)
     switch (a->action)
     {
         case USE:
-            use(p, i, a->arg);
+            use(p, i, a->arg, a->arg2);
             return true;
         case GATHER:
             gather(p, i, a->arg | a->arg2 >> 2 << 8, a->arg2 & 3);
@@ -376,6 +409,7 @@ void craft_leave(NetParty *p, int i)
     memset(p->craft.queue[i], 0, sizeof(p->craft.queue[i]));
     p->craft.brew[i] = p->craft.meal[i] = p->craft.trip[i] = p->craft.oil[i] = 0;
     p->craft.gadget[i] = 0;
+    p->craft.strong[i] = 0;
     p->craft.hidden[i] = 0;
     p->craft.body[i] = 0;
     p->craft.queue_wait[i] = 0;

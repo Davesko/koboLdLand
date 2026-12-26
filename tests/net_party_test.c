@@ -1,3 +1,4 @@
+#include "trades.h"
 #include "land.h"
 #include "journal.h"
 #include "nodes.h"
@@ -243,6 +244,22 @@ static void test_crafts(void)
     party.heroes[0].hp = 10;
     use_good(0, G_HEAL1);
     assert(party.heroes[0].hp > 10 + v->rewards[0].max_hp / 2);
+    // Adalékkal: másfélszer annyi ideig, erősebben, mellékhatással. Hamis adalék nem hat.
+    in[0].arg2 = SPICE_LORD;
+    use_good(0, G_RAGE);
+    assert(party.heroes[0].stats.value[STAT_ATTACK] == attack + attack * 15 / 100 && party.craft.brew[0] > 269 * 60);
+    in[0].arg2 = 99;
+    use_good(0, G_RAGE);
+    assert(party.heroes[0].stats.value[STAT_ATTACK] == attack + attack * 12 / 100 && party.craft.brew[0] < 181 * 60);
+    party.craft.brew[0] = 2;
+    in[0].arg2 = SPICE_RAINBOW;
+    use_good(0, G_HEAL1);
+    assert(v->craft.seats[0].trip == G_RAINBOW && party.craft.trip[0] > 59 * 60 && party.craft.trip[0] <= 3600);
+    party.craft.trip[0] = 2;
+    tick(2);
+    assert(!v->craft.seats[0].trip);
+    in[0].arg2 = 0;
+    use_good(0, G_HEAL1);
     int wait = v->rewards[0].potion_wait;
     in[0].arg = G_HEAL2;
     press(0, USE); // Még várni kell

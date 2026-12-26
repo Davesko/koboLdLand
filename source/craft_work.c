@@ -1,4 +1,6 @@
 #include "craft_work.h"
+#include "trades.h"
+#include "hall.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -275,6 +277,13 @@ static void receive(const CraftSeat *seat)
             jobs_ui_kill(haul.n);
             quests_kill(haul.n);
             knack_say(SAY_KILL);
+            if (lord_beaten(&trades_mine, hall_index(haul.n), &craft_rng))
+            {
+                snprintf(message, sizeof(message), "Megvan %s rajza!", ui_name(content_mob(haul.n)->name));
+                feed_add(message, 0, OVER_GOLD);
+                panel_notice(message);
+                sfx_play(SFX_BLESS, 0);
+            }
             panel_changed();
             continue;
         }
@@ -397,6 +406,8 @@ bool craft_use(const Hero *h, int good)
         tell("Még pihen");
         return false;
     }
+    batch_trim(&trades_mine, &craft_mine);
+    int spice = batch_next(&trades_mine, &craft_mine, good);
     if (g->kind == GOOD_MAGIC ? !craft_have(&craft_mine, GOOD_BASE + good) : !craft_take(&craft_mine, GOOD_BASE + good, 1))
         return false;
     if (g->kind == GOOD_MAGIC)
@@ -404,11 +415,19 @@ bool craft_use(const Hero *h, int good)
         magic_wait[good - GOOD_MAGIC_FIRST] = g->seconds * 60;
         craft_magic = good;
     }
-    net_craft_action(USE, good, 0);
+    batch_use(&trades_mine, good, spice);
+    net_craft_action(USE, good, spice);
     use_wait = craft_bomb_wait(good);
     if (use_wait > 60) // Amíg a gazda várakozása meg nem érkezik
         use_wait = 60;
-    tell(g->name);
+    if (spice)
+    {
+        static char line[64];
+        snprintf(line, sizeof(line), "%s: %s", g->name, spice_name(spice));
+        tell(line);
+    }
+    else
+        tell(g->name);
     return true;
 }
 

@@ -1,4 +1,5 @@
 #include <assert.h>
+#include "trades.h"
 #include "prefs.h"
 #include "packs.h"
 #include "skill_text.h"
@@ -954,6 +955,7 @@ static void quests_shown(void)
     packet.rewards[0].hp = packet.rewards[0].max_hp = 200;
     journal_mine = (Journal){ 0 };
     at(68, 48);
+    hero.bag_size = 20;
     heroes[0] = hero;
     bool board = false, folk = false;
     for (int i = 0; i < town_count && !(board && folk); i++)
@@ -981,6 +983,7 @@ static void turning_map(void)
     static Hero heroes[NET_MAX_PLAYERS];
     static uint8_t seen[104][104];
     at(68, 60);
+    hero.bag_size = 20;
     heroes[0] = hero;
     panel_changed();
     int32_t from_x = hero.x, from_z = hero.z;
@@ -1024,6 +1027,7 @@ static void panels(void)
     packet.rewards[0].progress = (Progress){ CLASS_ROGUE, 26, 0 };
     packet.rewards[0].hp = packet.rewards[0].max_hp = 500;
     craft_mine.prof = PROF_SMITH;
+    hero.bag_size = 20;
     heroes[0] = hero;
     panel_changed();
     panel_draw(heroes, 1, 0, 0);
@@ -1633,7 +1637,30 @@ static void workshop(void)
         PAGE_SHOT("muhely_epites_%d", w);
         craft_panel_touch(&hero, 50 + 18 * (9 - w) + 5, 108);
         PAGE_SHOT("muhely_disz_%d", w);
+        trades_mine.lords = 0x5ff;
+        craft_panel_touch(&hero, 20, 104);
+        craft_panel_touch(&hero, 50 + 16 * w + 5, 104);
+        PAGE_SHOT("muhely_boss_%d", w);
     }
+    static const struct { uint8_t prof, recipe, spice; } brews[] = { { PROF_ALCHEMIST, 0, 5 }, { PROF_COOK, 1, 8 }, { PROF_TINKER, 0, 2 }, { PROF_ALCHEMIST, 5, 4 } };
+    for (unsigned w = 0; w < sizeof(brews) / sizeof(brews[0]); w++)
+    {
+        craft_mine.prof = brews[w].prof;
+        panel_craft(PAGE_RECIPES);
+        craft_panel_touch(&hero, 60, 45 + brews[w].recipe * 19);
+        craft_panel_touch(&hero, 58 + 20 * brews[w].spice + 5, 115);
+        PAGE_SHOT("muhely_adalek_%d", w);
+    }
+    Rng luck;
+    rng_init(&luck, 5);
+    for (int k = 0; k < 12; k++)
+        item_make(&luck, content_items[k * 7].id, k % 5, 20, &hero.bag[k]);
+    hero.bag_size = 20;
+    heroes[0] = hero;
+    panel_craft(PAGE_CRUSH);
+    PAGE_SHOT("muhely_bontas_%d", 0);
+    craft_panel_touch(&hero, 60, 50);
+    PAGE_SHOT("muhely_bontas_%d", 1);
     // Öt fő anyag és öt dísz karddal, bottal, páncélban.
     static const uint8_t weapons[] = { ITEM_SWORD, ITEM_STAFF, ITEM_AXE };
     Rng dice;

@@ -60,8 +60,45 @@ static const struct
     [KNACK_BURP] = { "Böfögő", "Ital után lassító böfögés" },
 };
 
-const char *knack_name(int knack) { return knack > 0 && knack < KNACK_COUNT ? knacks[knack].name : ""; }
-const char *knack_text(int knack) { return knack > 0 && knack < KNACK_COUNT ? knacks[knack].text : ""; }
+static const struct
+{
+    const char *name, *text;
+    uint8_t skill, one, two;
+} lords[LORD_COUNT] = {
+    { "Spórás", "Mérgez, és magától pöfékel", 200, KNACK_VENOM, KNACK_FUME },
+    { "Kalapált", "Tüskés, gurulás után pajzs", 130, KNACK_THORN, KNACK_SHELL },
+    { "Kántáló", "Fagyaszt, és van hozzá szava", 225, KNACK_FROST, KNACK_TALK },
+    { "Áradó", "Gyorsabb futás, rugós ütés", 80, KNACK_SWIFT, KNACK_SPRING },
+    { "Izzó", "Éget, és aki megüt, megbánja", 150, KNACK_FIRE, KNACK_THORN },
+    { "Holdfényes", "Néha duplán üt, ládát szimatol", 110, KNACK_TWIN, KNACK_NOSE },
+    { "Vámos", "Több garas, és ládát szimatol", 40, KNACK_GREED, KNACK_NOSE },
+    { "Gágogó", "Néha duplán üt, ital után böfög", 60, KNACK_TWIN, KNACK_BURP },
+    { "Zárórás", "Éget, és néha duplán üt", 240, KNACK_FIRE, KNACK_TWIN },
+    { "Kongó", "Rugós ütés, gurulás után pajzs", 170, KNACK_SPRING, KNACK_SHELL },
+    { "Sós", "Mérgez, és több anyagot ad", 185, KNACK_VENOM, KNACK_HARVEST },
+    { "Szilánkos", "Fagyaszt, és néha duplán üt", 215, KNACK_FROST, KNACK_TWIN },
+};
+
+static bool lordly(int knack) { return knack >= KNACK_COUNT && knack < KNACK_COUNT + LORD_COUNT; }
+int lord_skill(int hall) { return lords[hall].skill; }
+
+const char *knack_name(int knack)
+{
+    return lordly(knack) ? lords[knack - KNACK_COUNT].name : knack > 0 && knack < KNACK_COUNT ? knacks[knack].name : "";
+}
+
+const char *knack_text(int knack)
+{
+    return lordly(knack) ? lords[knack - KNACK_COUNT].text : knack > 0 && knack < KNACK_COUNT ? knacks[knack].text : "";
+}
+
+unsigned knack_mask(int knack)
+{
+    return lordly(knack) ? KNACK_BIT(lords[knack - KNACK_COUNT].one) | KNACK_BIT(lords[knack - KNACK_COUNT].two)
+           : knack > 0 && knack < KNACK_COUNT ? KNACK_BIT(knack) : 0;
+}
+
+int parts_lord(const Parts *p) { return p->deco >= DECO_COUNT ? p->deco - DECO_COUNT + 1 : 0; }
 
 bool knack_stat(int knack, int *stat, int *value, bool *scales)
 {
@@ -86,6 +123,8 @@ int parts_material(const Parts *p, PartId part)
 {
     if (part == PART_MAIN)
         return p->main < TIERS ? craft_gathered(p->group, p->main) : craft_rare(p->group);
+    if (part == PART_DECO && parts_lord(p))
+        return MAT_BOSSHEART;
     return part == PART_BIND ? binds[p->bind].mat : decos[p->deco].mat;
 }
 
@@ -96,7 +135,7 @@ int parts_need(const Parts *p, PartId part, int base_id)
     if (!parts_material(p, part))
         return 0;
     if (part != PART_MAIN)
-        return part == PART_BIND && binds[p->bind].mat == MAT_MOONLEAF ? 1 : 2;
+        return (part == PART_BIND && binds[p->bind].mat == MAT_MOONLEAF) || (part == PART_DECO && parts_lord(p)) ? 1 : 2;
     return p->main < TIERS ? mass[content_item(base_id)->slot] : 2;
 }
 
@@ -104,7 +143,8 @@ static int most(int a, int b) { return a > b ? a : b; }
 
 int parts_skill(const Parts *p)
 {
-    int skill = most(mains[p->main].skill, most(binds[p->bind].skill, decos[p->deco].skill));
+    int skill = most(mains[p->main].skill, most(binds[p->bind].skill,
+                     parts_lord(p) ? lords[parts_lord(p) - 1].skill : decos[p->deco].skill));
     return p->heart ? most(skill, HEART_SKILL) : skill;
 }
 
@@ -135,8 +175,10 @@ const char *parts_name(PartId part, int base_id)
     }
 }
 
-KnackId parts_knack(const Parts *p, int base_id)
+int parts_knack(const Parts *p, int base_id)
 {
+    if (parts_lord(p))
+        return KNACK_COUNT + parts_lord(p) - 1;
     int slot = content_item(base_id)->slot;
     return slot == SLOT_WEAPON ? decos[p->deco].weapon
            : slot == SLOT_OFFHAND || slot == SLOT_RING || slot == SLOT_AMULET ? decos[p->deco].jewel : decos[p->deco].armor;
@@ -146,7 +188,8 @@ KnackId parts_knack(const Parts *p, int base_id)
 
 static uint16_t pack(const Parts *p)
 {
-    return p->main | p->bind << 3 | p->deco << 7 | p->heart << 11 | p->group << 12;
+    // A dísz ötödik bitje a legfelső, mert a bossrajzok később jöttek.
+    return p->main | p->bind << 3 | (p->deco & 15) << 7 | p->heart << 11 | p->group << 12 | p->deco >> 4 << 15;
 }
 
 bool parts_of(const Item *item, Parts *out)
@@ -154,23 +197,25 @@ bool parts_of(const Item *item, Parts *out)
     const ItemAffix *a = &item->affixes[ITEM_AFFIX_MAX - 1];
     if (a->id < CRAFTED)
         return false;
-    *out = (Parts){ .main = a->value & 7, .bind = a->value >> 3 & 15, .deco = a->value >> 7 & 15,
-                    .heart = a->value >> 11 & 1, .group = a->value >> 12 };
+    *out = (Parts){ .main = a->value & 7, .bind = a->value >> 3 & 15, .deco = (a->value >> 7 & 15) | a->value >> 15 << 4,
+                    .heart = a->value >> 11 & 1, .group = a->value >> 12 & 7 };
     return true;
 }
 
 bool parts_valid(const Item *item)
 {
     Parts p;
-    return parts_of(item, &p) && p.main < MAIN_COUNT && p.bind < BIND_COUNT && p.deco < DECO_COUNT
+    return parts_of(item, &p) && p.main < MAIN_COUNT && p.bind < BIND_COUNT && p.deco < DECO_ALL
            && p.group < GATHER_GROUPS && item->affixes[ITEM_AFFIX_MAX - 1].id == CRAFTED + parts_knack(&p, item->base_id);
 }
 
-KnackId item_knack(const Item *item)
+int item_knack(const Item *item)
 {
     int id = item->affixes[ITEM_AFFIX_MAX - 1].id;
-    return id > CRAFTED && id < CRAFTED + KNACK_COUNT ? id - CRAFTED : KNACK_NONE;
+    return id > CRAFTED && id < CRAFTED + KNACK_COUNT + LORD_COUNT ? id - CRAFTED : KNACK_NONE;
 }
+
+unsigned item_knacks(const Item *item) { return knack_mask(item_knack(item)); }
 
 unsigned knack_mine;
 
@@ -178,8 +223,8 @@ unsigned parts_worn(const Item *worn)
 {
     unsigned mask = 0;
     for (int s = 0; s < SLOT_COUNT; s++)
-        if (worn[s].base_id && item_knack(&worn[s]))
-            mask |= KNACK_BIT(item_knack(&worn[s]));
+        if (worn[s].base_id)
+            mask |= item_knacks(&worn[s]);
     return mask;
 }
 
@@ -241,15 +286,15 @@ void parts_make(Rng *rng, int base_id, int rarity, int level, const Parts *p, It
 
 int parts_seed(const Parts *p)
 {
-    return SEED_FIRST + p->main + MAIN_COUNT * (p->deco + DECO_COUNT * (p->bind & 3));
+    return SEED_FIRST + p->main + MAIN_COUNT * (p->deco + DECO_ALL * (p->bind & 1));
 }
-_Static_assert(SEED_FIRST + MAIN_COUNT * DECO_COUNT * 4 <= 256, "A mag egy bájt");
+_Static_assert(SEED_FIRST + MAIN_COUNT * DECO_ALL * 2 <= 256, "A mag egy bájt");
 
 void parts_from_seed(int seed, Parts *out)
 {
     seed = seed < SEED_FIRST ? 0 : seed - SEED_FIRST;
-    *out = (Parts){ .main = seed % MAIN_COUNT, .deco = seed / MAIN_COUNT % DECO_COUNT,
-                    .bind = seed / (MAIN_COUNT * DECO_COUNT) & 3 };
+    *out = (Parts){ .main = seed % MAIN_COUNT, .deco = seed / MAIN_COUNT % DECO_ALL,
+                    .bind = seed / (MAIN_COUNT * DECO_ALL) & 1 };
 }
 
 void parts_show(Item *item)

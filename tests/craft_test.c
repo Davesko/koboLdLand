@@ -6,6 +6,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "trades.h"
 #include "craft.h"
 #include "craft_game.h"
 #include "duties.h"
@@ -263,10 +264,10 @@ static void test_making(void)
     assert(craft_try(&c, right, &index) == TRY_FOUND && craft_knows(&c, index));
 
     // Tekercs és jegyzet: amíg van mit tanulni
-    int read = 0;
-    while (craft_read(&rng, &c, MAT_SCROLL) >= 0)
-        read++;
-    assert(read == 2 && c.mats[MAT_SCROLL] == 88);
+    int read = 0, tricks = 0, got;
+    while ((got = craft_read(&rng, &c, MAT_SCROLL)) != READ_NOTHING)
+        got >= 0 ? read++ : tricks++;
+    assert(read >= 2 && tricks == 13 && c.skill == 75 && c.mats[MAT_SCROLL] == 90 - read - tricks);
 
     // A rang megállítja a fejlődést, amíg a mester nem emeli.
     c.skill = 75;
@@ -295,10 +296,6 @@ static void test_making(void)
     better.affixes[EXTRA_RUNE].extra = 200; // Hibás csomag
     assert(!item_valid(&better));
 
-    int count;
-    c.mats[MAT_DUST1] = 0;
-    sword.rarity = RARITY_FINE;
-    assert(craft_crush(&rng, &c, &sword, &count) == MAT_DUST1 && count >= 2 && c.mats[MAT_DUST1] == count);
     c.quick = G_STEW;
     c.goods[G_STEW] = 1;
     assert(craft_take(&c, GOOD_BASE + G_STEW, 1) && !c.quick);
@@ -313,10 +310,10 @@ static void test_parts(void)
     for (unsigned t = 0; t < sizeof(items); t++)
         for (int m = 0; m < MAIN_COUNT; m++)
             for (int b = 0; b < BIND_COUNT; b++)
-                for (int d = 0; d < DECO_COUNT; d++)
+                for (int d = 0; d < DECO_ALL; d++)
                     for (int rarity = RARITY_COMMON; rarity <= RARITY_LEGENDARY; rarity++)
                     {
-                        Parts p = { GROUP_ORE + b % GATHER_GROUPS, m, b, d, rarity == RARITY_LEGENDARY }, back;
+                        Parts p = { GROUP_ORE + b % GATHER_GROUPS, m, b, d, rarity == RARITY_LEGENDARY, 0 }, back;
                         Item item, again;
                         parts_make(&rng, items[t], rarity, 20, &p, &item);
                         assert(item_valid(&item) && item_crafted(&item) && parts_of(&item, &back));
@@ -327,7 +324,7 @@ static void test_parts(void)
                         for (int i = 0; i < own; i++)
                             for (int k = 0; k < i; k++)
                                 assert(item.affixes[i].id && item.affixes[i].id != item.affixes[k].id);
-                        seen |= KNACK_BIT(item_knack(&item));
+                        seen |= item_knacks(&item) | (item_knack(&item) == KNACK_NONE);
                         looks[item_seed(&item)]++;
                         // A kovács fokozata megtartja, a társ gépe a magból ugyanazt látja.
                         item_make(&rng, items[t], RARITY_LEGENDARY, 30, &again);
@@ -342,7 +339,7 @@ static void test_parts(void)
     int kinds = 0;
     for (int i = 0; i < 256; i++)
         kinds += looks[i] > 0;
-    assert(kinds == MAIN_COUNT * DECO_COUNT * 4);
+    assert(kinds == MAIN_COUNT * DECO_ALL * 2);
 
     Item bad;
     item_make(&rng, ITEM_SWORD, RARITY_LEGENDARY, 20, &bad);
@@ -383,6 +380,112 @@ static void test_parts(void)
     assert(!craft_make(&rng, &c, 0, &p, 95, 40, &out)); // A szívhez kevés
 }
 
+// Bossrajzok, adalékok, szétszedés.
+static void test_trades(void)
+{
+    Trades t = { 0 };
+    int first = 0;
+    for (int n = 0; n < 200; n++)
+        for (int hall = 0; hall < LORD_COUNT; hall++)
+        {
+            t = (Trades){ 0 };
+            int wins = 1;
+            while (!lord_beaten(&t, hall, &rng))
+                wins++;
+            assert(wins <= 3 && lord_known(&t, hall) && !lord_beaten(&t, hall, &rng));
+            first += wins == 1;
+        }
+    assert(first > 1000 && first < 1400);
+
+    // Bossrajzos kard: szív kell hozzá, és két fogást tud.
+    Craft c = { .prof = PROF_SMITH, .rank = 3, .skill = 300, .known = 0xffff };
+    stock(&c);
+    CraftResult out;
+    int sword = 0, stew = 0;
+    while (craft_recipe(PROF_SMITH, sword)->id != ITEM_SWORD)
+        sword++;
+    for (int hall = 0; hall < LORD_COUNT; hall++)
+    {
+        Parts p = { GROUP_ORE, 3, 1, DECO_COUNT + hall, true, 0 };
+        stock(&c);
+        assert(parts_lord(&p) == hall + 1 && lord_skill(hall) <= SKILL_CAP);
+        assert(craft_make(&rng, &c, sword, &p, 95, 50, &out) && c.mats[MAT_BOSSHEART] == 88);
+        unsigned mask = item_knacks(&out.item);
+        assert(item_valid(&out.item) && out.item.rarity == RARITY_LEGENDARY && __builtin_popcount(mask) == 2);
+        assert(strlen(knack_name(item_knack(&out.item))) && strlen(knack_text(item_knack(&out.item))));
+        c.skill = lord_skill(hall) - 1;
+        p.main = 0;
+        p.heart = false;
+        assert(!craft_make(&rng, &c, sword, &p, 95, 50, &out));
+        c.skill = 300;
+    }
+
+    // Adalék: egy anyaggal több, és a készletből is úgy fogy, ahogy készült.
+    craft_choose(&c, PROF_COOK);
+    c.skill = 300;
+    c.rank = 3;
+    c.known = 0xffff;
+    while (craft_recipe(PROF_COOK, stew)->out != OUT_GOOD)
+        stew++;
+    const RecipeDef *r = craft_recipe(PROF_COOK, stew);
+    for (int spice = 0; spice < SPICE_COUNT; spice++)
+    {
+        if (!spice_fits(r->id, spice))
+            continue;
+        stock(&c);
+        c.goods[r->id] = 0;
+        t = (Trades){ 0 };
+        Parts p = { .spice = spice };
+        assert(craft_make(&rng, &c, stew, &p, 70, 10, &out) && out.count == r->count + spice_extra(spice));
+        batch_add(&t, r->id, spice, out.count);
+        int all = 0, before = 0;
+        for (int k = 0; k < NEEDS; k++)
+            before += r->need[k].n;
+        for (int m = 1; m < MAT_END; m++)
+            all += craft_material(m) ? 90 - c.mats[m] : 0;
+        assert(all == before + (spice > 0));
+        int kept = spice == SPICE_MORE ? SPICE_NONE : spice;
+        assert(batch_next(&t, &c, r->id) == kept);
+        c.goods[r->id] = 1; // A többit eladta
+        trades_clean(&t, &c);
+        batch_use(&t, r->id, kept);
+        assert(!batch_next(&t, &c, r->id));
+    }
+    for (int k = 0; k < 200; k++) // Tele a lista: nem ír ki belőle
+        batch_add(&t, 1 + k % (GOOD_END - 1), 1 + k % (SPICE_COUNT - 1), 5);
+    memset(&t, 255, sizeof(t));
+    trades_clean(&t, &c);
+    assert(!t.side_prof && !batch_next(&t, &c, r->id) && t.lords == (1 << LORD_COUNT) - 1);
+
+    // Szétszedés: mindig ad valamit, és nem ad többet a készítettért, mint amibe került.
+    int learned = 0;
+    for (int n = 0; n < 4000; n++)
+    {
+        Item item;
+        Salvage got;
+        craft_choose(&c, 1 + n % (PROF_COUNT - 1));
+        memset(c.mats, 0, sizeof(c.mats));
+        const ItemDef *def = &content_items[n % content_item_count];
+        item_make(&rng, def->id, n % 5, 1 + n % 50, &item);
+        craft_salvage(&rng, &c, &item, &got);
+        assert(got.mats[0] && got.counts[0]);
+        for (int k = 0; got.mats[k]; k++)
+            assert(k < SALVAGE_KINDS && craft_material(got.mats[k]) && c.mats[got.mats[k]] == got.counts[k]);
+        if (got.recipe >= 0)
+        {
+            assert(craft_knows(&c, got.recipe));
+            learned++;
+        }
+        Parts p = { GROUP_ORE, n % MAIN_COUNT, n % BIND_COUNT, n % DECO_ALL, n & 1, 0 };
+        parts_make(&rng, ITEM_SWORD, RARITY_RARE, 20, &p, &item);
+        memset(c.mats, 0, sizeof(c.mats));
+        craft_salvage(&rng, &c, &item, &got);
+        assert(c.mats[parts_material(&p, PART_MAIN)] < parts_need(&p, PART_MAIN, ITEM_SWORD));
+        assert(c.mats[MAT_BOSSHEART] <= 1 && got.recipe < 0);
+    }
+    assert(learned > 40);
+}
+
 int main(void)
 {
     rng_init(&rng, 5);
@@ -392,5 +495,6 @@ int main(void)
     test_games();
     test_levelling();
     test_parts();
+    test_trades();
     puts("A mesterségek próbája sikerült.");
 }

@@ -16,6 +16,7 @@
 //   robot mag képkockák mappa kép mentes              Sűrűn kilép és visszalép, közben semmi se vesszen el
 //   robot mag képkockák mappa kép menu                A menükben marad: új kobold, név, törlés, csapat
 
+#include "trades.h"
 #include "craft_game.h"
 #include "../../source/explore.c"
 #include "overlay.h"
@@ -293,6 +294,7 @@ static void grow(int slot)
         hero.craft.skill = 1 + dice(300);
         hero.craft.rank = (hero.craft.skill - 1) / RANK_STEP;
         hero.craft.known = 0xffff;
+        hero.trades.lords = dice(1 << 12);
         for (int i = 1; i < MAT_END; i++)
             hero.craft.mats[i] = dice(40);
         for (int i = 1; i < GOOD_END; i++)
@@ -476,6 +478,7 @@ static bool trade_think(void)
             craft_mine.skill = 1 + dice(SKILL_CAP);
             craft_mine.rank = (craft_mine.skill - 1) / RANK_STEP;
             craft_mine.known = 0xffff;
+            trades_mine.lords = dice(1 << 12);
             for (int i = 1; i < MAT_END; i++)
                 craft_mine.mats[i] = 10 + dice(60);
             bool gems = dice(2); // Csak a felrakhatók: az első lapon legyenek

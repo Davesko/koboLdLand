@@ -12,6 +12,7 @@ void knacks_after(struct NetParty *p, int i, int j, bool third); // Alapütés t
 void knacks_evade(struct NetParty *p, int i);
 void knacks_struck(struct NetParty *p, int i, int j); // A j. szörny megütötte
 void knacks_drink(struct NetParty *p, int i);
+void knacks_burp(struct NetParty *p, int i);
 int knacks_coins(const struct NetParty *p, int i, int garas);
 int knacks_haul(struct NetParty *p, int i, int n); // Gyűjtött anyag darabja
 
