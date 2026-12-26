@@ -13,6 +13,7 @@
 #include "hall.h"
 #include "minimap.h"
 #include "net_party.h"
+#include "packs.h"
 #include "panel.h"
 #include "ui.h"
 #include "world.h"
@@ -196,12 +197,23 @@ static bool locked(const HostPacket *v, int op, int room)
            && !(d->state[d->hall - 1] & (DELVE_BOSSES | DELVE_WON));
 }
 
+// Amíg ellenség van a közelben, az A üt (explore.c, enemy_near). A falon túli nem számít.
+static bool hunted(const Hero *h, const HostPacket *v)
+{
+    for (int i = 0; i < MOB_COUNT; i++)
+        if (v->mobs[i].hp && (v->mobs[i].state & MOB_ANGRY || !mob_peaceful(v->mobs[i].kind))
+            && fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z) < FX(6)
+            && delve_clear(h->x >> 8, h->z >> 8, v->mobs[i].x, v->mobs[i].y))
+            return true;
+    return false;
+}
+
 const char *delve_hint(const Hero *h, const HostPacket *v)
 {
     static char text[96];
     int op, room;
     if (delve_fairy_near(h, v))
-        return "A: a tündér kivisz";
+        return hunted(h, v) ? "Előbb győzd le, ami még mozog!" : "A: a tündér kivisz";
     if (!facing(h, v, &op, &room))
     {
         int gate = shut_gate(h, v);

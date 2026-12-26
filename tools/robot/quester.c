@@ -493,7 +493,14 @@ static bool fairy_out(Hero *h)
     if (++tries > 600)
     {
         if (tries == 601)
+        {
+            const HostPacket *v = net_party();
             trouble("a tündér nem vitt ki");
+            for (int i = 0; i < MOB_COUNT; i++)
+                if (v->mobs[i].hp && fx_length(v->mobs[i].x * 256 - h->x, v->mobs[i].y * 256 - h->z) < FX(8))
+                    printf("    ott van: %d fajta %d élet, állapot %d%s\n", v->mobs[i].kind, v->mobs[i].hp, v->mobs[i].state,
+                           delve_clear(h->x >> 8, h->z >> 8, v->mobs[i].x, v->mobs[i].y) ? "" : ", fal mögött");
+        }
         return false;
     }
     if (fx_beyond(h->x - x * FX_ONE - FX_ONE / 2, h->z - (z + 1) * FX_ONE - FX_ONE / 2, FX(2)))
@@ -900,7 +907,8 @@ static void quester_think(void)
                        delve_clear(heroes[local].x >> 8, heroes[local].z >> 8, v->mobs[i].x, v->mobs[i].y) ? "" : " fal");
         puts("");
     }
-    if (job.clock > (career.on ? 40000 : getenv("GYALOG") ? 9000 : 5000))
+    // Egy többtermes dungeonhöz sok idő kell, főleg ha a társak közben le-lecsatlakoznak.
+    if (job.clock > (career.on ? 40000 : in_hall(heroes[local].z >> 12) ? 20000 : getenv("GYALOG") ? 9000 : 5000))
     {
         if (career.on && journal_used(&journal_mine) >= LOG_ROOM)
             for (int i = 0; i < LOG_ROOM; i++)

@@ -456,7 +456,8 @@ static bool enemy_near(const Hero *h)
     const HostPacket *v=net_party();
     for(int i=0;i<MOB_COUNT;i++)
         if(v->mobs[i].hp && !mafia_peace(&v->live.mafia,i) && (i==locked || v->mobs[i].state&MOB_ANGRY || !mob_peaceful(v->mobs[i].kind))
-           && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)) return true;
+           && fx_length(v->mobs[i].x*256-h->x,v->mobs[i].y*256-h->z)<FX(6)
+           && (delve_hall(h->x>>12,h->z>>12)<0 || delve_clear(h->x>>8,h->z>>8,v->mobs[i].x,v->mobs[i].y))) return true; // A szomszéd teremben lévő nem zavar
     return false;
 }
 
