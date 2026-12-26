@@ -14,6 +14,7 @@
 //   robot mag képkockák mappa kép ketten vesztés      Két konzol, minden n. csomag elvész (0: egy sem)
 //   robot mag képkockák mappa kép negyen vesztés      Ugyanez néggyel (harman: hárommal). Negatív vesztés: ennyi kockára időnként elhallgat a rádió
 //   robot mag képkockák mappa kép mentes              Sűrűn kilép és visszalép, közben semmi se vesszen el
+//   robot mag képkockák mappa kép kalandor            A vándorló kalandorokat keresi, és mindent kipróbál velük
 //   robot mag képkockák mappa kép menu                A menükben marad: új kobold, név, törlés, csapat
 
 #include "craft_game.h"
@@ -42,7 +43,7 @@ static unsigned seed;
 static int limit, clock_now, picture, first_turn;
 static const char *folder;
 static int room = -1;
-static bool masters, menus, chief, halls, works, savers, trades, casts, dresses;
+static bool masters, menus, chief, halls, works, savers, trades, casts, dresses, peers;
 static int side;            // Több konzolnál: 1 a gazda, a többi csatlakozó
 static int buddy;           // Akivel épp foglalkozik
 static pid_t partners[NET_MAX_PLAYERS];
@@ -669,6 +670,64 @@ static void lobby_think(void)
     press(dice(12) ? 0 : net_state() == NET_ERROR ? KEY_B : side == 1 ? KEY_X : net_state() == NET_OFF ? KEY_Y : KEY_A);
 }
 
+// Odamegy a legközelebbi kalandorhoz, megszólítja, és az ablakban mindent megnyom.
+static bool peer_think(void)
+{
+    static int ended, blind, told[DEEDS], talks, last[ROVERS], fee, waited;
+    Hero *h = &heroes[local];
+    prefs_mine.pick[PREF_ROVERS] = 1; // Gyakran
+    for (int i = 0; i < ROVERS; i++)
+        if (rovers_mine.tie[i].deed != last[i])
+            told[last[i] = rovers_mine.tie[i].deed]++;
+    if (++fee % 1500 == 0)
+    {
+        printf("kalandor: %d nyomas, %d hiaba, emlekek:", talks, blind);
+        for (int d = 1; d < DEEDS; d++)
+            printf(" %d", told[d]);
+        printf(" | itt: %d %d, hely %d %d, bent %d, gyakorisag %d\n", net_party()->live.rovers[0].act, net_party()->live.rovers[1].act,
+               (int)(h->x >> 12), (int)(h->z >> 12), indoor(h->z >> 12), prefs_rovers());
+    }
+    if (ended && ++ended > 12) // Megnyomta, de nem nyílt ki semmi
+        blind++, ended = 0;
+    if (choice_shown())
+    {
+        ended = 0;
+        press(!dice(25) ? KEY_B : dice(3) ? KEY_DOWN : KEY_A);
+        return true;
+    }
+    if (town_talking() || scene != PLAY)
+        return false;
+    int32_t x, z;
+    bool down;
+    int who = dice(ROVER_SLOTS);
+    if (rovers_ui_offer(h) && !dice(2))
+    {
+        talks++;
+        ended = 1;
+        press(KEY_A);
+        return true;
+    }
+    if (rovers_ui_spot(who, &x, &z, &down) && ++waited > 40)
+    {
+        waited = 0;
+        if (land_ground(x >> 12, (z >> 12) + 1) != GROUND_WATER)
+            jump(h, x >> 12, (z >> 12) + 1);
+    }
+    // A ritkább helyzeteket is látni kell: régi ismeretség, tartozás, és aki épp elterült.
+    if (fee % 700 == 0)
+        rovers_mine.tie[dice(ROVERS)] = (RoverTie){ .bond = dice(200) - 100, .met = 1 + dice(9), .deed = dice(DEEDS), .level = 5 };
+    if (!side && fee % 900 == 400)
+        rovers_put((NetParty *)net_party(), dice(ROVER_SLOTS), dice(ROVERS), dice(3) ? ROVE_DOWN : ROVE_SMOKE, (h->x >> 8) + 24, h->z >> 8, 8);
+    // A városban nincs kalandor: egy véletlen tábor közelében várja őket.
+    if (fee % 4000 == 100 && !rovers_ui_spot(0, &x, &z, &down) && !rovers_ui_spot(1, &x, &z, &down))
+    {
+        const Camp *c = camp_at(dice(1200));
+        jump(h, c->x + 14, c->z);
+    }
+    press(dice(3) ? 0 : KEY_UP << dice(2));
+    return true;
+}
+
 static void think(void)
 {
     if (quester_on)
@@ -682,7 +741,7 @@ static void think(void)
         return;
     }
     hold = dice(3);
-    if (room >= 0 || halls || chief || works || savers || trades || casts)
+    if (room >= 0 || halls || chief || works || savers || trades || casts || peers)
         multiplayer = false;
     if (side)
     {
@@ -779,6 +838,8 @@ static void think(void)
     }
     if (halls && hall_think())
         return;
+    if (peers && peer_think())
+        return;
     if (works && work_think())
         return;
     if (trades && trade_think())
@@ -849,7 +910,7 @@ static void think(void)
     else if (roll < 78) { press(KEY_A); hold = 60 + dice(40); }
     else if (roll < 80) press(KEY_L << 0 | KEY_SELECT);
     else press(0);
-    if (room < 0 && !chief && !halls && !works && !dice(260))
+    if (room < 0 && !chief && !halls && !works && !peers && !dice(260))
         wander();
 }
 
@@ -1105,6 +1166,7 @@ int main(int count, char **words)
     works |= getenv("MUNKA") != NULL;
     casts |= dresses |= getenv("RUHA") != NULL;
     savers = count > 5 && !strcmp(words[5], "mentes");
+    peers = (count > 5 && !strcmp(words[5], "kalandor")) || getenv("KALANDOR");
     menus = count > 5 && !strcmp(words[5], "menu");
     masters = getenv("MESTER") || (count > 5 && !strcmp(words[5], "mester"));
     setvbuf(stdout, NULL, _IOLBF, 0);

@@ -38,7 +38,7 @@ typedef struct
     Glide glide;
     uint8_t who;     // + 1
     uint8_t serial, blow, act, level;
-    bool met, aided, lain, helped, smoked, lent, gave; // lain: a földön láttam közelről
+    bool met, aided, lain, helped, smoked, lent, gave, sore; // lain: a földön láttam közelről. sore: nem áll szóba velem
     bool hot;        // Az előbb mellém állt vagy hálás
     uint8_t shot;
     int32_t shot_x, shot_z;
@@ -49,12 +49,15 @@ static Crew crew[ROVER_SLOTS];
 static int with = -1;       // Akivel az ablakban beszélünk, a serial őrzi, hogy még ő az
 static uint8_t with_serial;
 static const char *said[2]; // Az ablak első két sora
+static int held;            // Amit a gazda foglaltsága alatt választottak
 static char title[48], line[96];
 
 static bool rich(void) { return isDSiMode(); } // A szövegek többletmemóriában vannak
 
 static RoverTie *tie(const Crew *c) { return &rovers_mine.tie[c->who - 1]; }
 static const RoverDef *def(const Crew *c) { return rover_def(c->who - 1); }
+static void pick(Hero *hero, int id);
+
 static int32_t away(const Crew *c, const Hero *h) { return c->who ? fx_length(c->body.x - h->x, c->body.z - h->z) : FX(999); }
 
 static void remember(Crew *c, int deed) { rover_deed(&rovers_mine, c->who - 1, deed); }
@@ -226,6 +229,15 @@ void rovers_ui_update(const HostPacket *view, const Hero *hero, int local)
         choice_close();
         panel_changed();
     }
+    if (with < 0)
+        held = 0;
+    if (held && !net_craft_busy())
+    {
+        int id = held;
+        held = 0;
+        pick(NULL, id);
+        panel_changed();
+    }
 }
 
 // --- Rajz --------------------------------------------------------------------
@@ -268,10 +280,10 @@ static void plate(const Crew *c, int32_t d, int frame, bool close)
 static int talkable(const Hero *hero)
 {
     int best = -1;
-    if (indoor(hero->z >> 12) || hero->aloft)
+    if (indoor(hero->z >> 12) || hero->aloft || hero->mount || panel_fighting() || !net_party()->rewards[net_local_slot()].hp)
         return -1;
     for (int s = 0; s < ROVER_SLOTS; s++)
-        if (crew[s].who && crew[s].act != ROVE_FIGHT && crew[s].act != ROVE_FLEE && away(&crew[s], hero) < TALK
+        if (crew[s].who && !crew[s].sore && crew[s].act != ROVE_FIGHT && crew[s].act != ROVE_FLEE && away(&crew[s], hero) < TALK
             && (best < 0 || away(&crew[s], hero) < away(&crew[best], hero)))
             best = s;
     return best;
@@ -379,8 +391,11 @@ static void pick(Hero *hero, int id)
     }
     RoverTie *t = tie(c);
     int garas = net_party()->rewards[net_local_slot()].garas;
-    if (id != ROW_NEWS && net_craft_busy()) // A gazda még az előzőt könyveli
+    if (id != ROW_NEWS && net_craft_busy()) // A gazda még az előzőt könyveli: mindjárt sorra kerül
+    {
+        held = id;
         return;
+    }
     switch (id)
     {
         case ROW_LIFT:
@@ -394,7 +409,7 @@ static void pick(Hero *hero, int id)
             return;
         case ROW_LOOT:
             receive(rover_purse(c->level));
-            c->helped = c->gave = true;
+            c->helped = c->gave = c->sore = true;
             remember(c, DEED_LOOTED);
             snprintf(line, sizeof(line), "%s mindent látott, csak fekve", def(c)->name);
             choice_close();
@@ -413,6 +428,7 @@ static void pick(Hero *hero, int id)
             {
                 pay(price);
                 remember(c, DEED_STOLEN);
+                c->sore = true;
                 snprintf(line, sizeof(line), "%s kizsebelt: -%d garas", def(c)->name, price);
                 choice_close();
                 panel_notice(line);
@@ -469,6 +485,7 @@ static void pick(Hero *hero, int id)
             break;
         case ROW_INSULT:
             remember(c, DEED_INSULTED);
+            c->sore = true;
             snprintf(line, sizeof(line), "%s ezt megjegyezte", def(c)->name);
             choice_close();
             panel_notice(line);
@@ -524,6 +541,7 @@ void rovers_ui_talk(const Hero *hero)
         return;
     with = s;
     with_serial = crew[s].serial;
+    held = 0;
     send(ROVER_HAIL); // Megáll, amíg beszélünk
     greet();
     choice_open("", pick);

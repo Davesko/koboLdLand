@@ -35,7 +35,7 @@ static void start(uint32_t seed, int level, int pace)
 {
     party_init(&party, seed);
     memset(in, 0, sizeof(in));
-    in[0] = (PlayerPacket){ .id = 1, .class_id = CLASS_WARRIOR, .zone = 1, .weapon = ITEM_SWORD };
+    in[0] = (PlayerPacket){ .id = 1, .class_id = CLASS_WARRIOR, .zone = 2, .weapon = ITEM_SWORD };
     party_welcome(&party, 0, &(Carry){ .level = level });
     party.rovers.pace = pace;
 }
