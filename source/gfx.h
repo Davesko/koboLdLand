@@ -91,6 +91,7 @@ void gfx_box(const Box *box, rgb tint);
 // modell nagyítása. A modell után vissza kell állítani: gfx_detail_all.
 void gfx_detail(int32_t x, int32_t z, int32_t size);
 void gfx_detail_all(void);
+void gfx_crush(int step); // Végső tartalék, ha a táj már nem tud többet engedni
 void gfx_smallest(int half); // Ugyanez egy megadott mérettel, ha a lista több távolságra kell
 
 // A festett felszerelés rétege. Egy kobold öt tárgyának öt-öt oldala egy

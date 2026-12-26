@@ -143,7 +143,9 @@ int craft_skill(const RecipeDef *r, const Parts *parts)
 
 RecipeHue craft_hue(const Craft *c, const RecipeDef *r, const Parts *parts)
 {
-    int over = c->skill - craft_skill(r, parts);
+    int skill = craft_skill(r, parts), over = c->skill - skill;
+    if (over >= 0 && r->out == OUT_ITEM && parts && skill > parts_teach(parts))
+        over = c->skill - parts_teach(parts); // Rézből a legszebb kard sem tanít már semmit
     return over < 0 ? HUE_LOCKED : over < 25 ? HUE_ORANGE : over < 45 ? HUE_YELLOW : over < 65 ? HUE_GREEN : HUE_GREY;
 }
 
@@ -151,6 +153,55 @@ int craft_chance(RecipeHue hue)
 {
     static const uint8_t chance[] = { 0, 0, 25, 65, 100 };
     return chance[hue];
+}
+
+// --- Érték -------------------------------------------------------------------
+
+static int material_worth(int id)
+{
+    static const uint8_t tiers[TIERS + 1] = { 6, 3, 6, 11, 18 };
+    return id == MAT_BOSSHEART ? 120 : id == MAT_SCROLL ? 35 : id == MAT_NOTE ? 30
+           : id >= MAT_GOLDNUGGET && id <= MAT_ANGELHAIR ? 70 : tiers[materials[id].tier];
+}
+
+int craft_worth(int kind)
+{
+    const GoodDef *g = craft_good(kind - GOOD_BASE);
+    if (craft_material(kind))
+        return material_worth(kind);
+    if (!g)
+        return 0;
+    if (g->kind == GOOD_MAGIC)
+        return 200;
+    int cost = 0; // Az olcsóbbik receptje szerint egy darabra
+    for (int i = 0; i < RECIPE_COUNT; i++)
+    {
+        const RecipeDef *r = &recipes[i];
+        int sum = 0;
+        if (r->out != OUT_GOOD || r->id != kind - GOOD_BASE)
+            continue;
+        for (int k = 0; k < NEEDS; k++)
+            sum += r->need[k].n ? r->need[k].n * material_worth(r->need[k].mat) : 0;
+        sum /= r->count;
+        if (!cost || sum < cost)
+            cost = sum;
+    }
+    // A fogyóból ügyes kézzel és adalékkal két-háromszor annyi lesz, a kőből és a rúnából nem.
+    return 5 + cost * (g->kind >= GOOD_GEM ? 110 : 60) / 100;
+}
+
+int craft_item_worth(const Item *item)
+{
+    Parts p;
+    if (!content_item(item->base_id) || !parts_of(item, &p))
+        return 0;
+    int sum = p.heart ? material_worth(MAT_BOSSHEART) : 0;
+    for (int k = 0; k < PART_COUNT; k++)
+    {
+        int mat = parts_material(&p, k);
+        sum += mat ? parts_need(&p, k, item->base_id) * material_worth(mat) : 0;
+    }
+    return sum * (10 + 4 * item->rarity) / 10;
 }
 
 // --- Készletek ---------------------------------------------------------------

@@ -192,7 +192,8 @@ Az élete mellett **tartása** is van (kék csík). Amíg tart, kevés sebzést 
 Ha elfogy, 5 másodpercig kiütve fekszik, és sokkal többet sebződik. Az ütése
 utáni szünetben a tartása duplán fogy. 60% élet alatt csille indul a síneken: aki
 ott áll, azt elüti, a Bányarémet is, és ez nagyot visz a tartásából. 25%
-alatt gyorsabb, és hármat csap egymás után. Aki legyőzi, annak a fegyvere egy
+alatt gyorsabb, és hármat csap egymás után. Egyedül és ketten kisebbet üt, mert ott nincs
+tartalék: egy páros esélye az egyedüli és a háromfős csapaté közé essen (`boss_test`). Aki legyőzi, annak a fegyvere egy
 fokozatot fejlődik.
 
 Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harmadik szakaszban.
@@ -363,7 +364,13 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
 - **[ELDÖNTVE]** A tárgyakat **alkatrészekből** építed (`source/parts.c`): a fő anyag adja a
   legnagyobb szintet és a színt, a kötés egy tulajdonságot, a dísz egy **fogást**, amit
   zsákmány sosem tud. Egy képernyőn választod ki mindhármat, közben látod, mit fog tudni.
-  Főnökszívvel (225. szinttől) mestermunkából legendás lesz, annyit ér, mint a bosszsákmány.
+  Főnökszívvel (225. szinttől) mestermunkából legendás lesz, annyit ér, mint a bosszsákmány:
+  a jobb fő anyag az alapértéket is emeli (`parts_base`), a 4. fokú a bossok holmijának 84–106%-a,
+  a mesterek egyedi receptjeié legfeljebb 140%. A `craft_test` ezt minden receptre méri.
+- Tanulni csak a szintedhez illő anyagból lehet: rézből 85 fölött egyre kevesebbet, 125-től semmit.
+  Az építő képernyőn a tárgy nevének színe mutatja.
+- Eladva a készített tárgy az anyaga 1,4–2,6-szorosát éri, a készlet az anyagához igazodó árat.
+  A megrendelés annyit kér, amennyit a bére megér.
 - Fogások (`source/knacks.c`): Tüzes, Fagyos, Mérges, Dupla, Rugós, Tüskés, Héjas, Fürge, Kapzsi,
   Bőkezű, Szimatoló, és a bolondosak: Beszélő, Füstölgő, Böfögő. Ugyanaz a dísz mást tud
   fegyveren, ruhán és ékszeren. Egy fogás egyszer számít, akárhány tárgyon van rajta.
@@ -966,7 +973,8 @@ játékosok tömbje.
   ha belefér (`load_room`), különben a pótlás okozna akadozást. A sokat számoló modulok ezért ARM kódra fordulnak (`ARM_MODULES` a
   Makefile-ban), a legforróbb függvények a gyors memóriában vannak (`ITCM_CODE`).
   A `source/load.c` méri a képkockát, és ha betelik, egyszerűbbek
-  a távoli alakok, aztán lassan közelebb jön a köd. Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
+  a távoli alakok, aztán lassan közelebb jön a köd. Ha a kép túl is csordul (tele város,
+  négy kobold), pár képkocka alatt lép vissza, és a közeli alakok apró díszei is elmaradnak (`gfx_crush`). Hosszú listát rajzolás előtt az `fx_beyond` és a `gfx_visible` szűrjön.
 - **Kész listák:** a talaj, a mozdulatlan tárgyak és a távoli lakók rajza egyszer
   készül el parancslistának (`source/list.c`), utána a DMA viszi ki. Ami képkockánként
   változik, azt a `world_draw.c` `lively` függvényébe kell felvenni, különben megáll.

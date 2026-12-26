@@ -208,6 +208,8 @@ static void test_rules(void)
 
 // --- Gépi játékosok a nehézség méréséhez ---------------------------------
 
+enum { RUNS = 30 };
+
 typedef struct
 {
     int skill_pct; // Az előjelek ekkora részére reagál jól
@@ -286,42 +288,63 @@ static void play(int i, Bot *bot, int frame)
         press(i, rand() % 100 < bot->skill_pct ? PERFECT : HEAVY);
 }
 
+// Ennyi harcot nyer a harmincból.
+static int fight(int players, const int *classes, int pct, int *seconds)
+{
+    int wins = 0;
+    *seconds = 0;
+    for (int run = 0; run < RUNS; run++)
+    {
+        Bot bots[NET_MAX_PLAYERS];
+        for (int i = 0; i < NET_MAX_PLAYERS; i++)
+            bots[i] = (Bot){ pct, -1, false, 0 };
+        begin(players, classes, 100 + run);
+        srand(run);
+        for (int f = 0; f < 300 && b->state == BOSS_SLEEP; f++)
+        {
+            for (int i = 0; i < players; i++)
+                in[i].y = BOSS_HOME_Y + 60;
+            tick();
+        }
+        int f = 0;
+        for (; f < 60 * 60 * 8 && v->mobs[BOSS].hp && b->state != BOSS_SLEEP; f++)
+        {
+            for (int i = 0; i < players; i++)
+                play(i, &bots[i], f);
+            tick();
+        }
+        if (!v->mobs[BOSS].hp)
+        {
+            wins++;
+            *seconds += f / 60;
+        }
+    }
+    return wins;
+}
+
 static void measure(int players, const int *classes, const char *name)
 {
     printf("%-22s", name);
     for (int pct = 30; pct <= 90; pct += 30)
     {
-        int wins = 0, seconds = 0;
-        enum { RUNS = 30 };
-        for (int run = 0; run < RUNS; run++)
-        {
-            Bot bots[NET_MAX_PLAYERS];
-            for (int i = 0; i < NET_MAX_PLAYERS; i++)
-                bots[i] = (Bot){ pct, -1, false, 0 };
-            begin(players, classes, 100 + run);
-            srand(run);
-            for (int f = 0; f < 300 && b->state == BOSS_SLEEP; f++)
-            {
-                for (int i = 0; i < players; i++)
-                    in[i].y = BOSS_HOME_Y + 60;
-                tick();
-            }
-            int f = 0;
-            for (; f < 60 * 60 * 8 && v->mobs[BOSS].hp && b->state != BOSS_SLEEP; f++)
-            {
-                for (int i = 0; i < players; i++)
-                    play(i, &bots[i], f);
-                tick();
-            }
-            if (!v->mobs[BOSS].hp)
-            {
-                wins++;
-                seconds += f / 60;
-            }
-        }
+        int seconds, wins = fight(players, classes, pct, &seconds);
         printf("  %3d%% / %3d mp", wins * 100 / RUNS, wins ? seconds / wins : 0);
     }
     puts("");
+}
+
+// Ketten sokáig nehezebb volt, mint egyedül. Közepes ügyességgel legyen esélyük, de ne ingyen.
+static void test_pairs(void)
+{
+    static const int pairs[][2] = { { CLASS_WARRIOR, CLASS_MAGE }, { CLASS_HUNTER, CLASS_ROGUE }, { CLASS_MAGE, CLASS_MAGE } };
+    for (int i = 0; i < 3; i++)
+    {
+        int seconds, wins = fight(2, pairs[i], 60, &seconds);
+        printf("Páros %d: %d győzelem\n", i, wins);
+        assert(wins >= RUNS / 3);
+    }
+    int seconds, solo = fight(1, pairs[0], 60, &seconds);
+    assert(fight(2, pairs[0], 60, &seconds) >= solo * 3 / 4);
 }
 
 // Paraméter nélkül a szabályokat próbálja, számmal az annyiadik csapatot méri.
@@ -430,5 +453,6 @@ int main(int argc, char **argv)
     }
     test_rules();
     test_song();
+    test_pairs();
     puts("A Bányarém próbája sikerült.");
 }

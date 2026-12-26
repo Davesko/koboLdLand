@@ -41,6 +41,7 @@ typedef struct
 int parts_material(const Parts *parts, PartId part); // MAT_, 0: nincs ilyen része
 int parts_need(const Parts *parts, PartId part, int base_id); // Hány darab kell belőle
 int parts_skill(const Parts *parts); // Ekkora mesterségszint kell az anyagaihoz
+int parts_teach(const Parts *parts); // Eddig a szintig tanul belőle: gyenge anyagból nem lesz nagymester
 int parts_level(const Parts *parts); // Legfeljebb ekkora szintű lesz belőle a tárgy
 const char *parts_name(PartId part, int base_id); // "Penge", "Markolat"...
 int parts_group(int prof); // Ennek a mesterségnek mi a fő anyaga
@@ -57,6 +58,7 @@ bool knack_stat(int knack, int *stat, int *value, bool *scales); // Egy kis ráa
 
 void parts_make(Rng *rng, int base_id, int rarity, int level, const Parts *parts, Item *out);
 void parts_apply(Item *item, const Parts *parts); // Kész tárgyra: a részeiből jövő tulajdonságok
+void parts_base(const Item *item, int *attack, int *armor); // Az alapértékek, ha készített: a jobb anyagból erősebb
 bool parts_of(const Item *item, Parts *out);      // Hamis: zsákmány, nem készített
 bool parts_valid(const Item *item);
 int item_knack(const Item *item);       // A kiírásához

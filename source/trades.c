@@ -215,10 +215,10 @@ static const uint8_t trees[PROF_COUNT][TREE_ROWS] = {
 };
 static const struct { const char *name, *text; } arts[ART_COUNT] = {
     [ART_NONE] = { "", "" },
-    [ART_WEAPON] = { "Fegyver", "+1 szint és +4 pont fegyvernél" },
-    [ART_ARMOR] = { "Páncél", "+1 szint és +4 pont viseletnél" },
-    [ART_JEWEL] = { "Ékszer", "+1 szint és +4 pont ékszernél" },
-    [ART_HAND] = { "Gyors kéz", "+3 pont minden munkára" },
+    [ART_WEAPON] = { "Fegyver", "+1 szint és +3 pont fegyvernél" },
+    [ART_ARMOR] = { "Páncél", "+1 szint és +3 pont viseletnél" },
+    [ART_JEWEL] = { "Ékszer", "+1 szint és +3 pont ékszernél" },
+    [ART_HAND] = { "Gyors kéz", "+2 pont minden munkára" },
     [ART_PORTION] = { "Bő kéz", "10% esély egy ráadás darabra" },
     [ART_THRIFT] = { "Takarékos", "10% esély, hogy marad anyag" },
 };
@@ -266,7 +266,7 @@ int tree_level(const Trades *t, const Craft *c, const RecipeDef *r) { return tre
 
 int tree_score(const Trades *t, const Craft *c, const RecipeDef *r, int score)
 {
-    score += 4 * tree_level(t, c, r) + 3 * tree_points(t, c, ART_HAND);
+    score += 3 * tree_level(t, c, r) + 2 * tree_points(t, c, ART_HAND);
     return score > 100 ? 100 : score;
 }
 

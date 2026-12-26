@@ -1196,9 +1196,10 @@ void world_draw(const Camera *camera)
     {
         // Ami nem fér el, az eltűnne: kapu után a zsúfolt helyen sietni kell.
         bool over=full>=99;
-        if(rich>0) rich--;
+        if(rich>0) rich-=over && rich>4?4:1;
         else if(over && gfx_sight<=least+FX(0.2) && rich>-POOR) rich--;
-        if((rich<=0 || over) && gfx_sight>least) gfx_sight-=over && gfx_sight>least+FX(0.5)?FX(0.5):FX(0.15);
+        if(over && rich<=0) gfx_crush(1); // Négyen egy téren: a táj már nem tud eleget engedni
+        if((rich<=0 || over) && gfx_sight>least) gfx_sight-=over && gfx_sight>least+FX(1.5)?FX(1.5):FX(0.15);
     }
     else if(full<84 && !load_ease())
     {
@@ -1206,6 +1207,7 @@ void world_draw(const Camera *camera)
         else if(gfx_sight<GFX_FAR) gfx_sight+=FX(0.05);
         else if(full<76 && !rest && now%6==0) rich+=rich<RICH;
     }
+    if(full<88 && now%16==0) gfx_crush(-1);
     spilled=false;
     view_far=gfx_sight;
     view_drop=inside?0:camera->y-world_rough(camera->x,camera->z)-FX(3); // Gyalog nulla

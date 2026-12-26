@@ -85,10 +85,11 @@ void item_add_stats(const Item *item, Stats *stats)
     if (!item_valid(item))
         return;
 
-    const ItemDef *base = content_item(item->base_id);
+    int attack, armor;
+    parts_base(item, &attack, &armor);
     int pct = content_rarity(item->rarity)->power_pct;
-    stats->value[STAT_ATTACK] += scale_by_level(base->attack, item->level) * pct / 100;
-    stats->value[STAT_ARMOR] += scale_by_level(base->armor, item->level) * pct / 100;
+    stats->value[STAT_ATTACK] += scale_by_level(attack, item->level) * pct / 100;
+    stats->value[STAT_ARMOR] += scale_by_level(armor, item->level) * pct / 100;
 
     for (int i = 0; i < ITEM_AFFIX_MAX; i++)
     {
