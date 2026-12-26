@@ -1,5 +1,7 @@
 #include "kobold.h"
 
+#include <string.h>
+
 #define GFX_LISTS
 #include "gfx.h"
 
@@ -40,6 +42,14 @@ static void panel(int place, const int8_t faces[5], int x, int y, int z, int w, 
     Box b = { x, y, z, w, h, d, top, tile, tile, tile };
     gfx_box(&b, tint);
     gfx_paint_box(&b, place, faces);
+}
+
+// Ugyanaz, de a rajz csak a látszó sávjára kerül, a többit más takarja.
+static void panel_part(int place, const int8_t faces[5], int x, int y, int z, int w, int h, int d, int top, int tile, rgb tint, int from, int to)
+{
+    Box b = { x, y, z, w, h, d, top, tile, tile, tile };
+    gfx_box(&b, tint);
+    gfx_paint_part(&b, place, faces, from, to, 0, 16);
 }
 
 // Vállvért. A side a kobold bal (+1) vagy jobb válla.
@@ -149,11 +159,16 @@ static void draw_arm(int side, V3 hand, const Item equipment[SLOT_COUNT], const 
     if (hands->base_id)
     {
         Gear g = gear_of(hands);
-        panel(PAINT_HANDS, glove, 0, -8, 0, 3, 5, 3, 30, g.tile, g.main);
+        static const int8_t fingers[5] = { FACE_EXTRA, FACE_EXTRA, FACE_EXTRA, FACE_EXTRA, -1 };
+        panel_part(PAINT_HANDS, glove, 0, -8, 0, 3, 5, 3, 30, g.tile, g.main, 1, 5);
+        gfx_paint_part(&(Box){ 0, -8, 0, 3, 5, 3, 30, 0, 0, 0 }, PAINT_HANDS, fingers, 0, 1, 0, 16);
         box(-side * 2, -7, 2, 1, 2, 2, 28, g.tile, gfx_mix(g.main, 0, 5)); // Hüvelykujj
         if (g.cuff)
         {
-            box(0, -4, 0, 4, 2 + g.size / 2, 4, 34, g.rag ? TILE_RAGS : g.tile, g.trim);
+            bool drawn = false; // A rajz fölé húzódik, hogy ne takarja
+            for (int face = 0; face < FACE_EXTRA; face++)
+                drawn |= gfx_face_painted(PAINT_HANDS, face);
+            box(0, drawn ? -3 : -4, 0, 4, 2 + g.size / 2, 4, 34, g.rag ? TILE_RAGS : g.tile, g.trim);
             box(side * 4, -3, 0, 1, 1, 1, 28, TILE_PLATE, gfx_mix(g.trim, WHITE, 10)); // Csat
         }
         for (int i = 0; i < g.spikes; i++) // Bütykök
@@ -188,6 +203,14 @@ static void bare_foot(rgb skin)
         box(i * 2, -7, 5, 1, 1, 1, 24, TILE_PLAIN, gfx_mix(skin, WHITE, 18));
 }
 
+static bool legs_painted(void)
+{
+    for (int face = 0; face < FACE_EXTRA; face++)
+        if (gfx_face_painted(PAINT_LEGS, face))
+            return true;
+    return false;
+}
+
 static void draw_leg(int side, int angle, const Item *item, const KoboldLook *look, rgb skin)
 {
     const int8_t leg[5] = { FACE_FRONT, side > 0 ? FACE_RIGHT : FACE_LEFT, FACE_BACK,
@@ -207,22 +230,24 @@ static void draw_leg(int side, int angle, const Item *item, const KoboldLook *lo
     if (g.rag) // Térdig érő rongy, mezítláb
     {
         bare_foot(skin);
-        panel(PAINT_LEGS, leg, 0, -5, 0, 3, 5 + (side > 0), 3, 26, g.tile, g.main);
+        panel_part(PAINT_LEGS, leg, 0, -5, 0, 3, 5 + (side > 0), 3, 26, g.tile, g.main, 0, 4);
         glPopMatrix(1);
         return;
     }
-    panel(PAINT_LEGS, leg, 0, -5, 0, 2 + (g.size == 3), 5, 2 + (g.size == 3), 32, g.tile, g.main);
+    // A lába alját a csizma, a tetejét a ruha takarja. Amire rajzolt, arról lekerül a dísz.
+    panel_part(PAINT_LEGS, leg, 0, -5, 0, 2 + (g.size == 3), 5, 2 + (g.size == 3), 32, g.tile, g.main, 0, 4);
+    bool drawn = legs_painted();
     bool armor = worn_kind(item) == KIND_PLATE;
-    panel(PAINT_LEGS, boot, 0, -7, 1, 3, 3, 4 + (g.shape & 1), 26, armor ? g.tile : TILE_LEATHER,
+    panel(PAINT_LEGS, boot, 0, -7, 1, 3, drawn ? 2 : 3, 4 + (g.shape & 1), 26, armor ? g.tile : TILE_LEATHER,
           armor ? g.main : gfx_mix(WHITE, g.trim, 12));
     box(0, -7, 1, 4, 1, 5 + (g.shape & 1), 30, TILE_LEATHER, RGB15(13, 9, 7)); // Talp
-    if (g.cuff)
+    if (g.cuff && !drawn)
         box(0, -4, 0, 3, 1 + (g.size > 1), 3, 36, armor ? TILE_RIVET : TILE_STITCH, g.trim); // Csizmaszár
     if (!armor)
         box(side * 3, -6, 2, 1, 1, 1, 30, TILE_PLATE, RGB15(28, 24, 11)); // Csat az oldalán
-    if (g.crest && armor)
+    if (g.crest && armor && !drawn)
         box(0, -3, 2, 2, 3, 1, 20, TILE_PLATE, g.trim); // Térdvédő
-    if (g.spikes > 1)
+    if (g.spikes > 1 && !drawn)
         box(0, -2, 3, 1, 1, 3, 32, TILE_BLADE, g.trim);
     glPopMatrix(1);
 }
@@ -234,8 +259,11 @@ static void draw_cape(const Gear *g, int moving)
     glRotateXi(moving * 90);
     Box cape = { 0, -14 - g->size, -1, 8, 14 + g->size, 1, 21, TILE_CLOTH, TILE_CLOTH, TILE_CLOTH };
     gfx_box(&cape, g->gem);
+    // Hátul a köpeny látszik, nem a ruha: a hátára festett rajz ide kerül.
+    static const int8_t back[5] = { -1, -1, FACE_BACK, -1, -1 };
+    gfx_paint_part(&cape, PAINT_BODY, back, 2, 10 + g->size, 0, 16);
     box(0, -4, 0, 8, 5, 2, 26, TILE_CLOTH, gfx_mix(g->gem, 0, 7)); // Vállra terülő réteg
-    for (int side = -1; side <= 1; side += 2) // Redők
+    for (int side = -1; side <= 1 && !gfx_face_painted(PAINT_BODY, FACE_BACK); side += 2) // Redők
         box(side * 4, -13 - g->size, -2, 1, 10 + g->size, 1, 16, TILE_CLOTH, gfx_mix(g->gem, 0, 5));
     if (g->emblem != EMBLEM_NONE)
         box(0, -14 - g->size, -1, 9, 2, 1, 30, TILE_PLAIN, g->trim); // Szegély
@@ -247,10 +275,11 @@ static void draw_fur(const KoboldLook *look, bool dressed)
 {
     rgb fur = look_color(look, LOOK_HAIR_COLOR), light = gfx_mix(fur, WHITE, 7);
     box(0, 12, 0, 8, 5, 6, 24, TILE_STRANDS, fur);
-    box(0, 9, 4, 4, 5, 1, 30, TILE_STRANDS, light);
+    if (!gfx_face_painted(PAINT_BODY, FACE_FRONT)) // A mellszőr ne lógjon a rajzra
+        box(0, 9, 4, 4, 5, 1, 30, TILE_STRANDS, light);
     if (!dressed)
         box(0, 5, 0, 7, 8, 5, 28, TILE_STRANDS, fur);
-    for (int side = -1; side <= 1; side += 2)
+    for (int side = -1; side <= 1 && !legs_painted(); side += 2)
         box(side * 3, 0, 0, 3, 4, 3, 24, TILE_STRANDS, fur);
 }
 
@@ -275,12 +304,20 @@ static void draw_torso(const Item *item, const Gear *g, const KoboldLook *look, 
     KindId kind = worn_kind(item);
     rgb light = gfx_mix(g->main, WHITE, 5), shade = gfx_mix(g->main, 0, 7), metal = gfx_mix(g->trim, WHITE, 10);
     int girth = kind == KIND_MAIL ? 6 : 5; // Az öv mindig a ruha fölött fut
-    panel(PAINT_BODY, faces, 0, 6, 0, width, 10, 4, 28, g->tile, g->main);
+    // Az öv fölött és a gallér alatt látszik, a rajz alsó fele a szoknyán folytatódik.
+    int8_t cloth[5];
+    memcpy(cloth, faces, sizeof(cloth));
+    if (g->cape)
+        cloth[2] = -1; // Az a köpenyre kerül
+    Box chest = { 0, 6, 0, width, 10, 4, 28, g->tile, g->tile, g->tile };
+    gfx_box(&chest, g->main);
+    gfx_paint_part(&chest, PAINT_BODY, cloth, 2, look_breed(look) == BREED_SHAGGY ? 6 : g->collar ? 8 : 10, 0, g->skirt ? 8 : 16);
     box(0, 6, 0, width+1, 2, girth, 32, TILE_LEATHER, g->trim);
     box(0, 6, girth, 2, 2, 1, 32, TILE_PLATE, metal); // Csat
     if (g->skirt)
     {
         box(0, 1, 0, 8, 6, 6, 24, kind == KIND_CLOTH ? g->tile : TILE_CLOTH, kind == KIND_CLOTH ? g->main : gfx_mix(g->gem, 0, 8));
+        gfx_paint_part(&(Box){ 0, 1, 0, 8, 6, 6, 24, 0, 0, 0 }, PAINT_BODY, cloth, 1, 5, 8, 16);
         box(0, 1, 0, 9, 1, 7, 30, TILE_STITCH, g->trim); // Szegély
     }
     else if (kind == KIND_PLATE)
@@ -312,12 +349,14 @@ static void draw_torso(const Item *item, const Gear *g, const KoboldLook *look, 
             front = 5;
             break;
         case KIND_MAIL: // Köpönyeg a láncing fölött, elöl-hátul
+            if (gfx_face_painted(PAINT_BODY, FACE_BACK))
+                break;
             box(0, 2, 0, 4, 13, 5, 28, TILE_CLOTH, gfx_mix(g->gem, 0, 6));
             box(0, 2, 0, 5, 1, 6, 30, TILE_STITCH, g->trim);
             front = 5;
             break;
         case KIND_LEATHER: // Vállszíj és övtáska
-            for (int z = -4; z <= 4; z += 8)
+            for (int z = gfx_face_painted(PAINT_BODY, FACE_BACK) ? 4 : -4; z <= 4; z += 8)
             {
                 glPushMatrix();
                 glTranslatef32(-5 * UNIT, 15 * UNIT, z * UNIT);

@@ -36,6 +36,7 @@ enum { GL_TEXTURE_2D, GL_BLEND = 0, GL_ANTIALIAS = 0, GL_FOG = 0, GL_QUADS = 1, 
 extern int preview_polygons, preview_corners; // Ennyi lap és csúcs ment ki, a háttal állók nélkül
 void preview_clear(int w, int h, uint32_t color);
 void preview_save(const char *path);
+const uint8_t *preview_pixels(void);
 void preview_save_sub(const char *path);
 
 #define isDSiMode() 1
