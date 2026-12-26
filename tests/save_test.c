@@ -180,7 +180,7 @@ static void test_before_regions(void)
 {
     enum { HEAD = 16, FULL = sizeof(SaveHero), CARRY = 48 };
     static uint8_t file[HEAD + FULL + 8];
-    for (int kind = 0; kind < 3; kind++)
+    for (int kind = 0; kind < 4; kind++)
     {
         assert(save_open(folder));
         SaveHero h = kobold("Regi", CLASS_MAGE, GRADE_LEVEL);
@@ -195,14 +195,22 @@ static void test_before_regions(void)
         fclose(f);
         uint8_t *body = file + HEAD, *carry = body + offsetof(SaveHero, carry), *book = carry + offsetof(Carry, breed);
         uint16_t size = offsetof(SaveHero, daily), tag = kind ? 3 : 2;
-        if (kind)
+        if (kind == 3) // A kalandorok előtti mentés: csak a vége hiányzik
+        {
+            size = offsetof(SaveHero, rovers);
+            tag = SAVE_VERSION;
+        }
+        else if (kind)
         {
             memmove(carry + CARRY, carry + sizeof(Carry), body + FULL - carry - sizeof(Carry));
             size = (kind == 2 ? offsetof(SaveHero, journal) : offsetof(SaveHero, chips)) + CARRY - sizeof(Carry);
         }
-        memset(book, 5, kind ? 16 : 13);
-        book[kind ? 16 : 13] = 3;
-        body[offsetof(SaveHero, spare3)] = 0x77; // Hallott jelenetek
+        if (kind < 3)
+        {
+            memset(book, 5, kind ? 16 : 13);
+            book[kind ? 16 : 13] = 3;
+            body[offsetof(SaveHero, spare3)] = 0x77; // Hallott jelenetek
+        }
         memcpy(file + 4, &tag, 2);
         memcpy(file + 6, &size, 2);
         uint32_t sum = plain_crc(plain_crc(0, file, 12), body, size);
@@ -213,7 +221,8 @@ static void test_before_regions(void)
         assert(save_open(folder) && save_state(5) == SAVE_OK);
         const SaveHero *got = save_hero(5);
         assert(got->carry.garas == 4321 && got->carry.grade == 3 && got->found[0] == 0x55 && !journal_used(&got->journal));
-        h.style = LOOK_OLD;
+        if (kind < 3)
+            h.style = LOOK_OLD;
         assert(!memcmp(got, &h, sizeof(h)) && save_delete(5));
     }
 }

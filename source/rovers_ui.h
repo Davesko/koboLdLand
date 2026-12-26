@@ -7,6 +7,7 @@
 #include "hero.h"
 #include "net_party.h"
 
+void rovers_ui_reset(void);
 void rovers_ui_update(const HostPacket *view, const Hero *hero, int local); // Képkockánként
 void rovers_ui_draw(const Hero *hero, int frame);
 bool rovers_ui_offer(const Hero *hero);      // Megszólítható valaki

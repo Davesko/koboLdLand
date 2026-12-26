@@ -25,6 +25,7 @@
 #define TALK  FX(2.4)
 #define NEAR  FX(6)
 #define BARKS FX(10)
+#define FULL  1500 // Ennyi lap fölött a távoli kalandor nem fér a képbe (2048 a határ)
 #define SHOT  10 // Ennyi képkockát repül a lövedéke
 #define WOODEN (POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(6) | POLY_FOG)
 
@@ -42,6 +43,7 @@ typedef struct
     bool hot;        // Az előbb mellém állt vagy hálás
     uint8_t shot;
     int32_t shot_x, shot_z;
+    bool spared;     // Zsúfolt képen a távoli kimarad
     uint16_t alive;  // A célpontja élete
 } Crew;
 
@@ -180,6 +182,14 @@ static void animate(Crew *c, const RoverView *v, const HostPacket *view, const H
     }
 }
 
+// Új játék vagy másik kobold: az előző körülötte lévőiről semmit sem tud.
+void rovers_ui_reset(void)
+{
+    memset(crew, 0, sizeof(crew));
+    with = -1;
+    held = 0;
+}
+
 void rovers_ui_update(const HostPacket *view, const Hero *hero, int local)
 {
     for (int s = 0; s < ROVER_SLOTS; s++)
@@ -198,7 +208,8 @@ void rovers_ui_update(const HostPacket *view, const Hero *hero, int local)
         animate(c, v, view, hero, s);
         if (c->act == ROVE_DOWN && v->act != ROVE_DOWN && c->lain && !c->helped)
         {
-            remember(c, DEED_LEFT); // Magától kelt fel, mi meg csak néztük
+            if (v->act == ROVE_REST) // Magától kelt fel, mi meg csak néztük. Akit egy társ húz fel, az rágyújt
+                remember(c, DEED_LEFT);
             c->lain = false;
         }
         c->act = v->act;
@@ -296,11 +307,14 @@ void rovers_ui_draw(const Hero *hero, int frame)
     int close = talkable(hero);
     for (int s = 0; s < ROVER_SLOTS; s++)
     {
-        const Crew *c = &crew[s];
+        Crew *c = &crew[s];
         int32_t d = away(c, hero);
-        if (!c->who || d > gfx_sight || !gfx_visible(c->body.x, c->body.z, FX(3)))
+        c->spared = d > NEAR && gfx_count > (c->spared ? FULL - 250 : FULL);
+        if (!c->who || c->spared || d > gfx_sight || !gfx_visible(c->body.x, c->body.z, FX(3)))
             continue;
+        gfx_detail(c->body.x, c->body.z, FX_ONE);
         hero_draw(&c->body, frame + s * 71);
+        gfx_detail_all();
         if (c->act == ROVE_REST && c->body.pose.sitting && d < GFX_CLOSE)
             bonfire(&c->body, frame);
         plate(c, d, frame, s == close);
@@ -389,6 +403,8 @@ static void pick(Hero *hero, int id)
         choice_close();
         return;
     }
+    if (held) // Már választott, csak a gazda még nem ért rá
+        return;
     RoverTie *t = tie(c);
     int garas = net_party()->rewards[net_local_slot()].garas;
     if (id != ROW_NEWS && net_craft_busy()) // A gazda még az előzőt könyveli: mindjárt sorra kerül

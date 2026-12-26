@@ -676,12 +676,36 @@ static bool peer_think(void)
     static int ended, blind, told[DEEDS], talks, last[ROVERS], fee, waited;
     Hero *h = &heroes[local];
     prefs_mine.pick[PREF_ROVERS] = 1; // Gyakran
+    // Minden valódi döntés után megnézi, hogy a pénz a gazdánál is annyival változott-e, és az elterült felkelt-e.
+    static int kind, purse, want, due, risen, bad, good;
+    int now = net_party()->rewards[local].garas + craft_owed();
+    if (!purse) // Az első képkocka: a mentésből jött emlék nem döntés
+        for (int i = 0; i < ROVERS; i++)
+            last[i] = rovers_mine.tie[i].deed;
     for (int i = 0; i < ROVERS; i++)
         if (rovers_mine.tie[i].deed != last[i])
-            told[last[i] = rovers_mine.tie[i].deed]++;
+        {
+            int d = last[i] = rovers_mine.tie[i].deed, level = 0;
+            told[d]++;
+            for (int s = 0; s < ROVER_SLOTS; s++)
+                if (net_party()->live.rovers[s].who == i + 1)
+                    level = net_party()->live.rovers[s].level, risen = d == DEED_LIFTED ? s + 1 : 0;
+            want = purse + (d == DEED_LOOTED ? rover_purse(level) : d == DEED_LENT ? -rover_loan(level) : d == DEED_REPAID ? rover_loan(level) * 3 / 2
+                            : d == DEED_STOLEN ? -rover_theft(level) : d == DEED_SETTLED ? rover_theft(level) * 3 / 2 : d == DEED_GIFT ? rover_present(level) : 0);
+            kind = d;
+            due = 90;
+        }
+    purse = now;
+    if (due && !--due)
+    {
+        if (now != want || (risen && net_party()->live.rovers[risen - 1].act == ROVE_DOWN))
+            bad++, printf("KALANDOR: %d. emlek, garas %d helyett %d, elterult %d\n", kind, want, now, risen);
+        else
+            good++;
+    }
     if (++fee % 1500 == 0)
     {
-        printf("kalandor: %d nyomas, %d hiaba, emlekek:", talks, blind);
+        printf("kalandor: %d nyomas, %d hiaba, %d jo es %d rossz dontes, emlekek:", talks, blind, good, bad);
         for (int d = 1; d < DEEDS; d++)
             printf(" %d", told[d]);
         printf(" | itt: %d %d, hely %d %d, bent %d, gyakorisag %d\n", net_party()->live.rovers[0].act, net_party()->live.rovers[1].act,
@@ -692,7 +716,9 @@ static bool peer_think(void)
     if (choice_shown())
     {
         ended = 0;
-        press(!dice(25) ? KEY_B : dice(3) ? KEY_DOWN : KEY_A);
+        int row = choice_current(); // A hírek, a beszólás és a búcsú túl gyakori lenne
+        bool dull = row == 4 || row >= 9;
+        press(!dice(40) ? KEY_B : dice(dull ? 12 : 2) ? KEY_DOWN : KEY_A);
         return true;
     }
     if (town_talking() || scene != PLAY)
@@ -700,6 +726,15 @@ static bool peer_think(void)
     int32_t x, z;
     bool down;
     int who = dice(ROVER_SLOTS);
+    // Fogadó vagy bolt mellett az A nem a kalandoré: kimegy a vadonba.
+    static int stuck, opened;
+    if (talks > opened + 4 && fee % 300 == 0 && ++stuck)
+    {
+        const Camp *c = camp_at(dice(1200));
+        jump(h, c->x + 14, c->z);
+    }
+    if (fee % 300 == 0)
+        opened = talks;
     if (rovers_ui_offer(h) && !dice(2))
     {
         talks++;
@@ -714,10 +749,17 @@ static bool peer_think(void)
             jump(h, x >> 12, (z >> 12) + 1);
     }
     // A ritkább helyzeteket is látni kell: régi ismeretség, tartozás, és aki épp elterült.
-    if (fee % 700 == 0)
-        rovers_mine.tie[dice(ROVERS)] = (RoverTie){ .bond = dice(200) - 100, .met = 1 + dice(9), .deed = dice(DEEDS), .level = 5 };
-    if (!side && fee % 900 == 400)
-        rovers_put((NetParty *)net_party(), dice(ROVER_SLOTS), dice(ROVERS), dice(3) ? ROVE_DOWN : ROVE_SMOKE, (h->x >> 8) + 24, h->z >> 8, 8);
+    const PlayerPacket *near = &net_party()->players[side ? dice(NET_MAX_PLAYERS) : local];
+    if (side < 2 && near->id && fee % 350 == 200)
+        rovers_put((NetParty *)net_party(), dice(ROVER_SLOTS), dice(ROVERS), dice(3) ? ROVE_SMOKE : ROVE_DOWN, near->x + 24, near->y, 8);
+    int seen = net_party()->live.rovers[dice(ROVER_SLOTS)].who - 1;
+    if (fee % 350 == 215 && seen >= 0)
+    {
+        static const uint8_t olds[] = { DEED_LENT, DEED_STOLEN, DEED_SMOKED, DEED_MET };
+        rovers_mine.tie[seen] = (RoverTie){ .bond = dice(120) - 40, .met = 1 + dice(9), .deed = olds[dice(4)], .level = 5 };
+        last[seen] = rovers_mine.tie[seen].deed; // Ez nem döntés volt
+        due = 0;
+    }
     // A városban nincs kalandor: egy véletlen tábor közelében várja őket.
     if (fee % 4000 == 100 && !rovers_ui_spot(0, &x, &z, &down) && !rovers_ui_spot(1, &x, &z, &down))
     {
@@ -838,7 +880,7 @@ static void think(void)
     }
     if (halls && hall_think())
         return;
-    if (peers && peer_think())
+    if (peers && !(savers && !dice(4)) && peer_think())
         return;
     if (works && work_think())
         return;
@@ -979,7 +1021,7 @@ void ui_text_center(int x, int y, const char *text, int color, bool shadow)
 static int compared;
 static void keepsake(void)
 {
-    static struct { bool known; Item worn[SLOT_COUNT], bag[BAG_MAX]; uint32_t xp, chips; int garas, level, x, z; Craft craft; Journal journal; } memo[SAVE_SLOTS];
+    static struct { bool known; Item worn[SLOT_COUNT], bag[BAG_MAX]; uint32_t xp, chips; int garas, level, x, z; Craft craft; Journal journal; RoverTies rovers; } memo[SAVE_SLOTS];
     static bool playing;
     static int slot;
     const Hero *h = &heroes[local];
@@ -1007,6 +1049,7 @@ static void keepsake(void)
             SAME("szint", m->level == r->progress.level && m->xp == r->progress.xp);
             if (m->garas != r->garas) printf("MENTÉS: garas %d helyett %d\n", m->garas, r->garas);
             if (m->chips != net_chips()) printf("MENTÉS: zseton %u helyett %u\n", m->chips, net_chips());
+            SAME("kalandorok", !memcmp(&m->rovers, &rovers_mine, sizeof(rovers_mine)));
             SAME("mesterség", !memcmp(&m->craft, &craft_mine, sizeof(Craft)));
             for (int i = 0; i < LOG_ROOM; i++)
                 SAME("napló", m->journal.log[i].id == journal_mine.log[i].id);
@@ -1022,6 +1065,7 @@ static void keepsake(void)
     m->chips = net_chips();
     m->craft = craft_mine;
     m->journal = journal_mine;
+    m->rovers = rovers_mine;
     m->known = true;
 }
 

@@ -158,6 +158,7 @@ static void reset(void)
     feed_init();
     quest_work_reset();
     quests_reset();
+    rovers_ui_reset();
     quest_guide_reset();
 }
 
