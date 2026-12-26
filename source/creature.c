@@ -1,6 +1,8 @@
 #define GFX_LISTS
 #include "creature.h"
 
+#include <stdlib.h>
+
 #include "effects.h"
 #include "fauna.h"
 #include "gfx.h"
