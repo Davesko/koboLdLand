@@ -693,6 +693,21 @@ static bool leaping(const ArenaMob *m)
 }
 
 // A gazda 1/16 mezőnként lépteti őket, itt lesz belőle folyamatos mozgás.
+// Akivel egy kalandor verekszik, az őfelé néz.
+static bool rover_foe(const HostPacket *view, int mob, int32_t *dx, int32_t *dz)
+{
+    for (int s = 0; s < ROVER_SLOTS; s++)
+    {
+        const RoverView *r = &view->live.rovers[s];
+        if (!r->who || r->foe != mob + 1)
+            continue;
+        *dx = r->x * 256 - spots[mob].x;
+        *dz = r->y * 256 - spots[mob].z;
+        return true;
+    }
+    return false;
+}
+
 void creature_update(const HostPacket *view)
 {
     for (int i = 0; i < MOB_COUNT; i++)
@@ -753,6 +768,8 @@ void creature_update(const HostPacket *view)
                 }
             }
         }
+        else if (rover_foe(view, i, &dx, &dz))
+            wanted = fx_heading(dx, dz);
         else if (i == BOSS)
             wanted = 0; // Alszik, délnek fordulva
         else if (dx > 200 || dx < -200 || dz > 200 || dz < -200)

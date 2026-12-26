@@ -59,6 +59,8 @@
 #include "happen_ui.h"
 #include "jobs_ui.h"
 #include "mafia_ui.h"
+#include "rovers_ui.h"
+#include "rover_text.h"
 #include "errands.h"
 #include "rests.h"
 #include "wayhouse.h"
@@ -1502,6 +1504,81 @@ static void families(void)
 }
 
 // A Főtér a történet végén: ég a Lángoszlop.
+// Vándorló kalandorok: mind a tizenhat, harc, tűz, kidőlve, és az ablakaik.
+static void rovers(void)
+{
+    RoverView *r = packet.live.rovers;
+    packet.rewards[0].hp = packet.rewards[0].max_hp = 100;
+    char name[32];
+    // Minden sor kifér-e.
+    for (int who = 0; who < ROVERS; who++)
+        for (int tone = 0; tone < TONES; tone++)
+            for (int k = 0; k < 2; k++)
+                if (ui_text_width(rover_greets(who, tone)->line[k]) > 234)
+                    printf("HOSSZU %d: %s\n", ui_text_width(rover_greets(who, tone)->line[k]), rover_greets(who, tone)->line[k]);
+    for (int d = DEED_AIDED; d < DEEDS; d++)
+        for (int k = 0; k < 4; k++)
+            if (ui_text_width(rover_recalls(d, k / 2)->line[k & 1]) > 234)
+                printf("HOSSZU: %s\n", rover_recalls(d, k / 2)->line[k & 1]);
+    for (int a = ROVE_FIGHT; a < ROVE_ACTS; a++)
+        for (int n = 0; n < 3; n++)
+            if (ui_text_width(rover_busy(a, n)) > 124)
+                printf("HOSSZU TABLA: %s\n", rover_busy(a, n));
+    for (int n = 0; n < ROVER_NEWS; n++)
+        if (ui_text_width(rover_news(n)->line[0]) > 150 || ui_text_width(rover_news(n)->line[1]) > 234)
+            printf("HOSSZU HIR: %s\n", rover_news(n)->line[0]);
+    stand(hero.x >> 12, hero.z >> 12);
+    int32_t x = hero.x, z = hero.z;
+    static const uint8_t acts[8] = { ROVE_REST, ROVE_SMOKE, ROVE_WALK, ROVE_DOWN, ROVE_FIGHT, ROVE_GATHER, ROVE_REST, ROVE_SMOKE };
+    for (int k = 0; k < 8; k++)
+    {
+        for (int s = 0; s < 2; s++)
+            r[s] = (RoverView){ .x = (x >> 8) + (s ? 18 : -18), .y = (z >> 8) - 20, .who = k * 2 + s + 1, .act = acts[(k + s * 3) % 8],
+                                .hp = 9, .level = 4 + k * 6, .serial = 10 + k * 2 + s };
+        if (r[0].act == ROVE_FIGHT || r[1].act == ROVE_FIGHT)
+            packet.mobs[3] = (ArenaMob){ .kind = MOB_WOLF, .hp = 30, .max_hp = 60, .level = 9, .x = (x >> 8), .y = (z >> 8) - 40 };
+        for (int s = 0; s < 2; s++)
+            r[s].foe = r[s].act == ROVE_FIGHT ? 4 : 0;
+        for (int t = 0; t < 130; t++)
+        {
+            if (t == 122)
+                for (int s = 0; s < 2; s++)
+                    r[s].blow += r[s].foe ? 4 : 0;
+            creature_update(&packet);
+            rovers_ui_update(&packet, &hero, 0);
+        }
+        look_from(0, FX(3.2), FX(1.6));
+        rovers_ui_draw(&hero, 130 + k * 40);
+        snprintf(name, sizeof(name), "kalandor_%d", k);
+        save(name);
+        packet.mobs[3].hp = 0;
+    }
+    // Beszélgetés: idegen, elterült, haver, tolvaj.
+    static const struct { uint8_t who, act; RoverTie tie; } talks[] = {
+        { 0, ROVE_SMOKE, { 0, 0, 0, 0 } }, { 9, ROVE_DOWN, { 0, 0, 0, 0 } }, { 5, ROVE_REST, { 45, 6, DEED_SMOKED, 9 } },
+        { 4, ROVE_REST, { -8, 2, DEED_STOLEN, 9 } }, { 10, ROVE_REST, { 14, 2, DEED_LENT, 9 } }, { 6, ROVE_SMOKE, { -60, 4, DEED_LOOTED, 9 } },
+    };
+    for (unsigned k = 0; k < sizeof(talks) / sizeof(talks[0]); k++)
+    {
+        r[1] = (RoverView){ 0 };
+        r[0] = (RoverView){ .x = x >> 8, .y = (z >> 8) - 20, .who = talks[k].who + 1, .act = talks[k].act, .hp = 9, .level = 9, .serial = 60 + k };
+        rovers_mine.tie[talks[k].who] = talks[k].tie;
+        rovers_ui_update(&packet, &hero, 0);
+        rovers_ui_talk(&hero);
+        choice_draw();
+        snprintf(name, sizeof(name), "kalandor_beszed_%d", k);
+        sub(name);
+        choice_close();
+    }
+    rovers_ui_book();
+    choice_draw();
+    sub("kalandor_ismerosok");
+    choice_close();
+    memset(r, 0, sizeof(packet.live.rovers));
+    rovers_ui_update(&packet, &hero, 0);
+    memset(&rovers_mine, 0, sizeof(rovers_mine));
+}
+
 static void pillar(void)
 {
     packet.players[0].id = 1;
@@ -1853,6 +1930,12 @@ void scenes(void)
         families();
         return;
     }
+    if (getenv("CSAK_KALANDOR"))
+    {
+        at(2000, 60);
+        rovers();
+        return;
+    }
     if (getenv("CSAK_FAJOK"))
     {
         species();
@@ -1915,6 +1998,8 @@ void scenes(void)
     casino();
     beasts();
     events();
+    at(2000, 60);
+    rovers();
     stage_views();
     quests_shown();
     turning_map();

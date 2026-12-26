@@ -12,6 +12,7 @@
 #include "mafia.h"
 #include "net.h"
 #include "powers.h"
+#include "rovers.h"
 #include "tame.h"
 #include "tavern.h"
 #include "tricks.h"
@@ -31,6 +32,7 @@ typedef struct
     uint8_t aura[(MOB_COUNT + 1) / 2]; // Melyik szörnyön milyen elem van, négy-négy biten
     Grudge grudges[NET_MAX_PLAYERS];
     DelveView delve;
+    RoverView rovers[ROVER_SLOTS]; // Vándorló kalandorok, lásd rovers.h
 } LiveView;
 
 #endif

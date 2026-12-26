@@ -188,6 +188,8 @@ static int room = ROOM_MOST, world_count;
 static bool torn;
 int gfx_room(void) { return room; }
 void gfx_world_done(void) { world_count = gfx_count; }
+// Ennyi lap jut még a szereplőknek, ha a táj a lehető legkisebbre húzódik.
+int gfx_spare(void) { return 1950 - ROOM_LEAST - (gfx_count - world_count); }
 bool gfx_torn(void) { return torn; }
 
 static void measure_room(void)

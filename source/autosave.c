@@ -84,6 +84,7 @@ void autosave_begin(Hero *hero, int *x, int *z)
     rng_init(&craft_rng, 4711 + last.saves * 7919);
     journal_mine = last.journal;
     renown_mine = last.renown;
+    rovers_mine = last.rovers;
     town_remember(last.secrets);
     panel_track(last.tracked);
     chart_hide(last.map_hidden);
@@ -138,6 +139,7 @@ static void snapshot(const Hero *h)
     now.journal = journal_mine;
     journal_clean(&now.journal); // Ami folyamatban van, az betöltéskor elölről indul
     now.renown = renown_mine;
+    now.rovers = rovers_mine;
     now.craft = craft_mine;
     now.trades = trades_mine;
     memcpy(now.junk, pocket_mine, sizeof(now.junk));

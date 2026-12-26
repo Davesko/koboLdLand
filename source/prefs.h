@@ -20,6 +20,7 @@ typedef enum
     PREF_MUSIC,
     PREF_RING,    // Az élet melyik oldali ív
     PREF_NUMBERS, // Mit írjon az ívek fölé
+    PREF_ROVERS,  // Járnak-e kalandorok a világban. Az Ismerőseim ablakában állítható
     PREF_COUNT,
     PREF_ROOM = 16 // Ennyi fér a mentésbe
 } PrefId;
@@ -53,6 +54,7 @@ void prefs_reset(void);
 
 int prefs_pace(void);  // Százalék, 85-100
 int prefs_foes(void);  // Az ellenfelek életének és ütésének százaléka
+int prefs_rovers(void); // ROVERS_, lásd rovers.h
 int prefs_music(void); // 0-3
 
 int prefs_place(int place);          // PUT_, az alapállás feloldva

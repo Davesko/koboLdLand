@@ -302,6 +302,9 @@ ide visz, így gyalog is át lehet jutni egyikből a másikba. A tavak és öbl�
 - **Maffiák:** három család bandái járják az utakat, a világtérképen is látszanak. Menj oda
   és nyomj A-t: munka, védelem, feketepiac, vagy sértés. A főnökök Zsebvárosban laknak, náluk
   lehet békét kötni.
+- **Kalandorok:** más koboldok is járják a vadont: harcolnak, pihennek, néha kidőlnek. A gombbal
+  szólítod meg őket, és emlékeznek rá, mit tettél velük. A jellem ablakában az Ismerőseim sor
+  mutatja, kit ismersz, és ott ki is kapcsolhatók.
 - **Megbízás:** a fogadósnál és a reptetőmesternél a „Kinek mi baja?" sor. Az állása a Napló
   Munkáim sorában van, rábökve a térkép is mutatja, hova kell menni.
 - **Kincses térkép:** a 35. szinttől eshet. A Menü fülön a Térképek gomb megmutatja, melyik

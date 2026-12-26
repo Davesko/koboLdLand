@@ -68,6 +68,7 @@ bool gfx_project(int32_t x, int32_t y, int32_t z, int *px, int *py, int32_t *dep
 void gfx_screen_quad(int px, int py, int w, int h, int32_t depth, int u, int v, int uw, int vh); // u, v: textúrapont
 int gfx_fullness(void); // Az előző kép ennyi százalékát töltötte meg annak, ami a hardverbe fér
 int gfx_room(void);     // Ennyi lapnál tele a kép, ha a táj után jövőknek is hely kell
+int gfx_spare(void); // Ennyi lap jut még a szereplőknek
 void gfx_world_done(void); // Idáig tartott a táj, innen a szereplők jönnek
 bool gfx_torn(void);    // Az előző képnél nem győzte sorról sorra a 3D chip
 void gfx_end_frame(void);

@@ -17,11 +17,12 @@
 #include "prizes.h"
 #include "renown.h"
 #include "repute.h"
+#include "rovers_door.h"
 #include "sfx.h"
 #include "town.h"
 #include "wire.h"
 
-enum { ROW_TEXT = 100, ROW_FATE = 200, ROW_RUNE = 300, ROW_FAME = 400 };
+enum { ROW_TEXT = 100, ROW_FATE = 200, ROW_RUNE = 300, ROW_FAME = 400, ROW_PEERS };
 
 static int asked; // Melyik döntést kérdezi az ablak
 static char head[64];
@@ -224,6 +225,11 @@ static void picked(Hero *hero, int id)
         fame();
         return;
     }
+    if (id == ROW_PEERS)
+    {
+        rovers_door_book();
+        return;
+    }
     if (id >= ROW_RUNE)
     {
         choice_close();
@@ -255,6 +261,8 @@ void fates_ui_open(void)
     snprintf(side, sizeof(side), "Szív %d  Zseb %d  Csel %d", fate_soul(SOUL_HEART), fate_soul(SOUL_PURSE), fate_soul(SOUL_TRICK));
     choice_row(ROW_TEXT, fates_title(), side, "Három egyforma döntés után jár a jellemed rúnája.", false);
     choice_row(ROW_FAME, "Kinek tetszik ez?", "a híred", "A három család és a tizenhét vidék véleménye.", true);
+    if (rovers_door_row(side, sizeof(side)))
+        choice_row(ROW_PEERS, "Ismerőseim", side, "A kalandorok, akikkel összefutottál.", true);
     for (int f = 0; f < FATES; f++)
     {
         const FateOption *o = fate_choice(f);

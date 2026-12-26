@@ -467,6 +467,29 @@ Szörnykönyv ki is írja. A 96. fajtól a rajzuk a `source/critters.c`-ben van.
 - Amíg nincs harag, a banda nem célpont, és véletlen ütés sem éri. Aki befogja és
   megüti, az szándékosan teszi.
 
+### Vándorló kalandorok [KIPRÓBÁLÁS ALATT]
+
+Tizenhat állandó kobold járja a vadont (`source/rovers.twl.c`), és nagyjából úgy játszik, mint mi.
+Mindegyiknek saját neve, faja, kasztja, jelleme és külseje van (`source/rover_ties.c`).
+
+- **Mikor és hol:** véletlen. Óránként nagyjából nyolcszor fut beléjük az ember, egyszerre
+  legfeljebb kettő van a közelben. Mindig a ködön túl jelennek meg és ott tűnnek el.
+- **Mit csinálnak:** tábort irtanak, vándorolnak, tűznél pihennek, cigiznek, gyűjtögetnek,
+  menekülnek. Harcban feltöltött ütés és gurulás is van, és néha kidőlnek.
+- **Nem zavarnak:** nincs róluk értesítés, maguktól nem nyitnak ablakot, és az A gombnál
+  minden más megelőzi őket. A játékos szörnyét nem ölik meg, a zsákmányát nem viszik el, és egy
+  táborból csak pár szörnyet vernek le. Városban, csarnokban és dungeonben nincsenek.
+- **Emlékezet:** játékosonként, a mentésben: viszony -100-tól 100-ig, hányszor találkoztatok, és
+  mi volt a legutóbbi fontos dolog. A köszönésük ebből jön. A tartozás és a lopás addig él,
+  amíg nem rendezitek.
+- **Amit tehetsz velük:** felsegíted, kizsebeled vagy otthagyod, ha kidőlt. Különben cigi, hírek,
+  beszólás. A Zseb embere kölcsönkér és kamattal ad vissza, a Csel embere néha meglop, a haver ajándékot ad.
+- **Fejlődés:** a szintjük a játékoséval nő, a felszerelésük vele együtt cserélődik.
+- **Ismerőseim:** a jellem ablakából nyílik. Itt állítható be a gyakoriság is: Néha,
+  Gyakran, Soha. Csapatban a gazdáé számít.
+- A kódjuk a DSi többletmemóriájában van (`source/rovers_door.c`), ezért sima DS módban nincsenek.
+- Társnak nem szegődnek, és dungeonbe nem jönnek. Ezt külön kell eldönteni.
+
 ### Megbízások [KIPRÓBÁLÁS ALATT]
 
 Minden fogadóban és reptetőmesternél akad valaki, akinek baja van. A játék tizenkét

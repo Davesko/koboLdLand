@@ -909,8 +909,15 @@ void mob_tick(NetParty *p, int j)
             p->view.hall.blow = BLOW_NONE;
         return;
     }
+    int rover_x, rover_y;
     if (mind->state == MOB_HUNT)
         hunt(p, j);
+    else if (mind->state == MOB_PATROL && rovers_live(p) && rovers_spar(p, j, &rover_x, &rover_y))
+    {
+        // Egy kalandorral verekszik: a játékost csak akkor veszi észre, ha az megüti.
+        if ((p->view.sequence + j) % 2 == 0 && distance2(m->x, m->y, rover_x, rover_y) > 22 * 22)
+            step(p, j, rover_x, rover_y);
+    }
     else if (mind->state == MOB_RETURN)
         go_home(p, j);
     else

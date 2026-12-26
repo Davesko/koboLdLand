@@ -23,6 +23,7 @@ static const struct
     [PREF_MUSIC] = { "Zene", "Milyen hangos.", { "Közepes", "Hangos", "Ki", "Halk" } },
     [PREF_RING] = { "Élet íve", "A térkép melyik oldalán van az élet, a másik a füst.", { "Bal oldal", "Jobb oldal" } },
     [PREF_NUMBERS] = { "Számok az ívnél", "Az élet és a füst kiírva.", { "HP és MP", "Százalék", "Semmi" } },
+    [PREF_ROVERS] = { "Kalandorok", "Milyen gyakran futsz össze velük. A gazda dönt.", { "Néha", "Gyakran", "Soha" } },
 };
 
 int prefs_pick(PrefId id)
@@ -67,6 +68,12 @@ int prefs_foes(void)
 {
     static const uint8_t foes[] = { 100, 130, 75 };
     return foes[prefs_pick(PREF_FOES)];
+}
+
+int prefs_rovers(void)
+{
+    static const uint8_t pace[] = { 1, 2, 0 };
+    return pace[prefs_pick(PREF_ROVERS)];
 }
 
 int prefs_music(void)

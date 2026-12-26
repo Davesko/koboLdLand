@@ -39,6 +39,7 @@
 #include "happen_ui.h"
 #include "jobs_ui.h"
 #include "mafia_ui.h"
+#include "rovers_door.h"
 #include "guide.h"
 #include "delve_draw.h"
 #include "delve_ui.h"
@@ -161,6 +162,7 @@ static void reset(void)
     feed_init();
     quest_work_reset();
     quests_reset();
+    rovers_door_reset();
     quest_guide_reset();
 }
 
@@ -300,6 +302,13 @@ static int talk(Hero *h,Input *input)
     if((input->pressed&KEY_A) && !town_talking() && !h->mount && flock_offer(h,v))
     {
         flock_catch();
+        input->pressed&=~KEY_A;
+    }
+    // A kalandor az utolsó a sorban: semmi fontosabbtól nem veszi el az A-t.
+    if((input->pressed&KEY_A) && !town_talking() && !h->mount && !npc && !enemy_near(h) && !panel_fighting() && locked<0
+       && !doors_here(h->x,h->z) && !choice_shown() && rovers_door_offer(h))
+    {
+        rovers_door_talk(h);
         input->pressed&=~KEY_A;
     }
     if(town_talking())
@@ -715,7 +724,8 @@ static bool offered(const Hero *h,const HostPacket *v)
     const char *hint=craft_work_hint(h);
     return town_near(h->x>>12,h->z>>12) || doors_here(h->x,h->z) || (hint && !strncmp(hint,"A:",2))
         || tavern_offer(h) || casino_offer(h) || wayhouse_offer(h) || den_offer(h) || happen_offer(h,v) || delve_offer(h,v) || flock_offer(h,v)
-        || lug_reach(v,local)>=0 || (mafia_ui_offer(h,v) && !mafia_peace(&v->live.mafia,locked));
+        || lug_reach(v,local)>=0 || (mafia_ui_offer(h,v) && !mafia_peace(&v->live.mafia,locked))
+        || (locked<0 && rovers_door_offer(h));
 }
 
 static void update(Input input)
@@ -848,6 +858,7 @@ static void update(Input input)
     delve_ui_update(h,v);
     happen_update(v);
     mafia_ui_update(v,local);
+    rovers_door_update(v,h,local);
     jobs_ui_update(h);
     tavern_update(h,v,local);
     casino_update(v,local);
@@ -1162,6 +1173,7 @@ static void draw(void)
         delve_draw(v,h->x,h->z,frame);
         live_draw(v,heroes,frame);
         happen_draw(v,h,frame);
+        rovers_door_draw(h,frame);
         den_draw(heroes,local,frame);
         quest_work_draw(h,&shaken,frame);
         quests_draw(h,frame);
