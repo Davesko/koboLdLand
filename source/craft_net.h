@@ -45,6 +45,7 @@ typedef struct
     uint16_t node_rest[TAKEN_MAX]; // Másodperc az újratermésig, a taken sorrendjében
     uint32_t brew[NET_MAX_PLAYERS], meal[NET_MAX_PLAYERS], trip[NET_MAX_PLAYERS], oil[NET_MAX_PLAYERS]; // Képkocka
     uint16_t gadget[NET_MAX_PLAYERS];
+    uint8_t strong[NET_MAX_PLAYERS]; // Bitek: 1 ital, 2 étel, 4 mellékhatásos. Erősítő adalék van benne
     uint16_t hidden[NET_MAX_PLAYERS]; // Semmiköpeny: eddig nem látják a szörnyek
     Haul queue[NET_MAX_PLAYERS][HAUL_QUEUE];
     uint8_t queue_wait[NET_MAX_PLAYERS];
@@ -74,7 +75,7 @@ bool craft_act(struct NetParty *party, int i); // Igaz, ha az ő művelete volt
 void craft_tick(struct NetParty *party);
 void craft_leave(struct NetParty *party, int i);
 void craft_haul(struct NetParty *party, int i, int kind, int n); // Sorba teszi, amit kapott
-void craft_boost(const CraftSeat *seat, Stats *stats);
+void craft_boost(const CraftSeat *seat, int strong, Stats *stats);
 static inline bool craft_node_taken(const CraftView *view, int node)
 {
     for (int k = 0; k < TAKEN_MAX; k++)

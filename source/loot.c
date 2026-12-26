@@ -102,8 +102,9 @@ void item_add_stats(const Item *item, Stats *stats)
     }
     int stat, value;
     bool scales;
-    if (knack_stat(item_knack(item), &stat, &value, &scales))
-        stats->value[stat] += scales ? scale_by_level(value, item->level) : value;
+    for (int k = 1; k < KNACK_COUNT; k++)
+        if (item_knacks(item) & KNACK_BIT(k) && knack_stat(k, &stat, &value, &scales))
+            stats->value[stat] += scales ? scale_by_level(value, item->level) : value;
 }
 
 int loot_rarity(Rng *rng, int min_rarity)

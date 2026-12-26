@@ -72,7 +72,7 @@ static void equip(NetParty *p, int i, bool reset)
     stats_for_player(progress, &gear, &stats);
     breed_stats(p->view.rewards[i].breed, &stats);
     talents_stats(&p->books[i], progress->class_id, &stats);
-    craft_boost(&p->view.craft.seats[i], &stats);
+    craft_boost(&p->view.craft.seats[i], p->craft.strong[i], &stats);
     vow_stats(vow_of(p, i), &stats);
     if (!reset)
     {

@@ -477,8 +477,8 @@ static void test_pieces(void)
     rng_init(&rng, 1);
     item_make(&rng, ITEM_LEATHER_BODY, 3, 9, &worn[SLOT_BODY]);
     item_make(&rng, ITEM_SUN_SHIELD, 4, 22, &worn[SLOT_OFFHAND]);
-    parts_make(&rng, ITEM_SWORD, 2, 9, &(Parts){ GROUP_ORE, 2, 3, 9, false }, &worn[SLOT_WEAPON]);
-    parts_make(&rng, ITEM_RING, 4, 9, &(Parts){ GROUP_GEM, 4, 1, 7, true }, &worn[SLOT_RING]);
+    parts_make(&rng, ITEM_SWORD, 2, 9, &(Parts){ GROUP_ORE, 2, 3, 9, false, 0 }, &worn[SLOT_WEAPON]);
+    parts_make(&rng, ITEM_RING, 4, 9, &(Parts){ GROUP_GEM, 4, 1, 7, true, 0 }, &worn[SLOT_RING]);
     uint8_t wire[PIECE * PIECES];
     // Minden n. csomag ér csak oda: így is összeáll.
     for (int every = 1; every <= 6; every++)

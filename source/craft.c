@@ -1,6 +1,7 @@
 #include "craft.h"
 
 #include "boons.h"
+#include "trades.h"
 
 #include <string.h>
 
@@ -215,8 +216,22 @@ int craft_read(Rng *rng, Craft *c, int material)
     for (int i = 0; i < craft_recipe_count(c->prof); i++)
         if (craft_recipe(c->prof, i)->source == source && !craft_knows(c, i))
             found[n++] = i;
+    // Ha a tekercsesből elfogyott, bármelyik jó, amihez hamarosan felnő.
+    for (int i = 0; !n && i < craft_recipe_count(c->prof); i++)
+    {
+        const RecipeDef *r = craft_recipe(c->prof, i);
+        if (r->source != FROM_QUEST && !craft_knows(c, i) && r->skill <= c->skill + 60)
+            found[n++] = i;
+    }
     if (!n)
-        return -1;
+    {
+        int room = craft_skill_cap(c) - c->skill;
+        if (!c->prof || room <= 0)
+            return READ_NOTHING;
+        craft_take(c, material, 1);
+        c->skill += room > 2 ? 2 : room;
+        return READ_TRICK;
+    }
     int index = found[rng_range(rng, 0, n - 1)];
     craft_take(c, material, 1);
     craft_learn(c, index);
@@ -298,10 +313,16 @@ bool craft_affordable(const Craft *c, const RecipeDef *r, const Parts *parts)
                 return false;
         return true;
     }
+    int spice = parts && r->out == OUT_GOOD ? spice_material(parts->spice) : 0;
+    bool in = false;
     for (int k = 0; k < NEEDS; k++)
-        if (r->need[k].n && c->mats[r->need[k].mat] < r->need[k].n)
+    {
+        bool same = r->need[k].n && r->need[k].mat == spice;
+        in |= same;
+        if (r->need[k].n && c->mats[r->need[k].mat] < r->need[k].n + same)
             return false;
-    return true;
+    }
+    return !spice || in || craft_have(c, spice);
 }
 
 // --- Készítés ----------------------------------------------------------------
@@ -349,7 +370,9 @@ bool craft_make(Rng *rng, Craft *c, int index, const Parts *parts, int score, in
         out->kind = GOOD_BASE + r->id;
         // A rúna és a kő tartós, abból nem jár ráadás minden jó munkáért.
         bool lasting = goods[r->id].kind >= GOOD_GEM;
-        out->count = r->count + (score >= SCORE_PERFECT && (!lasting || rng_chance(rng, 1, 3)));
+        if (parts->spice)
+            craft_take(c, spice_material(parts->spice), 1);
+        out->count = r->count + spice_extra(parts->spice) + (score >= SCORE_PERFECT && (!lasting || rng_chance(rng, 1, 3)));
         craft_add(c, out->kind, out->count);
     }
     else if (r->out == OUT_BAG)
@@ -418,21 +441,6 @@ TryResult craft_try(Craft *c, const uint8_t mats[NEEDS], int *index)
         if (mats[k])
             craft_take(c, mats[k], 1);
     return best;
-}
-
-int craft_crush(Rng *rng, Craft *c, const Item *item, int *count)
-{
-    int tier = item->level < 13 ? 0 : item->level < 20 ? 1 : item->level < 28 ? 2 : 3;
-    int kind = craft_gathered(GROUP_RUNE, tier);
-    if (item->rarity >= RARITY_HEROIC && rng_chance(rng, 1, 4))
-    {
-        kind = MAT_GODSHARD;
-        *count = 1;
-    }
-    else
-        *count = 1 + item->rarity + rng_range(rng, 0, 1);
-    *count = craft_add(c, kind, *count);
-    return kind;
 }
 
 bool craft_enchant(Item *item, int good)

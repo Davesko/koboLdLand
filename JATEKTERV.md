@@ -364,8 +364,14 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
 - Fogások (`source/knacks.c`): Tüzes, Fagyos, Mérges, Dupla, Rugós, Tüskés, Héjas, Fürge, Kapzsi,
   Bőkezű, Szimatoló, és a bolondosak: Beszélő, Füstölgő, Böfögő. Ugyanaz a dísz mást tud
   fegyveren, ruhán és ékszeren. Egy fogás egyszer számít, akárhány tárgyon van rajta.
-- **[ELDÖNTVE]** Még hátravan: bossonként saját recept, bármely tárgy szétszedése, adalék az
-  italokba, ételekbe és bombákba, egy fő (300) és egy mellék mesterség (150), szakosodás.
+- **[ELDÖNTVE]** Minden dungeonboss saját **rajzot** ad (`source/trades.c`): az első győzelem fele
+  eséllyel, a harmadik biztosan. A dísz helyére kerül, egy szívbe kerül, és két fogást tud.
+- **[ELDÖNTVE]** Bármelyik tárgy **szétszedhető** a Bontás lapon: anyag jár érte, és néha rájössz
+  egy ugyanoda való darab receptjére. A készített tárgyból a saját részeinek a fele jön vissza.
+- Tekercs gyakrabban esik, a bossoktól mindig. Amiből már nincs új recept, az két szintet tanít.
+- **[ELDÖNTVE]** Italba, ételbe, olajba, bombába és szerkezetbe egy **adalék** tehető: tovább hat,
+  erősebb, több lesz belőle, vagy bolondos mellékhatása van (lebegés, szivárvány, böfögés).
+- **[ELDÖNTVE]** Még hátravan: egy fő (300) és egy mellék mesterség (150), szakosodás.
   A kis játék minden készítésnél megmarad.
 - Egyszerű dolog bárhol készülhet, komolyabb csak műhelynél. A hét mester
   műhelye Alsókortyban van. Közös műhely: Üstváros, Dértorony, Lidércfalva,

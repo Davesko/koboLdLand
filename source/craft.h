@@ -123,7 +123,9 @@ bool craft_rank_up(Craft *craft);
 int craft_price(const RecipeDef *recipe);
 bool craft_teachable(const Craft *craft, int index);
 void craft_learn(Craft *craft, int index);
-int craft_read(Rng *rng, Craft *craft, int material); // Tekercs vagy jegyzet. A recept, vagy -1.
+// Tekercs vagy jegyzet. A recept, vagy READ_: ha már nincs új recept, a szakmai fogás szintet ad.
+enum { READ_NOTHING = -1, READ_TRICK = -2 };
+int craft_read(Rng *rng, Craft *craft, int material);
 
 int craft_have(const Craft *craft, int kind);
 int craft_add(Craft *craft, int kind, int count); // Közös számozás. Ennyi fért el.
@@ -154,7 +156,6 @@ typedef enum { TRY_NOTHING, TRY_WARM, TRY_FOUND, TRY_EARLY } TryResult;
 TryResult craft_try(Craft *craft, const uint8_t mats[NEEDS], int *index);
 
 // Rúnavéső: egy fölösleges tárgyból por lesz.
-int craft_crush(Rng *rng, Craft *craft, const Item *item, int *count);
 
 // Rúna vagy kő a tárgyra. Hamis, ha nem oda való.
 bool craft_enchant(Item *item, int good);

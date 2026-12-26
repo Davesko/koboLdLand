@@ -13,6 +13,8 @@
 #include "menu_style.h"
 #include "panel.h"
 #include "sfx.h"
+#include "hall.h"
+#include "trades.h"
 
 #define TOP      42 // Ez alatt a lapok tartalma
 #define ROWS     6
@@ -30,6 +32,7 @@ static int cell_count, cell_page;
 static uint8_t trial[NEEDS];
 static CraftResult result;
 static Parts parts;     // Amiből a kiválasztott tárgy épül
+static bool lord_row;    // A dísz sorában a bossok rajzai látszanak
 static int touched_part; // Amelyikről a sor ír
 static int score, game_hp;
 static char message[64];
@@ -229,14 +232,11 @@ static void draw_cells(const Hero *h)
 
 // --- Fejléc ------------------------------------------------------------------
 
-static int tab_count(void)
-{
-    return craft_mine.prof == PROF_RUNECARVER ? PAGE_TABS : PAGE_TABS - 1;
-}
+static int tab_count(void) { return PAGE_TABS; }
 
 static void draw_page_tabs(void)
 {
-    static const char *names[] = { "Receptek", "Anyagok", "Készlet", "Kísérlet", "Zúzás" };
+    static const char *names[] = { "Receptek", "Anyagok", "Készlet", "Kísérlet", "Bontás" };
     int n = tab_count(), w = 250 / n, on = page >= PAGE_TABS ? page == PAGE_SLOTS ? PAGE_GOODS : PAGE_RECIPES : page;
     for (int k = 0; k < n; k++)
     {
@@ -315,7 +315,7 @@ static void draw_recipes(void)
     }
 }
 
-static const Parts *parts_for(const RecipeDef *r) { return r->out == OUT_ITEM ? &parts : NULL; }
+static const Parts *parts_for(const RecipeDef *r) { return r->out == OUT_BAG ? NULL : &parts; }
 
 static const char *cannot(const Hero *h, const RecipeDef *r) // Miért nem készíthető, vagy NULL
 {
@@ -323,6 +323,8 @@ static const char *cannot(const Hero *h, const RecipeDef *r) // Miért nem kész
         return "Még nem értesz hozzá";
     if (craft_mine.skill < craft_skill(r, parts_for(r)))
         return "Ehhez az anyaghoz még kevés vagy";
+    if (r->out == OUT_ITEM && parts_lord(&parts) && !lord_known(&trades_mine, parts_lord(&parts) - 1))
+        return "Még nincs meg a rajza";
     if (r->out == OUT_BAG && h->bag_size >= breed_bag(look_breed(&h->look), r->id))
         return "Már ekkora a táskád";
     if (!craft_affordable(&craft_mine, r, parts_for(r)))
@@ -331,7 +333,7 @@ static const char *cannot(const Hero *h, const RecipeDef *r) // Miért nem kész
         return r->place == AT_FIRE ? "Tábortűz kell hozzá" : "Műhely kell hozzá";
     if (r->out == OUT_ITEM && craft_free_slot(h) < 0)
         return "Tele a táska";
-    if (r->out == OUT_GOOD && craft_have(&craft_mine, GOOD_BASE + r->id) + r->count > STACK_MAX)
+    if (r->out == OUT_GOOD && craft_have(&craft_mine, GOOD_BASE + r->id) + r->count + spice_extra(parts.spice) > STACK_MAX)
         return "Ebből már van elég";
     return NULL;
 }
@@ -343,7 +345,17 @@ static const char *cannot(const Hero *h, const RecipeDef *r) // Miért nem kész
 #define BUILD_ROW 18
 #define BUILD_W   18
 
-static int options(int part) { return part == PART_MAIN ? MAIN_COUNT : part == PART_BIND ? BIND_COUNT : DECO_COUNT; }
+static int options(int part) { return part == PART_MAIN ? MAIN_COUNT : part == PART_BIND ? BIND_COUNT : lord_row ? LORD_COUNT : DECO_COUNT; }
+static int step_of(int part) { return part == PART_DECO && lord_row ? 16 : BUILD_W; } // Tizenkét boss egy sorban
+static int value_of(int part, int k) { return part == PART_DECO && lord_row ? DECO_COUNT + k : k; }
+
+// A bossok rajzai: szívek, mindegyik más színnel.
+static void lord_icon(int hall, int x, int y)
+{
+    static const uint8_t ramps[LORD_COUNT] = { RAMP_SKIN, RAMP_IRON, RAMP_SKIN + 2, RAMP_RARITY + 2, RAMP_SKIN + 1, RAMP_CLOTH,
+        RAMP_GOLD, RAMP_LEATHER, RAMP_RARITY + 3, RAMP_RARITY + 4, RAMP_MAIL, RAMP_RARITY + 1 };
+    icon(ICON_HEART, ramps[hall], x, y, false);
+}
 static uint8_t *chosen(Parts *p, int part) { return part == PART_MAIN ? &p->main : part == PART_BIND ? &p->bind : &p->deco; }
 
 // Csak az az egy rész számít: megvan-e, és ért-e hozzá.
@@ -352,6 +364,8 @@ static bool option_ok(int part, int k, int base_id)
     Parts p = craft_plain(craft_mine.prof);
     *chosen(&p, part) = k;
     int mat = parts_material(&p, part);
+    if (parts_lord(&p) && !lord_known(&trades_mine, parts_lord(&p) - 1))
+        return false;
     return !mat || (craft_mine.skill >= parts_skill(&p) && craft_have(&craft_mine, mat) >= parts_need(&p, part, base_id));
 }
 
@@ -360,10 +374,11 @@ static void open_recipe(int index)
     recipe = index;
     page = PAGE_DETAIL;
     const RecipeDef *r = craft_recipe(craft_mine.prof, index);
-    if (r->out != OUT_ITEM)
-        return;
     parts = craft_plain(craft_mine.prof);
     touched_part = PART_MAIN;
+    lord_row = false;
+    if (r->out != OUT_ITEM)
+        return;
     for (int k = 0; k < TIERS; k++) // A legjobb, amiből telik. A ritkát magától nem használja el.
         if (option_ok(PART_MAIN, k, r->id))
             parts.main = k;
@@ -384,9 +399,15 @@ static void part_line(const RecipeDef *r, const Item *sample, char *out, int siz
     }
     Parts only = craft_plain(craft_mine.prof);
     *chosen(&only, touched_part) = *chosen(&parts, touched_part);
+    int lord = touched_part == PART_DECO ? parts_lord(&parts) : 0;
+    if (lord && !lord_known(&trades_mine, lord - 1))
+    {
+        snprintf(out, size, "A rajza a bossnál van: %s", ui_name(content_mob(hall_boss(lord - 1))->name));
+        return;
+    }
     int have = craft_have(&craft_mine, mat), need = parts_need(&parts, touched_part, r->id), skill = parts_skill(&only);
     if (craft_mine.skill < skill)
-        snprintf(out, size, "%s: %d. mesterségszinttől", craft_kind_name(mat), skill);
+        snprintf(out, size, "%s: %d. mesterségszinttől", lord ? knack_name(parts_knack(&parts, r->id)) : craft_kind_name(mat), skill);
     else if (touched_part == PART_DECO)
         snprintf(out, size, "%d/%d %s: %s", have, need, knack_name(parts_knack(&parts, r->id)), knack_text(parts_knack(&parts, r->id)));
     else if (own)
@@ -422,22 +443,27 @@ static void draw_build(const Hero *h, const RecipeDef *r)
     {
         int y = BUILD_Y + part * BUILD_ROW;
         card(4, y, 248, BUILD_ROW - 1, part == touched_part ? SLATE : INK);
-        label(8, y + 5, PAPER, parts_name(part, r->id));
+        bool flips = part == PART_DECO && trades_mine.lords;
+        label(8, y + 5, flips ? GOLD : PAPER, flips && lord_row ? "Boss" : parts_name(part, r->id));
+        if (flips) // Koppints rá: díszek és bossrajzok közt vált
+            ui_fill(8, y + 15, 24, 1, GOLD);
         for (int k = 0; k < options(part); k++)
         {
-            int x = BUILD_X + k * BUILD_W;
-            bool on = *chosen(&parts, part) == k;
+            int x = BUILD_X + k * step_of(part), value = value_of(part, k);
+            bool on = *chosen(&parts, part) == value;
             Parts one = parts;
-            *chosen(&one, part) = k;
+            *chosen(&one, part) = value;
             int mat = parts_material(&one, part);
-            if (mat)
+            if (parts_lord(&one) && part == PART_DECO)
+                lord_icon(k, x, y + 1);
+            else if (mat)
                 craft_icon(mat, x, y + 1, false);
             else
                 ui_fill(x + 5, y + 8, 7, 2, MUTE); // Semmi
-            if (!option_ok(part, k, r->id))
+            if (!option_ok(part, value, r->id))
                 ui_darken(x, y + 1, 16, 16);
             if (on)
-                ui_outline(x - 1, y, BUILD_W, BUILD_ROW - 1, MINT);
+                ui_outline(x - 1, y, step_of(part), BUILD_ROW - 1, MINT);
         }
     }
     card(4, 115, 248, 25, INK);
@@ -464,6 +490,56 @@ static void draw_build(const Hero *h, const RecipeDef *r)
     button(67, 141, 185, 15, why ? why : "Készítés", !why);
 }
 
+// --- Adalékok ----------------------------------------------------------------
+
+#define SPICE_X 58
+#define SPICE_Y 109
+#define SPICE_W 20
+
+static bool spiced(const RecipeDef *r) { return r->out == OUT_GOOD && craft_good(r->id)->kind < GOOD_MAGIC; }
+
+static void draw_brew(const Hero *h, const RecipeDef *r)
+{
+    char text[96];
+    card(4, TOP, 248, 98, INK);
+    recipe_icon(r, 10, 46, true);
+    label(50, 47, hue_color(craft_hue(&craft_mine, r, NULL)), ui_name(craft_recipe_name(r)));
+    label(50, 58, PAPER, craft_good(r->id)->text);
+    label(50, 69, craft_place_ok(h, r) ? MINT : ROSE, craft_place_name(r));
+    for (int j = 0; j < NEEDS; j++)
+    {
+        if (!r->need[j].n)
+            continue;
+        int x = 12 + j * 80, have = craft_have(&craft_mine, r->need[j].mat);
+        craft_icon(r->need[j].mat, x, 81, false);
+        snprintf(text, sizeof(text), "%d/%d", have, r->need[j].n);
+        label(x + 20, 85, have >= r->need[j].n ? MINT : ROSE, text);
+        label(x, 97, MUTE, craft_kind_name(r->need[j].mat));
+    }
+    label(12, SPICE_Y + 5, PAPER, "Adalék");
+    for (int k = 0; k < SPICE_COUNT; k++)
+    {
+        int x = SPICE_X + k * SPICE_W;
+        if (k)
+            craft_icon(spice_material(k), x, SPICE_Y + 1, false);
+        else
+            ui_fill(x + 5, SPICE_Y + 8, 7, 2, MUTE);
+        if (!spice_fits(r->id, k) || (k && !craft_have(&craft_mine, spice_material(k))))
+            ui_darken(x, SPICE_Y + 1, 16, 16);
+        if (parts.spice == k)
+            ui_outline(x - 1, SPICE_Y, 18, 18, MINT);
+    }
+    int spice = parts.spice;
+    if (spice)
+        snprintf(text, sizeof(text), "%d/1 %s: %s", craft_have(&craft_mine, spice_material(spice)), craft_kind_name(spice_material(spice)), spice_text(spice));
+    else
+        snprintf(text, sizeof(text), "Tehetsz bele valamit, vagy marad az eredeti");
+    label(12, 128, spice ? craft_have(&craft_mine, spice_material(spice)) ? MINT : ROSE : MUTE, text);
+    const char *why = cannot(h, r);
+    button(4, 141, 60, 15, "Vissza", false);
+    button(67, 141, 185, 15, why ? why : "Készítés", !why);
+}
+
 static void draw_detail(const Hero *h)
 {
     static const char *hues[] = { "Még nem értesz hozzá", "Szürke: ebből már nem tanulsz", "Zöld: néha tanulsz belőle",
@@ -473,6 +549,11 @@ static void draw_detail(const Hero *h)
     if (r->out == OUT_ITEM)
     {
         draw_build(h, r);
+        return;
+    }
+    if (spiced(r))
+    {
+        draw_brew(h, r);
         return;
     }
     card(4, TOP, 248, 82, INK);
@@ -517,7 +598,7 @@ static void start_game(Hero *h)
 
 static void touch_build(Hero *h, int x, int y)
 {
-    int part = (y - BUILD_Y) / BUILD_ROW, k = (x - BUILD_X + 1) / BUILD_W;
+    int part = (y - BUILD_Y) / BUILD_ROW, k = (x - BUILD_X + 1) / step_of(part);
     if (y >= 139)
     {
         if (x < 66)
@@ -541,7 +622,31 @@ static void touch_build(Hero *h, int x, int y)
     {
         touched_part = part;
         if (x >= BUILD_X - 1 && k < options(part))
-            *chosen(&parts, part) = k; // Ami nincs meg, azt is megnézheti: a gomb mondja meg, mi hiányzik
+            *chosen(&parts, part) = value_of(part, k); // Ami nincs meg, azt is megnézheti: a gomb mondja meg, mi hiányzik
+        else if (x < BUILD_X - 1 && part == PART_DECO && trades_mine.lords)
+        {
+            lord_row = !lord_row;
+            parts.deco = 0;
+        }
+    }
+}
+
+static void touch_brew(Hero *h, int x, int y)
+{
+    int k = (x - SPICE_X + 1) / SPICE_W;
+    if (y >= 139)
+    {
+        if (x < 66)
+            page = PAGE_RECIPES;
+        else
+            start_game(h);
+    }
+    else if (y >= SPICE_Y - 2 && y < SPICE_Y + 20 && x >= SPICE_X - 1 && k < SPICE_COUNT)
+    {
+        if (spice_fits(craft_recipe(craft_mine.prof, recipe)->id, k))
+            parts.spice = k;
+        else
+            tell("Ebbe nem való");
     }
 }
 
@@ -556,6 +661,7 @@ static void finish(Hero *h, int points)
         tell("Közben betelt a táska");
         return;
     }
+    batch_trim(&trades_mine, &craft_mine);
     if (!craft_make(&craft_rng, &craft_mine, recipe, &parts, score, h->progress.level, &result))
     {
         page = PAGE_DETAIL;
@@ -563,6 +669,8 @@ static void finish(Hero *h, int points)
     }
     duty_note(&craft_mine, DUTY_CRAFT, recipe, 1);
     feed_from("Készítés");
+    if (result.kind)
+        batch_add(&trades_mine, result.kind - GOOD_BASE, parts.spice, result.count);
     if (result.kind)
         feed_add(craft_kind_name(result.kind), result.count, OVER_GREEN);
     if (result.bag) // A Bozontos plusz zsebeivel együtt
@@ -658,8 +766,13 @@ static void read_recipe(int kind)
     if (!craft_mine.prof || !craft_have(&craft_mine, kind))
         return;
     int index = craft_read(&craft_rng, &craft_mine, kind);
-    if (index < 0)
-        tell("Ebből már mindent tudsz");
+    if (index == READ_TRICK)
+    {
+        tell("Nincs benne új recept, de tanultál belőle");
+        sfx_play(SFX_BLESS, 0);
+    }
+    else if (index < 0)
+        tell("Előbb lépj feljebb a mesterednél");
     else
     {
         snprintf(message, sizeof(message), "Új: %s", ui_name(craft_recipe_name(craft_recipe(craft_mine.prof, index))));
@@ -688,7 +801,8 @@ static void draw_goods(const Hero *h)
     int kind = cells[picked];
     bool plain = kind == PLAIN;
     label(10, 111, GOLD, plain ? "Kocsmai ital" : craft_kind_name(kind));
-    label(10, 122, PAPER, plain ? "Az élet 40%-a. Csikknél kapható." : craft_good(kind - GOOD_BASE)->text);
+    int spice = plain ? 0 : batch_next(&trades_mine, &craft_mine, kind - GOOD_BASE);
+    label(10, 122, spice ? MINT : PAPER, plain ? "Az élet 40%-a. Csikknél kapható." : spice ? spice_text(spice) : craft_good(kind - GOOD_BASE)->text);
     if (wearable(kind))
         button(6, 134, 244, 19, "Rakd egy viselt tárgyra", true);
     else
@@ -756,7 +870,7 @@ static void put_on(Hero *h)
     craft_panel_open(PAGE_GOODS);
 }
 
-// --- Kísérlet és zúzás -------------------------------------------------------
+// --- Kísérlet és szétszedés -------------------------------------------------------
 
 static void draw_try(const Hero *h)
 {
@@ -821,14 +935,14 @@ static void draw_crush(const Hero *h)
     card(3, 119, 250, 36, INK);
     if (picked < 0)
     {
-        label(10, 126, PAPER, "A fölösleges tárgyból rúnapor lesz.");
-        label(10, 140, MUTE, "Minél ritkább a tárgy, annál több.");
+        label(10, 126, PAPER, "Bármelyik tárgyból visszakapsz anyagot.");
+        label(10, 140, MUTE, "Néha a receptjére is rájössz.");
         return;
     }
     const Item *item = &h->bag[cells[picked]];
     label(10, 124, GOLD, ui_name(content_item(item->base_id)->name));
     label(10, 138, MUTE, ui_name(content_rarity(item->rarity)->name));
-    button(130, 124, 118, 26, amount == 2 ? "Biztosan?" : "Zúzd porrá", true);
+    button(130, 124, 118, 26, amount == 2 ? "Biztosan?" : "Szedd szét", true);
 }
 
 static void crush(Hero *h)
@@ -839,10 +953,22 @@ static void crush(Hero *h)
         amount = 2;
         return;
     }
-    int count, kind = craft_crush(&craft_rng, &craft_mine, item, &count);
+    Salvage got;
+    craft_salvage(&craft_rng, &craft_mine, item, &got);
     *item = (Item){ 0 };
-    snprintf(message, sizeof(message), "+%d %s", count, craft_kind_name(kind));
-    panel_notice(message);
+    feed_from("Szétszedve");
+    int at = 0;
+    message[0] = 0;
+    for (int k = 0; got.mats[k]; k++)
+    {
+        feed_add(craft_kind_name(got.mats[k]), got.counts[k], OVER_GREEN);
+        if (at < (int)sizeof(message) - 1)
+            at += snprintf(message + at, sizeof(message) - at, "%s%d %s", k ? ", " : "+", got.counts[k], craft_kind_name(got.mats[k]));
+    }
+    if (got.recipe >= 0)
+        snprintf(message, sizeof(message), "Rájöttél: %s!", ui_name(craft_recipe_name(craft_recipe(craft_mine.prof, got.recipe))));
+    if (!message[0])
+        snprintf(message, sizeof(message), "Tele vagy ilyen anyaggal");
     sfx_play(SFX_HIT, 0);
     picked = -1;
     amount = 1;
@@ -969,6 +1095,11 @@ void craft_panel_touch(Hero *h, int x, int y)
             if (page == PAGE_DETAIL && craft_recipe(craft_mine.prof, recipe)->out == OUT_ITEM)
             {
                 touch_build(h, x, y);
+                break;
+            }
+            if (page == PAGE_DETAIL && spiced(craft_recipe(craft_mine.prof, recipe)))
+            {
+                touch_brew(h, x, y);
                 break;
             }
             if (y >= 126 && x < 76)

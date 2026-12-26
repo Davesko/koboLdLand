@@ -545,8 +545,8 @@ void weapon_draw(const Item *item, const Grip *grip, int frame)
             case KIND_ORB: orb(&g, grip, frame); break;
             default: break;
         }
-    int knack = item_knack(item); // Az elemes készített fegyver is izzik
-    if (((id >= ITEM_RIME && id <= ITEM_QUAKE) || item_calling(id) || (knack >= KNACK_FIRE && knack <= KNACK_VENOM)) && !(grip->loosed && (def->kind == KIND_CHAKRAM || def->kind == KIND_ORB)))
+    bool lit = item_knacks(item) & KNACK_ELEMENTS; // Az elemes készített fegyver is izzik
+    if (((id >= ITEM_RIME && id <= ITEM_QUAKE) || item_calling(id) || lit) && !(grip->loosed && (def->kind == KIND_CHAKRAM || def->kind == KIND_ORB)))
         runes(id, &g, end);
     aura(grip, end, def->kind == KIND_HAMMER || def->kind == KIND_ORB || def->kind == KIND_CHAKRAM ? 13 : 6, g.gem, frame);
     gfx_glow(false);

@@ -154,6 +154,12 @@ static void clean_items(Item *items, int count)
     for (int i = 0; i < count; i++)
         if (!item_valid(&items[i]))
             items[i] = (Item){ 0 };
+        else if (item_crafted(&items[i])) // A külseje mindig a részeiből jön
+        {
+            Parts parts;
+            parts_of(&items[i], &parts);
+            items[i].affixes[EXTRA_SEED].extra = parts_seed(&parts);
+        }
         else if (!item_seed(&items[i])) // Régi mentésből: mostantól neki is saját külseje van
             item_set_seed(&items[i], items[i].base_id * 7919 + items[i].level * 104729
                           + items[i].affixes[0].value * 31 + items[i].affixes[1].value * 17 + i);
@@ -253,6 +259,7 @@ static bool clean_hero(SaveHero *h)
     for (int i = 0; i < JUNK_END; i++)
         h->junk[i] = !junk_def(i) ? 0 : h->junk[i] > STACK_MAX ? STACK_MAX : h->junk[i];
     duty_clean(&h->duty, c);
+    trades_clean(&h->trades, c);
     book_clean(&h->book, h->book_more);
     h->lore = lore_clean(h->lore);
     h->fates = fates_clean(h->fates);
