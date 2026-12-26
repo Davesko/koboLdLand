@@ -277,7 +277,13 @@ static bool open_way(int hall, int room)
 }
 
 // Szélességi keresés a cél felől: a játékos mezőjéről a harmadik lépés iránya.
-static bool step_to(const Hero *h, int tx, int tz, int *nx, int *nz)
+static bool solid(int x, int z)
+{
+    return delve_cell(x, z).prop != PROP_NONE || delve_shut(x, z);
+}
+
+// room: ennyi mezőre marad a falaktól és a tárgyaktól
+static bool step_by(const Hero *h, int tx, int tz, int *nx, int *nz, int room)
 {
     static uint16_t far[SPAN * SPAN], queue[SPAN * SPAN];
     int hall = delve_hall(h->x >> 12, h->z >> 12), x0 = hall * HALL_PITCH, z0 = HALL_TOP, head = 0, tail = 0;
@@ -294,8 +300,11 @@ static bool step_to(const Hero *h, int tx, int tz, int *nx, int *nz)
             int x = at % SPAN + (k == 0) - (k == 1), z = at / SPAN + (k == 2) - (k == 3), to = z * SPAN + x;
             if ((unsigned)x >= SPAN || (unsigned)z >= SPAN || far[to] != 0xffff)
                 continue;
-            PropId prop = delve_cell(x + x0, z + z0).prop;
-            if (prop == PROP_CAVE_WALL || delve_shut(x + x0, z + z0))
+            bool shut = false, near = abs(x + x0 - (h->x >> 12)) + abs(z + z0 - (h->z >> 12)) < 3;
+            for (int a = near ? 0 : -room; a <= (near ? 0 : room) && !shut; a++)
+                for (int b = near ? 0 : -room; b <= (near ? 0 : room); b++)
+                    shut |= solid(x + x0 + a, z + z0 + b);
+            if (shut && !(near && x + x0 == h->x >> 12 && z + z0 == h->z >> 12))
                 continue;
             far[to] = far[at] + 1 ;
             queue[tail++] = to;
@@ -317,6 +326,11 @@ static bool step_to(const Hero *h, int tx, int tz, int *nx, int *nz)
     *nx = x + x0;
     *nz = z + z0;
     return true;
+}
+
+static bool step_to(const Hero *h, int tx, int tz, int *nx, int *nz)
+{
+    return step_by(h, tx, tz, nx, nz, 1) || step_by(h, tx, tz, nx, nz, 0);
 }
 
 static bool delve_go(Hero *h)
@@ -836,6 +850,18 @@ static void quester_think(void)
             snprintf(wide, sizeof(wide), "nem fér ki: %s | %s", line, way);
             trouble(wide);
         }
+    }
+    if (career.on && in_hall(heroes[local].z >> 12) && job.clock % 5000 == 4999) // Sokáig bent: hol tart
+    {
+        const HostPacket *v = net_party();
+        const DelveView *d = &v->live.delve;
+        printf("  bent %d: itt %d %d, cél terem %d vár %d próbált %x | terem %d boss %d nyitva %x kész %x állás %x feladat %d %d/%d |", job.clock, heroes[local].x >> 8, heroes[local].z >> 8,
+               way.room, way.wait, way.tried, d->room, d->boss, d->open, d->done, d->hall ? d->state[d->hall - 1] : 0, v->hall.goal, v->hall.done, v->hall.need);
+        for (int i = 0; i < MOB_COUNT; i++)
+            if (v->mobs[i].hp)
+                printf(" %d:%d %d/%d a%d (%d,%d)%s", i, v->mobs[i].kind, v->mobs[i].hp, v->mobs[i].max_hp, v->mobs[i].state, v->mobs[i].x, v->mobs[i].y,
+                       delve_clear(heroes[local].x >> 8, heroes[local].z >> 8, v->mobs[i].x, v->mobs[i].y) ? "" : " fal");
+        puts("");
     }
     if (job.clock > (career.on ? 40000 : getenv("GYALOG") ? 9000 : 5000))
     {

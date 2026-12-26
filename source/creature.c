@@ -846,9 +846,9 @@ static bool floating(int kind)
 static bool ready_shape(int kind, int32_t x, int32_t z, int frame)
 {
     static const uint8_t least[3] = { 2, 4, 7 };
-    static GfxList looks[256][3][POSES];
+    static GfxList (*looks)[3][POSES]; // Csak ott foglal helyet, ahol van rá memória
     int32_t away = fx_length(x - gfx_origin[0], z - gfx_origin[2]);
-    if (away < READY || !list_works())
+    if (away < READY || !list_works() || (!looks && !(looks = calloc(256, sizeof(*looks)))))
         return false;
     int step = away < FX(14) ? 0 : away < FX(20) ? 1 : 2, pose = step < 2 ? frame >> 4 & (POSES - 1) : 0;
     GfxList *list = &looks[kind & 255][step][pose];
