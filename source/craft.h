@@ -6,6 +6,7 @@
 #define CRAFT_H
 
 #include "loot.h"
+#include "parts.h"
 
 typedef enum
 {
@@ -111,7 +112,8 @@ int craft_recipe_count(int prof);
 const RecipeDef *craft_recipe(int prof, int index);
 const char *craft_recipe_name(const RecipeDef *recipe); // A képernyőre ui_name() kell köré
 bool craft_knows(const Craft *craft, int index);
-RecipeHue craft_hue(const Craft *craft, const RecipeDef *recipe);
+int craft_skill(const RecipeDef *recipe, const Parts *parts); // A recept és az anyagai közül a nehezebb
+RecipeHue craft_hue(const Craft *craft, const RecipeDef *recipe, const Parts *parts);
 int craft_chance(RecipeHue hue); // Hány % eséllyel nő a szint
 
 void craft_choose(Craft *craft, int prof); // Új mesterség: nulláról, az anyagok maradnak
@@ -126,7 +128,7 @@ int craft_read(Rng *rng, Craft *craft, int material); // Tekercs vagy jegyzet. A
 int craft_have(const Craft *craft, int kind);
 int craft_add(Craft *craft, int kind, int count); // Közös számozás. Ennyi fért el.
 bool craft_take(Craft *craft, int kind, int count);
-bool craft_affordable(const Craft *craft, const RecipeDef *recipe);
+bool craft_affordable(const Craft *craft, const RecipeDef *recipe, const Parts *parts);
 
 typedef struct
 {
@@ -137,12 +139,15 @@ typedef struct
     bool skill_up;
 } CraftResult;
 
+// Tárgynál a parts mondja meg, miből legyen, másnál és NULL-nál nem számít: a recept anyaga kell.
 // score: 0-100, a kis játék eredménye. Hamis, ha nincs meg minden hozzá.
-bool craft_make(Rng *rng, Craft *craft, int index, int score, int level, CraftResult *out);
+bool craft_make(Rng *rng, Craft *craft, int index, const Parts *parts, int score, int level, CraftResult *out);
 #define SCORE_GOOD    45
 #define SCORE_PERFECT 85
 
-int craft_item_level(const RecipeDef *recipe, int level); // A készülő tárgy szintje
+int craft_item_level(const Parts *parts, int level); // A készülő tárgy szintje
+int craft_rarity(const RecipeDef *recipe, const Parts *parts, int score);
+Parts craft_plain(int prof); // A legegyszerűbb: csak a fő anyag, első fokból
 
 // Kísérlet: három anyag egy-egy darabja vész el, ha nem jött össze.
 typedef enum { TRY_NOTHING, TRY_WARM, TRY_FOUND, TRY_EARLY } TryResult;

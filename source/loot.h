@@ -42,6 +42,10 @@ void item_set_seed(Item *item, uint32_t mix); // Tetszőleges számból SEED_FIR
 #define ITEM_ART_MAX 12
 static inline int item_paint(const Item *item) { return item->affixes[EXTRA_PAINT].extra; }
 
+// Alkatrészekből készült: a negyedik tulajdonság helyén a részei vannak, lásd parts.h.
+#define ITEM_CRAFTED 64
+static inline bool item_crafted(const Item *item) { return item->affixes[ITEM_AFFIX_MAX - 1].id >= ITEM_CRAFTED; }
+
 // Újrakovácsolt tárgy megtartja a régi rúnáját, kövét és külsejét.
 void item_keep_extras(Item *item, const Item *old);
 // A craft modul adja: hamis, ha ez nem rúna és nem kő.

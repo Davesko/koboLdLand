@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "parts.h"
+
 void item_set_seed(Item *item, uint32_t mix)
 {
     mix = (mix ^ mix >> 15) * 0x2c1b3c6du;
@@ -49,11 +51,15 @@ bool item_valid(const Item *item)
         return false;
     if (item->level < 1 || item->level > LEVEL_MAX)
         return false;
+    if (item_crafted(item) && !parts_valid(item))
+        return false;
 
     for (int i = 0; i < ITEM_AFFIX_MAX; i++)
     {
         const ItemAffix *affix = &item->affixes[i];
-        if (i >= rar->affixes ? affix->id != 0 : !content_affix(affix->id))
+        if (i == ITEM_AFFIX_MAX - 1 && item_crafted(item))
+            ;
+        else if (i >= rar->affixes ? affix->id != 0 : !content_affix(affix->id))
             return false;
         int stat, value;
         bool scales;
@@ -69,6 +75,9 @@ void item_keep_extras(Item *item, const Item *old)
 {
     for (int i = 0; i < ITEM_AFFIX_MAX; i++)
         item->affixes[i].extra = old->affixes[i].extra;
+    Parts parts;
+    if (parts_of(old, &parts))
+        parts_apply(item, &parts);
 }
 
 void item_add_stats(const Item *item, Stats *stats)
@@ -91,6 +100,10 @@ void item_add_stats(const Item *item, Stats *stats)
         if (i <= EXTRA_GEM && item_extra(item->affixes[i].extra, &stat, &value, &scales))
             stats->value[stat] += scales ? scale_by_level(value, item->level) : value;
     }
+    int stat, value;
+    bool scales;
+    if (knack_stat(item_knack(item), &stat, &value, &scales))
+        stats->value[stat] += scales ? scale_by_level(value, item->level) : value;
 }
 
 int loot_rarity(Rng *rng, int min_rarity)

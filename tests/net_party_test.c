@@ -2,6 +2,9 @@
 #include "journal.h"
 #include "nodes.h"
 #include "net_party.h"
+#include "knacks.h"
+#include "parts.h"
+#include "elements.h"
 #include "prizes.h"
 #include "drop_table.h"
 #include "orders.h"
@@ -1484,6 +1487,70 @@ static void test_study(void)
     assert(RANK(SUNDER) == 1);
 }
 
+// A készített holmi fogásai: aki viseli, annál működik, másnál semmi sem változik.
+static void test_knacks(void)
+{
+    begin(31);
+    memset(in, 0, sizeof(in));
+    join(0, CLASS_WARRIOR, ITEM_SWORD, 500, 500);
+    tick(1);
+    NetParty *p = &party;
+    PlayerPacket *a = &p->view.players[0];
+    Fighter *mob = &p->enemy[1], *hero = &p->heroes[0];
+    ArenaMob *m = &p->view.mobs[1];
+    int twice = 0;
+#define ONLY(knack) (a->knacks = KNACK_BIT(KNACK_##knack))
+    a->knacks = 0;
+    p->boons.rolled[0] = 90;
+    assert(knacks_before(p, 0) == 100 && knacks_coins(p, 0, 50) == 50 && knacks_haul(p, 0, 2) == 2);
+    ONLY(SPRING);
+    assert(knacks_before(p, 0) == 130);
+    p->boons.rolled[0] = 0;
+    assert(knacks_before(p, 0) == 100);
+    ONLY(TWIN);
+    for (int k = 0; k < 600; k++)
+        twice += knacks_before(p, 0) == 200;
+    assert(twice > 60 && twice < 150);
+    ONLY(GREED);
+    assert(knacks_coins(p, 0, 50) == 60 && knacks_coins(p, 0, 0) == 0);
+    ONLY(HARVEST);
+    int more = 0;
+    for (int k = 0; k < 200; k++)
+        more += knacks_haul(p, 0, 2) - 2;
+    assert(more > 60 && more < 140);
+
+    *m = (ArenaMob){ .kind = MOB_SLIME, .level = 5, .x = 510, .y = 500, .hp = 900, .max_hp = 900 };
+    *mob = (Fighter){ .hp = 900 };
+    mob->stats.value[STAT_HP] = 900;
+    ONLY(FROST);
+    knacks_after(p, 0, 1, false);
+    assert(mob->statuses[STATUS_SLOW].frames_left && p->elements.kind[1] != EL_ICE);
+    p->elements.pause[0] = 9; // Esőben a jég rögtön reagálna
+    knacks_after(p, 0, 1, true);
+    assert(p->elements.kind[1] == EL_ICE);
+    memset(mob->statuses, 0, sizeof(mob->statuses));
+    ONLY(VENOM);
+    knacks_after(p, 0, 1, true);
+    assert(mob->statuses[STATUS_POISON].frames_left);
+    ONLY(SHELL);
+    knacks_evade(p, 0);
+    assert(hero->statuses[STATUS_GUARD].frames_left);
+    a->knacks = 0;
+    int hp = mob->hp;
+    knacks_struck(p, 0, 1);
+    assert(mob->hp == hp);
+    ONLY(THORN);
+    for (int k = 0; k < 9; k++)
+        knacks_struck(p, 0, 1);
+    assert(mob->hp < hp);
+    memset(mob->statuses, 0, sizeof(mob->statuses));
+    ONLY(BURP);
+    knacks_drink(p, 0);
+    assert(mob->statuses[STATUS_SLOW].frames_left);
+#undef ONLY
+    memset(in, 0, sizeof(in));
+}
+
 static void test_wire(void)
 {
     HostPacket a, b;
@@ -1596,6 +1663,7 @@ int main(void)
     test_study();
     test_prizes();
     test_swarm();
+    test_knacks();
     test_wire();
     // Három játékos: közös harc, külön jutalom.
     memset(in, 0, sizeof(in));

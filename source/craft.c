@@ -126,9 +126,17 @@ bool craft_knows(const Craft *c, int index)
     return index >= 0 && index < RECIPES_EACH && c->known >> index & 1;
 }
 
-RecipeHue craft_hue(const Craft *c, const RecipeDef *r)
+Parts craft_plain(int prof) { return (Parts){ .group = parts_group(prof) }; }
+
+int craft_skill(const RecipeDef *r, const Parts *parts)
 {
-    int over = c->skill - r->skill;
+    int skill = r->out == OUT_ITEM && parts ? parts_skill(parts) : 0;
+    return skill > r->skill ? skill : r->skill;
+}
+
+RecipeHue craft_hue(const Craft *c, const RecipeDef *r, const Parts *parts)
+{
+    int over = c->skill - craft_skill(r, parts);
     return over < 0 ? HUE_LOCKED : over < 25 ? HUE_ORANGE : over < 45 ? HUE_YELLOW : over < 65 ? HUE_GREEN : HUE_GREY;
 }
 
@@ -258,8 +266,38 @@ bool craft_take(Craft *c, int kind, int count)
     return true;
 }
 
-bool craft_affordable(const Craft *c, const RecipeDef *r)
+// A tárgy hozzávalói közös számozásban. Két része ugyanabból is lehet: akkor összeadja.
+static int bill(const RecipeDef *r, const Parts *parts, uint8_t mats[PART_COUNT + 1], uint8_t counts[PART_COUNT + 1])
 {
+    int n = 0;
+    for (int k = 0; k <= PART_COUNT; k++)
+    {
+        int mat = k == PART_COUNT ? (parts->heart ? MAT_BOSSHEART : 0) : parts_material(parts, k), at = 0;
+        if (!mat)
+            continue;
+        while (at < n && mats[at] != mat)
+            at++;
+        if (at == n)
+        {
+            mats[n] = mat;
+            counts[n++] = 0;
+        }
+        counts[at] += k == PART_COUNT ? 1 : parts_need(parts, k, r->id);
+    }
+    return n;
+}
+
+bool craft_affordable(const Craft *c, const RecipeDef *r, const Parts *parts)
+{
+    if (r->out == OUT_ITEM && parts)
+    {
+        uint8_t mats[PART_COUNT + 1], counts[PART_COUNT + 1];
+        int n = bill(r, parts, mats, counts);
+        for (int k = 0; k < n; k++)
+            if (craft_have(c, mats[k]) < counts[k])
+                return false;
+        return true;
+    }
     for (int k = 0; k < NEEDS; k++)
         if (r->need[k].n && c->mats[r->need[k].mat] < r->need[k].n)
             return false;
@@ -268,30 +306,44 @@ bool craft_affordable(const Craft *c, const RecipeDef *r)
 
 // --- Készítés ----------------------------------------------------------------
 
-// Kicsit jobb a sima zsákmánynál, de a főellenségek legendás tárgyait nem éri el.
-static int crafted_rarity(const RecipeDef *r, int score)
+// Szív nélkül hősi a teteje, szívvel és mestermunkával legendás: annyi, mint a
+// főellenségek holmija.
+int craft_rarity(const RecipeDef *r, const Parts *parts, int score)
 {
-    int rarity = r->skill < 2 * RANK_STEP ? RARITY_FINE : RARITY_RARE;
+    int rarity = (craft_skill(r, parts) < 2 * RANK_STEP ? RARITY_FINE : RARITY_RARE) + (parts && parts->heart);
     if (score < SCORE_GOOD) rarity--;
     if (score >= SCORE_PERFECT) rarity++;
     return rarity;
 }
 
-int craft_item_level(const RecipeDef *r, int level)
+int craft_item_level(const Parts *parts, int level)
 {
-    int cap = 12 + r->skill / 8;
+    int cap = parts_level(parts);
     return level > cap ? cap : level > LEVEL_MAX ? LEVEL_MAX : level;
 }
 
-bool craft_make(Rng *rng, Craft *c, int index, int score, int level, CraftResult *out)
+bool craft_make(Rng *rng, Craft *c, int index, const Parts *parts, int score, int level, CraftResult *out)
 {
     const RecipeDef *r = craft_recipe(c->prof, index);
+    Parts plain = craft_plain(c->prof);
     memset(out, 0, sizeof(*out));
-    if (!r || !craft_knows(c, index) || c->skill < r->skill || !craft_affordable(c, r))
+    if (!parts)
+        parts = &plain;
+    if (!r || !craft_knows(c, index) || c->skill < craft_skill(r, parts) || !craft_affordable(c, r, parts))
         return false;
-    for (int k = 0; k < NEEDS; k++)
-        if (r->need[k].n)
-            craft_take(c, r->need[k].mat, r->need[k].n);
+    RecipeHue hue = craft_hue(c, r, parts);
+    if (r->out == OUT_ITEM)
+    {
+        uint8_t mats[PART_COUNT + 1], counts[PART_COUNT + 1];
+        int n = bill(r, parts, mats, counts);
+        for (int k = 0; k < n; k++)
+            craft_take(c, mats[k], counts[k]);
+        parts_make(rng, r->id, craft_rarity(r, parts, score), craft_item_level(parts, level), parts, &out->item);
+    }
+    else
+        for (int k = 0; k < NEEDS; k++)
+            if (r->need[k].n)
+                craft_take(c, r->need[k].mat, r->need[k].n);
     if (r->out == OUT_GOOD)
     {
         out->kind = GOOD_BASE + r->id;
@@ -302,13 +354,11 @@ bool craft_make(Rng *rng, Craft *c, int index, int score, int level, CraftResult
     }
     else if (r->out == OUT_BAG)
         out->bag = r->id;
-    else
-        item_make(rng, r->id, crafted_rarity(r, score), craft_item_level(r, level), &out->item);
 
-    int chance = craft_chance(craft_hue(c, r));
+    int chance = craft_chance(hue);
     if (score >= SCORE_PERFECT)
         chance += 15;
-    if (craft_hue(c, r) != HUE_GREY && c->skill < craft_skill_cap(c) && rng_chance(rng, chance, 100))
+    if (hue != HUE_GREY && c->skill < craft_skill_cap(c) && rng_chance(rng, chance, 100))
     {
         c->skill++;
         out->skill_up = true;

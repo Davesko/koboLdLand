@@ -2,6 +2,7 @@
 #include "vows.h"
 #include "breeds.h"
 #include "fx.h"
+#include "knacks.h"
 
 #include <string.h>
 
@@ -108,7 +109,7 @@ static void gather(NetParty *p, int i, int index, int hits)
     // A Szarvas rábeszéli a növényt a dupla adagra.
     if (!chest && node->group == GROUP_HERB && p->view.rewards[i].breed == BREED_HORNED && rng_chance(&p->rng, 1, BREED_LUCK))
         n *= 2;
-    craft_haul(p, i, kind, n);
+    craft_haul(p, i, kind, chest ? n : knacks_haul(p, i, n));
 }
 
 // --- Készletek ---------------------------------------------------------------
@@ -185,6 +186,7 @@ static void use(NetParty *p, int i, int good)
     {
         case GOOD_HEAL:
             fighter_heal(hero, hero->stats.value[STAT_HP] * g->value / 100);
+            knacks_drink(p, i);
             break;
         case GOOD_SMOKE:
             party_mana(p, i, g->value);
