@@ -123,6 +123,8 @@ const char *craft_recipe_name(const RecipeDef *recipe); // A képernyőre ui_nam
 bool craft_knows(const Craft *craft, int index);
 int craft_skill(const RecipeDef *recipe, const Parts *parts); // A recept és az anyagai közül a nehezebb
 RecipeHue craft_hue(const Craft *craft, const RecipeDef *recipe, const Parts *parts);
+int craft_worth(int kind);      // Ennyi garast ad érte a boltos, közös számozás
+int craft_item_worth(const Item *item); // Készített tárgynál: az anyaga és a munka, másnál 0
 int craft_chance(RecipeHue hue); // Hány % eséllyel nő a szint
 
 void craft_choose(Craft *craft, int prof); // Új mesterség: nulláról, az anyagok maradnak

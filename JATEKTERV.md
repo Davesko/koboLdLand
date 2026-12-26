@@ -363,7 +363,13 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
 - **[ELDÖNTVE]** A tárgyakat **alkatrészekből** építed (`source/parts.c`): a fő anyag adja a
   legnagyobb szintet és a színt, a kötés egy tulajdonságot, a dísz egy **fogást**, amit
   zsákmány sosem tud. Egy képernyőn választod ki mindhármat, közben látod, mit fog tudni.
-  Főnökszívvel (225. szinttől) mestermunkából legendás lesz, annyit ér, mint a bosszsákmány.
+  Főnökszívvel (225. szinttől) mestermunkából legendás lesz, annyit ér, mint a bosszsákmány:
+  a jobb fő anyag az alapértéket is emeli (`parts_base`), a 4. fokú a bossok holmijának 84–106%-a,
+  a mesterek egyedi receptjeié legfeljebb 140%. A `craft_test` ezt minden receptre méri.
+- Tanulni csak a szintedhez illő anyagból lehet: rézből 85 fölött egyre kevesebbet, 125-től semmit.
+  Az építő képernyőn a tárgy nevének színe mutatja.
+- Eladva a készített tárgy az anyaga 1,4–2,6-szorosát éri, a készlet az anyagához igazodó árat.
+  A megrendelés annyit kér, amennyit a bére megér.
 - Fogások (`source/knacks.c`): Tüzes, Fagyos, Mérges, Dupla, Rugós, Tüskés, Héjas, Fürge, Kapzsi,
   Bőkezű, Szimatoló, és a bolondosak: Beszélő, Füstölgő, Böfögő. Ugyanaz a dísz mást tud
   fegyveren, ruhán és ékszeren. Egy fogás egyszer számít, akárhány tárgyon van rajta.

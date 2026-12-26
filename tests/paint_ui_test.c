@@ -69,8 +69,53 @@ static void open_table(void)
     assert(paint_ui_open(&hero) && paint_ui_art(PAINT_BODY));
 }
 
+// Összevissza nyomkodva: festék nem keletkezik és nem fordul át, két tárgy nem osztozik egy rajzon.
+static void test_mess(void)
+{
+    Rng rng;
+    rng_init(&rng, 77);
+    open_table();
+    hero.equipment[SLOT_HEAD] = (Item){ .base_id = ITEM_LEATHER_HEAD, .level = 1 };
+    hero.equipment[SLOT_HANDS] = (Item){ .base_id = ITEM_LEATHER_HANDS, .level = 1 };
+    hero.equipment[SLOT_OFFHAND] = (Item){ .base_id = ITEM_SHIELD, .level = 1 };
+    for (int i = 1; i < PAINT_COLORS; i++)
+        paint_mine.stock[i] = 3000 / i;
+    PaintBox was = paint_mine;
+    int kept = 0;
+    bool touching = false;
+    int x = 0, y = 0;
+    for (int n = 0; n < 200000; n++)
+    {
+        if (!paint_ui_shown())
+        {
+            for (int i = 1; i < PAINT_COLORS; i++)
+                assert(paint_mine.stock[i] <= was.stock[i]);
+            for (int a = 0; a < SLOT_COUNT; a++)
+                for (int b = 0; b < a; b++)
+                    assert(!item_paint(&hero.equipment[a]) || item_paint(&hero.equipment[a]) != item_paint(&hero.equipment[b]));
+            was = paint_mine;
+            kept++;
+            if (rng_chance(&rng, 1, 20)) // Utántöltés, hogy legyen mivel
+                for (int i = 1; i < PAINT_COLORS; i++)
+                    was.stock[i] += paint_add(i, 500);
+            assert(paint_ui_open(&hero));
+        }
+        bool first = !touching && rng_chance(&rng, 1, 3);
+        touching = first || (touching && !rng_chance(&rng, 1, 6));
+        x = first ? rng_range(&rng, 0, 255) : fx_clamp(x + rng_range(&rng, -40, 40), 0, 255);
+        y = first ? rng_range(&rng, rng_chance(&rng, 1, 8) ? 0 : 22, 191) : fx_clamp(y + rng_range(&rng, -40, 40), 0, 191);
+        static const unsigned keys[] = { KEY_X, KEY_Y, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_L, KEY_A, KEY_B };
+        unsigned k = rng_chance(&rng, 1, 5) ? keys[rng_range(&rng, 0, rng_chance(&rng, 1, 20) ? 8 : 6)] : 0;
+        paint_ui_update(&hero, &(Input){ .pressed = k | (first ? KEY_TOUCH : 0), .held = k | (touching ? KEY_TOUCH : 0),
+                                         .touching = touching, .touch_x = x, .touch_y = y });
+        paint_ui_draw(&hero);
+    }
+    assert(kept > 100);
+}
+
 int main(void)
 {
+    test_mess();
     // A vászonról kihúzott toll nem fest végig a szélén.
     open_table();
     down(cx(14), cy(3));

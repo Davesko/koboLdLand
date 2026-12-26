@@ -20,5 +20,6 @@ int item_value(const Item *item)
     int price = shop_price(item) / 4;
     for (int r = RARITY_RARE; r <= item->rarity; r++)
         price += price / 2;
-    return price;
+    int made = craft_item_worth(item); // A készített a munkát éri meg, nem pénzverde
+    return made && made < price ? made : price;
 }

@@ -41,23 +41,9 @@ const char *stash_name(const Hero *hero, int entry)
 
 int stash_worth(int kind)
 {
-    const MaterialDef *mat = craft_material(kind);
-    const GoodDef *good = craft_good(kind - GOOD_BASE);
     if (kind >= JUNK_BASE)
         return junk_def(kind - JUNK_BASE) ? junk_def(kind - JUNK_BASE)->price : 0;
-    if (mat)
-    {
-        static const uint8_t tiers[TIERS + 1] = { 6, 3, 6, 11, 18 };
-        return kind == MAT_BOSSHEART ? 120 : kind == MAT_SCROLL ? 35 : kind == MAT_NOTE ? 30
-               : kind >= MAT_GOLDNUGGET && kind <= MAT_ANGELHAIR ? 70 : tiers[mat->tier];
-    }
-    if (!good)
-        return 0;
-    static const uint8_t kinds[] = {
-        [GOOD_HEAL] = 14, [GOOD_SMOKE] = 14, [GOOD_BREW] = 22, [GOOD_MEAL] = 20, [GOOD_TRIP] = 18, [GOOD_OIL] = 20,
-        [GOOD_BOMB] = 18, [GOOD_GADGET] = 24, [GOOD_MAGIC] = 200, [GOOD_GEM] = 40, [GOOD_RUNE] = 40,
-    };
-    return kinds[good->kind];
+    return craft_worth(kind);
 }
 
 int stash_price(const Hero *hero, int entry)

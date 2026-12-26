@@ -150,6 +150,8 @@ int parts_skill(const Parts *p)
 
 int parts_level(const Parts *p) { return mains[p->main].level; }
 
+int parts_teach(const Parts *p) { return p->main < TIERS - 1 ? mains[p->main + 1].skill : SKILL_CAP; }
+
 const char *parts_name(PartId part, int base_id)
 {
     const ItemDef *def = content_item(base_id);
@@ -200,6 +202,32 @@ bool parts_of(const Item *item, Parts *out)
     *out = (Parts){ .main = a->value & 7, .bind = a->value >> 3 & 15, .deco = (a->value >> 7 & 15) | a->value >> 15 << 4,
                     .heart = a->value >> 11 & 1, .group = a->value >> 12 & 7 };
     return true;
+}
+
+// A formák egyszerűek, a bossok holmija viszont eleve erősebb alapú. A jó anyag ezt
+// hozza be: dérércből a készített annyit ér, mint az ő zsákmányuk. Az egyedi receptek
+// munkái maguktól is erősek.
+void parts_base(const Item *item, int *attack, int *armor)
+{
+    static const uint8_t weapon[MAIN_COUNT] = { 10, 12, 14, 16, 17 }, more[MAIN_COUNT] = { 0, 10, 20, 25, 30 };
+    static const uint8_t jewel[MAIN_COUNT][2] = { { 2, 1 }, { 3, 2 }, { 5, 2 }, { 6, 3 }, { 7, 3 } };
+    static const uint8_t offhand[MAIN_COUNT][2] = { { 2, 1 }, { 3, 1 }, { 4, 2 }, { 4, 4 }, { 5, 4 } };
+    const ItemDef *def = content_item(item->base_id);
+    Parts p;
+    *attack = def->attack;
+    *armor = def->armor;
+    if (!parts_of(item, &p) || p.main >= MAIN_COUNT || (def->id >= ITEM_HOWL_HELM && def->id <= ITEM_POCKET_WATCH))
+        return;
+    if (def->slot == SLOT_WEAPON)
+        *attack = most(def->attack, weapon[p.main]);
+    else if (def->kind == KIND_ANY)
+    {
+        const uint8_t *least = def->slot == SLOT_OFFHAND ? offhand[p.main] : jewel[p.main];
+        *attack = most(def->attack, least[0]);
+        *armor = most(def->armor, least[1]);
+    }
+    else
+        *armor = (def->armor * (100 + more[p.main]) + 99) / 100;
 }
 
 bool parts_valid(const Item *item)
