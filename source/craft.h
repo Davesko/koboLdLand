@@ -83,6 +83,13 @@ typedef struct
 #define SKILL_CAP    300
 #define RANK_STEP    75 // Rangonként ennyi szint: Inas, Segéd, Mester, Nagymester
 #define RECIPES_EACH 16
+#define SIDE_CAP     (2 * RANK_STEP) // A mellék mesterség teteje
+
+// PlayerPacket.craft: a fő mesterség, a rangja és a mellék egy bájtban.
+static inline int craft_badge(int prof, int rank, int side) { return prof | rank << 4 | (side & 3) << 6 | (side >> 2) << 3; }
+static inline int badge_prof(int badge) { return badge & 7; }
+static inline int badge_rank(int badge) { return badge >> 4 & 3; }
+static inline int badge_side(int badge) { return badge >> 6 | (badge >> 3 & 1) << 2; }
 
 typedef struct
 {
@@ -92,7 +99,8 @@ typedef struct
     uint8_t mats[MAT_END];
     uint8_t goods[GOOD_OLD];
     uint8_t quick;      // Az italgombon lévő készlet, 0: a sima ital
-    uint8_t spare[7];   // A GOOD_OLD feletti készletek, és egy tartalék
+    uint8_t spare[6];   // A GOOD_OLD feletti készletek
+    uint8_t side;       // 1: most éppen a mellék mesterség van elöl, lásd trades.h
 } Craft;
 
 typedef enum { HUE_LOCKED, HUE_GREY, HUE_GREEN, HUE_YELLOW, HUE_ORANGE } RecipeHue;
@@ -104,6 +112,7 @@ int craft_bomb_wait(int good); // Képkocka a következő készletig
 const char *craft_prof_name(int prof);
 const char *craft_rank_name(int rank);
 const char *craft_kind_name(int kind);     // Közös számozás
+bool badge_master(int badge, int group); // Bármelyik mesterségével
 bool craft_master_of(int prof, int group);  // Dupla jár neki, és találhat ritkát
 int craft_gathered(int group, int tier);    // A lelőhely anyaga
 int craft_rare(int group);

@@ -371,7 +371,10 @@ Hét van, egy koboldnak egy lehet. A váltás megengedett, de az új nulláról 
 - Tekercs gyakrabban esik, a bossoktól mindig. Amiből már nincs új recept, az két szintet tanít.
 - **[ELDÖNTVE]** Italba, ételbe, olajba, bombába és szerkezetbe egy **adalék** tehető: tovább hat,
   erősebb, több lesz belőle, vagy bolondos mellékhatása van (lebegés, szivárvány, böfögés).
-- **[ELDÖNTVE]** Még hátravan: egy fő (300) és egy mellék mesterség (150), szakosodás.
+- **[ELDÖNTVE]** Egy **fő** (300) és egy **mellék** mesterséged (150) lehet. A melléket bármelyik
+  mester megtanítja, küldetései nincsenek. A kitanult mellékből lehet fő, a régi ekkor 150-re esik.
+- **[ELDÖNTVE]** **Szakosodás**: minden 25. szint egy pont, mesterségenként három ágra (a kovácsnál
+  Fegyver, Páncél, Gyors kéz). A jobb felső sarokra koppintva nyílik, 60 garasért újrakezdhető.
   A kis játék minden készítésnél megmarad.
 - Egyszerű dolog bárhol készülhet, komolyabb csak műhelynél. A hét mester
   műhelye Alsókortyban van. Közös műhely: Üstváros, Dértorony, Lidércfalva,

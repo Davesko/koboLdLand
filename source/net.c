@@ -261,9 +261,9 @@ void net_pose(int16_t yaw, int16_t height, uint8_t pose)
     me.pose=pose;
 }
 
-void net_craft(int prof, int rank, int work)
+void net_craft(int badge, int work)
 {
-    me.craft = prof | rank << 4;
+    me.craft = badge;
     me.vow = vow_mine;
     me.work = work | full_set << 4;
 }

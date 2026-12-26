@@ -464,7 +464,7 @@ static void loot(NetParty *p, int i, int kind, int level)
 {
     NetReward *r = &p->view.rewards[i];
     bool boss = lord_kind(kind), easy = boss && p->view.trial.mode != TRIAL_GROUP;
-    int count, prof = p->view.players[i].craft & 15;
+    int count, prof = badge_prof(p->view.players[i].craft);
     const Drop *d = drop_rows(kind, &count);
     for (int k = 0; k < count; k++)
     {

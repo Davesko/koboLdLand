@@ -35,6 +35,7 @@ typedef struct
     uint8_t main, bind, deco;
     bool heart;    // Főnökszív van benne
     uint8_t spice; // Nem tárgynál: az adalék, lásd trades.h
+    uint8_t extra; // A szakosodásból: ennyivel magasabb szintű lehet a tárgy
 } Parts;
 
 int parts_material(const Parts *parts, PartId part); // MAT_, 0: nincs ilyen része

@@ -92,6 +92,7 @@
 #include "lore.h"
 #include "vows.h"
 #include "agenda.h"
+#include "trades.h"
 enum Screen { TITLE, CAMP, CREATE, NAMING, DELETING, INTRO, LOBBY, PLAY };
 static enum Screen scene;
 static Hero heroes[NET_MAX_PLAYERS];
@@ -338,7 +339,7 @@ static void work(Hero *h,Input *input,int *action)
         else if(vow_mine==VOW_DRY) panel_notice("Száraz torok: megesküdtél");
         else *action=DRINK;
     }
-    net_craft(craft_mine.prof,craft_mine.rank,
+    net_craft(trades_badge(&trades_mine,&craft_mine),
               craft_gather.node>=0?WORK_GATHER:craft_panel_busy()?WORK_CRAFT:lug_work()?lug_work():emote_dancing()?WORK_DANCE:sing_work());
 }
 
@@ -1124,7 +1125,7 @@ static void draw(void)
                 if(set && other->pose.roll && frame%2==0)
                     effects_trail(other->x,other->y+FX(0.4),other->z,set_color(set),700);
                 if(i!=local && a->id) mate_plate(other,a,i);
-                if(!other->mount) craft_draw_worker(other,i==local?craft_mine.prof|craft_mine.rank<<4:a->craft,i==local?own:a->work&WORK_MASK,frame);
+                if(!other->mount) craft_draw_worker(other,i==local?trades_badge(&trades_mine,&craft_mine):a->craft,i==local?own:a->work&WORK_MASK,frame);
             }
         }
         if(scene==PLAY) stable_draw(other,i,walking(i),frame);

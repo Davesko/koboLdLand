@@ -90,7 +90,7 @@ const char *craft_title(int prof, int rank)
 void gather_window(int *from, int *to)
 {
     const Node *node = node_at(craft_gather.node);
-    int half = node && craft_master_of(craft_mine.prof, node->group) ? 130 : 100;
+    int half = node && badge_master(trades_badge(&trades_mine, &craft_mine), node->group) ? 130 : 100;
     *from = 720 - half;
     *to = 720 + half;
 }
@@ -336,19 +336,36 @@ void craft_work_update(Hero *h, int local)
     }
     rng_range(&craft_rng, 0, 1); // A játékos ütemétől függjön, mi jön ki
     if (v->players[local].id)
+    {
+        // A küldetések a fő mesterségéi: közben az legyen elöl.
+        bool side = craft_mine.side;
+        trades_main(&trades_mine, &craft_mine);
         receive(&v->craft.seats[local]);
+        if (side && panel_crafting())
+            trades_swap(&trades_mine, &craft_mine);
+    }
+    else if (!panel_crafting())
+        trades_main(&trades_mine, &craft_mine);
     if (!h->fighter.hp)
         craft_gather.node = -1;
 }
 
+static bool here(const Hero *h, int prof) { return prof && station_near(h->x >> 8, h->z >> 8, prof) >= 0; }
+
 bool craft_bench_near(const Hero *h)
 {
-    return craft_mine.prof && station_near(h->x >> 8, h->z >> 8, craft_mine.prof) >= 0;
+    return here(h, craft_mine.prof) || here(h, trades_mine.side_prof);
+}
+
+void craft_bench_pick(const Hero *h)
+{
+    if (!here(h, craft_mine.prof) && here(h, trades_mine.side_prof))
+        trades_swap(&trades_mine, &craft_mine);
 }
 
 bool craft_place_ok(const Hero *h, const RecipeDef *r)
 {
-    return r->place == AT_ANYWHERE || craft_bench_near(h) || (r->place == AT_FIRE && fire_near(h->x >> 8, h->z >> 8));
+    return r->place == AT_ANYWHERE || here(h, craft_mine.prof) || (r->place == AT_FIRE && fire_near(h->x >> 8, h->z >> 8));
 }
 
 const char *craft_place_name(const RecipeDef *r)
@@ -449,16 +466,28 @@ static const char *recipe_title(int index)
 // A rang pénzbe kerül, de előbb a hozzá tartozó küldetéseket kell elvégezni.
 static int rank_price(void)
 {
+    if (craft_mine.side) // A mellékhez nincsenek küldetések
+        return craft_rank_price(&craft_mine);
     return duty_mine.step >= duty_rank_steps(craft_mine.rank + 1) ? craft_rank_price(&craft_mine) : 0;
 }
 
 bool craft_master_duty(int prof)
 {
-    return craft_mine.prof == prof && !rank_price()
+    return craft_mine.prof == prof && !craft_mine.side && !rank_price()
            && (duty_ready(&duty_mine, &craft_mine) || duty_offered(&duty_mine, &craft_mine));
 }
 
-void craft_master_offer(int prof, char *first, char *second, char *button, int size)
+// A mellék mesterénél a mellék legyen elöl, amíg vele beszél.
+static bool to_side(int prof)
+{
+    trades_main(&trades_mine, &craft_mine);
+    if (!prof || trades_mine.side_prof != prof)
+        return false;
+    trades_swap(&trades_mine, &craft_mine);
+    return true;
+}
+
+static void offer(int prof, char *first, char *second, char *button, int size)
 {
     Craft *c = &craft_mine;
     int index = c->prof == prof ? lesson() : -1, rank = rank_price();
@@ -472,8 +501,11 @@ void craft_master_offer(int prof, char *first, char *second, char *button, int s
         }
         else
         {
-            snprintf(second, size, "Csak egy mesterséged lehet. Elvész: %d. szint!", c->skill);
-            snprintf(button, size, sure ? "A   Biztos! Kezdem elölről" : "A   Váltok");
+            if (trades_mine.side_prof)
+                snprintf(second, size, "Elvész a mellék: %s, %d. szint!", craft_prof_name(trades_mine.side_prof), trades_mine.side_skill);
+            else
+                snprintf(second, size, "Lehet a mellék mesterséged, %d. szintig.", SIDE_CAP);
+            snprintf(button, size, !trades_mine.side_prof ? "A   Tanulom ezt is" : sure ? "A   Biztos! Kezdem elölről" : "A   Váltok");
         }
     }
     else if (craft_master_duty(prof))
@@ -495,6 +527,12 @@ void craft_master_offer(int prof, char *first, char *second, char *button, int s
         snprintf(second, size, "Ára: %d garas", craft_price(craft_recipe(prof, index)));
         snprintf(button, size, garas() < craft_price(craft_recipe(prof, index)) ? "Nincs elég garas" : "A   Megtanulom");
     }
+    else if (c->side && c->skill >= SIDE_CAP)
+    {
+        snprintf(first, size, "Legyen ez a fő mesterséged?");
+        snprintf(second, size, "A másik (%s) legfeljebb %d. szintű marad.", craft_prof_name(trades_mine.side_prof), SIDE_CAP);
+        snprintf(button, size, sure ? "A   Biztos! Cseréljük meg" : "A   Legyen ez a fő");
+    }
     else
     {
         int next = SKILL_CAP + 1;
@@ -504,10 +542,10 @@ void craft_master_offer(int prof, char *first, char *second, char *button, int s
             if (r->source == FROM_TEACH && !craft_knows(c, i) && r->skill < next)
                 next = r->skill;
         }
-        snprintf(first, size, "%s   %d / %d", craft_title(prof, c->rank), c->skill, SKILL_CAP);
-        if (duty_mine.taken)
+        snprintf(first, size, "%s   %d / %d", craft_title(prof, c->rank), c->skill, c->side ? SIDE_CAP : SKILL_CAP);
+        if (duty_mine.taken && !c->side)
             snprintf(second, size, "Folyamatban: %s", duty_def(prof, duty_mine.step)->title);
-        else if (next > SKILL_CAP)
+        else if (next > (c->side ? SIDE_CAP : SKILL_CAP))
             snprintf(second, size, "Mindent megtanítottam. Ijesztő vagy.");
         else
             snprintf(second, size, "Gyere vissza a %d. szinten.", next);
@@ -515,19 +553,32 @@ void craft_master_offer(int prof, char *first, char *second, char *button, int s
     }
 }
 
-void craft_master_accept(int prof)
+void craft_master_offer(int prof, char *first, char *second, char *button, int size)
+{
+    bool side = to_side(prof);
+    offer(prof, first, second, button, size);
+    if (side)
+        trades_swap(&trades_mine, &craft_mine);
+}
+
+static void accept(int prof)
 {
     Craft *c = &craft_mine;
     if (c->prof != prof)
     {
-        if (c->prof && !sure)
+        if (c->prof && trades_mine.side_prof && !sure)
         {
             sure = true;
             return;
         }
-        bool first = !c->prof;
-        craft_choose(c, prof);
-        duty_mine = (Duty){ 0 };
+        bool first = !c->prof || !trades_mine.side_prof;
+        if (c->prof)
+            trades_side(&trades_mine, c, prof);
+        else
+        {
+            craft_choose(c, prof);
+            duty_mine = (Duty){ 0 };
+        }
         const RecipeDef *r = craft_recipe(prof, 0);
         for (int k = 0; first && k < NEEDS; k++)
             if (r->need[k].n)
@@ -554,6 +605,16 @@ void craft_master_accept(int prof)
     bool rank = price;
     if (!rank)
     {
+        if (index < 0 && c->side && c->skill >= SIDE_CAP)
+        {
+            if (sure && trades_promote(&trades_mine, c))
+            {
+                duty_mine = (Duty){ 0 };
+                sfx_play(SFX_BLESS, 0);
+            }
+            sure = !sure;
+            return;
+        }
         if (index < 0)
         {
             panel_close();
@@ -569,6 +630,13 @@ void craft_master_accept(int prof)
     else
         craft_learn(c, index);
     sfx_play(SFX_BLESS, 0);
+}
+
+void craft_master_accept(int prof)
+{
+    to_side(prof);
+    accept(prof);
+    trades_main(&trades_mine, &craft_mine);
 }
 
 void craft_master_leave(void)

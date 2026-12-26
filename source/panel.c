@@ -61,6 +61,7 @@
 #include "voice.h"
 #include "agenda.h"
 #include "world.h"
+#include "trades.h"
 
 #define MAP_NEWS      10  // Ennyi képkockánként nézi meg, milyen jelek vannak a közelben
 #define MAP_GOAL      3   // És ennyinként, merre van a cél
@@ -289,6 +290,8 @@ static PanelAction touch_tab(int tab)
     }
     return PANEL_NONE;
 }
+
+bool panel_crafting(void) { return active_tab==TAB_SKILLS && crafting; }
 
 void panel_craft(int page)
 {
@@ -691,6 +694,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         }
         else if(active_tab==TAB_SKILLS)
         {
+            if(crafting && y<22 && x>=128) { if(craft_mine.prof) craft_panel_open(PAGE_ARTS); changed=true; return PANEL_NONE; }
             if(!crafting || y<22) return touch_tree(x,y,index);
             craft_panel_touch(hero,x,y);
             return PANEL_NONE;
@@ -732,7 +736,7 @@ PanelAction panel_touch(Hero *hero, int x, int y, int *index)
         if(y>=132 && npc) { panel_talk(npc); return PANEL_NONE; }
         int shared=y>=132 && quests_shared()?quests_take(quests_shared()):-1;
         if(shared>=0) { tracked=shared; panel_notice("Közösen csináljátok"); return PANEL_NONE; }
-        if(y>=132 && bench_here(hero)) { panel_craft(PAGE_RECIPES); return PANEL_NONE; }
+        if(y>=132 && bench_here(hero)) { craft_bench_pick(hero); panel_craft(PAGE_RECIPES); return PANEL_NONE; }
         if(y>=132) touch_tab(TAB_QUESTS);
         else
         {
@@ -1104,7 +1108,7 @@ static void find_signs(int at_x,int at_z)
         int kin=v->rewards[net_local_slot()].breed;
         // A vakond kiszagolja, a Nagyfülű hallja a zárját.
         bool chest=n->group==GROUP_CHEST && (kin==BREED_EARED || knack_mine&KNACK_BIT(KNACK_NOSE) || (stable_mine.pet==PET_MOLE && !pal_rest(v->live.pals[net_local_slot()])));
-        if(!chest && !craft_master_of(craft_mine.prof,n->group) && !(kin==BREED_HORNED && n->group==GROUP_HERB)) continue;
+        if(!chest && !badge_master(trades_badge(&trades_mine, &craft_mine), n->group) && !(kin==BREED_HORNED && n->group==GROUP_HERB)) continue;
         add_sign(n->x,n->z,PIN_NODE,chest?UI_RED:BLUE);
     }
     for(int i=0;i<town_count;i++)
@@ -1884,9 +1888,12 @@ static void book(const Hero *hero,int local)
         if(craft_mine.prof)
         {
             const char *name=craft_prof_name(craft_mine.prof);
-            label(248-ui_text_width(name),4,GOLD,name);
+            ui_fill(130,1,122,21,craft_panel_page()==PAGE_ARTS?DEEP:SLATE);
+            ui_outline(130,1,122,21,UI_INK);
+            if(tree_free(&trades_mine,&craft_mine)) craft_star(133,4);
+            label(248-ui_text_width(name),3,GOLD,name);
             snprintf(buf,sizeof(buf),"%d / %d",craft_mine.skill,craft_skill_cap(&craft_mine));
-            label(248-ui_text_width(buf),14,craft_rank_price(&craft_mine)?ROSE:MINT,buf);
+            label(248-ui_text_width(buf),12,craft_rank_price(&craft_mine)?ROSE:MINT,buf);
         }
         craft_panel_draw(hero);
     }
@@ -1912,11 +1919,11 @@ static void book(const Hero *hero,int local)
             snprintf(buf,sizeof(buf),"%s %d.",class_name(other->progress.class_id),other->progress.level);
             label(after,y+2,MINT,buf);
             after+=6+ui_text_width(buf);
-            int craft=i==local?craft_mine.prof|craft_mine.rank<<4:v->players[i].craft;
-            if(craft&15) {
+            int craft=i==local?trades_badge(&trades_mine,&craft_mine):v->players[i].craft;
+            if(badge_prof(craft)) {
                 // A hosszú név mellé csak a mesterség fér ki.
-                const char *title=craft_title(craft&15,craft>>4);
-                if(after+ui_text_width(title)>246) title=craft_prof_name(craft&15);
+                const char *title=craft_title(badge_prof(craft),badge_rank(craft));
+                if(after+ui_text_width(title)>246) title=craft_prof_name(badge_prof(craft));
                 if(after+ui_text_width(title)<=246) label(after,y+2,GOLD,title);
             }
             if(!other->hp) snprintf(buf,sizeof(buf),"Elterült! Felsegítés: %d%%",other->lift*100/LIFT_FRAMES);

@@ -313,7 +313,7 @@ static void test_parts(void)
                 for (int d = 0; d < DECO_ALL; d++)
                     for (int rarity = RARITY_COMMON; rarity <= RARITY_LEGENDARY; rarity++)
                     {
-                        Parts p = { GROUP_ORE + b % GATHER_GROUPS, m, b, d, rarity == RARITY_LEGENDARY, 0 }, back;
+                        Parts p = { GROUP_ORE + b % GATHER_GROUPS, m, b, d, rarity == RARITY_LEGENDARY, 0, 0 }, back;
                         Item item, again;
                         parts_make(&rng, items[t], rarity, 20, &p, &item);
                         assert(item_valid(&item) && item_crafted(&item) && parts_of(&item, &back));
@@ -406,7 +406,7 @@ static void test_trades(void)
         sword++;
     for (int hall = 0; hall < LORD_COUNT; hall++)
     {
-        Parts p = { GROUP_ORE, 3, 1, DECO_COUNT + hall, true, 0 };
+        Parts p = { GROUP_ORE, 3, 1, DECO_COUNT + hall, true, 0, 0 };
         stock(&c);
         assert(parts_lord(&p) == hall + 1 && lord_skill(hall) <= SKILL_CAP);
         assert(craft_make(&rng, &c, sword, &p, 95, 50, &out) && c.mats[MAT_BOSSHEART] == 88);
@@ -476,7 +476,7 @@ static void test_trades(void)
             assert(craft_knows(&c, got.recipe));
             learned++;
         }
-        Parts p = { GROUP_ORE, n % MAIN_COUNT, n % BIND_COUNT, n % DECO_ALL, n & 1, 0 };
+        Parts p = { GROUP_ORE, n % MAIN_COUNT, n % BIND_COUNT, n % DECO_ALL, n & 1, 0, 0 };
         parts_make(&rng, ITEM_SWORD, RARITY_RARE, 20, &p, &item);
         memset(c.mats, 0, sizeof(c.mats));
         craft_salvage(&rng, &c, &item, &got);
@@ -484,6 +484,79 @@ static void test_trades(void)
         assert(c.mats[MAT_BOSSHEART] <= 1 && got.recipe < 0);
     }
     assert(learned > 40);
+}
+
+// Két mesterség és a szakosodás.
+static void test_two(void)
+{
+    Craft c = { 0 };
+    Trades t = { 0 };
+    trades_side(&t, &c, PROF_COOK);
+    assert(!t.side_prof); // Fő nélkül nincs mellék
+    craft_choose(&c, PROF_SMITH);
+    trades_side(&t, &c, PROF_SMITH);
+    assert(!t.side_prof);
+    c.skill = 260;
+    c.rank = 3;
+    c.known = 0x1ff;
+    trades_side(&t, &c, PROF_COOK);
+    for (int k = 0; k < 6; k++)
+        assert(tree_add(&t, &c, k / 5));
+    assert(tree_free(&t, &c) == 4 && !tree_add(&t, &c, 0) && tree_points(&t, &c, ART_WEAPON) == 5);
+    int badge = trades_badge(&t, &c);
+    assert(badge_prof(badge) == PROF_SMITH && badge_rank(badge) == 3 && badge_side(badge) == PROF_COOK);
+    assert(badge_master(badge, GROUP_ORE) && badge_master(badge, GROUP_FOOD) && !badge_master(badge, GROUP_GEM));
+    for (int a = 0; a < PROF_COUNT; a++)
+        for (int b = 0; b < PROF_COUNT; b++)
+            for (int rank = 0; rank < 4; rank++)
+            {
+                int n = craft_badge(a, rank, b);
+                assert(n < 256 && badge_prof(n) == a && badge_rank(n) == rank && badge_side(n) == b);
+            }
+
+    // A mellék 150-ig nő, két ranggal.
+    trades_swap(&t, &c);
+    assert(c.prof == PROF_COOK && c.side && c.skill == 1 && trades_badge(&t, &c) == badge && tree_free(&t, &c) == 0);
+    c.skill = 75;
+    assert(craft_rank_price(&c) && craft_rank_up(&c) && craft_skill_cap(&c) == SIDE_CAP);
+    c.skill = 150;
+    assert(!craft_rank_price(&c) && !craft_rank_up(&c) && craft_skill_cap(&c) == SIDE_CAP);
+    for (int k = 0; k < 6; k++)
+        assert(tree_add(&t, &c, 0) == (k < 5));
+    Trades kept = t;
+    Craft was = c;
+    trades_main(&t, &c);
+    trades_clean(&t, &c);
+    assert(c.prof == PROF_SMITH && c.skill == 260 && c.known == 0x1ff && !c.side && t.side_skill == 150 && t.tree[1][0] == 5);
+    trades_swap(&t, &c);
+    assert(!memcmp(&kept, &t, sizeof(t)) && !memcmp(&was, &c, sizeof(c)));
+
+    // Ráadás adag és takarékosság
+    const RecipeDef *r = craft_recipe(PROF_COOK, 0);
+    assert(tree_art(PROF_COOK, 0) == ART_PORTION && tree_score(&t, &c, r, 99) <= 100);
+    int more = 0;
+    for (int n = 0; n < 400; n++)
+    {
+        CraftResult out = { .count = 1 };
+        memset(c.goods, 0, sizeof(c.goods));
+        tree_after(&t, &c, &rng, r, &(Parts){ 0 }, &out);
+        more += out.count - 1;
+    }
+    assert(more > 150 && more < 250);
+    tree_reset(&t, &c);
+    assert(tree_free(&t, &c) == 6 && t.tree[0][0] == 5);
+
+    // Csere: a mellékből fő lesz, a régi fő 150-re esik, a pontjai elvesznek.
+    assert(trades_promote(&t, &c) && c.prof == PROF_COOK && !c.side && craft_skill_cap(&c) == 150 && craft_rank_price(&c));
+    assert(t.side_prof == PROF_SMITH && t.side_skill == 150 && t.side_rank == 1 && t.side_known == 0x1ff);
+
+    // A szakosodott kovács régi anyagból is magasabb szintűt csinál.
+    Parts p = craft_plain(PROF_SMITH);
+    p.extra = 5;
+    assert(craft_item_level(&p, 50) == parts_level(&p) + 5 && craft_item_level(&p, 7) == 7);
+    for (int prof = 1; prof < PROF_COUNT; prof++)
+        for (int row = 0; row < TREE_ROWS; row++)
+            assert(tree_name(prof, row)[0] && tree_text(prof, row)[0]);
 }
 
 int main(void)
@@ -496,5 +569,6 @@ int main(void)
     test_levelling();
     test_parts();
     test_trades();
+    test_two();
     puts("A mesterségek próbája sikerült.");
 }

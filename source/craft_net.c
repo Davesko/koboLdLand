@@ -101,7 +101,7 @@ static void gather(NetParty *p, int i, int index, int hits)
     set_taken(p, index, chest ? CHEST_REST : NODE_REST);
     if (hits > 3) hits = 3;
     int n = chest ? 1 : 1 + (hits + 1) / 2;
-    if (!chest && craft_master_of(a->craft & 15, node->group))
+    if (!chest && badge_master(a->craft, node->group))
     {
         n *= 2;
         if (hits == 3 && rng_chance(&p->rng, 1, 5))

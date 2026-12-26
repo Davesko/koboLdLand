@@ -371,7 +371,7 @@ static void tool(int prof)
 
 void craft_draw_worker(const Hero *h, int craft, int work, int frame)
 {
-    int prof = craft & 15, rank = craft >> 4;
+    int prof = badge_prof(craft), rank = badge_rank(craft);
     if (prof >= PROF_COUNT || h->pose.roll || h->pose.swimming || h->pose.fallen || (!prof && !work))
         return;
     bool singing = work == WORK_SING || work == WORK_SING_BAD;

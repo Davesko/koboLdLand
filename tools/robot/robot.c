@@ -295,6 +295,9 @@ static void grow(int slot)
         hero.craft.rank = (hero.craft.skill - 1) / RANK_STEP;
         hero.craft.known = 0xffff;
         hero.trades.lords = dice(1 << 12);
+        trades_side(&hero.trades, &hero.craft, 1 + dice(PROF_COUNT - 1));
+        if (hero.trades.side_prof)
+            hero.trades.side_skill = 1 + dice(75);
         for (int i = 1; i < MAT_END; i++)
             hero.craft.mats[i] = dice(40);
         for (int i = 1; i < GOOD_END; i++)
