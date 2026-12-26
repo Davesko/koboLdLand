@@ -151,6 +151,14 @@ static void test_levelling(void)
             price += craft_rank_price(&c);
             craft_rank_up(&c);
             int best = -1, hue = 0;
+            Parts parts = craft_plain(p); // A legjobb érc, amihez már ért
+            for (int m = 0; m < TIERS; m++)
+            {
+                Parts next = parts;
+                next.main = m;
+                if (parts_skill(&next) <= c.skill)
+                    parts = next;
+            }
             for (int i = 0; i < craft_recipe_count(p); i++)
             {
                 const RecipeDef *r = craft_recipe(p, i);
@@ -159,15 +167,15 @@ static void test_levelling(void)
                     craft_learn(&c, i);
                     price += craft_price(r);
                 }
-                if (craft_knows(&c, i) && (int)craft_hue(&c, r, NULL) >= hue)
+                if (craft_knows(&c, i) && (int)craft_hue(&c, r, &parts) >= hue)
                 {
                     best = i;
-                    hue = craft_hue(&c, r, NULL);
+                    hue = craft_hue(&c, r, &parts);
                 }
             }
             assert(best >= 0 && hue > HUE_GREY);
             CraftResult out;
-            assert(craft_make(&rng, &c, best, NULL, 60, 10, &out));
+            assert(craft_make(&rng, &c, best, &parts, 60, 10, &out));
             for (int k = 0; k < NEEDS; k++)
                 mats += craft_recipe(p, best)->need[k].n;
             assert(++crafts < 2000);
@@ -362,7 +370,7 @@ static void test_parts(void)
     p = (Parts){ .group = GROUP_ORE, .main = 3, .bind = 9, .deco = 9, .heart = true };
     assert(craft_make(&rng, &c, 11, &p, 95, 40, &out) && out.item.rarity == RARITY_LEGENDARY && out.item.level == 40);
     assert(c.mats[MAT_BOSSHEART] == 89 && item_knack(&out.item) == KNACK_FIRE);
-    // Annyit ér, mint egy átlagos legendás zsákmány: se sokkal kevesebbet, se sokkal többet.
+    // Annyit ér, mint a legjobb legendás bosskard: se sokkal kevesebbet, se sokkal többet.
     int64_t loot = 0;
     Stats mine = { 0 };
     item_add_stats(&out.item, &mine);
@@ -370,7 +378,7 @@ static void test_parts(void)
     {
         Item drop;
         Stats s = { 0 };
-        item_make(&rng, ITEM_SWORD, RARITY_LEGENDARY, 40, &drop);
+        item_make(&rng, ITEM_SUNEDGE, RARITY_LEGENDARY, 40, &drop);
         item_add_stats(&drop, &s);
         loot += s.value[STAT_ATTACK];
     }
@@ -559,6 +567,88 @@ static void test_two(void)
             assert(tree_name(prof, row)[0] && tree_text(prof, row)[0]);
 }
 
+static int64_t power(const Item *item)
+{
+    Stats s = { 0 };
+    item_add_stats(item, &s);
+    return s.value[STAT_ATTACK] * 5 + s.value[STAT_ARMOR] * 4 + s.value[STAT_CRIT] * 3 + s.value[STAT_MANA] * 2 + s.value[STAT_HP];
+}
+
+// Egyensúly: mennyit ér a munka a zsákmányhoz és az anyagához képest.
+static void test_balance(void)
+{
+    int low = 999, high = 0;
+    for (int p = PROF_ALCHEMIST; p < PROF_COUNT; p++)
+        for (int i = 0; i < craft_recipe_count(p); i++)
+        {
+            const RecipeDef *r = craft_recipe(p, i);
+            int cost = 0;
+            for (int k = 0; k < NEEDS; k++)
+                cost += r->need[k].n ? r->need[k].n * craft_worth(r->need[k].mat) : 0;
+            if (r->out == OUT_GOOD) // Az olcsó holmin lehet nyerni, a drágán nagyot bukni vagy keresni nem
+            {
+                int all = craft_worth(GOOD_BASE + r->id) * r->count;
+                assert(all <= cost * 5 / 4 + 10 && all >= cost / 2);
+            }
+            if (r->out != OUT_ITEM)
+                continue;
+            // Szívvel, mestermunkából ugyanolyan jó, mint a legjobb bosszsákmány arra a helyre.
+            const ItemDef *def = content_item(r->id);
+            int64_t mine = 0, best = 0;
+            Parts top = { parts_group(p), 3, 9, 9, true, 0, 0 };
+            Item item;
+            for (int n = 0; n < 200; n++)
+            {
+                parts_make(&rng, r->id, RARITY_LEGENDARY, LEVEL_MAX, &top, &item);
+                mine += power(&item);
+            }
+            for (int j = 0; j < content_item_count; j++)
+            {
+                const ItemDef *e = &content_items[j];
+                int64_t sum = 0;
+                if (e->slot != def->slot || e->kind != def->kind || (e->id >= ITEM_HOWL_HELM && e->id <= ITEM_POCKET_WATCH))
+                    continue;
+                for (int n = 0; n < 200; n++)
+                {
+                    item_make(&rng, e->id, RARITY_LEGENDARY, LEVEL_MAX, &item);
+                    sum += power(&item);
+                }
+                best = sum > best ? sum : best;
+            }
+            int pct = mine * 100 / best;
+            assert(pct > 78 && pct < (r->source == FROM_QUEST ? 145 : 115));
+            low = pct < low ? pct : low;
+            high = pct > high ? pct : high;
+
+            // Minden anyag legalább olyan jó, mint az előző fok.
+            int64_t before = 0;
+            for (int m = 0; m < MAIN_COUNT; m++)
+            {
+                Stats s = { 0 };
+                parts_make(&rng, r->id, RARITY_COMMON, 15, &(Parts){ .group = parts_group(p), .main = m }, &item);
+                item_add_stats(&item, &s);
+                assert(s.value[STAT_ATTACK] * 5 + s.value[STAT_ARMOR] * 4 >= before);
+                before = s.value[STAT_ATTACK] * 5 + s.value[STAT_ARMOR] * 4;
+            }
+            // Az eladása megéri a munkát, de nem pénzverde.
+            Parts plain = { .group = parts_group(p), .main = 3 };
+            parts_make(&rng, r->id, RARITY_HEROIC, LEVEL_MAX, &plain, &item);
+            cost = parts_need(&plain, PART_MAIN, r->id) * craft_worth(parts_material(&plain, PART_MAIN));
+            assert(craft_item_worth(&item) > cost && craft_item_worth(&item) < 3 * cost);
+        }
+    printf("A legendás készített tárgy a legjobb bosszsákmány %d-%d%%-a\n", low, high);
+
+    // Rézből nem lesz nagymester.
+    Craft c = { .prof = PROF_SMITH, .rank = 3, .skill = 200, .known = 0xffff };
+    Parts copper = craft_plain(PROF_SMITH), ember = copper;
+    ember.main = 2;
+    assert(craft_hue(&c, craft_recipe(PROF_SMITH, 8), &copper) == HUE_GREY);
+    assert(craft_hue(&c, craft_recipe(PROF_SMITH, 8), &ember) == HUE_ORANGE);
+    Item drop;
+    item_make(&rng, ITEM_SWORD, RARITY_RARE, 20, &drop);
+    assert(!craft_item_worth(&drop) && power(&drop) > 0);
+}
+
 int main(void)
 {
     rng_init(&rng, 5);
@@ -570,5 +660,6 @@ int main(void)
     test_parts();
     test_trades();
     test_two();
+    test_balance();
     puts("A mesterségek próbája sikerült.");
 }

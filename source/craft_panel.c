@@ -437,7 +437,7 @@ static void draw_build(const Hero *h, const RecipeDef *r)
     card(4, TOP, 248, 19, INK);
     bag_icon_small(&sample, 6, TOP + 1);
     snprintf(text, sizeof(text), "%s, %d. szint", ui_name(craft_recipe_name(r)), sample.level);
-    label(26, TOP + 5, GOLD, text);
+    label(26, TOP + 5, hue_color(craft_hue(&craft_mine, r, &parts)), text); // Tanul-e még ebből az anyagból
     label(150, TOP + 5, UI_RAMP(RAMP_RARITY + rarity, 2), ui_name(content_rarity(rarity)->name));
     ui_fill(230, TOP + 1, 17, 17, parts.heart ? DEEP : INK);
     ui_outline(230, TOP + 1, 17, 17, parts.heart ? MINT : UI_INK);
