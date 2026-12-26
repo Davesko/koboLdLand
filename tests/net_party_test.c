@@ -576,6 +576,31 @@ static void test_camps(void)
     assert(v->mobs[m].hp == v->mobs[m].max_hp);
     assert(far(v->mobs[m].x,v->mobs[m].y,party.minds[m].home_x,party.minds[m].home_y) < 60*60);
 
+    // Aki közben üti, azt messzire is követi, és amit elvesztett, az úgy marad.
+    begin(9);
+    visit(camp, 40);
+    tick(5);
+    for (int k = 0; k < n; k++)
+        if (party.minds[camp_slot(&party,camp,k)].state == MOB_HUNT) m = camp_slot(&party,camp,k);
+    party.enemy[m].hp /= 2;
+    int hurt = party.enemy[m].hp;
+    party.minds[m].calm = 0;
+    in[0].x += 12*16;
+    for (int f = 0; f < 250; f++) { party.heroes[0].hp = 500; tick(1); assert(party.minds[m].state == MOB_HUNT); }
+    assert(party.enemy[m].hp <= hurt);
+    // Abbahagyva hazaindul, de egy ideig nem gyógyul, és utána menve ott folytatja.
+    party.minds[m].calm = 300;
+    in[0].x = v->mobs[m].x + 13*16; in[0].y = v->mobs[m].y;
+    for (int f = 0; f < 120 && party.minds[m].state != MOB_RETURN; f++) tick(1); // A megkezdett ütést befejezi
+    assert(party.minds[m].state == MOB_RETURN);
+    tick(100);
+    assert(party.enemy[m].hp <= hurt && v->mobs[m].state & MOB_LEAVING);
+    in[0].x = v->mobs[m].x + 40; in[0].y = v->mobs[m].y;
+    tick(2);
+    assert(party.minds[m].state == MOB_HUNT && party.enemy[m].hp <= hurt && !(v->mobs[m].state & MOB_LEAVING));
+    begin(9);
+    m = visit(camp, 9*16);
+
     // A legyőzött nem jön vissza a szemünk láttára, csak ha nem látjuk.
     for (int k = 0; k < n; k++) party.enemy[camp_slot(&party,camp,k)].hp = 0;
     tick(2);

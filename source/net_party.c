@@ -595,6 +595,7 @@ static void echo_tick(NetParty *p, int i)
                 break;
         }
         p->hitter[j] = i;
+        p->minds[j].calm = 0;
         fighter_hit(&p->rng,&p->heroes[i],f,power);
         if (j == BOSS) boss_struck(p,i,false);
         else camps_alert(p,j,i);
@@ -691,6 +692,7 @@ static void wave_hit(NetParty *p, int i, int target, int power)
         if (j == target || !fighter_alive(&p->enemy[j]) || mafia_calm(p, j) || dist(at->x,at->y,m->x,m->y) > 56*56)
             continue;
         p->hitter[j] = i;
+        p->minds[j].calm = 0;
         fighter_hit(&p->rng, &p->heroes[i], &p->enemy[j], power);
         if (j == BOSS) boss_struck(p, i, false);
         else camps_alert(p, j, i);
@@ -767,6 +769,7 @@ static void hit_mob(NetParty *p, int i, int j, const SkillDef *s, int power)
     bond = bond * boons_before(p, i, j, third, ambush) / 100;
     Hit hit;
     p->hitter[j] = i;
+    p->minds[j].calm = 0;
     bond = bond * talents_before(p, i, j, s, power) / 100;
     if (s)
     {
@@ -825,6 +828,7 @@ static void harm(NetParty *p, int i, int j, int power, StatusId status, int valu
     Fighter *enemy = &p->enemy[j];
     ArenaMob *m = &v->mobs[j];
     p->hitter[j] = i;
+    p->minds[j].calm = 0;
     power = power * trait_guard(p, i, j, true, false) / 100;
     Hit hit = fighter_hit(&p->rng, &p->heroes[i], enemy, power);
     if (status != STATUS_NONE)
