@@ -1549,7 +1549,7 @@ static void draw_marks(const Hero heroes[], int count, int local, int tracked)
     {
         const uint8_t *band = far[realm_shown(h)];
         char levels[32];
-        snprintf(levels, sizeof(levels), "Ajánlott szint: %d-%d", band[0], band[1]);
+        snprintf(levels, sizeof(levels), "Szint: %d-%d", band[0], band[1]);
         chart_note(CHART_X + CHART_W / 2, CHART_Y + 4, levels, level_color(band[0], band[1]));
     }
     if (state == WORLD && step <= 512)

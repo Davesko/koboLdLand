@@ -1564,6 +1564,15 @@ static void delves(void)
         snprintf(name, sizeof(name), "dungeon_%02d_terkep", hall);
         sub(name);
         chart_close();
+        for (int k = 0; k < 3; k++) // A kapuja: új, félbehagyott és kész menettel
+        {
+            d->state[hall] = k == 0 ? 0 : DELVE_BEGUN | (k == 2 ? DELVE_WON | delve_minis(hall) : 1);
+            hall_gate_open(&gates[HALL_GATE + 2 * hall]);
+            hall_gate_draw();
+            snprintf(name, sizeof(name), "dungeon_%02d_ajto_%d", hall, k);
+            sub(name);
+            hall_gate_close();
+        }
     }
     *(&packet.live.delve) = (DelveView){ 0 };
 }
