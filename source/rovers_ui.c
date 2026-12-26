@@ -25,7 +25,7 @@
 #define TALK  FX(2.4)
 #define NEAR  FX(6)
 #define BARKS FX(10)
-#define FULL  1500 // Ennyi lap fölött a távoli kalandor nem fér a képbe (2048 a határ)
+#define COST  310 // Egy kalandor ennyi lap
 #define SHOT  10 // Ennyi képkockát repül a lövedéke
 #define WOODEN (POLY_ALPHA(31) | POLY_CULL_BACK | POLY_ID(6) | POLY_FOG)
 
@@ -304,12 +304,13 @@ void rovers_ui_draw(const Hero *hero, int frame)
 {
     if (indoor(hero->z >> 12))
         return;
-    int close = talkable(hero);
-    for (int s = 0; s < ROVER_SLOTS; s++)
+    int close = talkable(hero), first = away(&crew[1], hero) < away(&crew[0], hero);
+    for (int k = 0; k < ROVER_SLOTS; k++) // A közelebbi az első: zsúfolt helyen a másik marad ki
     {
+        int s = k ^ first;
         Crew *c = &crew[s];
         int32_t d = away(c, hero);
-        c->spared = d > NEAR && gfx_count > (c->spared ? FULL - 250 : FULL);
+        c->spared = s != close && gfx_spare() < COST + (c->spared ? 120 : 0);
         if (!c->who || c->spared || d > gfx_sight || !gfx_visible(c->body.x, c->body.z, FX(3)))
             continue;
         gfx_detail(c->body.x, c->body.z, FX_ONE);
