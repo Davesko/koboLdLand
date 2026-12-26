@@ -266,7 +266,7 @@ static bool skilled(const ArenaMob *m, int far)
 static bool tough; // Rendes életerővel: így a főellenségek trükkjei is sorra kerülnek
 // A dungeonben a következő be nem járt terem felé visz, a rajzolt úton. Hamis, ha nincs hova.
 #define SPAN DELVE_SIZE
-static struct { int hall, room, wait; uint16_t tried; } way;
+static struct { int hall, room, wait, renew; uint16_t tried; } way;
 
 static bool open_way(int hall, int room)
 {
@@ -619,16 +619,22 @@ static void quester_do(int slot)
         const Passage *g = &gates[HALL_GATE + 2 * (q->hall - 1)];
         HallView *puzzle = &host()->view.hall;
         puzzle->done = puzzle->need; // A csarnokok fejtörőit a rules_test játssza végig
-        if (!in_hall(h->z >> 12))
+        if (!in_hall(h->z >> 12) && way.renew) // A kapuban vár, amíg a gazda látja, és a társai kijönnek
+        {
+            if (fx_beyond(h->x - g->x * FX_ONE, h->z - (g->z + 1) * FX_ONE, FX(2)))
+                jump(h, g->x, g->z + 1);
+            if (--way.renew == 30)
+                net_craft_action(DELVE, DELVE_NEW, q->hall - 1);
+            press(0);
+        }
+        else if (!in_hall(h->z >> 12))
             jump(h, g->tx, g->tz);
         else if (!fight(true) && !delve_go(h))
         {
             // Kitakarítva, és még kell valami: új menet a kapunál.
             printf("  új menet: %d. dungeon\n", q->hall - 1);
+            way.renew = 90;
             jump(h, g->x, g->z + 1);
-            tick(30);
-            net_craft_action(DELVE, DELVE_NEW, q->hall - 1);
-            tick(30);
         }
         return;
     }
@@ -856,7 +862,7 @@ static void quester_think(void)
             trouble(wide);
         }
     }
-    if (career.on && in_hall(heroes[local].z >> 12) && job.clock % 5000 == 4999) // Sokáig bent: hol tart
+    if (in_hall(heroes[local].z >> 12) && job.clock % (career.on ? 5000 : 1000) == (career.on ? 4999 : 999)) // Sokáig bent: hol tart
     {
         const HostPacket *v = net_party();
         const DelveView *d = &v->live.delve;

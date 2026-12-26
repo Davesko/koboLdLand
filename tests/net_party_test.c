@@ -858,6 +858,27 @@ static void test_two_halls(void)
     assert(dungeon(party.area) == 4 && v->wave == 3 && !v->mobs[0].hp);
 }
 
+// Aki a boss halálakor a dungeon másik végében jár, az is megkapja, aki kint van, az nem.
+static void test_far_mate(void)
+{
+    int x, y;
+    face_boss(3, 2, false, 30);
+    room_place(3, 0, &x, &y);
+    in[1].x = x; in[1].y = y;
+    in[2] = in[0]; in[2].id = 3;
+    party_welcome(&party, 2, &(Carry){ .level = 30 });
+    go(2, -1);
+    tick(5);
+    assert(v->wave == 2 && fx_span2(x, y, v->mobs[0].x, v->mobs[0].y) > 400 * 400);
+    unsigned was[3];
+    for (int i = 0; i < 3; i++) was[i] = v->rewards[i].garas;
+    party.enemy[0].hp = 0;
+    tick(2);
+    assert(v->live.delve.state[3] & DELVE_WON);
+    for (int i = 0; i < 3; i++)
+        assert((v->rewards[i].garas > was[i]) == (i < 2));
+}
+
 static void test_trial(void)
 {
     const TrialView *t = &v->trial;
@@ -1540,6 +1561,7 @@ int main(void)
     test_roads();
     test_rare();
     test_two_halls();
+    test_far_mate();
     test_trial();
     test_loot();
     test_combat();

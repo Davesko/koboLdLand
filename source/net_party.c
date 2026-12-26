@@ -498,7 +498,10 @@ static void reward_party(NetParty *p, int j)
     bool together=false;
     for (int i = 0; i < NET_MAX_PLAYERS; ++i)
     {
-        if (!active(&p->view, i) || dist(p->view.players[i].x,p->view.players[i].y,x,z)>400*400)
+        // A dungeon bossa mindenkié, aki bent van, akkor is, ha épp egy másik teremben jár.
+        const PlayerPacket *a = &p->view.players[i];
+        bool inside = lord_kind(kind) && in_hall(z/16) && delve_hall(a->x/16,a->y/16) == delve_hall(x/16,z/16);
+        if (!active(&p->view, i) || (!inside && dist(a->x,a->y,x,z)>400*400))
             continue;
         NetReward *r = &p->view.rewards[i];
         int friends=mates(p,i);
