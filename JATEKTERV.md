@@ -192,7 +192,8 @@ Az élete mellett **tartása** is van (kék csík). Amíg tart, kevés sebzést 
 Ha elfogy, 5 másodpercig kiütve fekszik, és sokkal többet sebződik. Az ütése
 utáni szünetben a tartása duplán fogy. 60% élet alatt csille indul a síneken: aki
 ott áll, azt elüti, a Bányarémet is, és ez nagyot visz a tartásából. 25%
-alatt gyorsabb, és hármat csap egymás után. Aki legyőzi, annak a fegyvere egy
+alatt gyorsabb, és hármat csap egymás után. Egyedül és ketten kisebbet üt, mert ott nincs
+tartalék: egy páros esélye az egyedüli és a háromfős csapaté közé essen (`boss_test`). Aki legyőzi, annak a fegyvere egy
 fokozatot fejlődik.
 
 Még nincs kész: fegyvertípusok előnyei, a denevérek és az éneklés a harmadik szakaszban.
