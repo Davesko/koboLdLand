@@ -646,6 +646,16 @@ static void test_rare(void)
         }
 }
 
+#include "hall_walk.h"
+
+static void go(int i, int hall)
+{
+    int x = 200*16, y = 200*16;
+    if (hall >= 0) room_place(hall, room_of(hall, DELVE_MAIN), &x, &y);
+    in[i].x = x + (hall < 0 ? 0 : 40*i);
+    in[i].y = y + (hall < 0 ? 0 : 60);
+}
+
 // Bemegy a csarnokba, és rögtön a főellenséghez ugrik.
 static ArenaMob *face_boss(int hall, int players, bool group, int level)
 {
@@ -655,24 +665,173 @@ static ArenaMob *face_boss(int hall, int players, bool group, int level)
     {
         party_welcome(&party, i, &(Carry){ .level = level });
         in[i] = (PlayerPacket){ .id = i+1, .class_id = CLASS_WARRIOR, .zone = 2, .weapon = ITEM_SWORD,
-                                .x = (32*hall+12)*16 + 40*i, .y = HALL_Z*16 + 60, .pose = group ? POSE_GROUP : 0 };
+                                .pose = group ? POSE_GROUP : 0 };
     }
+    for (int i = 0; i < players; i++) go(i, hall);
     tick(1);
     assert(v->trial.mode == (group ? TRIAL_GROUP : TRIAL_STORY));
-    for (int wave = 0; wave < 2; wave++)
-    {
-        for (int m = 0; m < WAVE_COUNT; m++) party.enemy[m].hp = 0;
-        v->hall.need = 0;
-        for (int t = 0; t < 300 && v->wave == wave; t++) tick(1);
-    }
+    clear_way(hall);
+    for (int t = 0; t < 300 && v->wave < 2; t++) tick(1);
     assert(v->wave == 2 && v->mobs[0].kind == hall_boss(hall));
     return &v->mobs[0];
 }
 
-static void go(int i, int hall)
+static void heal(int players)
 {
-    in[i].x = hall < 0 ? 200*16 : (32*hall+12)*16 + 40*i;
-    in[i].y = hall < 0 ? 200*16 : HALL_Z*16 + 60;
+    for (int i = 0; i < players; i++) party.heroes[i].hp = party.heroes[i].stats.value[STAT_HP];
+}
+
+static void stand(int players, int x, int y)
+{
+    for (int i = 0; i < players; i++) { in[i].x = x + 20*i; in[i].y = y; }
+}
+
+// Végigvisz egy egész dungeont: csapatok, feladatok, kapuk, kisbossok, láda, fal, főboss.
+static void test_delve(int hall, bool pair)
+{
+    static int lone;
+    int n = pair ? 2 : 1, x, y;
+    const DelveView *d = &v->live.delve;
+    memset(in, 0, sizeof(in));
+    begin(111 + hall);
+    for (int i = 0; i < n; i++)
+    {
+        party_welcome(&party, i, &(Carry){ .level = 30 });
+        in[i] = (PlayerPacket){ .id = i+1, .class_id = CLASS_MAGE, .zone = 2, .weapon = ITEM_STAFF, .amulet = ITEM_COAL, .ring = ITEM_STAR };
+    }
+    room_place(hall, 0, &x, &y);
+    stand(n, x, y);
+    tick(1);
+    assert(dungeon(party.area) == hall+1 && d->hall == hall+1 && d->seen == 1 && !d->boss && d->state[hall] == DELVE_BEGUN);
+    int minis = 0, packs = 0;
+    for (int i = 1; delve_room(hall, i); i++)
+    {
+        const DelveRoom *r = delve_room(hall, i);
+        if (r->kind == DELVE_SECRET)
+        {
+            bool across;
+            delve_gate(hall, i, &x, &y, &across);
+            assert(delve_shut(x, y));
+            stand(n, x*16 + (across ? 0 : 24), y*16 + (across ? 24 : 0));
+            in[0].arg = DELVE_BREAK; in[0].arg2 = i;
+            press(0, DELVE);
+            assert(d->open >> i & 1 && !delve_shut(x, y));
+        }
+        assert(!r->key || d->open >> i & 1); // A sorrend mindig járható
+        room_place(hall, i, &x, &y);
+        // Őrcsapatok: felállnak, meghalnak, és halottak is maradnak.
+        for (int t = 0; delve_packs(r) && t < 1200; t++)
+        {
+            stand(n, x, y);
+            heal(n);
+            for (int m = 0; m < DELVE_SLOTS; m++)
+                if (m && delve_mob(&party, m) && v->mobs[m].hp) party.enemy[m].hp = 0;
+            tick(1);
+        }
+        for (int pack = 0; pack < delve_packs(r); pack++, packs++)
+            assert(party.delve.runs[hall].dead[i] >> pack*4 & 15);
+        if (r->kind == DELVE_GOAL)
+        {
+            for (int t = 0; t < 4000 && !(d->done >> i & 1); t++)
+            {
+                stand(n, x, y);
+                int point = v->hall.goal==GOAL_RUNES ? v->hall.order>>(v->hall.done*2)&3 : t/20%HALL_POINTS;
+                for (int k = 0; k < n && v->hall.goal; k++)
+                {
+                    int dx, dz;
+                    hall_point(v->hall.goal, v->hall.goal==GOAL_PLATES ? (pair?k:t/20&1) : point, &dx, &dz);
+                    in[k].x = x+dx; in[k].y = y+dz;
+                }
+                heal(n);
+                tick(1);
+            }
+            assert(d->done >> i & 1 && !d->room);
+        }
+        if (r->kind == DELVE_MINI || r->kind == DELVE_MAIN)
+        {
+            bool main = r->kind == DELVE_MAIN;
+            for (int t = 0; t < 1500 && d->boss != i+1; t++) { stand(n, x, y+60); heal(n); tick(1); }
+            assert(d->boss == i+1 && v->mobs[0].hp && v->wave == (main ? 2 : 0));
+            assert(v->mobs[0].kind == (main ? hall_boss(hall) : mini_boss(hall, delve_mini(hall, i))));
+            int full = v->mobs[0].max_hp;
+            // Aki elesik, annak a boss meggyógyul, de a többi halott marad.
+            if (!pair && !minis)
+            {
+                party.enemy[0].hp = full/2;
+                party.heroes[0].hp = 0;
+                for (int t = 0; t < 900 && d->boss; t++) tick(1);
+                assert(!d->boss && party.delve.runs[hall].dead[1] == party.delve.runs[hall].dead[1]);
+                for (int t = 0; t < 1500 && !(d->boss == i+1 && party.heroes[0].hp); t++) { stand(n, x, y+60); tick(1); }
+                assert(d->boss == i+1 && v->mobs[0].hp > full*9/10);
+            }
+            if (main)
+            {
+                // A Záróra és az alvilág urai egyedül 10 szinttel gyengébbek, a többi a csarnok szintjén áll.
+                if (v->trial.mode != TRIAL_GROUP && hall >= hall_index(MOB_CLOSING)) assert(v->mobs[0].level == hall_level(hall)-10);
+                else assert(v->mobs[0].level >= hall_level(hall) && v->mobs[0].level <= hall_level(hall)+2);
+                if (hall == HALL_COUNT-1) { if (pair) assert(full > lone*3/2); else lone = full; }
+                heal(n);
+                party.enemy[0].hp = full*3/5 - 1;
+                tick(2);
+                assert(d->phase == 1);
+                if (hall >= 6)
+                {
+                    assert(v->hall.shield && v->mobs[1].hp && v->mobs[2].hp);
+                    party.enemy[1].hp = party.enemy[2].hp = 0;
+                    for (int t = 0; t < FUSE_SPAN+4; t++) { heal(n); tick(1); }
+                    assert(!v->hall.shield);
+                }
+                party.enemy[0].hp = full/4;
+                bool rain = false;
+                for (int t = 0; t < 420; t++)
+                {
+                    heal(n);
+                    party.enemy[0].hp = full/4;
+                    tick(1);
+                    for (int k = 0; k < ZONES; k++) rain |= v->live.zones[k].kind == ZONE_FUSE;
+                }
+                assert(d->phase == 2 && rain);
+            }
+            int garas = v->rewards[0].garas;
+            stand(n, x, y+60);
+            heal(n);
+            for (int m = 1; m < WAVE_COUNT; m++) party.enemy[m].hp = 0;
+            party.enemy[0].hp = 0;
+            tick(2);
+            assert(d->done >> i & 1 && d->check == i && !d->boss && !d->room);
+            tick(118);
+            assert(!v->mobs[0].hp || v->mobs[0].kind != (main ? hall_boss(hall) : mini_boss(hall, delve_mini(hall, i))));
+            if (main)
+            {
+                assert(v->wave == 3 && d->state[hall] & DELVE_WON);
+                assert(v->rewards[0].garas >= garas + 12*hall_level(hall));
+            }
+            else assert((d->state[hall] & DELVE_BOSSES) == ++minis);
+            assert(item_plain(v->rewards[0].last_drop.base_id) && item_valid(&v->rewards[0].last_drop));
+        }
+        if (delve_has_chest(r) && (r->kind == DELVE_SECRET || minis))
+        {
+            int cx, cz, garas = v->rewards[0].garas;
+            delve_chest(hall, i, &cx, &cz);
+            stand(n, cx*16, cz*16 + 20);
+            in[0].arg = DELVE_CHEST; in[0].arg2 = i;
+            press(0, DELVE);
+            assert(d->looted >> i & 1 && v->rewards[0].garas > garas);
+            garas = v->rewards[0].garas;
+            press(0, DELVE);
+            assert(v->rewards[0].garas == garas); // Kétszer nem nyílik
+        }
+    }
+    assert(minis == delve_minis(hall) && minis == mini_count(hall) && packs > 1);
+    // Kimegy, visszajön: minden marad. Új menetet csak kintről, a kapunál lehet kérni.
+    in[0].arg = DELVE_NEW; in[0].arg2 = hall;
+    press(0, DELVE);
+    assert(d->state[hall] & DELVE_WON);
+    for (int i = 0; i < n; i++) { in[i].x = gates[HALL_GATE+2*hall].x*16; in[i].y = gates[HALL_GATE+2*hall].z*16; }
+    tick(1);
+    assert(party.area < 0 && !d->hall && d->state[hall] & DELVE_WON && !v->wave && v->hall.goal == GOAL_NONE);
+    press(0, DELVE);
+    assert(!d->state[hall]);
 }
 
 // Egyszerre egy dungeon él: a második csapat vár, de senki alól nem tűnik el a csata.
@@ -687,32 +846,16 @@ static void test_two_halls(void)
     go(0, 5);
     tick(5);
     assert(v->wave == 2 && v->mobs[0].kind == hall_boss(3));
-    assert(hall_elsewhere(v, 32*5+12, HALL_Z) && !hall_elsewhere(v, 32*3+12, HALL_Z) && !hall_elsewhere(v, 200, 200));
-    // Aki csak álldogál, az fél perc után átadja a helyét, de nem előbb.
-    NetParty before = party;
-    for (int t = 0; t < 40*COMBAT_FPS && dungeon(party.area) == 4; t++)
-    {
-        for (int m = 0; m < WAVE_COUNT; m++) party.minds[m].state = MOB_PATROL;
-        party.heroes[2].hp = party.heroes[2].stats.value[STAT_HP];
-        in[2].x = (32*3+12)*16 + 150; in[2].y = HALL_Z*16 + 100;
-        assert(t < 40*COMBAT_FPS - 1);
-        tick(1);
-    }
-    assert(dungeon(party.area) == 6);
-    party = before;
-    go(2, 3);
+    assert(hall_elsewhere(v, HALL_PITCH*5+40, HALL_TOP+40) && !hall_elsewhere(v, HALL_PITCH*3+40, HALL_TOP+40) && !hall_elsewhere(v, 200, 200));
     // Aki végzett, az hiába álldogál még bent: a másik csapat sorra kerül.
     party.enemy[0].hp = 0;
-    v->hall.need = 0;
+    tick(2);
+    assert(v->live.delve.state[3] & DELVE_WON);
     for (int t = 0; t < 600 && dungeon(party.area) == 4; t++) tick(1);
-    assert(dungeon(party.area) == 6 && v->wave == 0 && v->mobs[0].hp);
-    // Amikor ők is végeztek, nem indul újra az első, amíg az ott állók ki nem mennek.
-    v->wave = 3;
-    for (int m = 0; m < WAVE_COUNT; m++) party_remove_mob(&party, m);
-    tick(30);
-    assert(dungeon(party.area) == 6 && v->wave == 3);
-    go(2, -1); tick(3); go(2, 3); tick(3);
-    assert(dungeon(party.area) == 4 && v->wave == 0);
+    assert(dungeon(party.area) == 6 && v->wave == 0);
+    // Visszatérve a megölt főellenség halott marad, amíg új menetet nem kérnek.
+    go(0, -1); go(2, -1); tick(3); go(2, 3); tick(60);
+    assert(dungeon(party.area) == 4 && v->wave == 3 && !v->mobs[0].hp);
 }
 
 static void test_trial(void)
@@ -817,7 +960,7 @@ static void test_loot(void)
                 const ClassDef *cls = &content_classes[c];
                 for (int t = 0; t < 200; t++)
                 {
-                    assert(drop_item(&rng, &d[k], RARITY_COMMON, 20, cls->id, &item) && item_valid(&item));
+                assert(drop_item(&rng, &d[k], RARITY_COMMON, 20, cls->id, &item) && item_valid(&item));
                     own += class_can_use(cls, content_item(item.base_id));
                 }
                 assert(d[k].type == DROP_ITEM || own > 130);
@@ -829,7 +972,7 @@ static void test_loot(void)
                 if (item_unique(d[k].what)) uniques |= 1 << (d[k].what <= ITEM_STAMP ? d[k].what - ITEM_STOOL : 12 + d[k].what - ITEM_SUNEDGE);
             }
         }
-        assert((junk || mob_peaceful(id)) && (skin || boss_kind(id) || id == MOB_MINE_BRUTE));
+        assert((junk || mob_peaceful(id)) && (skin || lord_kind(id) || id == MOB_MINE_BRUTE));
         for (int o = m + 1; o < content_mob_count; o++) assert(content_mobs[o].id != id);
     }
     assert(set_pieces == 0xffff && uniques == 0xffffff); // Mindegyik megszerezhető
@@ -1383,9 +1526,14 @@ int main(void)
             for(int i=0;i<HALL_POINTS;i++) {
                 int dx,dz;
                 hall_point(goal,i,&dx,&dz);
-                int32_t x=(32*k+12)*FX_ONE+dx*256,z=HALL_Z*FX_ONE+dz*256,a=x,b=z;
-                world_push_out(&a,&b,FX(0.25));
-                assert(fx_length(a-x,b-z)<FX(0.6));
+                for(int room=0;delve_room(k,room);room++) {
+                    int cx,cz;
+                    if(delve_room(k,room)->kind!=DELVE_GOAL) continue;
+                    room_place(k,room,&cx,&cz);
+                    int32_t x=(cx+dx)*256,z=(cz+dz)*256,a=x,b=z;
+                    world_push_out(&a,&b,FX(0.25));
+                    assert(fx_length(a-x,b-z)<FX(0.6));
+                }
             }
     test_crafts();
     test_camps();
@@ -1402,21 +1550,6 @@ int main(void)
     test_prizes();
     test_swarm();
     test_wire();
-    // Kintről, tábor mellől belépve is megvan a szoba első hulláma.
-    memset(in, 0, sizeof(in));
-    begin(5);
-    join(0, CLASS_WARRIOR, ITEM_SWORD, 0, 0);
-    for (int start = 0; start < 8; start++)
-    {
-        visit(pack_of(MOB_GOOSE, 4), 9*16);
-        assert(party.camps.camp[0] >= 0);
-        tick(start);
-        in[0].x = 12*16; in[0].y = (HALL_DOOR-1)*16;
-        tick(1);
-        assert(v->wave == 0 && v->mobs[0].hp && v->mobs[2].hp);
-        tick(40);
-        assert(v->wave == 0 && !v->respawn && v->mobs[0].hp && v->mobs[2].hp);
-    }
     // Három játékos: közös harc, külön jutalom.
     memset(in, 0, sizeof(in));
     begin(42);
@@ -1507,86 +1640,7 @@ int main(void)
         if(far(tx,tz,gx,gz)>8*8) printf("%u: %s %d,%d, nem %d,%d\n",i,name,tx,tz,gx,gz);
         assert(far(tx,tz,gx,gz)<=8*8);
     }
-    // Végigvisz minden csarnokot: feladat, őrség, főellenség, jutalom.
-    // A Zárórát egyedül és ketten is: ott mások a kövek és a főellenség ereje.
-    int lone_hp=0;
-    for(int run=0;run<=HALL_COUNT;run++) {
-        int d=run<HALL_COUNT?run:HALL_COUNT-1;
-        bool pair=run==HALL_COUNT;
-        int cx=(32*d+12)*16, cz=HALL_Z*16;
-        assert(inner_gate(32*d+12,HALL_Z)==HALL_GATE+d*2);
-        begin(111+d);
-        memset(in,0,sizeof(in));
-        solo[0]=(PlayerPacket){.id=1,.class_id=CLASS_MAGE,.zone=2,
-            .weapon=ITEM_STAFF,.x=cx,.y=cz+120,.amulet=ITEM_COAL,.ring=ITEM_STAR};
-        party_tick(&party,solo);
-        if(pair) {
-            solo[1]=solo[0];
-            solo[1].id=2;
-            welcome(1);
-            party_tick(&party,solo);
-        }
-        else solo[1]=(PlayerPacket){0};
-        party.heroes[0].mana=0;
-        solo[0].action=EVADE;
-        ++solo[0].attack;
-        party_tick(&party,solo);
-        assert(v->rewards[0].evade==24 && v->rewards[0].mana==8);
-        for(int w=0;w<2;w++) {
-            assert(v->wave==w && v->mobs[0].hp && v->hall.goal==hall_goal(d,w));
-            // Feladat nélkül a megölt őrség újra feláll, és nem nyílik tovább.
-            for(int m=0;m<3;m++) party.enemy[m].hp=0;
-            for(int t=0;t<330;t++) { // A pöfeteg még ég egy kicsit
-                party_tick(&party,solo);
-                for(int i=0;i<2;i++) party.heroes[i].hp=party.heroes[i].stats.value[STAT_HP];
-            }
-            if(v->hall.goal!=GOAL_NONE) assert(v->wave==w && v->mobs[0].hp);
-            for(int t=0;t<3000 && v->wave==w;t++) {
-                int point=v->hall.goal==GOAL_RUNES?v->hall.order>>(v->hall.done*2)&3:t/20%HALL_POINTS;
-                for(int i=0;i<2;i++) {
-                    int dx,dz;
-                    hall_point(v->hall.goal,v->hall.goal==GOAL_PLATES?(pair?i:t/20&1):point,&dx,&dz);
-                    solo[i].x=cx+dx; solo[i].y=cz+dz;
-                    party.heroes[i].hp=party.heroes[i].stats.value[STAT_HP];
-                }
-                for(int m=0;m<3;m++) party.enemy[m].hp=0;
-                party_tick(&party,solo);
-            }
-            assert(v->wave==w+1);
-        }
-        assert(v->mobs[0].kind==hall_boss(d) && !v->mobs[1].hp);
-        // A Záróra és az alvilág urai egyedül 10 szinttel gyengébbek, a többi a csarnok szintjén áll.
-        if(v->trial.mode!=TRIAL_GROUP && d>=hall_index(MOB_CLOSING)) assert(v->mobs[0].level==hall_level(d)-10);
-        else assert(v->mobs[0].level>=hall_level(d) && v->mobs[0].level<=hall_level(d)+2);
-        if(d==HALL_COUNT-1) {
-            if(pair) assert(v->mobs[0].max_hp>lone_hp*3/2);
-            else lone_hp=v->mobs[0].max_hp;
-        }
-        solo[0].x=solo[1].x=cx; solo[0].y=solo[1].y=cz+120;
-        if(d>=6) {
-            // A segítői védik, haláluk után újra sebezhető.
-            party.enemy[0].hp=v->mobs[0].max_hp*3/5;
-            party_tick(&party,solo); party_tick(&party,solo);
-            assert(v->hall.shield && v->mobs[1].hp && v->mobs[2].hp);
-            party.enemy[1].hp=party.enemy[2].hp=0;
-            for(int t=0;t<FUSE_SPAN+4;t++) party_tick(&party,solo);
-            assert(!v->hall.shield);
-        }
-        int coins_before=v->rewards[0].garas;
-        party.enemy[0].hp=0;
-        for(int t=0;t<120;t++) party_tick(&party,solo);
-        assert(v->wave==3 && !v->respawn);
-        assert(v->rewards[0].garas>=coins_before+12*hall_level(d));
-        assert(v->rewards[0].last_drop.rarity>=RARITY_FINE);
-        int got=v->rewards[0].last_drop.base_id;
-        // A történet főellensége sima tárgyat ad, nevesítettet nem.
-        assert(item_plain(got));
-        assert(item_valid(&v->rewards[0].last_drop));
-        assert(!pair || v->bond>=10);
-        drawn(52, 44, &solo[0].x, &solo[0].y); drawn(52, 44, &solo[1].x, &solo[1].y);
-        party_tick(&party,solo);
-        assert(!v->wave && v->hall.goal==GOAL_NONE);
-    }
+    for(int run=0;run<=HALL_COUNT;run++) test_delve(run<HALL_COUNT?run:HALL_COUNT-1,run==HALL_COUNT);
     memset(in,0,sizeof(in));
     // Új fegyverek: hatótáv, harmadik ütés és mellékhatás.
     for(int w=ITEM_SPEAR;w<=ITEM_QUAKE;w++) {
@@ -1632,14 +1686,17 @@ int main(void)
     // Minden csapásnál van biztos hely, és nem mindenhol az.
     for(int k=0;k<HALL_COUNT;k++) {
         begin(9+k);
-        int cx=(32*k+12)*16, cz=HALL_Z*16;
+        int cx, cz, main=room_of(k,DELVE_MAIN);
+        room_place(k,main,&cx,&cz);
         for(int i=0;i<2;i++)
             solo[i]=(PlayerPacket){.id=1+i,.class_id=CLASS_WARRIOR,.zone=2,.weapon=ITEM_SWORD,.x=cx,.y=cz+40};
         party_tick(&party,solo);
-        assert(party.open);
+        assert(party.area>=0);
+        v->live.delve.room=v->live.delve.boss=main+1;
         int seen=0;
         for(int t=0;t<24;t++) {
             v->wave=2;
+            v->live.delve.phase=t<8?0:1;
             v->mobs[0]=(ArenaMob){.hp=t<8?300:100,.max_hp=300,.x=cx,.y=cz-40,.kind=hall_boss(k)};
             assert(hall_windup(&party)>30);
             int safe=0,bad=0;

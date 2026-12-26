@@ -175,7 +175,7 @@ static void find_paint(const Hero *hero, const ArenaMob *mob)
 {
     if (fx_length(mob->x * 256 - hero->x, mob->y * 256 - hero->z) > FX(12) || !hero->fighter.hp)
         return;
-    int rank = boss_kind(mob->kind) ? 2 : giant_kind(mob->kind) ? 1 : 0;
+    int rank = boss_kind(mob->kind) ? 2 : lord_kind(mob->kind) || giant_kind(mob->kind) ? 1 : 0;
     // A csarnokok urai a maguk ritka színét hagyják hátra, a többi véletlen.
     int color = rank == 2 ? 13 + hall_index(mob->kind) % 3 : paint_loot(&rng, rank);
     int amount = paint_add(color, rank == 2 ? 2 * PAINT_JAR : PAINT_JAR);

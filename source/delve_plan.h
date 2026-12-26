@@ -32,6 +32,7 @@ int delve_room_count(int hall);
 const DelveRoom *delve_room(int hall, int room);   // NULL: nincs ilyen
 int delve_trap(const DelveRoom *room);             // TRAP_
 int delve_packs(const DelveRoom *room);            // A járőrrel együtt
+bool delve_has_chest(const DelveRoom *room);
 int delve_minis(int hall);
 int delve_mini(int hall, int room);                // Hányadik kisboss terme, vagy -1
 LandCell delve_cell(int x, int z);

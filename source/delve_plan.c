@@ -152,6 +152,11 @@ int delve_packs(const DelveRoom *r)
     return r->kind == DELVE_PACK || r->kind == DELVE_GOAL ? (r->extra & PACKS) + (r->extra & PATROL ? 1 : 0) : 0;
 }
 
+bool delve_has_chest(const DelveRoom *r)
+{
+    return r->kind == DELVE_SECRET || ((r->kind == DELVE_PACK || r->kind == DELVE_GOAL) && r->extra & LOCKED);
+}
+
 int delve_mini(int hall, int room)
 {
     int n = 0;

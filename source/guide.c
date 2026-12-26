@@ -114,9 +114,11 @@ static int residents(uint8_t out[ENTRIES])
     if (halls)
     {
         out[n++] = hall_boss(hall);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < mini_count(hall); i++)
+            out[n++] = mini_boss(hall, i);
+        for (int i = 0; i < 4; i++)
         {
-            int kind = hall_guard(hall, i), k = 0;
+            int kind = hall_crew(hall, i), k = 0;
             while (k < n && out[k] != kind)
                 k++;
             if (k == n)

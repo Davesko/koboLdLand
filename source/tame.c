@@ -81,7 +81,7 @@ void tame_killed(NetParty *p, int j)
     {
         const PlayerPacket *a = &p->view.players[i];
         if (a->id && a->zone == p->view.zone && distance2(a->x, a->y, m->x, m->y) <= 400 * 400)
-            p->view.live.tame.hunts[i] += j == BOSS || boss_kind(m->kind) ? 25 : giant_kind(m->kind) ? 5 : 1;
+            p->view.live.tame.hunts[i] += j == BOSS || boss_kind(m->kind) ? 25 : mini_kind(m->kind) ? 12 : giant_kind(m->kind) ? 5 : 1;
     }
 }
 

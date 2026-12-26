@@ -1117,7 +1117,7 @@ static void draw(void)
         const HostPacket *v=net_party();
         for(int j=0;j<MOB_COUNT;j++)
         {
-            bool big=boss_kind(v->mobs[j].kind);
+            bool big=lord_kind(v->mobs[j].kind);
             int32_t x,z;
             creature_place(j,&x,&z);
             if(v->mobs[j].hp && !herds_waking(v,j) && !fx_beyond(v->mobs[j].x*256-h->x,v->mobs[j].y*256-h->z,gfx_sight)

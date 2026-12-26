@@ -23,7 +23,7 @@ static void start(int breed)
     memset(in, 0, sizeof(in));
     party_welcome(&party, 0, &(Carry){ .level = 10, .breed = breed });
     in[0] = (PlayerPacket){ .id = 1, .class_id = CLASS_WARRIOR, .zone = 2, .weapon = arena_weapon(CLASS_WARRIOR, 0),
-                            .x = 16 * 16, .y = HALL_Z * 16 };
+                            .x = 48 * 16, .y = (HALL_TOP + 88) * 16 };
     party_tick(&party, in);
     assert(v->players[0].id && v->rewards[0].breed == breed);
 }

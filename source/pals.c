@@ -52,7 +52,7 @@ void pal_bitten(NetParty *p, int i, int mob)
     if (!pal_up(p, i) || !p->pals[i][0].hp)
         return;
     int loss = 6 + fx_clamp(mob_level(m) - p->view.rewards[i].progress.level, -3, 6);
-    if (boss_kind(m->kind) || giant_kind(m->kind) || mob_elite(m))
+    if (lord_kind(m->kind) || giant_kind(m->kind) || mob_elite(m))
         loss += 3;
     if (a->mate) // Megnőve többet bír
         loss -= beast_stage(a->mate_level);

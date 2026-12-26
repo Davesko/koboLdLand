@@ -272,9 +272,12 @@ static void choose(NetParty *p, int first, const int16_t close[], int close_coun
     wake_up(p, first, best);
 }
 
+// A dungeon helyeiből nem ad kölcsön.
+static int lowest(const NetParty *p) { return p->area >= 0 ? DELVE_SLOTS : WAVE_COUNT; }
+
 int camps_lend(NetParty *p, int n)
 {
-    for (int first = CAMP_SLOTS - n; first >= WAVE_COUNT; first--)
+    for (int first = CAMP_SLOTS - n; first >= lowest(p); first--)
     {
         bool good = true;
         for (int m = first; m < first + n; m++)
@@ -300,7 +303,7 @@ int camps_take(NetParty *p, int n)
     int found = camps_lend(p, n), best = 0;
     if (found)
         return found;
-    for (int first = CAMP_SLOTS - n; first >= WAVE_COUNT; first--)
+    for (int first = CAMP_SLOTS - n; first >= lowest(p); first--)
     {
         int near = 1 << 30; // A hely legközelebbi falkája
         for (int m = first; m < first + n; m++)
@@ -369,8 +372,8 @@ static void show(NetParty *p)
 static void run(NetParty *p, bool dungeon)
 {
     CampState *s = &p->camps;
-    int first = dungeon ? WAVE_COUNT : 0;
-    // Az első helyek azonnal kellenek a kazamata hullámának, később már azt törölné.
+    int first = dungeon ? DELVE_SLOTS : 0;
+    // Az első helyek azonnal kellenek a dungeon lakóinak.
     for (int m = 0; m < CAMP_SLOTS; m++)
     {
         if (s->rest[m])
@@ -482,7 +485,7 @@ static int pack_limit(const NetParty *p, int player)
 }
 
 // Akit megütöttek, az támad. Hogy a táborából segít-e valaki, az a fajon múlik.
-// A kazamata őrei mindig együtt mozdulnak.
+// A dungeonben egy csapat mindig együtt mozdul, a többi nem.
 void camps_alert(NetParty *p, int mob, int player)
 {
     if (mob >= BOSS)
@@ -501,7 +504,12 @@ void camps_alert(NetParty *p, int mob, int player)
             continue;
         if (m != mob && mafia_calm(p, m))
             continue; // Békés banda nem száll be más harcába: megütni sem lehetne őket
-        if (m != mob && (!social || (p->camps.camp[m] >= 0) != wild
+        if (m != mob && (delve_mob(p, mob) || delve_mob(p, m)))
+        {
+            if (!delve_mates(p, m, mob))
+                continue;
+        }
+        else if (m != mob && (!social || (p->camps.camp[m] >= 0) != wild
                          || (wild && (p->camps.camp[m] != p->camps.camp[mob] || room <= 0))
                          || distance2(other->x, other->y, hit->x, hit->y) > HELP * HELP))
             continue;
@@ -605,6 +613,8 @@ static void patrol(NetParty *p, int j)
         && ++mind->blocked < 90)
         return;
     mind->blocked = 0;
+    if (delve_walk(p, j))
+        return;
     mind->wait = rng_range(&p->rng, 60, 260);
     int roam = mob_roam(m->kind);
     int x = mind->home_x + (int)rng_range(&p->rng, 0, 2 * roam) - roam;
@@ -632,7 +642,7 @@ int mob_reach(int kind)
         case MOB_EMBER: case MOB_SPORE: return 68;
         case MOB_WISP: case MOB_FROST: return 60;
         default: if (giant_kind(kind)) return 36;
-            return boss_kind(kind) ? 55 : 27;
+            return lord_kind(kind) ? 55 : 27;
     }
 }
 
@@ -640,9 +650,9 @@ static void land(NetParty *p, int j)
 {
     HostPacket *v = &p->view;
     ArenaMob *m = &v->mobs[j];
-    if (boss_kind(m->kind))
+    if (lord_kind(m->kind))
     {
-        hall_strike(p); // A csarnokok urai az egész termet ütik
+        hall_strike(p); // A bossok az egész termet ütik
         return;
     }
     // A nagyok körbe csapnak, a többi csak a célpontját üti.
@@ -668,7 +678,7 @@ static void land(NetParty *p, int j)
         trait_struck(p, j);
         if (!fighter_alive(hero))
             grudge_fell(p, i, j);
-        if (grade_rule(p, RULE_VAMPIRE) && j < WAVE_COUNT && !feat_lit(p, j))
+        if (grade_rule(p, RULE_VAMPIRE) && delve_mob(p, j) && !feat_lit(p, j))
             fighter_heal(&p->enemy[j], p->enemy[j].stats.value[STAT_HP] / 12);
     }
 }
@@ -702,6 +712,17 @@ static bool chase(NetParty *p, int j, int x, int y)
     return step(p, j, x, y);
 }
 
+// Feladja-e az üldözést. A dungeonben tovább kitart, a boss pedig csak a termét nézi.
+static bool strayed(const NetParty *p, int j, int home, int best)
+{
+    int blocked = p->minds[j].blocked;
+    if (delve_boss(p, j))
+        return false;
+    if (delve_mob(p, j))
+        return home > (24 * 16) * (24 * 16) || best > (18 * 16) * (18 * 16) || blocked > 150;
+    return home > LEASH * LEASH || best > LOSE * LOSE || blocked > 90;
+}
+
 static void hunt(NetParty *p, int j)
 {
     HostPacket *v = &p->view;
@@ -720,14 +741,16 @@ static void hunt(NetParty *p, int j)
     }
     if (p->swing[j])
         p->swing[j]--;
-    if (p->swing[j] && j < WAVE_COUNT && m->hp * 3 < m->max_hp && grade_rule(p, RULE_RAGE))
+    if (p->swing[j] && delve_mob(p, j) && m->hp * 3 < m->max_hp && grade_rule(p, RULE_RAGE))
         p->swing[j]--;
 
     int best = 1 << 30, target = -1;
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
     {
         const PlayerPacket *a = &v->players[i];
-        if (!playing(p, i) || !fighter_alive(&p->heroes[i]) || p->craft.hidden[i])
+        if (!playing(p, i) || !fighter_alive(&p->heroes[i]) || (p->craft.hidden[i] && !delve_boss(p, j)))
+            continue;
+        if (delve_boss(p, j) && !delve_faces(p, j, i)) // A boss nem hagyja el a termét
             continue;
         int d = distance2(a->x, a->y, m->x, m->y);
         if (d < best)
@@ -738,13 +761,25 @@ static void hunt(NetParty *p, int j)
     }
     int home = distance2(m->x, m->y, mind->home_x, mind->home_y);
     if (target < 0 || (mind->leashed && !trait_fear(p, j) // A megfutamodott nem megy haza gyógyulni
-                       && (home > LEASH * LEASH || best > LOSE * LOSE || mind->blocked > 90)))
+                       && strayed(p, j, home, best)))
     {
         mind->state = mind->leashed ? MOB_RETURN : MOB_PATROL;
         mind->blocked = 0;
         return;
     }
     p->target[j] = target;
+    // A falon túlra senki nem üt: oda megy, ahol utoljára látta.
+    bool hall = delve_mob(p, j), sees = !hall || best > 24 * 24 * 256 || delve_clear(m->x, m->y, v->players[target].x, v->players[target].y);
+    int to_x = v->players[target].x, to_y = v->players[target].y;
+    if (hall && sees)
+        mind->goal_x = to_x, mind->goal_y = to_y;
+    else if (hall)
+        to_x = mind->goal_x, to_y = mind->goal_y;
+    if (!sees && distance2(m->x, m->y, to_x, to_y) < 12 * 12)
+    {
+        mind->blocked++;
+        return;
+    }
     bool coward = feat_flees(m->kind);
     if (coward || trait_fear(p, j))
     {
@@ -755,15 +790,15 @@ static void hunt(NetParty *p, int j)
             step(p, j, m->x + (j & 1 ? dy : -dy), m->y + (j & 1 ? -dx : dx));
         return;
     }
-    if (feat_hunt(p, j, target, best))
+    if (!lord_kind(m->kind) && sees && feat_hunt(p, j, target, best))
         return;
     if (v->sequence % 2)
         spread_out(p, j);
     int range = mob_reach(m->kind) - 7;
-    if (best <= range * range)
+    if (sees && best <= range * range)
     {
         mind->blocked = mind->tries = mind->detour = 0; // Odaért
-        if (!p->swing[j] && boss_kind(m->kind))
+        if (!p->swing[j] && lord_kind(m->kind))
         {
             if (!trick_quiet(&v->live.trick))
                 m->warning = m->span = hall_windup(p);
@@ -778,12 +813,12 @@ static void hunt(NetParty *p, int j)
     }
     // A vadak gyorsak, a nagyok lassúak. A lassított minden második lépést kihagyja.
     int pace = quick(m->kind) ? 1 : giant_kind(m->kind) ? 3 : 2;
-    if (pace > 1 && j < WAVE_COUNT && grade_rule(p, RULE_SWIFT))
+    if (pace > 1 && delve_mob(p, j) && grade_rule(p, RULE_SWIFT))
         pace--;
     if (fighter_speed_pct(enemy) < 100)
         pace *= 2;
     if ((v->sequence + j) % pace == 0)
-        mind->blocked = chase(p, j, v->players[target].x, v->players[target].y)
+        mind->blocked = chase(p, j, to_x, to_y)
                             ? 0 : mind->blocked + 1;
 }
 
@@ -832,7 +867,7 @@ void mob_tick(NetParty *p, int j)
     if (!fighter_can_act(&p->enemy[j]))
     {
         m->warning = 0;
-        if (boss_kind(m->kind))
+        if (lord_kind(m->kind))
             p->view.hall.blow = BLOW_NONE;
         return;
     }
@@ -844,6 +879,13 @@ void mob_tick(NetParty *p, int j)
     {
         int who = -1, range = mind->leashed ? mob_notice(m->kind) : 380;
         int d = nearest_player(p, m->x, m->y, &who);
+        if (who >= 0 && delve_mob(p, j))
+        {
+            if (delve_boss(p, j)) // Csak arra mozdul, aki belép a termébe
+                range = delve_faces(p, j, who) && delve_clear(m->x, m->y, p->view.players[who].x, p->view.players[who].y) ? 400 : -1;
+            else if (d > range * range || !delve_clear(m->x, m->y, p->view.players[who].x, p->view.players[who].y))
+                range = -1;
+        }
         if (who >= 0 && d <= range * range && p->camps.camp[j] >= 0)
         {
             range = air_notice(p, j, who, range);

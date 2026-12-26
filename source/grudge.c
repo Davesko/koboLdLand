@@ -56,7 +56,7 @@ void grudge_fell(NetParty *p, int i, int m)
 {
     int camp = m < CAMP_SLOTS ? p->camps.camp[m] : -1;
     int kind = p->view.mobs[m].kind;
-    if (camp < 0 || p->camps.member[m] == CAMP_CALLED || mob_rare(kind) || boss_kind(kind) || giant_kind(kind))
+    if (camp < 0 || p->camps.member[m] == CAMP_CALLED || mob_rare(kind) || lord_kind(kind) || giant_kind(kind))
         return;
     Grudge *g = find(p, camp, p->camps.member[m]);
     if (g)

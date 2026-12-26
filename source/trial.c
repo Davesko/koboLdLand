@@ -3,7 +3,6 @@
 #include <stdio.h>
 
 #include "net_party.h"
-#include "regions.h"
 
 #define FIRST_GRAB  (12 * 60)
 #define NEXT_GRAB   (20 * 60)
@@ -12,9 +11,7 @@
 
 static bool present(const NetParty *p, int i)
 {
-    const PlayerPacket *a = &p->view.players[i];
-    return a->id && a->zone == p->view.zone && habitat(a->x / 16, a->y / 16) == p->area
-           && fighter_alive(&p->heroes[i]);
+    return delve_with(p, i) && fighter_alive(&p->heroes[i]);
 }
 
 void trial_begin(NetParty *p)

@@ -55,7 +55,8 @@ bool map_live(const GradeView *g);
 int map_level(const GradeView *g);
 int map_power(const GradeView *g); // LEVEL_MAX feletti rész, fokozatként számít
 bool map_allowed(int player_level, int level);
-void maps_place(struct NetParty *p, int wave, int x, int z); // A hullám ellenfelei
+int maps_level(const struct NetParty *p, bool boss);
+void maps_lord(struct NetParty *p, int x, int z); // A térkép ura, a főboss helyén
 void maps_guard(struct NetParty *p, int slot, int x, int z); // Az úr segítője
 void maps_loot(struct NetParty *p, int i, int j);            // Legyőztek valakit: térkép és ráadás
 
