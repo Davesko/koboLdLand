@@ -243,7 +243,7 @@ bool delve_seen(int x, int z, unsigned seen)
         return seen >> r & 1;
     // A bejárt teremből nyíló folyosó is látszik, a titkos teremé csak utólag.
     for (int i = 1; i < DELVE_ROOMS && rooms[hall][i].w; i++)
-        if (in_way(hall, i, lx, lz) && (seen >> i & 1 || (seen >> rooms[hall][i].from & 1 && rooms[hall][i].key != DELVE_CRACK)))
+        if (in_way(hall, i, lx, lz) && (seen >> i & 1 || (seen >> rooms[hall][i].from & 1 && (rooms[hall][i].key != DELVE_CRACK || (hall == open_hall && open_gates >> i & 1)))))
             return true;
     return false;
 }

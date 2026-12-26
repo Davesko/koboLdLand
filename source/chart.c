@@ -379,7 +379,7 @@ _Static_assert(PLAN_CELLS <= CHART_H + 2 * RIM && PLAN_CELLS <= CHART_W + 2 * RI
 void chart_forget(void)
 {
     plan_of.w = 0;
-    if (state == LOCAL)
+    if (made.local) // Csukott térképnél is: különben nyitáskor a régi rajz maradna
         made.step = 0;
 }
 

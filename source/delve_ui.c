@@ -131,7 +131,7 @@ void delve_ui_update(const Hero *hero, const HostPacket *v)
     delve_know(d->seen, d->done);
     if (d->hall != hall || d->seen != seen || d->open != open || d->done != done)
     {
-        if (d->hall && (d->hall != hall || d->seen != seen))
+        if (d->hall && (d->hall != hall || d->seen != seen || d->open != open))
         {
             minimap_forget();
             chart_forget();
