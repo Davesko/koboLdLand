@@ -506,13 +506,30 @@ A városban és környékén nyolc titok van, a Csapat fül számolja őket.
 A küldetések párbeszédei a `content/quests/` alatt vannak, közvetlenül a küldetésük
 mellett: egy a felvételhez, egy a leadáshoz.
 
-### Csarnokok [KIPRÓBÁLÁS ALATT]
+### Dungeonök [KIPRÓBÁLÁS ALATT]
 
-Tizenkét dungeon, egyenként három szakasszal (`source/hall.c`). Az őrség
-legyőzése nem elég, a terem feladatát is meg kell oldani: rúnák sorrendben,
-kör megtartása, gyűjtés, két kő egyszerre. Az urak csapása a talajon látszik.
-A Vámház, a Behajtóiroda és a Záróra ura óriás, nem kábítható, és kétszer segítséget
-hív: addig sebezhetetlen.
+**[ELDÖNTVE]** Tizenkét dungeon, mindegyik saját, többtermes alaprajzzal (`source/delve.c`).
+Az elsők 5–8 percesek, a végjáték dungeonjei kb. 20 percesek: a szinttel nő a termek száma.
+
+- **Bossok:** mindegyikben egy főboss és egy vagy két kisboss van. Az egyik kisboss teljesen saját
+  alak, a másik egy ismert szörny felnagyított, feldíszített változata. A kisbossnak egy trükkje és
+  fele akkora élete van. A főboss a saját, nagyobb termében áll, és 60, majd 30% életnél új
+  szakaszba lép. A termét a kisbossok halála nyitja.
+- **A halottak halottak maradnak:** amíg a menet él, senki nem támad fel, a játékos halálától
+  sem. Ki lehet menni eladni, és vissza lehet jönni ugyanoda. Új menet csak a kapuban, külön
+  gombbal indul.
+- **Halál:** az utoljára legyőzött bossnál ébredsz. Akivel épp harcoltál, annak visszatelik az élete.
+- **Őrök:** kettő-négy fős vegyes csapatok, szerepekkel: szívós, lövész, gyógyító. Egy részük járőrözik.
+- **Csapdák:** tüskék, lángcsövek, beszakadó padló, guruló hordó. Az ütemüket ki lehet lesni,
+  gurulással át lehet jutni rajtuk.
+- **Feladatok kapukkal:** a rúnák, a gyűjtés, a kör és a két kő zárt kaput nyit. Nem minden teremben van.
+- **Titkok:** repedt fal mögötti terem és zárt láda, amit az első kisboss kulcsa nyit.
+- **Zsákmány:** minden bossnak saját listája van, a Guide is mutatja.
+- **Térkép:** az alsó képernyőn a bejárt termek rajzolódnak ki, a bossokat koponya jelzi.
+- **Beszólások:** a bossok a harc elején, szakaszváltáskor és a haláluknál szólnak, a játék nem áll meg.
+
+Az urak csapása a talajon látszik. A Vámház, a Behajtóiroda és a Záróra ura óriás, nem
+kábítható, és kétszer segítséget hív: addig sebezhetetlen.
 
 Egyszerre egy dungeon él, azé, aki elkezdte. Aki közben egy másikba lép be, annak kiírja,
 hogy előbb a társai végeznek. Aki végzett, vagy fél perce mozdulatlanul áll bent, az nem
@@ -635,7 +652,7 @@ játékos oldala: `source/quests.c`, a jutalom a gazdánál: `source/prizes.c`.
 - **Dungeonküldetések:** a térkép a kapuhoz visz. Naponta az első győzelem minden dungeonben
   nagy bónusz: a következő szint 45%-a és garas, a kapu ki is írja (`source/daily.c`). A nap
   a gép órája szerint éjfélkor vált. A magas szintű karakter a gyenge dungeonben ehhez képest keveset kap.
-  Csarnokban a küldetés holmija mindig leesik, mert ott összesen hét szörny van.
+  Csarnokban a küldetés holmija mindig leesik, mert ott véges sok szörny van.
 - **Napló:** egyszerre 16 küldetés, bármelyik eldobható. Az adók fölött `!`, a leadásnál `?`.
 - **Teendők [ELDÖNTVE]:** a Napló elején a leadható küldetések állnak, utánuk a többi közelség szerint,
   a lejártak leghátul. A sor végén a távolság gomb is: egy bökés, és azt követed. A lapon ugyanaz a
