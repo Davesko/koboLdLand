@@ -70,12 +70,15 @@ void craft_panel_gift(int to)
 }
 
 int craft_panel_friend(void) { return gift_to; }
+int craft_panel_page(void) { return page; }
 
 void craft_panel_leave(void)
 {
     if (page == PAGE_GAME || page == PAGE_RESULT)
         page = PAGE_DETAIL;
     craft_game_stop();
+    if ((page == PAGE_DETAIL && craft_mine.side) || page == PAGE_ARTS) // A másik mesterséghez nem illene
+        page = PAGE_RECIPES;
 }
 
 bool craft_panel_busy(void) { return craft_game_running(); }
@@ -237,7 +240,7 @@ static int tab_count(void) { return PAGE_TABS; }
 static void draw_page_tabs(void)
 {
     static const char *names[] = { "Receptek", "Anyagok", "Készlet", "Kísérlet", "Bontás" };
-    int n = tab_count(), w = 250 / n, on = page >= PAGE_TABS ? page == PAGE_SLOTS ? PAGE_GOODS : PAGE_RECIPES : page;
+    int n = tab_count(), w = 250 / n, on = page == PAGE_ARTS ? -1 : page >= PAGE_TABS ? page == PAGE_SLOTS ? PAGE_GOODS : PAGE_RECIPES : page;
     for (int k = 0; k < n; k++)
     {
         card(3 + k * w, 23, w - 1, 17, k == on ? DEEP : SLATE);
@@ -277,6 +280,8 @@ static void draw_recipes(void)
         return;
     }
     int n = craft_recipe_count(craft_mine.prof);
+    if (first_row >= n) // A másik mesterségnek kevesebb is lehet
+        first_row = 0;
     for (int k = 0; k < ROWS && first_row + k < n; k++)
     {
         int index = first_row + k, y = TOP + k * ROW_H;
@@ -377,6 +382,7 @@ static void open_recipe(int index)
     parts = craft_plain(craft_mine.prof);
     touched_part = PART_MAIN;
     lord_row = false;
+    parts.extra = tree_level(&trades_mine, &craft_mine, r);
     if (r->out != OUT_ITEM)
         return;
     for (int k = 0; k < TIERS; k++) // A legjobb, amiből telik. A ritkát magától nem használja el.
@@ -652,7 +658,8 @@ static void touch_brew(Hero *h, int x, int y)
 
 static void finish(Hero *h, int points)
 {
-    score = points;
+    const RecipeDef *made = craft_recipe(craft_mine.prof, recipe);
+    score = tree_score(&trades_mine, &craft_mine, made, points);
     page = PAGE_RESULT;
     if (craft_recipe(craft_mine.prof, recipe)->out == OUT_ITEM && craft_free_slot(h) < 0)
     {
@@ -667,7 +674,9 @@ static void finish(Hero *h, int points)
         page = PAGE_DETAIL;
         return;
     }
-    duty_note(&craft_mine, DUTY_CRAFT, recipe, 1);
+    tree_after(&trades_mine, &craft_mine, &craft_rng, made, &parts, &result);
+    if (!craft_mine.side)
+        duty_note(&craft_mine, DUTY_CRAFT, recipe, 1);
     feed_from("Készítés");
     if (result.kind)
         batch_add(&trades_mine, result.kind - GOOD_BASE, parts.spice, result.count);
@@ -974,6 +983,97 @@ static void crush(Hero *h)
     amount = 1;
 }
 
+// --- Két mesterség és a szakosodás -------------------------------------------
+
+#define ARTS_Y 70
+#define ART_H  22
+
+void craft_star(int x, int y) { icon(ICON_PROF + craft_mine.prof - 1, RAMP_GOLD, x, y, false); }
+
+static void plate(int x, int y, int w, int h, int color) // Sima, hogy két sor szöveg is elférjen
+{
+    ui_fill(x, y, w, h, color);
+    ui_outline(x, y, w, h, UI_INK);
+}
+
+static void draw_arts(void)
+{
+    char text[64];
+    for (int k = 0; k < 2; k++)
+    {
+        bool front = k == craft_mine.side;
+        int prof = front ? craft_mine.prof : trades_mine.side_prof, skill = front ? craft_mine.skill : trades_mine.side_skill;
+        int x = 4 + k * 125;
+        plate(x, TOP, 123, 26, front ? DEEP : SLATE);
+        if (!prof)
+        {
+            label(x + 6, TOP + 3, PAPER, "Nincs mellék");
+            label(x + 6, TOP + 13, MUTE, "Bármelyik mester ad");
+            continue;
+        }
+        icon(ICON_PROF + prof - 1, RAMP_SKIN + 1, x + 4, TOP + 5, false);
+        label(x + 24, TOP + 3, front ? MINT : PAPER, craft_prof_name(prof));
+        snprintf(text, sizeof(text), "%s  %d / %d", k ? "Mellék" : "Fő", skill, k ? SIDE_CAP : SKILL_CAP);
+        label(x + 24, TOP + 13, GOLD, text);
+    }
+    int left = tree_free(&trades_mine, &craft_mine);
+    for (int row = 0; row < TREE_ROWS; row++)
+    {
+        int y = ARTS_Y + row * ART_H, have = trades_mine.tree[craft_mine.side][row];
+        plate(4, y, 248, ART_H - 1, INK);
+        label(10, y, have ? GOLD : PAPER, tree_name(craft_mine.prof, row));
+        label(10, y + 10, MUTE, tree_text(craft_mine.prof, row));
+        for (int k = 0; k < TREE_MAX; k++)
+        {
+            ui_fill(150 + k * 11, y + 3, 9, 6, UI_WHITE);
+            ui_fill(151 + k * 11, y + 4, 7, 4, k < have ? GOLD : SLATE);
+        }
+        button(224, y + 2, 25, ART_H - 5, "+", left && have < TREE_MAX);
+    }
+    snprintf(text, sizeof(text), "Szabad pont: %d", left);
+    label(10, 142, left ? MINT : MUTE, text);
+    snprintf(text, sizeof(text), "Újrakezdem: %d garas", TREE_RESET);
+    bool spent = trades_mine.tree[craft_mine.side][0] || trades_mine.tree[craft_mine.side][1] || trades_mine.tree[craft_mine.side][2];
+    button(112, 138, 140, 18, amount == 2 ? "Biztosan?" : text, spent);
+}
+
+static void touch_arts(int x, int y)
+{
+    int row = (y - ARTS_Y) / ART_H;
+    bool was_sure = amount == 2;
+    amount = 1;
+    if (y < ARTS_Y - 1)
+    {
+        if ((x >= 128) != craft_mine.side && trades_mine.side_prof)
+        {
+            trades_swap(&trades_mine, &craft_mine);
+            first_row = recipe = 0;
+        }
+    }
+    else if (y >= ARTS_Y && row < TREE_ROWS)
+    {
+        if (x >= 215 && tree_add(&trades_mine, &craft_mine, row))
+            sfx_play(SFX_BLESS, 0);
+        else if (x >= 215 && !tree_free(&trades_mine, &craft_mine))
+            tell("Minden 25. szint ad egy pontot");
+    }
+    else if (y >= 137 && x >= 112)
+    {
+        const uint8_t *tree = trades_mine.tree[craft_mine.side];
+        if (!tree[0] && !tree[1] && !tree[2])
+            return;
+        if (net_party()->rewards[net_local_slot()].garas < TREE_RESET || net_craft_busy())
+            tell(net_craft_busy() ? "Várj egy kicsit" : "Nincs elég garas");
+        else if (!was_sure)
+            amount = 2;
+        else
+        {
+            net_craft_action(PAY, TREE_RESET, 0);
+            tree_reset(&trades_mine, &craft_mine);
+        }
+    }
+}
+
 // --- Ajándék -----------------------------------------------------------------
 
 static void draw_gift(const Hero *h)
@@ -1154,6 +1254,9 @@ void craft_panel_touch(Hero *h, int x, int y)
         case PAGE_TRY:
             touch_try(x, y);
             break;
+        case PAGE_ARTS:
+            touch_arts(x, y);
+            break;
         case PAGE_CRUSH:
             if (y < 119)
             {
@@ -1173,6 +1276,7 @@ void craft_panel_update(Hero *h, const Input *input)
     if (h->fighter.hp < game_hp || !craft_game_running())
     {
         craft_panel_leave();
+        page = PAGE_DETAIL;
         tell("Megzavartak, az anyag megmaradt");
         change();
         return;
@@ -1202,6 +1306,7 @@ void craft_panel_draw(const Hero *h)
         case PAGE_SLOTS:   draw_slots(h); break;
         case PAGE_TRY:     draw_try(h); break;
         case PAGE_CRUSH:   draw_crush(h); break;
+        case PAGE_ARTS:    draw_arts(); break;
         case PAGE_GIFT:    draw_gift(h); break;
     }
 }

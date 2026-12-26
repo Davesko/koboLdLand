@@ -7,12 +7,16 @@
 #include "hero.h"
 
 typedef enum { PAGE_RECIPES, PAGE_MATS, PAGE_GOODS, PAGE_TRY, PAGE_CRUSH, PAGE_TABS,
-               PAGE_DETAIL = PAGE_TABS, PAGE_SLOTS, PAGE_GAME, PAGE_RESULT, PAGE_GIFT } CraftPage;
+               PAGE_DETAIL = PAGE_TABS, PAGE_SLOTS, PAGE_GAME, PAGE_RESULT, PAGE_GIFT,
+               PAGE_ARTS } // Két mesterség és a szakosodás
+               CraftPage;
 
 void craft_panel_reset(void);            // Másik karakter ült le játszani
 void craft_panel_open(int page);
 void craft_panel_gift(int to);          // Ajándék ennek a társnak
 int craft_panel_friend(void);
+int craft_panel_page(void);
+void craft_star(int x, int y);          // Elkölthető pont
 void craft_panel_leave(void);           // Bezárták, a félbehagyott munka elvész, az anyag nem
 bool craft_panel_busy(void);            // Tart a kis játék
 bool craft_panel_whole(void);           // Az egész nézetet kitölti, fejléc nélkül

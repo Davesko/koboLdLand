@@ -1651,6 +1651,16 @@ static void workshop(void)
         craft_panel_touch(&hero, 58 + 20 * brews[w].spice + 5, 115);
         PAGE_SHOT("muhely_adalek_%d", w);
     }
+    craft_mine = (Craft){ .prof = PROF_SMITH, .rank = 3, .skill = 260, .known = 0xffff };
+    trades_side(&trades_mine, &craft_mine, PROF_RUNECARVER);
+    trades_mine.side_skill = 74;
+    panel_craft(PAGE_ARTS);
+    PAGE_SHOT("muhely_szak_%d", 0);
+    for (int k = 0; k < 7; k++)
+        craft_panel_touch(&hero, 235, 80 + k / 4 * 22);
+    PAGE_SHOT("muhely_szak_%d", 1);
+    craft_panel_touch(&hero, 180, 50);
+    PAGE_SHOT("muhely_szak_%d", 2);
     Rng luck;
     rng_init(&luck, 5);
     for (int k = 0; k < 12; k++)

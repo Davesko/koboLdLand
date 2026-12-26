@@ -102,6 +102,7 @@ static void convert(SaveHero *h)
     memmove(craft + goods, craft + goods - (MAT_END - OLD_MATS), tail);
     memset(h->craft.mats + OLD_MATS, 0, MAT_END - OLD_MATS);
     memset(h->craft.spare, 0, sizeof(h->craft.spare));
+    h->craft.side = 0;
 }
 
 // A harmadik változatig a történet naplója a Carry része volt: a második előtt 40, utána
@@ -243,6 +244,7 @@ static bool clean_hero(SaveHero *h)
         c->rank = c->skill = c->known = 0;
     if (c->rank > 3)
         c->rank = 3;
+    trades_main(&h->trades, c); // Bármikor mentett, a fő mesterség legyen elöl
     if (c->prof && (c->skill < 1 || c->skill > craft_skill_cap(c)))
         c->skill = c->skill < 1 ? 1 : craft_skill_cap(c);
     for (int i = 0; i < MAT_END; i++)

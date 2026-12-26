@@ -68,6 +68,12 @@ const char *craft_kind_name(int kind)
     return mat ? mat->name : good ? good->name : "?";
 }
 
+_Static_assert(PROF_COUNT <= 8, "A mesterség három biten utazik");
+bool badge_master(int badge, int group)
+{
+    return craft_master_of(badge_prof(badge), group) || craft_master_of(badge_side(badge), group);
+}
+
 bool craft_master_of(int prof, int group)
 {
     switch (group)
@@ -174,13 +180,14 @@ void craft_choose(Craft *c, int prof)
 
 int craft_skill_cap(const Craft *c)
 {
-    return (c->rank + 1) * RANK_STEP;
+    int cap = (c->rank + 1) * RANK_STEP;
+    return c->side && cap > SIDE_CAP ? SIDE_CAP : cap;
 }
 
 int craft_rank_price(const Craft *c)
 {
     static const uint16_t price[] = { 40, 120, 300 };
-    return c->prof && c->rank < 3 && c->skill >= craft_skill_cap(c) ? price[c->rank] : 0;
+    return c->prof && c->rank < (c->side ? SIDE_CAP / RANK_STEP - 1 : 3) && c->skill >= craft_skill_cap(c) ? price[c->rank] : 0;
 }
 
 bool craft_rank_up(Craft *c)
@@ -339,7 +346,7 @@ int craft_rarity(const RecipeDef *r, const Parts *parts, int score)
 
 int craft_item_level(const Parts *parts, int level)
 {
-    int cap = parts_level(parts);
+    int cap = parts_level(parts) + parts->extra;
     return level > cap ? cap : level > LEVEL_MAX ? LEVEL_MAX : level;
 }
 

@@ -49,6 +49,31 @@ void batch_use(Trades *trades, int good, int spice);
 bool lord_known(const Trades *trades, int hall);
 bool lord_beaten(Trades *trades, int hall, Rng *rng); // Igaz, ha most esett le a rajza
 
+// Két mesterség: a Craft-ban mindig az van, amelyikkel épp dolgozik, a másik itt vár.
+// Alapállapotban a fő van elöl, a mellék csak a műhelyben és a lapján.
+void trades_swap(Trades *trades, Craft *craft);
+void trades_main(Trades *trades, Craft *craft); // A fő kerüljön előre
+void trades_side(Trades *trades, Craft *craft, int prof); // Új mellék mesterség, elölről
+bool trades_promote(Trades *trades, Craft *craft); // A kitanult mellék lesz a fő, a másik visszaesik
+int trades_badge(const Trades *trades, const Craft *craft); // Lásd craft_badge
+
+// Szakosodás: minden 25. szint egy pont, mesterségenként három ág, ágonként öt pont.
+#define TREE_ROWS 3
+#define TREE_MAX  5
+#define TREE_STEP 25
+#define TREE_RESET 60 // Garas
+typedef enum { ART_NONE, ART_WEAPON, ART_ARMOR, ART_JEWEL, ART_HAND, ART_PORTION, ART_THRIFT, ART_COUNT } ArtId;
+int tree_art(int prof, int row);
+const char *tree_name(int prof, int row);
+const char *tree_text(int prof, int row);
+int tree_free(const Trades *trades, const Craft *craft); // Elkölthető pont az elöl lévőhöz
+bool tree_add(Trades *trades, const Craft *craft, int row);
+void tree_reset(Trades *trades, const Craft *craft);
+int tree_points(const Trades *trades, const Craft *craft, ArtId art);
+int tree_level(const Trades *trades, const Craft *craft, const RecipeDef *recipe); // A tárgy szintjéhez
+int tree_score(const Trades *trades, const Craft *craft, const RecipeDef *recipe, int score);
+void tree_after(const Trades *trades, Craft *craft, Rng *rng, const RecipeDef *recipe, const Parts *parts, CraftResult *out);
+
 // Szétszedés: a táskából egy tárgy anyagokká. A mats 0-val zárul.
 #define SALVAGE_KINDS 5
 typedef struct

@@ -42,6 +42,7 @@ void panel_signal(const char *text); // Harci jelzés, minden mást megelőz. NU
 void panel_notice(const char *text); // Rövid üzenet a szalagon
 bool panel_free(const char *text); // Nem él rajta másik üzenet
 bool panel_talk(const Npc *npc); // Megszólítja, vagy kinyitja a ládát
+bool panel_crafting(void);       // A mesterség lapjai látszanak
 bool panel_chest(void);          // A láda van nyitva
 bool panel_fighting(void);       // Harcban vagyok
 void panel_battle(bool struck); // Képkockánként: az első ütésnél az alapképernyőre ugrik
