@@ -44,6 +44,7 @@
 #include "chart.h"
 #include "delve.h"
 #include "delve_draw.h"
+#include "delve_ui.h"
 #include "doors.h"
 #include "hall_draw.h"
 #include "hall_gate.h"
@@ -118,6 +119,7 @@ bool save_chest_write(void) { return true; }
 int sky_phase(void) { return 1; }
 
 extern HostPacket packet;
+extern void preview_overlay(void);
 void save(const char *name);
 void sub(const char *name);
 
@@ -746,7 +748,7 @@ static void touch(int x, int y)
     panel_touch(&hero, x, y, &index);
 }
 
-extern void preview_overlay(void);
+
 
 // A felső képernyő feliratai: célpont, helynév, zsákmány.
 static void hud(void)
@@ -1625,11 +1627,33 @@ static void delves(void)
                 stand(x, z);
                 look_from(across ? FX(1) : FX(8), across ? FX(8) : FX(1), FX(4));
                 delve_draw(&packet, hero.x, hero.z, 40);
+                overlay_init();
+                overlay_show(true);
+                d->boss = packet.mobs[0].hp = 0;
+                delve_ui_update(&hero, &packet); // Fent és lent is kiírja, mi nyitja
+                overlay_flush();
+                preview_overlay();
                 snprintf(name, sizeof(name), "dungeon_%02d_%02d_kapu", hall, i);
                 save(name);
+                overlay_show(false);
+                packet.mobs[0].hp = 0;
+                panel_changed();
+                panel_draw(&hero, 1, 0, 0);
+                snprintf(name, sizeof(name), "dungeon_%02d_%02d_felirat", hall, i);
+                sub(name);
             }
         }
         packet.mobs[0].hp = 0;
+        int fairy_x, fairy_z;
+        delve_know(0xfff, 0xfff); // A kivezető tündér a főboss termében
+        delve_fairy(hall, &fairy_x, &fairy_z);
+        *d = (DelveView){ .hall = hall + 1, .seen = 0xfff, .done = 0xfff };
+        d->state[hall] = DELVE_WON;
+        stand(fairy_x, fairy_z + 1);
+        look_at(hero.x, hero.z, FX(2), FX(4));
+        delve_draw(&packet, hero.x, hero.z, 40);
+        snprintf(name, sizeof(name), "dungeon_%02d_tunder", hall);
+        save(name);
         d->seen = 0x7f;
         d->done = 6;
         delve_know(d->seen, d->done);

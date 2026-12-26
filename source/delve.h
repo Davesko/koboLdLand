@@ -61,6 +61,7 @@ bool delve_mates(const struct NetParty *p, int slot, int other); // Együtt mozd
 bool delve_faces(const struct NetParty *p, int slot, int player); // A boss termében van a játékos
 bool delve_with(const struct NetParty *p, int player); // A folyó harc vagy feladat termében van
 bool delve_walk(struct NetParty *p, int slot);       // Járőr: igaz, ha a célját ez adja
+int delve_goal(const struct HostPacket *view, int hall, int room); // A feladat termében mi a dolog. GOAL_
 void delve_focus(const struct HostPacket *view, int *x, int *z); // A folyó harc termének közepe, 1/16 mező
 
 int hall_crew(int hall, int role); // MOB_, role: szívós, közelharcos, lövész, gyógyító

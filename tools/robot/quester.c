@@ -477,6 +477,31 @@ static bool fight(bool any)
 
 // GYALOG=1: ugrás helyett az arany nyomot követi, az igazi gombokkal és mozgással.
 static void trace(void);
+
+// A főboss után a tündérhez áll, és az A gombbal megy ki, ahogy egy játékos.
+static bool fairy_out(Hero *h)
+{
+    static int tries;
+    int x, z, hall = delve_hall(h->x >> 12, h->z >> 12);
+    if (hall < 0 || net_party()->live.delve.hall != hall + 1 || !delve_fairy(hall, &x, &z))
+    {
+        if (tries)
+            printf("  tündér: kivitt %d kocka alatt, itt %d %d\n", tries, h->x >> 12, h->z >> 12);
+        tries = 0;
+        return false;
+    }
+    if (++tries > 600)
+    {
+        if (tries == 601)
+            trouble("a tündér nem vitt ki");
+        return false;
+    }
+    if (fx_beyond(h->x - x * FX_ONE - FX_ONE / 2, h->z - (z + 1) * FX_ONE - FX_ONE / 2, FX(2)))
+        jump(h, x, z + 1);
+    press(tries % 10 ? 0 : choice_shown() || town_talking() ? KEY_B : KEY_A);
+    return true;
+}
+
 static bool on_foot(int slot)
 {
     static int asked = -2, wanted, best, since, still, waiting, brawl, spent;
@@ -958,7 +983,7 @@ static void quester_think(void)
         quester_next();
         return;
     }
-    if (on_foot(slot))
+    if (fairy_out(&heroes[local]) || on_foot(slot))
         return;
     const char *name = journal_host(&journal_mine, slot);
     const Npc *npc = name ? town_find(name) : NULL;

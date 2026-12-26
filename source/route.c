@@ -241,9 +241,7 @@ void route_update(int x, int z, int tx, int tz)
         bool leaving = !indoor(tz) || here.x != there.x || here.z != there.z;
         if (leaving)
         {
-            const Passage *way_out = &gates[inner_gate(x, z) + 1];
-            tx = way_out->x;
-            tz = way_out->z;
+            way_out(x, z, &tx, &tz);
         }
         int number = here.z * REGION_WIDTH + here.x;
         if (tx != known_x || tz != known_z || number != known_room)

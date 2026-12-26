@@ -10,6 +10,7 @@
 #include "delve.h"
 #include "delve_text.h"
 #include "effects.h"
+#include "hall.h"
 #include "minimap.h"
 #include "net_party.h"
 #include "panel.h"
@@ -17,6 +18,10 @@
 #include "world.h"
 
 #define REACH FX(2.3)
+#define GATE_SIGHT FX(5.5) // Ennyiről szól, mi nyitja a zárt kaput
+#define FAIRY "Füstike, a tündér"
+
+static bool close_to(const Hero *h, int32_t x, int32_t z) { return !fx_beyond(h->x - x, h->z - z, REACH); }
 
 static void bark(int kind, int when)
 {
@@ -47,6 +52,76 @@ static void healing(const HostPacket *v)
     }
 }
 
+// --- Zárt kapuk ----------------------------------------------------------------
+
+// A zárt rács, ami előtt állok, vagy -1. A repedt falnak saját felirata van.
+static int shut_gate(const Hero *h, const HostPacket *v)
+{
+    const DelveView *d = &v->live.delve;
+    int hall = delve_hall(h->x >> 12, h->z >> 12);
+    const DelveRoom *r;
+    for (int i = 1; hall >= 0 && d->hall == hall + 1 && (r = delve_room(hall, i)); i++)
+    {
+        int x, z;
+        bool across;
+        if (!r->key || r->key == DELVE_CRACK || d->open >> i & 1)
+            continue;
+        delve_gate(hall, i, &x, &z, &across);
+        if (!fx_beyond(h->x - x * FX_ONE, h->z - z * FX_ONE, GATE_SIGHT))
+            return i;
+    }
+    return -1;
+}
+
+// Mi nyitja. Röviden az alsó szalagra, hosszan a felső képernyőre.
+static const char *gate_need(const HostPacket *v, int room, bool brief)
+{
+    static const char *const tasks[][2] = {
+        [GOAL_NONE] = { "tisztítsd ki a termet", "Tisztítsd ki az előtte lévő termet!" },
+        [GOAL_RUNES] = { "lépj a 4 rúnára", "Lépj a négy színes rúnára, a lent kiírt sorrendben!" },
+        [GOAL_HOLD] = { "12 mp a sárga körben", "Állj összesen 12 másodpercig a terem közepén, a sárga körben!" },
+        [GOAL_GATHER] = { "szedj fel 6 kristályt", "Fuss át a teremben lebegő mind a 6 sárga kristályon!" },
+        [GOAL_PLATES] = { "5 kör a két kövön", "Lépj ötször felváltva a két kőre! Társsal egyszerre álljatok rájuk." },
+    };
+    static char text[120];
+    const DelveView *d = &v->live.delve;
+    int hall = d->hall - 1, key = delve_room(hall, room)->key, n;
+    const DelveRoom *r;
+    if (key != DELVE_ALL && delve_room(hall, key)->kind == DELVE_GOAL)
+        return tasks[delve_goal(v, hall, key)][!brief];
+    n = snprintf(text, sizeof(text), brief ? "él még: " : "Előbb győzd le: ");
+    bool more = false;
+    for (int i = 0; (r = delve_room(hall, i)); i++)
+        if (r->kind == DELVE_MINI && !(d->done >> i & 1) && (key == DELVE_ALL || key == i) && n < (int)sizeof(text))
+        {
+            n += snprintf(text + n, sizeof(text) - n, "%s%s", more ? ", " : "", ui_name(content_mob(mini_boss(hall, delve_mini(hall, i)))->name));
+            more = true;
+        }
+    return text;
+}
+
+bool delve_fairy_near(const Hero *h, const HostPacket *v)
+{
+    int x, z, hall = delve_hall(h->x >> 12, h->z >> 12);
+    return hall >= 0 && v->live.delve.hall == hall + 1 && delve_fairy(hall, &x, &z)
+           && close_to(h, x * FX_ONE + FX_ONE / 2, z * FX_ONE + FX_ONE / 2);
+}
+
+// Kapuhoz vagy a tündérhez érve a felső képernyőn is megjelenik, mi a teendő.
+static void explain(const Hero *h, const HostPacket *v)
+{
+    static int told;
+    int gate = v->live.delve.boss ? -1 : shut_gate(h, v), now = delve_fairy_near(h, v) ? DELVE_ROOMS : gate < 0 ? 0 : gate;
+    if (now && now != told)
+    {
+        if (now == DELVE_ROOMS)
+            banner_bark(FAIRY, "Szép volt! Gyere, kiviszlek, mielőtt elfelejtem, merre van a kifelé.");
+        else
+            banner_bark("Zárt kapu", gate_need(v, gate, false));
+    }
+    told = now;
+}
+
 void delve_ui_update(const Hero *hero, const HostPacket *v)
 {
     static uint16_t seen, done, open;
@@ -56,7 +131,7 @@ void delve_ui_update(const Hero *hero, const HostPacket *v)
     delve_know(d->seen, d->done);
     if (d->hall != hall || d->seen != seen || d->open != open || d->done != done)
     {
-        if (d->hall && (d->hall != hall || d->seen != seen))
+        if (d->hall && (d->hall != hall || d->seen != seen || d->open != open))
         {
             minimap_forget();
             chart_forget();
@@ -86,9 +161,8 @@ void delve_ui_update(const Hero *hero, const HostPacket *v)
     open = d->open;
     if (here)
         healing(v);
+    explain(hero, v);
 }
-
-static bool close_to(const Hero *h, int32_t x, int32_t z) { return !fx_beyond(h->x - x, h->z - z, REACH); }
 
 // Ami előtt állok: DELVE_CHEST vagy DELVE_BREAK, és a terme. Hamis, ha semmi.
 static bool facing(const Hero *h, const HostPacket *v, int *op, int *room)
@@ -124,16 +198,25 @@ static bool locked(const HostPacket *v, int op, int room)
 
 const char *delve_hint(const Hero *h, const HostPacket *v)
 {
+    static char text[96];
     int op, room;
+    if (delve_fairy_near(h, v))
+        return "A: a tündér kivisz";
     if (!facing(h, v, &op, &room))
-        return NULL;
+    {
+        int gate = shut_gate(h, v);
+        if (gate < 0)
+            return NULL;
+        snprintf(text, sizeof(text), "Zárva: %s", gate_need(v, gate, true));
+        return text;
+    }
     return op == DELVE_BREAK ? "A: áttöröd a repedt falat" : locked(v, op, room) ? "Zárt láda: a kulcs egy kisbossnál van" : "A: kinyitod a ládát";
 }
 
 bool delve_offer(const Hero *h, const HostPacket *v)
 {
     int op, room;
-    return facing(h, v, &op, &room) && !locked(v, op, room);
+    return delve_fairy_near(h, v) || (facing(h, v, &op, &room) && !locked(v, op, room));
 }
 
 void delve_use(const Hero *h, const HostPacket *v)
@@ -147,6 +230,8 @@ const char *delve_ui_status(const HostPacket *v)
 {
     static char text[64];
     const DelveView *d = &v->live.delve;
+    if (d->hall && d->state[d->hall - 1] & DELVE_WON)
+        return "Kész! Tündér visz ki a főboss terméből";
     int next = d->hall ? delve_next(d->hall - 1) : -1;
     if (next < 0)
         return NULL;

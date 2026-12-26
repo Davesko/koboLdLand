@@ -2,6 +2,7 @@
 
 #include "delve_plan.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "fx.h"
@@ -361,6 +362,15 @@ int mood(int x,int z)
     return x>=224?MOOD_ICE:x>=128 && x<200?MOOD_FIRE:MOOD_CLEAR;
 }
 
+void way_out(int x,int z,int *tx,int *tz)
+{
+    const Passage *door=&gates[inner_gate(x,z)+1];
+    int a,b;
+    *tx=door->x;
+    *tz=door->z;
+    if(delve_fairy(delve_hall(x,z),&a,&b) && abs(a-x)+abs(b-z)<abs(door->x-x)+abs(door->z-z)) { *tx=a; *tz=b; }
+}
+
 const char *waypoint(int x,int z,int *tx,int *tz)
 {
     if(indoor(z)) {
@@ -369,9 +379,8 @@ const char *waypoint(int x,int z,int *tx,int *tz)
         // Aki ennek a dungeonnek a dolgában jár, azt a következő terembe vezeti.
         int next=in_hall(z) && *tx==door[-1].x && *tz==door[-1].z?delve_next(delve_hall(x,z)):-1;
         if(next>=0) { delve_center(delve_hall(x,z),next,tx,tz); return "Tovább"; }
-        *tx=door->x;
-        *tz=door->z;
-        return "Kijárat";
+        way_out(x,z,tx,tz);
+        return *tx==door->x && *tz==door->z?"Kijárat":"Tündér";
     }
     const char *name="Cél";
     if(indoor(*tz)) {

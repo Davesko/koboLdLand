@@ -337,20 +337,20 @@ const char *hall_goal_text(const HallView *h)
         case GOAL_RUNES:
         {
             // A hátralévő sorrend, így egy pillantás elég.
-            int n = 0;
+            int n = snprintf(text, sizeof(text), "Lépj: ");
             for (int i = h->done; i < 4; i++)
                 n += snprintf(text + n, sizeof(text) - n, "%s%s", i > h->done ? ", " : "",
                               colors[h->order >> (i * 2) & 3]);
             return text;
         }
         case GOAL_HOLD:
-            snprintf(text, sizeof(text), "Tartsd a kört %d/%d", h->done, h->need);
+            snprintf(text, sizeof(text), "Állj a sárga körben %d/%d", h->done, h->need);
             return text;
         case GOAL_GATHER:
-            snprintf(text, sizeof(text), "Szedd össze %d/%d", h->done, h->need);
+            snprintf(text, sizeof(text), "Kristályok %d/%d", h->done, h->need);
             return text;
         case GOAL_PLATES:
-            snprintf(text, sizeof(text), "Mindkét kő égjen %d/%d", h->done, h->need);
+            snprintf(text, sizeof(text), "Lépj a két kőre %d/%d", h->done, h->need);
             return text;
         default:        return NULL;
     }

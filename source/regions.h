@@ -79,6 +79,7 @@ bool in_hall(int z);
 int inner_gate(int x,int z); // A szoba vagy a csarnok külső kapuja
 #define SOUTH 176          // Otthon innen délre kezdődnek a sötét tájak
 #define FAR_SOUTH 320      // Innen délre pedig az Aranyerdő, a sivatag és a dzsungel
+void way_out(int x,int z,int *tx,int *tz); // Bentről a kijárat, vagy ha közelebb van, a dungeon tündére
 const char *waypoint(int x,int z,int *tx,int *tz);
 int dungeon(int area); // 0: nem dungeon, különben 1-től a csarnok sorszáma
 int habitat(int x,int z);
