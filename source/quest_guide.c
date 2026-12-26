@@ -41,7 +41,13 @@ void quest_guide_reset(void)
     prowl_reset();
 }
 
-static int span(int dx, int dz) { return fx_sqrt_int(dx * dx + dz * dz); }
+static int span(int dx, int dz)
+{
+    int shift = abs(dx) > 30000 || abs(dz) > 30000 ? 6 : 0; // A világ túlsó vége különben túlcsordulna
+    dx >>= shift;
+    dz >>= shift;
+    return fx_sqrt_int(dx * dx + dz * dz) << shift;
+}
 
 static bool hunting(int slot, const Quest *q)
 {
